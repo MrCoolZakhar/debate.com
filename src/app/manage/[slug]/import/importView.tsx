@@ -137,12 +137,12 @@ export const IMPORT_CSS = `
 .gv-imp-drop-disc{width:68px;height:68px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:${FOREST};background:radial-gradient(circle at 35% 30%,#F4E4A6,#EED98A 60%,#E2C772);box-shadow:inset 0 1px 0 rgba(255,255,255,0.6),0 6px 16px rgba(182,135,31,0.25)}
 .gv-imp-drop-title{margin:0;font-family:${OUTFIT};font-size:clamp(20px,2.2vw,24px);font-weight:700;color:${INK};line-height:1.25}
 .gv-imp-drop-sub{margin:0;font-family:${OUTFIT};font-size:13.5px;color:${INK_SOFT}}
-.gv-imp-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:10px;border:none;cursor:pointer;font-family:${OUTFIT};font-size:15px;font-weight:600;color:#FFFFFF;text-decoration:none;background:linear-gradient(90deg,#1B3828 0%,#2A5A3C 100%);box-shadow:0 4px 12px rgba(27,56,40,0.22);transition:transform 120ms ease,opacity 160ms ease}
+.gv-imp-primary{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:13px;border:none;cursor:pointer;font-family:${OUTFIT};font-size:15px;font-weight:700;color:#FFFFFF;text-decoration:none;background:#1B3828;box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4);box-shadow:0 4px 12px rgba(27,56,40,0.22);transition:transform 120ms ease,opacity 160ms ease}
 .gv-imp-primary:active{transform:scale(0.98)}
 .gv-imp-primary:disabled{opacity:0.45;cursor:default;transform:none}
 .gv-imp-primary:focus{outline:none}
 .gv-imp-primary:focus-visible{outline:2px solid ${FOREST};outline-offset:3px}
-.gv-imp-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:10px;cursor:pointer;font-family:${OUTFIT};font-size:15px;font-weight:600;color:${INK};background:#FFFFFF;border:1.5px solid rgba(28,20,16,0.22)}
+.gv-imp-secondary{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:0 18px;border-radius:13px;cursor:pointer;font-family:${OUTFIT};font-size:15px;font-weight:700;color:${INK};background:#FFFFFF;border:none;box-shadow:inset 0 0 0 1px rgba(28,20,16,0.18),0 1px 1px rgba(28,20,16,0.06)}
 .gv-imp-secondary:focus{outline:none}
 .gv-imp-secondary:focus-visible{outline:2px solid ${FOREST};outline-offset:3px}
 .gv-imp-error{margin:12px 0 0;font-family:${OUTFIT};font-size:14.5px;font-weight:600;color:${RED};line-height:1.45}
@@ -205,7 +205,7 @@ function AcceptSwitch({ on, onChange }: { on: boolean; onChange: (on: boolean) =
         className="focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2"
         style={{
           width: 46, height: 28, borderRadius: 999, border: 'none', padding: 3, cursor: 'pointer', flexShrink: 0,
-          background: on ? 'linear-gradient(90deg,#1B3828,#2A5A3C)' : '#D9D1BF',
+          background: on ? '#1B3828' : '#D9D1BF',
           transition: 'background 160ms ease',
         }}
       >
@@ -476,7 +476,7 @@ export type ImportFilter = 'all' | 'noSeat' | 'skipped';
 export function ImportReview({
   phase, fileName, rows, committees, results, filter, onFilter, confirming, onCancelConfirm,
   accepted, onAccepted, onImport, onChooseFile, onFixRow, onReset,
-  importBlocked, invitesQueued, applicationsHref, storeHref, footer,
+  importBlocked, invitesQueued, applicationsHref, storeHref, footer, clashes, onUseDelegation,
 }: {
   phase: 'preview' | 'importing' | 'results';
   fileName: string | null;
@@ -497,6 +497,9 @@ export function ImportReview({
   invitesQueued: number | null;
   applicationsHref: string;
   storeHref: string;
+  /** New delegation names that look like another one, before the import. */
+  clashes: { name: string; use: string; exists: boolean }[];
+  onUseDelegation: (from: string, to: string) => void;
   /** Shown under the bar once the import is done (the invites line). */
   footer?: ReactNode;
 }) {
@@ -538,6 +541,7 @@ export function ImportReview({
     noSeatCount > 0 ? `${noSeatCount} without an allocation` : null,
     skippedCount > 0 ? `${skippedCount} skipped` : null,
     notedCount > 0 ? `${notedCount} with a note` : null,
+    clashes.length > 0 ? `${clashes.length} delegation ${clashes.length === 1 ? 'name looks' : 'names look'} like another one` : null,
   ].filter(Boolean).join(', ');
   const confirmLine = [
     inviteCount > 0 ? `This sends an invite email to ${peopleWord(inviteCount)}.` : 'This sends no invite emails.',
@@ -560,6 +564,19 @@ export function ImportReview({
         {skippedCount > 0 && <BigCount n={skippedCount} word="skipped" color={RED} />}
         {done && unchangedCount > 0 && <BigCount n={unchangedCount} word="already up to date" color={INK_SOFT} />}
       </div>
+
+      {clashes.length > 0 && (
+        <div className="flex flex-col gap-2 mb-4">
+          {clashes.map(c => (
+            <div key={c.name} className="gv-imp-slim" style={{ backgroundColor: 'rgba(238,217,138,0.22)' }}>
+              <p className="[overflow-wrap:anywhere]" style={{ flex: 1, margin: 0, color: '#5A4210', minWidth: 180 }}>
+                <b>{c.name}</b> looks like <b>{c.use}</b>{c.exists ? ', already at your conference' : ', also in this file'}. Two names make two delegations
+              </p>
+              <button type="button" className="gv-imp-link" onClick={() => onUseDelegation(c.name, c.use)}>Use one name</button>
+            </div>
+          ))}
+        </div>
+      )}
 
       {done && invitesQueued !== null && invitesQueued > 0 && (
         <p className="gv-imp-ok" style={{ margin: '-4px 0 12px' }}>Invites sent to {peopleWord(invitesQueued)}</p>

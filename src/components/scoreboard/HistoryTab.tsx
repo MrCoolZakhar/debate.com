@@ -244,45 +244,6 @@ export default function HistoryTab({ committee, feedback, manualAuthors }: {
     </li>
   );
 
-  // ── A motion: who raised it, what it was, how it ended ────────────────────
-  // Indented under the segment's speeches' flag column, so a motion reads as a procedural
-  // line rather than as a speech (owner, 18 Sep 2026).
-  const renderMotion = (e: HistoryEvent) => {
-    const m = e.motion!;
-    const byChair = !e.country || e.country === '__chair__';
-    const what = describeMotion(committee, m, language) ?? t('sb_hist_motion_raised');
-    const look = m.status !== 'unknown' ? STATUS_LOOK[m.status] : null;
-    const who = byChair ? t('sb_hist_motion_chair') : getCountryDisplayName(e.country, language);
-    return (
-      <li style={{ display: 'flex', alignItems: 'center', gap: 8, paddingBlock: 6, paddingInlineStart: 14, borderBlockEnd: `1px solid ${CARD_BORDER_COLOR}` }}>
-        {byChair ? (
-          <span aria-hidden className="inline-flex items-center justify-center" style={{ width: 20, height: 20, borderRadius: 999, flexShrink: 0, backgroundColor: TINT.forest.bg, color: TINT.forest.fg }}>
-            <Gavel size={11} strokeWidth={2.4} />
-          </span>
-        ) : (
-          <SeatCircleFlag country={e.country} size={20} decorative />
-        )}
-        <span
-          style={{ flex: 1, minWidth: 0, fontFamily: OUTFIT, fontSize: 12.5, color: NEU.ink, overflowWrap: 'anywhere', lineHeight: 1.25 }}
-          title={`${who} · ${what}`}
-        >
-          <strong style={{ fontWeight: 700 }}>{who}</strong>
-          <span style={{ color: SOFT }}>{' · '}</span>
-          {what}
-        </span>
-        {look && (
-          <span className="inline-flex items-center gap-1" style={{ flexShrink: 0, fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 700, color: look.color }}>
-            <look.icon size={12} strokeWidth={2.6} aria-hidden />
-            {t(look.key)}
-          </span>
-        )}
-        <span style={{ flexShrink: 0, minWidth: 40, textAlign: 'end', fontFamily: OUTFIT, fontSize: 11, color: SOFT, fontVariantNumeric: 'tabular-nums' }}>
-          {stamp(e.timestamp)}
-        </span>
-      </li>
-    );
-  };
-
   // ── A motion between segments: ONE very compact line (Dec 2026, owner): the raiser's small
   // flag, the motion, how it ended, the time. No row padding, small type.
   const renderMotionLine = (e: HistoryEvent) => {
@@ -373,7 +334,6 @@ export default function HistoryTab({ committee, feedback, manualAuthors }: {
 
   // ── A right of reply, a manual adjustment ─────────────────────────────────
   const renderEvent = (e: HistoryEvent) => {
-    if (e.type === 'motion' && e.motion) return renderMotion(e);
     if (e.type === 'yield' && e.mode === 'other' && e.sortAt && e.to) return renderYieldRow(e);
     if (e.type === 'caucus-note') return renderCaucusNote(e);
     const Icon = eventIcon(e.type);

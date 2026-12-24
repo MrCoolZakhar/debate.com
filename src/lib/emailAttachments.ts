@@ -104,16 +104,6 @@ export function withDocumentsButton(blocks: EmailBlock[], list: EmailAttachment[
   return [...blocks, { type: 'button', label: 'Open on Gavelling', destination: 'documents' }];
 }
 
-/** The trigger's own refusals (hint 'email_attachments'), read back as a sentence. */
-export function isAttachmentMessage(message: string | null | undefined): boolean {
-  if (!message) return false;
-  return /^Attachments are not switched on/i.test(message)
-    || /^Attach up to 10 files/i.test(message)
-    || /^One attachment did not finish uploading/i.test(message)
-    || /^Attach PDFs, Word documents/i.test(message)
-    || /^The attachments come to/i.test(message);
-}
-
 /** Uploads one file for an email to conference-documents/<conference>/email/. */
 export async function uploadEmailAttachment(
   client: ReturnType<typeof getAuthedClient>,

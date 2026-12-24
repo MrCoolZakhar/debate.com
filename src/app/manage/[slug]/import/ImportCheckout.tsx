@@ -2,8 +2,6 @@
 
 // The organiser import's checkout (25 Sep 2026; Oct 2026 the flag pop-up was
 // replaced by the page's own inline confirm, asked before EVERY import):
-//   hasImportFlags       whether a file has something to flag (no longer read
-//                        by the page, kept with ImportFlags for reference).
 //   GavellingImportPopup "Gavelling Import", in the Store pop-ups' manner: the
 //                        left explains, the right is the invoice. 1 credit per
 //                        new delegate, head delegate, faculty advisor or
@@ -20,23 +18,6 @@ import {
 const FONT = "var(--font-brand), sans-serif";
 const INK = '#1C1410';
 const INK_SOFT = '#5A5046';
-
-// ── The flag ────────────────────────────────────────────────────────
-
-export interface ImportFlags {
-  /** Delegates and head delegates who will hold no allocation. */
-  noAlloc: number;
-  /** Of those, how many named a committee that did not match. */
-  unresolvedCommittee: number;
-  /** Rows marked WARNING in the table. */
-  warnings: number;
-  /** Rows marked ERROR, which are skipped. */
-  errors: number;
-}
-
-export function hasImportFlags(f: ImportFlags): boolean {
-  return f.noAlloc > 0 || f.warnings > 0 || f.errors > 0;
-}
 
 // ── Gavelling Import ────────────────────────────────────────────────
 
@@ -127,7 +108,6 @@ export function GavellingImportPopup({ invoice, busy, err, onClose, onPay }: {
 
 const CSS = `
 .gv-buy-panel.gv-imp-pop{min-height:0}
-.gv-buy-panel.gv-imp-pop .gv-buy-gold{text-transform:none;letter-spacing:0.01em}
 .gv-imp-inv{display:flex;flex-direction:column;gap:8px;padding:16px 18px;border-radius:16px;background:#FFFFFF;box-shadow:0 1px 3px rgba(27,56,40,0.08);font-family:${FONT};color:${INK}}
 .gv-imp-line{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:15px}
 .gv-imp-line b{font-weight:800;font-variant-numeric:tabular-nums}

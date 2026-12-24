@@ -28,22 +28,17 @@
 // ── Vertical position, and how the collision is resolved ───────────────────
 //
 // The stack sits directly under the header row (`h-11`, 44px in the same
-// scaled frame) — TOP_PX is 52, i.e. the header plus 8px of breath. Two other
-// fixed layers live in that same top-inline-end column and used to be cleared
-// by simply starting the stack below them:
-//   • `GavelChip` (fixed, top 3.75rem = 60px, inset-inline-end 0.85rem)
-//   • the gavel handover toast (fixed, top 6.6rem = 105.6px, same end inset)
-// Both are far too narrow-column to dodge horizontally — a card is ~314px wide
-// and the toast is up to 304px, so any horizontal escape would drag the stack
-// into the middle of the session view. So the stack takes the slot and the
-// other two are PUSHED DOWN while it is on screen: this component publishes
-// its own measured height as `--dgn-stack-shift` on `<html>`, and both layers
-// add that variable to their resting `top`. When the stack is empty (or
-// suppressed) the variable is removed and they snap back to 3.75rem / 6.6rem.
-// The measurement is `offsetHeight` — unscaled layout px, the same space
-// `top: 3.75rem` resolves in — so the two never disagree about units.
-// If you move the stack or the chip, change BOTH constants below and the
-// `calc()` in `GavelChip.tsx` / the chair page's `gavelToast`.
+// scaled frame): TOP_PX is 52, i.e. the header plus 8px of breath. The gavel
+// handover toast (fixed, top 6.6rem, inset-inline-end 0.85rem) lives in that
+// same top-inline-end column and is too narrow a column to dodge sideways, so
+// the stack takes the slot and the toast is PUSHED DOWN while it is on screen:
+// this component publishes its own measured height as `--dgn-stack-shift` on
+// `<html>`, and the toast adds that variable to its resting `top`. When the
+// stack is empty (or suppressed) the variable is removed.
+// The measurement is `offsetHeight`, unscaled layout px, the same space a `rem`
+// top resolves in, so the two never disagree about units.
+// If you move the stack or the toast, change the constants below and the
+// `calc()` in the chair page's `gavelToast`.
 
 // ── The look (Sep 2026) ────────────────────────────────────────────────────
 //
@@ -110,7 +105,7 @@ const TOP_PX = 52;
 const EDGE_PX = 14;
 /** Gap left between the bottom of the stack and whatever it pushes down. */
 const STACK_GAP_PX = 10;
-/** `GavelChip`'s resting `top: 3.75rem`. Mirrored there — keep the two in step. */
+/** The height the shift is measured from: 3.75rem, just under the header. */
 const CHIP_TOP_PX = 60;
 /** Card width. 5% down from the original 330 — real px, never `transform: scale`. */
 const CARD_W = 314;
@@ -244,7 +239,7 @@ function formatAgo(rtf: Intl.RelativeTimeFormat | null, createdAt: number): stri
  *
  * Pointer coordinates arrive in REAL viewport px, but the card is translated
  * inside fit-root's scaled space. Without dividing by this the card drifts away
- * from the finger by exactly the scale factor. Same reasoning as `GavelChip`.
+ * from the finger by exactly the scale factor.
  */
 function fitScale(): number {
   if (typeof document === 'undefined') return 1;
@@ -837,10 +832,9 @@ export default function NotificationStack({
     }
   }
 
-  /* Publish how far the GavelChip and the gavel handover toast have to move so
-     the stack can own the slot under the header. See the header note. Removed
-     entirely when there is nothing on screen, so they sit at their own resting
-     tops the rest of the time. */
+  /* Publish how far the gavel handover toast has to move so the stack can own
+     the slot under the header. See the header note. Removed entirely when there
+     is nothing on screen, so it sits at its own resting top the rest of the time. */
   useEffect(() => {
     const root = document.documentElement;
     if (!host) { root.style.removeProperty('--dgn-stack-shift'); return; }

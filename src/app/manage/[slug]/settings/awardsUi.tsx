@@ -36,7 +36,6 @@ import {
   F, INK, INK_SOFT, FOREST, GOLD, AMBER, INPUT,
   SectionHead, Switch, BigCount, Group, SwitchRow, TINT_GOLD_BG, TINT_GREEN_BG, TYPE, TYPE_PX
 } from './panelKit';
-import { HangingDisc, TINT_GOLD } from '../financials/dashboardKit';
 import { AwardsReview } from './awardsReview';
 import { AwardsSheet } from './awardsSheet';
 import { ConfirmModal } from '@/components/ConfirmModal';
@@ -77,12 +76,6 @@ const AWARDS_CSS = `
 .gv-aw-chip[aria-pressed="true"],.gv-aw-chip[aria-checked="true"]{background:${FOREST};color:${GOLD}}
 .gv-aw-chip:focus{outline:none}
 .gv-aw-chip:focus-visible{outline:2px solid ${FOREST};outline-offset:2px}
-.gv-aw-com{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:start;border:none;cursor:pointer;
-  min-width:150px;max-width:240px;border-radius:14px;padding:10px 12px;background:#FFFFFF;
-  box-shadow:inset 0 0 0 1.5px rgba(27,56,40,0.12)}
-.gv-aw-com[aria-pressed="true"]{box-shadow:inset 0 0 0 2px ${FOREST},0 10px 22px -18px rgba(27,56,40,0.6);background:linear-gradient(160deg,rgba(61,122,82,0.08),rgba(61,122,82,0.02)),#FFFFFF}
-.gv-aw-com:focus{outline:none}
-.gv-aw-com:focus-visible{outline:2px solid ${FOREST};outline-offset:2px}
 .gv-aw-wrap{container-type:inline-size}
 .gv-aw-layout{display:grid;gap:20px;grid-template-columns:minmax(0,1fr);align-items:start}
 .gv-aw-layout>.gv-rv-wrap>.gv-rv-main{order:-2}
@@ -127,16 +120,8 @@ export function TrophyQuestion({ size = 40 }: { size?: number }) {
 }
 
 /** A big icon disc that sits over a card's top edge (the owner likes things sticking out). */
-function PopDisc({ children, tint = TINT_GOLD_BG, size = 52 }: { children: React.ReactNode; tint?: string; size?: number }) {
-  return (
-    <span
-      aria-hidden
-      className="gv-fd-disc"
-      style={{ width: size, height: size, borderRadius: Math.round(size * 0.32), background: tint }}
-    >
-      {children}
-    </span>
-  );
+function PopDisc({ children, size = 52 }: { children: React.ReactNode; tint?: string; size?: number }) {
+  return <span aria-hidden className="inline-flex items-center justify-center flex-shrink-0" style={{ width: size, height: size }}>{children}</span>;
 }
 
 function Stepper({ value, onChange, label }: { value: number; onChange: (v: number) => void; label: string }) {
@@ -639,7 +624,12 @@ export function AwardsSettings({ conference }: { conference: Conference }) {
     } catch (e) {
       err = friendlyError(e, 'Your awards were not saved. Try again in a moment.');
     }
-    if (silent || seq !== seqRef.current) return;
+    if (silent) {
+      // Saved while leaving the section: the page still has to know, and so does the organiser if it failed.
+      if (err) notifyErr(err, 'settings-awards'); else await refreshRef.current();
+      return;
+    }
+    if (seq !== seqRef.current) return;
     setSaving(false);
     if (err) {
       notifyErr(err, 'settings-awards');
@@ -722,7 +712,7 @@ export function AwardsSettings({ conference }: { conference: Conference }) {
       emoji="Trophy" icon={Trophy} tint={TINT_GOLD_BG} title="Awards"
       line={config.setUp
         ? (config.sameForAll ? 'Every committee gives the same awards.' : 'Committees can give their own awards.')
-        : 'Chairs see nothing about awards until you set them up.'}
+        : undefined}
       focal={config.setUp ? <BigCount n={sharedCount} word={sharedCount === 1 ? 'award' : 'awards'} tone="gold" /> : undefined}
     />
   );
@@ -732,11 +722,8 @@ export function AwardsSettings({ conference }: { conference: Conference }) {
     return (
       <div className="flex flex-col gap-5">
         <style>{AWARDS_CSS}</style>
-        {head}
-        <div className="gv-st-card gv-fd-card relative flex flex-col items-center text-center" style={{ paddingTop: 54, paddingBottom: 30, marginTop: 26 }}>
-          <span className="absolute" style={{ top: -34, left: '50%', transform: 'translateX(-50%)' }}>
-            <PopDisc size={72}><Emoji3D name="Trophy" size={50} fallback={Trophy} fallbackColor={AMBER} /></PopDisc>
-          </span>
+        <div className="gv-st-card gv-fd-card flex flex-col items-center text-center" style={{ paddingTop: 34, paddingBottom: 34 }}>
+          <span aria-hidden className="mb-3"><Emoji3D name="Trophy" size={72} fallback={Trophy} fallbackColor={AMBER} /></span>
           <p style={{ fontFamily: F, fontSize: 20, fontWeight: 800, color: INK }}>No awards yet</p>
           <p className="mt-1" style={{ fontFamily: F, fontSize: TYPE_PX.body, color: INK_SOFT }}>Pick the honours your committees give, then chairs can nominate.</p>
           <button type="button" className="gv-st-btn gv-st-forest mt-5" onClick={() => setAsking(true)}>Set up awards</button>
@@ -787,8 +774,7 @@ export function AwardsSettings({ conference }: { conference: Conference }) {
             two share the grid's first row, each with its 3D emoji hanging over
             the top-left corner (dashboardKit's HangingDisc). */}
         <section id="conference-awards" aria-label="Conference Awards"
-          className="gv-st-card gv-fd-card gv-fd-hung gv-fd-wash-gold relative min-w-0 gv-aw-a" style={{ scrollMarginTop: 140 }}>
-          <HangingDisc icon={{ emoji: 'Trophy', lucide: Trophy, tint: TINT_GOLD }} side="start" />
+          className="gv-st-card gv-fd-card relative min-w-0 gv-aw-a" style={{ scrollMarginTop: 140 }}>
           <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
             <h3 style={{ ...TYPE.card, margin: 0, overflowWrap: 'anywhere' }}>Conference Awards</h3>
             <button type="button" className="gv-st-btn gv-st-outline" onClick={() => setEditOpen(true)}><PenLine size={15} strokeWidth={2.4} aria-hidden />Edit awards</button>

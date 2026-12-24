@@ -1,12 +1,15 @@
 import type { Metadata } from 'next';
 import { pageMetadata, JSONLD_LOGO } from '@/lib/seo';
 import StagefrontClient from './conferences/StagefrontClient';
-import { fetchFeaturedHomepage, fetchHomepageConferenceTotal, fetchListedConferences, fetchPlatformStats } from '@/lib/listedConferences';
+import { fetchFeaturedHomepage, fetchListedConferences, isUpcoming } from '@/lib/listedConferences';
+import { fetchSiteCounts } from '@/lib/siteCounts';
 import { articles, latestMonthlyUpdate } from './blog/posts';
-import type { HomeGuide } from './conferences/landing-lab/HomeSections';
+import type { HomeGuide } from './conferences/landing-lab/HomeWall';
 import { listGuides } from '@/lib/premiumGuides';
 import { guideCover } from '@/lib/premiumGuides/covers';
 import { fetchJobHomepage } from '@/lib/jobBoard';
+import { loadSpotlights } from '@/lib/runningSpotlights';
+import { listingMeta } from '@/lib/listings';
 
 // The cards and the trust counts are read here, on the
 // server, so they are real in the HTML (they used to render "—" until a
@@ -39,7 +42,7 @@ export const metadata: Metadata = pageMetadata({
 // No extra link row under the page (removed 24 Sep 2026: it read as a second
 // footer). Every hub it carried is reached by a plain server-rendered <a> on
 // this page already: the site nav (/sessions, /about, /contact), the page's own
-// sections (/conferences/explore, /conferences/roles,
+// sections (/conferences/explore, /jobs,
 // /organisers) and FooterLegal (/conferences/all, /blog, /create, /join).
 
 const organizationSchema = {
@@ -86,13 +89,12 @@ const websiteSchema = {
 
 // "News and guides" on the homepage (owner, 16 Dec 2026): one row of three.
 //   1. This month's Gavelling Monthly update, marked New.
-//   2. One guide, rotating daily through the evergreen picks below (the page
+//   2. One guide, rotating daily through the evergreen picks below (not
+//      the beginner's guide or the MUNillion one, which have their own tiles; the page
 //      is rebuilt every 10 minutes, so the pick changes each UTC day). Slugs
 //      from src/app/blog/posts.ts; a renamed or removed one is skipped.
 //   3. The premium sponsorship guide with the 300+ sponsors list.
 const HOME_GUIDE_SLUGS = [
-  'munillion-daily-mun-game',
-  'mun-for-beginners',
   'mun-position-paper-guide',
   'mun-rules-of-procedure',
   'mun-opening-speech',
@@ -120,7 +122,9 @@ function homeGuides(): HomeGuide[] {
   });
   if (picks.length) {
     const a = picks[Math.floor(Date.now() / 86_400_000) % picks.length];
-    out.push({ slug: a.slug, title: a.title, description: a.description, readingMinutes: a.readingMinutes, photo: a.photo });
+    out.push({ slug: a.slug, title: a.title, description: a.description, readingMinutes: a.readingMinutes,
+      // The article's own picture is a projected slide, which reads badly this tall.
+      photo: a.slug === 'mun-position-paper-guide' ? 'mun-delegate-notes' : a.photo });
   }
   // The sponsorship guide is the landing page's premium guide (owner, 25 Sep 2026).
   const premium = listGuides().find(g => g.slug === 'sponsorship-playbook') ?? listGuides()[0];
@@ -128,23 +132,30 @@ function homeGuides(): HomeGuide[] {
     out.push({
       slug: premium.slug, title: premium.title, description: premium.description, readingMinutes: premium.readingMinutes,
       premium: true, cover: guideCover(premium.slug),
-      homeTitle: premium.slug === 'sponsorship-playbook' ? '300+ MUN Sponsors and the Playbook to Win Them' : undefined,
+      homeTitle: premium.slug === 'sponsorship-playbook' ? '300+ sponsors, and how to win them' : undefined,
     });
   }
   return out;
 }
 
 export default async function HomePage() {
-  const [conferences, stats, featured, jobs] = await Promise.all([
+  const [all, site, featured, jobs, spots] = await Promise.all([
     fetchListedConferences(),
-    fetchPlatformStats(),
+    fetchSiteCounts(),
     fetchFeaturedHomepage(),
     // The Job Board section: up to 6 cards in the owner's order ([] on failure).
     fetchJobHomepage(),
+    loadSpotlights(),
   ]);
-  // The homepage counts Gavelling listings too (owner, 29 Oct 2026).
-  const homeTotal = await fetchHomepageConferenceTotal(stats);
-  const homeStats = stats && homeTotal != null ? { ...stats, total_conferences: homeTotal } : stats;
+  // Only conferences the page can draw (upcoming, or in the hero) are sent to the browser: the
+  // whole list, past ones too, used to ride along on every visit.
+  const inHero = new Set(featured.map(f => f.conference_id));
+  const counts = site ?? { conferences: all.length, countries: new Set(all.map(c => c.country)).size, delegates: 20000 };
+  const conferences = all.filter(c => inHero.has(c.id) || isUpcoming(c)).map(({ listing_meta, ...c }) => ({
+    ...c, updated_at: null, is_demo: null, listing_meta: listing_meta ? { checked_at: '', delegates_known: !!listingMeta({ listing_meta })?.delegates_known } : null,
+  }));
+  // The numbers come from siteCounts.ts, the same on every page.
+  const homeStats = site && { total_conferences: site.conferences, published_conferences: all.length, countries: site.countries };
   return (
     <>
       <script
@@ -155,7 +166,7 @@ export default async function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
       />
-      <StagefrontClient conferences={conferences} stats={homeStats} guides={homeGuides()} featured={featured} jobs={jobs} />
+      <StagefrontClient conferences={conferences} counts={counts} spotlights={spots.map(s => ({ id: s.id, booking: s.booking_id }))} stats={homeStats} guides={homeGuides()} featured={featured} jobs={jobs} />
     </>
   );
 }

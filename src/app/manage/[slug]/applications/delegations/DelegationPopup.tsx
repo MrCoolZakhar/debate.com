@@ -13,7 +13,7 @@
 // (the main words big, a trailing "MUN Society" small beneath) with the
 // country's round flag beside it, then "City, Country" smaller, the leaders as
 // small avatars with their names, and Expected / Joined / Paid as a quiet
-// compact row (a modest number with its word beside it, CLAUDE.md §8 rule 9).
+// compact row (a modest number with its word beside it, .claude/rules/ui.md).
 //
 // Data: pass `data` from a screen that already ran useDelegationsData (the
 // Delegations tab does) so both read the same load; otherwise the pop-up runs
@@ -250,7 +250,7 @@ function PopupFrame<M extends DelegationMemberLite>({
           ) : tab === 'people' ? (
             <PeopleTab conferenceId={conference.id} row={row} data={data} onChanged={onChanged} onStep={setStep} />
           ) : tab === 'seats' ? (
-            <SeatsTab conference={conference} row={row} data={data} onStep={setStep} onChanged={onChanged} />
+            <SeatsTab conference={conference} row={row} data={data} onChanged={onChanged} />
           ) : tab === 'payments' ? (
             <PaymentsTab row={row} data={data} currency={conference.fee_currency} slug={conference.slug} />
           ) : (

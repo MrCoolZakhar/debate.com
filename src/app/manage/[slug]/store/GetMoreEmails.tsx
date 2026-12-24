@@ -51,7 +51,7 @@ export default function GetMoreEmails({ conferenceId, onBought, initial = '500',
         className="inline-flex items-center gap-1.5 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
         style={{
           minHeight: compact ? 36 : 42, padding: compact ? '0 12px' : '0 16px',
-          background: 'linear-gradient(90deg,#1B3828 0%,#2A5A3C 100%)', color: '#FFFFFF', border: 'none',
+          background: '#1B3828', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)', color: '#FFFFFF', border: 'none',
           fontFamily: OUTFIT, fontSize: compact ? 12.5 : 13.5, fontWeight: 700, cursor: busy ? 'wait' : 'pointer', opacity: busy ? 0.8 : 1,
         }}
       >

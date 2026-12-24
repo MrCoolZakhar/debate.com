@@ -372,7 +372,7 @@ export function buildConferenceAbout(
         ? [
           `Apply on the ${short} website.`,
           `${short} imports you to Gavelling and you get an email to join.`,
-          'Your place, seat and documents then live on Gavelling.',
+          'Your place, allocation and documents then live on Gavelling.',
         ]
         : [
         'Create a free Gavelling account, or sign in to yours.',
@@ -459,19 +459,5 @@ export function buildConferenceAbout(
     applyExternal: !!listing || !!externalApply,
     concluded: past,
     faq,
-  };
-}
-
-/** The FAQPage JSON-LD for the same entries the page shows. */
-export function conferenceFaqJsonLd(items: readonly FaqEntry[]): object | null {
-  if (!items.length) return null;
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'FAQPage',
-    mainEntity: items.map((it) => ({
-      '@type': 'Question',
-      name: it.question,
-      acceptedAnswer: { '@type': 'Answer', text: it.answer },
-    })),
   };
 }

@@ -8,7 +8,7 @@ import type { EmailOffer, MarketingBundle, SocialOffer } from '@/lib/marketing';
 import type { OrderKind } from '@/lib/marketingOrder';
 import { CONTINENT_LABELS, type BundleDef, type Placement } from '../storeApi';
 
-export const PLACEMENT_NAME: Record<Placement, string> = { homepage: 'Homepage', explore: 'Explore', region: 'Region', country: 'Country' };
+export const PLACEMENT_NAME: Record<Placement, string> = { banner: 'Banner', homepage: 'Homepage', explore: 'Explore', region: 'Region', country: 'Country' };
 
 /** Instagram's glyph in the fine-line style (lucide-react has none). */
 export function InstagramGlyph({ size = 20, strokeWidth = 1.5 }: { size?: number; strokeWidth?: number }) {

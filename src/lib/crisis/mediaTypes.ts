@@ -16,10 +16,8 @@ const DOC_TYPES = [
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
 ];
 
-/** Every type the bucket and the picker accept. */
+/** Every type the bucket (its `allowed_mime_types`) and the picker accept. */
 export const ALL_FILE_TYPES: string[] = [...IMAGE_TYPES, ...AUDIO_TYPES, ...VIDEO_TYPES, ...DOC_TYPES];
-/** The same list for the bucket's `allowed_mime_types`. */
-export const BUCKET_MIME_TYPES: string[] = ALL_FILE_TYPES;
 
 export const MAX_DOC_BYTES = 20 * 1024 * 1024;
 /** Audio and video are bigger than a document; the bucket's limit is this one. */

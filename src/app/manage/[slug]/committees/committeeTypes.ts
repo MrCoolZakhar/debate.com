@@ -14,6 +14,8 @@ export interface DisplayChair {
 }
 
 export interface CommitteeRow {
+  /** The place count, embedded so the page needs one read and not one per committee. */
+  committee_country_slots?: { count: number }[];
   id: string;
   name: string;
   abbreviation: string | null;
@@ -39,7 +41,7 @@ export interface Committee extends CommitteeRow {
 }
 
 /** The columns of a committee row, as the Committees tab selects them. */
-export const COMMITTEE_ROW_SELECT = 'id, name, abbreviation, topics, difficulty, committee_type, total_slots, delegation_size, session_code, session_id, position_paper_deadline, notification_email, pp_submissions_enabled, logo_url, chair_user_ids, display_chairs, working_language';
+export const COMMITTEE_ROW_SELECT = 'id, name, abbreviation, topics, difficulty, committee_type, total_slots, delegation_size, session_code, session_id, position_paper_deadline, notification_email, pp_submissions_enabled, logo_url, chair_user_ids, display_chairs, working_language, committee_country_slots(count)';
 
 export const ROMAN = ['I', 'II', 'III'];
 

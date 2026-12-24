@@ -21,7 +21,7 @@ import { CREATE_SESSION_SCHEMAS, jsonLd } from '@/app/join/sessionsSchema';
 export const metadata: Metadata = pageMetadata({
   title: 'Create a MUN Committee',
   description:
-    'Set up a Model UN committee in under a minute: delegates, topic, speaking times and voting rules. Then run it live: roll call, speakers list, motions, caucuses and voting. Free, no account needed.',
+    'Set up a Model UN committee in under a minute: name, topic, chairs and delegations. Then run it live: roll call, speakers list, motions, caucuses and voting. Free, no account needed.',
   path: '/create/sessions',
   keywords: [
     'create MUN committee',

@@ -53,7 +53,6 @@ const HEADLINE_SIZE: Record<Lang, { lg: string; sm: string }> = {
   fr: { lg: 'clamp(44px, 4.9vw, 80px)', sm: 'clamp(32px, 8.8vw, 60px)' },
   ar: { lg: 'clamp(46px, 5.2vw, 84px)', sm: 'clamp(34px, 9.4vw, 64px)' },
   // pt: sized for a headline about as long as the Spanish one ("MUN do jeito certo.").
-  // Re-measure once the dictionary agent has written sl_h1_lead / sl_h1_accent.
   pt: { lg: 'clamp(42px, 4.5vw, 70px)', sm: 'clamp(30px, 8vw, 58px)' },
 };
 

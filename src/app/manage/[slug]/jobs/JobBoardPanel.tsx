@@ -22,8 +22,7 @@ import ListingPeoplePopup from './ListingPeoplePopup';
 import ListingTrafficPopup from './ListingTrafficPopup';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { useAuth } from '@/components/AuthProvider';
-import { GoldWord } from '@/components/BrandHeading';
-import { NEU, OUTFIT } from '@/components/neu';
+import {  OUTFIT } from '@/components/neu';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
 import { STORE_CSS } from '../store/storeKit';
@@ -79,7 +78,7 @@ const newestFirst = (a: OrgListing, b: OrgListing) => (b.published_at ?? '').loc
 /** The organiser's Job Board (moved from jobs/page.tsx; Team > Job Board since
  *  14 Nov 2026). `embedded`: inside the Team page, so its own page title and
  *  outer padding are left out; everything else is unchanged. */
-export default function JobBoardPanel({ embedded = false }: { embedded?: boolean } = {}) {
+export default function JobBoardPanel() {
   const { conference } = useManage();
   const { user } = useAuth();
   const confId = conference?.id ?? null;
@@ -221,7 +220,7 @@ export default function JobBoardPanel({ embedded = false }: { embedded?: boolean
   const liveListings = (panel?.listings ?? []).filter((l) => l.shown === 'live');
 
   return (
-    <div className={embedded ? 'gv-jb' : 'gv-jb px-6 md:px-10 py-8'}>
+    <div className="gv-jb">
       <style>{STORE_CSS}</style>
       <style>{JOB_KIT_CSS}</style>
       <style>{ROW_CSS}</style>
@@ -229,17 +228,7 @@ export default function JobBoardPanel({ embedded = false }: { embedded?: boolean
       <GoldButtonStyles />
 
       {/* Embedded in the Team page: one row of actions under its header, no title and no gap (prompt 72). */}
-      <header className={`gv-jb-head${embedded ? ' gv-jb-head-embedded' : ''}`}>
-        {!embedded && (
-        <div>
-          <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 13, color: NEU.inkSoft, letterSpacing: '0.06em', margin: '0 0 6px' }}>
-            {conference.acronym} / Job Board
-          </p>
-          <h1 style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 'clamp(32px, 3.4vw, 42px)', letterSpacing: '-0.025em', lineHeight: 1.05, color: INK, margin: 0 }}>
-            Job <GoldWord>Board</GoldWord>
-          </h1>
-        </div>
-        )}
+      <header className="gv-jb-head gv-jb-head-embedded">
         {panel && (
           <div className="flex flex-wrap items-center gap-2.5">
             <button type="button" className="gv-st-btn gv-st-forest gv-jb-post" onClick={() => setPopup({ kind: 'post', listing: null })}>
@@ -487,7 +476,7 @@ function DigestCard({ slug, digest, err, onRetry }: {
   return (
     <BoardCard
       title="Applicants"
-      hint="New applicants who came through your listings, and how often the listings were seen this week. Chair applications open in Applications; secretariat and staff in Settings, Team"
+      hint="New applicants who came through your listings, and how often the listings were seen this week. Chairs, secretariat and staff are decided in Team"
       icon={BarChart3}
       accent={CARD_ACCENT.forest}
     >

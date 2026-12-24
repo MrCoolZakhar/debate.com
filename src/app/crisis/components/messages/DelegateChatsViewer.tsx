@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, Eye, RefreshCw, UsersRound } from 'lucide-react';
 import { HoverHint } from '@/components/HoverHint';
-import { anonClient } from '@/lib/crisis/client';
+import { anonClient, getCrisisClient } from '@/lib/crisis/client';
 import { GROUP_DEF_RECIPIENT, GROUP_KEY_PREFIX, parseChatGroups } from '@/lib/chatConversations';
 import { serverNow } from '@/lib/serverClock';
 import type { ChatMessage } from '@/lib/types';
@@ -19,11 +19,13 @@ import { PageHeading } from '../command/setupKit';
 import { useNarrowScreen } from './messageParts';
 
 const POLL_MS = 60_000;
+/** One read never returns more than 1,000 rows: only the newest are shown, and the screen says so. */
+const MAX_MESSAGES = 1_000;
 
 interface Thread { key: string; kind: 'pair' | 'group'; title: string; members: string[]; messages: ChatMessage[]; last: ChatMessage }
 
 export default function DelegateChatsViewer({ onBack }: { onBack: () => void }) {
-  const { core } = useCrisis();
+  const { core, ref } = useCrisis();
   const cabinets = useMemo(() => core.cabinets.filter((c) => c.conference_committee_id), [core.cabinets]);
   const [cabId, setCabId] = useState(cabinets[0]?.id ?? '');
   const cab = cabinets.find((c) => c.id === cabId) ?? cabinets[0] ?? null;
@@ -36,13 +38,15 @@ export default function DelegateChatsViewer({ onBack }: { onBack: () => void }) 
     if (!cab?.conference_committee_id) return;
     setBusy(true);
     try {
-      const cc = await anonClient.from('conference_committees').select('session_id').eq('id', cab.conference_committee_id).maybeSingle();
+      const client = await getCrisisClient(ref.conf, ref.crisis);
+      const cc = await client.from('conference_committees').select('session_id').eq('id', cab.conference_committee_id).maybeSingle();
+      if (cc.error) throw cc.error;
       const sid = (cc.data as { session_id?: string | null } | null)?.session_id;
       if (!sid) { setData({ cab: cab.id, seats: [], messages: [] }); setFailed(false); return; }
       const [seatsRes, msgRes] = await Promise.all([
         anonClient.from('delegates').select('country').eq('committee_id', sid),
         anonClient.from('messages').select('id, sender, content, created_at, is_private, recipient')
-          .eq('committee_id', sid).eq('is_private', true).neq('recipient', '__log__').order('created_at', { ascending: false }).limit(3000),
+          .eq('committee_id', sid).eq('is_private', true).neq('recipient', '__log__').order('created_at', { ascending: false }).limit(MAX_MESSAGES),
       ]);
       if (seatsRes.error || msgRes.error) throw new Error('read failed');
       const seats = ((seatsRes.data ?? []) as Array<{ country: string }>).map((d) => d.country);
@@ -54,7 +58,7 @@ export default function DelegateChatsViewer({ onBack }: { onBack: () => void }) 
       setFailed(false);
     } catch { setFailed(true); }
     finally { setBusy(false); }
-  }, [cab]);
+  }, [cab, ref]);
 
   useEffect(() => {
     void Promise.resolve().then(load);
@@ -152,6 +156,9 @@ export default function DelegateChatsViewer({ onBack }: { onBack: () => void }) 
               </button>
             );
           })}
+          {data && data.messages.length >= MAX_MESSAGES && (
+            <p style={{ margin: 0, padding: '10px 14px', fontSize: 12.5, color: CK.muted }}>Older chats are not shown.</p>
+          )}
         </Card>
         <Card className={`h-[calc(100dvh-140px)] md:h-[calc(100dvh-170px)] flex-col ${reading ? 'flex' : 'hidden md:flex'}`} style={{ padding: 0, minHeight: 320, overflow: 'hidden' }}>
           {!shown ? (

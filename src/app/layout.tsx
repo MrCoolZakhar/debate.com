@@ -3,14 +3,13 @@ import { OG_IMAGE, OG_IMAGE_URL } from '@/lib/seo';
 import './globals.css';
 import { AuthProvider } from '@/components/AuthProvider';
 import { LanguageProvider } from '@/contexts/LanguageContext';
-import DemoGate from '@/components/DemoGate';
 import SaleBar from '@/components/store/SaleBar';
 import SlowRequestWatch from '@/components/SlowRequestWatch';
 import SiteViewBeacon from '@/components/SiteViewBeacon';
 import LazyGlobals from '@/components/lazyGlobals/LazyGlobals';
 import Script from 'next/script';
 import { DOM_TRANSLATION_GUARD } from '@/lib/domTranslationGuard';
-import { Inter } from 'next/font/google';
+import { Inter, Noto_Sans_Arabic, Playfair_Display } from 'next/font/google';
 import SessionsRouteFlag from '@/components/SessionsRouteFlag';
 
 // THE typeface: Inter everywhere (owner, 26 Sep 2026: Albert Sans felt "too
@@ -41,6 +40,26 @@ const brandFontCyrillic = Inter({
   preload: false,
   adjustFontFallback: false,
   variable: '--font-brand-cyr',
+  display: 'swap',
+});
+
+// The gold accent word (Playfair italic) and Arabic. Self-hosted, so no visitor's browser asks
+// Google for a font. Pages name both by family, which next/font keeps. Never preloaded.
+const accentFont = Playfair_Display({
+  subsets: ['latin', 'latin-ext', 'cyrillic'],
+  weight: '400',
+  style: 'italic',
+  preload: false,
+  adjustFontFallback: false,
+  variable: '--font-accent',
+  display: 'swap',
+});
+const arabicFont = Noto_Sans_Arabic({
+  subsets: ['arabic'],
+  weight: ['400', '500', '600', '700', '800'],
+  preload: false,
+  adjustFontFallback: false,
+  variable: '--font-arabic',
   display: 'swap',
 });
 
@@ -148,15 +167,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`h-full ${brandFont.variable} ${brandFontCyrillic.variable}`}>
+    <html lang="en" className={`h-full ${brandFont.variable} ${brandFontCyrillic.variable} ${accentFont.variable} ${arabicFont.variable}`}>
       <head>
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
-        {/* Playfair Display (italic, the gold accent word) and Noto Sans
-            Arabic come from Google Fonts; the main face, Inter,
-            is self-hosted through next/font (see `brandFont` above). */}
-        <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital@1&display=swap" rel="stylesheet" />
-        <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
         <meta name="theme-color" content="#1B3828" />
         {/* Preload the nav logo, not the OG image. og-image.png is only ever
             fetched by crawlers building a link preview — preloading it on every
@@ -191,7 +203,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             <SiteViewBeacon />
             {/* Freeze alarm: reports database requests over 8 s; 6+ people in 10 minutes emails the team (src/components/SlowRequestWatch.tsx). */}
             <SlowRequestWatch />
-            <DemoGate />
             {/* Every site-wide pop-up (log in, buy credits, send a gift, and the gates:
                 basics, name, advent, live rooms, gifts, the allocation reveal...), loaded
                 only when it can open, in the same order as before (Vercel cost, 4 Dec 2026;

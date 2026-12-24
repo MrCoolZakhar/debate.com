@@ -10,66 +10,65 @@
 // 45% of the height, eyes on the line 40% from the top, face centred. Frame a
 // new photo the same way before adding it; the pin applies no per-photo
 // position or zoom. `photo: null` means we have the person but not a picture:
-// the pin shows their initials. Adding a photo is swapping the null for a path.
+// the pin shows their first letter. Adding a photo is swapping the null for a path.
 
 export type Ambassador = {
   name: string;
   country: string;
-  initials: string;
   photo: string | null;
 };
 
 export const AMBASSADORS: Ambassador[] = [
-  { name: 'Santiago Rosas Peña',        country: 'Venezuela',      initials: 'SR', photo: '/ambassador-photos/santiago_ambassador.webp' },
-  { name: 'Kyle Wilkinson',             country: 'United Kingdom', initials: 'KW', photo: '/ambassador-photos/kyle_ambassador.webp' },
-  { name: 'Celine Nasser',              country: 'United Kingdom', initials: 'CN', photo: '/ambassador-photos/celine_ambassador.webp' },
-  { name: 'Daniel O’Neil Ferrero',      country: 'Scotland',       initials: 'DF', photo: '/ambassador-photos/Daniel_ambassador.webp' },
-  { name: 'Noelia Alvarez Iglesias',    country: 'Spain',          initials: 'NA', photo: '/ambassador-photos/noelia_ambassador.webp' },
-  { name: 'Félix Losada Ottino',        country: 'Spain',          initials: 'FL', photo: '/ambassador-photos/felix_ambassador.webp' },
-  { name: 'Luca Formichella',           country: 'Italy',          initials: 'LF', photo: '/ambassador-photos/luca_ambassador.webp' },
-  { name: 'Amna Sikandar',              country: 'France',         initials: 'AS', photo: '/ambassador-photos/Amna_ambassador.webp' },
-  { name: 'Vlad Gheorghe',              country: 'Romania',        initials: 'VG', photo: '/ambassador-photos/Vlad_ambassador.webp' },
-  { name: 'Spencer Lindsay',            country: 'Canada',         initials: 'SL', photo: '/ambassador-photos/spencer_ambassador.webp' },
-  { name: 'Armande Loretz',             country: 'France',         initials: 'AL', photo: '/ambassador-photos/armande_ambassador.webp' },
-  { name: 'Manuela Trujillo',           country: 'Peru',           initials: 'MT', photo: '/ambassador-photos/manuela_ambassador.webp' },
-  { name: 'Valentina Cruz',             country: 'Peru',           initials: 'VC', photo: '/ambassador-photos/valentina_ambassador.webp' },
-  { name: 'Paolo Marinuzzi',            country: 'Venezuela',      initials: 'PM', photo: '/ambassador-photos/paolo_ambassador.webp' },
-  { name: 'Anna Cocconi',               country: 'Venezuela',      initials: 'AC', photo: '/ambassador-photos/anna_ambassador.webp' },
-  { name: 'Farah Lahiani',              country: 'UAE',            initials: 'FH', photo: '/ambassador-photos/farah_ambassador.webp' },
-  { name: 'Abdul Rehman',               country: 'Pakistan',       initials: 'AR', photo: '/ambassador-photos/abdulrehman_ambassador.webp' },
-  { name: 'Saayoojya Variyath',         country: 'India',          initials: 'SV', photo: '/ambassador-photos/saayoojya_ambassador.webp' },
-  { name: 'Sri Harsha Vardhan Pachava', country: 'India',          initials: 'SH', photo: '/ambassador-photos/sriharsha_ambassador.webp' },
-  { name: 'Tyler Serano',               country: 'Philippines',    initials: 'TS', photo: '/ambassador-photos/tyler_ambassador.webp' },
-  { name: 'Andrew Mailoa',              country: 'Indonesia',      initials: 'AM', photo: '/ambassador-photos/andrew_ambassador.webp' },
-  { name: 'Charlito Gunawan',           country: 'Indonesia',      initials: 'CG', photo: '/ambassador-photos/charlito_ambassador.webp' },
-  { name: 'Victor Mikusek',             country: 'Hong Kong',      initials: 'VM', photo: '/ambassador-photos/victor_ambassador.webp' },
-  { name: 'Alman Ahmad',                country: 'UAE',            initials: 'AA', photo: '/ambassador-photos/alman_ambassador.webp' },
-  { name: 'Farhan Arbab',               country: 'Bangladesh',     initials: 'FA', photo: '/ambassador-photos/farhan_ambassador.webp' },
-  { name: 'Anushka Arora',              country: 'India',          initials: 'AA', photo: '/ambassador-photos/anushka_ambassador.webp' },
-  { name: 'Ridhi Sareen',               country: 'India',          initials: 'RS', photo: '/ambassador-photos/ridhi_ambassador.webp' },
-  { name: 'Myesha Soni',                country: 'Thailand',       initials: 'MS', photo: '/ambassador-photos/myesha_ambassador.webp' },
-  { name: 'Reem Ghazal',                country: 'France',         initials: 'RG', photo: '/ambassador-photos/reem_ambassador.webp' },
-  { name: 'Lealem Tayework',            country: 'Ethiopia',       initials: 'LT', photo: '/ambassador-photos/lealem_ambassador.webp' },
-  { name: 'Diego Aldana',               country: 'Honduras',       initials: 'DA', photo: '/ambassador-photos/diego_ambassador.webp' },
-  { name: 'Isabella Romero',            country: 'Honduras',       initials: 'IR', photo: '/ambassador-photos/isabella_ambassador.webp' },
-  { name: 'El Fatiarrazzy Sena',        country: 'Indonesia',      initials: 'ES', photo: '/ambassador-photos/el_ambassador.webp' },
-  { name: 'Hasan Ali Hilaly',           country: 'Pakistan',       initials: 'HH', photo: '/ambassador-photos/hasan_ambassador.webp' },
-  { name: 'Eva Dubost',                 country: 'France',         initials: 'ED', photo: '/ambassador-photos/eva_ambassador.webp' },
-  { name: 'Sophia Baah',                country: 'United Kingdom', initials: 'SB', photo: '/ambassador-photos/sophia_ambassador.webp' },
-  { name: 'Yağmur Akman',               country: 'Türkiye',        initials: 'YA', photo: '/ambassador-photos/yagmur_ambassador.webp' },
-  { name: 'Petru-Serban Radulescu',     country: 'Romania',        initials: 'PR', photo: '/ambassador-photos/petru_ambassador.webp' },
-  { name: 'Adam Epstein',               country: 'Canada',         initials: 'AE', photo: '/ambassador-photos/adam_ambassador.webp' },
-  { name: 'Marsia Qurku',               country: 'Albania',        initials: 'MQ', photo: '/ambassador-photos/marsia_ambassador.webp' },
-  { name: 'Ahmet Mert Çıragöz',         country: 'Türkiye',        initials: 'AÇ', photo: '/ambassador-photos/ahmet_ambassador.webp' },
-  { name: 'Jan Beblavy',                country: 'Slovakia',       initials: 'JB', photo: '/ambassador-photos/jan_ambassador.webp' },
-  { name: 'Alexander Fusek',            country: 'Slovakia',       initials: 'AF', photo: '/ambassador-photos/alexander_ambassador.webp' },
-  { name: 'Sarth Agrawal',              country: 'Jordan',         initials: 'SA', photo: '/ambassador-photos/sarth_ambassador.webp' },
-  { name: 'Nadia Seranity',             country: 'Sri Lanka',      initials: 'NS', photo: '/ambassador-photos/nadia_ambassador.webp' },
-  { name: 'Qais Soub',                  country: 'Jordan',         initials: 'QS', photo: null },
-  { name: 'Arun Kaloo',                 country: 'Malaysia',       initials: 'AK', photo: '/ambassador-photos/arun_ambassador.webp' },
-  { name: 'Nolan Taarea',               country: 'United States',  initials: 'NT', photo: '/ambassador-photos/nolan_ambassador.webp' },
-  { name: 'Alejandro Ospina Gil',       country: 'Colombia',       initials: 'AO', photo: '/ambassador-photos/alejandro_ambassador.webp' },
-  { name: 'Khalida Gul',                country: 'Pakistan',       initials: 'KG', photo: '/ambassador-photos/khalida_ambassador.webp' },
+  { name: 'Santiago Rosas Peña',        country: 'Venezuela',      photo: '/ambassador-photos/santiago_ambassador.webp' },
+  { name: 'Kyle Wilkinson',             country: 'United Kingdom', photo: '/ambassador-photos/kyle_ambassador.webp' },
+  { name: 'Celine Nasser',              country: 'United Kingdom', photo: '/ambassador-photos/celine_ambassador.webp' },
+  { name: 'Daniel O’Neil Ferrero',      country: 'Scotland',       photo: '/ambassador-photos/Daniel_ambassador.webp' },
+  { name: 'Noelia Alvarez Iglesias',    country: 'Spain',          photo: '/ambassador-photos/noelia_ambassador.webp' },
+  { name: 'Félix Losada Ottino',        country: 'Spain',          photo: '/ambassador-photos/felix_ambassador.webp' },
+  { name: 'Luca Formichella',           country: 'Italy',          photo: '/ambassador-photos/luca_ambassador.webp' },
+  { name: 'Amna Sikandar',              country: 'France',         photo: '/ambassador-photos/Amna_ambassador.webp' },
+  { name: 'Vlad Gheorghe',              country: 'Romania',        photo: '/ambassador-photos/Vlad_ambassador.webp' },
+  { name: 'Spencer Lindsay',            country: 'Canada',         photo: '/ambassador-photos/spencer_ambassador.webp' },
+  { name: 'Armande Loretz',             country: 'France',         photo: '/ambassador-photos/armande_ambassador.webp' },
+  { name: 'Manuela Trujillo',           country: 'Peru',           photo: '/ambassador-photos/manuela_ambassador.webp' },
+  { name: 'Valentina Cruz',             country: 'Peru',           photo: '/ambassador-photos/valentina_ambassador.webp' },
+  { name: 'Paolo Marinuzzi',            country: 'Venezuela',      photo: '/ambassador-photos/paolo_ambassador.webp' },
+  { name: 'Anna Cocconi',               country: 'Venezuela',      photo: '/ambassador-photos/anna_ambassador.webp' },
+  { name: 'Farah Lahiani',              country: 'UAE',            photo: '/ambassador-photos/farah_ambassador.webp' },
+  { name: 'Abdul Rehman',               country: 'Pakistan',       photo: '/ambassador-photos/abdulrehman_ambassador.webp' },
+  { name: 'Saayoojya Variyath',         country: 'India',          photo: '/ambassador-photos/saayoojya_ambassador.webp' },
+  { name: 'Sri Harsha Vardhan Pachava', country: 'India',          photo: '/ambassador-photos/sriharsha_ambassador.webp' },
+  { name: 'Tyler Serano',               country: 'Philippines',    photo: '/ambassador-photos/tyler_ambassador.webp' },
+  { name: 'Andrew Mailoa',              country: 'Indonesia',      photo: '/ambassador-photos/andrew_ambassador.webp' },
+  { name: 'Charlito Gunawan',           country: 'Indonesia',      photo: '/ambassador-photos/charlito_ambassador.webp' },
+  { name: 'Victor Mikusek',             country: 'Hong Kong',      photo: '/ambassador-photos/victor_ambassador.webp' },
+  { name: 'Alman Ahmad',                country: 'UAE',            photo: '/ambassador-photos/alman_ambassador.webp' },
+  { name: 'Farhan Arbab',               country: 'Bangladesh',     photo: '/ambassador-photos/farhan_ambassador.webp' },
+  { name: 'Anushka Arora',              country: 'India',          photo: '/ambassador-photos/anushka_ambassador.webp' },
+  { name: 'Ridhi Sareen',               country: 'India',          photo: '/ambassador-photos/ridhi_ambassador.webp' },
+  { name: 'Myesha Soni',                country: 'Thailand',       photo: '/ambassador-photos/myesha_ambassador.webp' },
+  { name: 'Reem Ghazal',                country: 'France',         photo: '/ambassador-photos/reem_ambassador.webp' },
+  { name: 'Lealem Tayework',            country: 'Ethiopia',       photo: '/ambassador-photos/lealem_ambassador.webp' },
+  { name: 'Diego Aldana',               country: 'Honduras',       photo: '/ambassador-photos/diego_ambassador.webp' },
+  { name: 'Isabella Romero',            country: 'Honduras',       photo: '/ambassador-photos/isabella_ambassador.webp' },
+  { name: 'El Fatiarrazzy Sena',        country: 'Indonesia',      photo: '/ambassador-photos/el_ambassador.webp' },
+  { name: 'Hasan Ali Hilaly',           country: 'Pakistan',       photo: '/ambassador-photos/hasan_ambassador.webp' },
+  { name: 'Eva Dubost',                 country: 'France',         photo: '/ambassador-photos/eva_ambassador.webp' },
+  { name: 'Sophia Baah',                country: 'United Kingdom', photo: '/ambassador-photos/sophia_ambassador.webp' },
+  { name: 'Yağmur Akman',               country: 'Türkiye',        photo: '/ambassador-photos/yagmur_ambassador.webp' },
+  { name: 'Petru-Serban Radulescu',     country: 'Romania',        photo: '/ambassador-photos/petru_ambassador.webp' },
+  { name: 'Adam Epstein',               country: 'Canada',         photo: '/ambassador-photos/adam_ambassador.webp' },
+  { name: 'Marsia Qurku',               country: 'Albania',        photo: '/ambassador-photos/marsia_ambassador.webp' },
+  { name: 'Ahmet Mert Çıragöz',         country: 'Türkiye',        photo: '/ambassador-photos/ahmet_ambassador.webp' },
+  { name: 'Jan Beblavy',                country: 'Slovakia',       photo: '/ambassador-photos/jan_ambassador.webp' },
+  { name: 'Alexander Fusek',            country: 'Slovakia',       photo: '/ambassador-photos/alexander_ambassador.webp' },
+  { name: 'Sarth Agrawal',              country: 'Jordan',         photo: '/ambassador-photos/sarth_ambassador.webp' },
+  { name: 'Nadia Seranity',             country: 'Sri Lanka',      photo: '/ambassador-photos/nadia_ambassador.webp' },
+  { name: 'Qais Soub',                  country: 'Jordan',         photo: null },
+  { name: 'Arun Kaloo',                 country: 'Malaysia',       photo: '/ambassador-photos/arun_ambassador.webp' },
+  { name: 'Nolan Taarea',               country: 'United States',  photo: '/ambassador-photos/nolan_ambassador.webp' },
+  { name: 'Alejandro Ospina Gil',       country: 'Colombia',       photo: '/ambassador-photos/alejandro_ambassador.webp' },
+  { name: 'Khalida Gul',                country: 'Pakistan',       photo: '/ambassador-photos/khalida_ambassador.webp' },
 ];
 
 /** [latitude, longitude] of the point a country's pins gather around (the capital). */
@@ -104,7 +103,7 @@ export const COUNTRY_POINTS: Record<string, [number, number]> = {
 };
 
 // ── Projection of public/about/world-dots.svg ────────────────────────────────
-// The dot map was generated once from public/map/world_map.png (2560 x 1429, a
+// The dot map was generated once from public/map/world_map.png (deleted 23 Dec 2026, in git; 2560 x 1429, a
 // rendered relief map that is equirectangular but not 2:1) by a Python script:
 // land = pixels whose red or green channel beats blue by 8, sampled on a 14 px
 // grid (a dot where more than 35% of the cell is land), cropped to 83N..57S.

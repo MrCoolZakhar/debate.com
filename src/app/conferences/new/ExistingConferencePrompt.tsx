@@ -29,10 +29,11 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Construction } from 'lucide-react';
-import { ModalOverlay } from '@/components/ModalOverlay';
+import { ArrowRight } from 'lucide-react';
+import PopupCard, { POPUP_INNER_RADIUS } from '@/components/PopupCard';
+import CrispButton from '@/components/CrispButton';
 import { LogoDisc } from '@/components/LogoDisc';
-import { NEU, OUTFIT, NeuButton, Emoji3D } from '@/components/neu';
+import { NEU, OUTFIT } from '@/components/neu';
 import { monogramFor } from '@/app/account/accountUi';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { usePopupGatesBlocking } from '@/lib/basicsGateState';
@@ -125,111 +126,51 @@ export function ExistingConferencePrompt({
   const several = found.length > 1;
 
   return (
-    <ModalOverlay
+    <PopupCard
+      title={several ? 'You Already Have Conferences' : 'You Already Have a Conference'}
       onClose={createAnyway}
-      labelledBy="existing-conference-title"
-      scrimColor="rgba(27,20,16,0.42)"
-    >
-      <div
-        className="w-full"
-        style={{
-          maxWidth: 460,
-          borderRadius: 26,
-          backgroundColor: NEU.surface,
-          boxShadow: NEU.out,
-          padding: '28px 26px 24px',
-          fontFamily: OUTFIT,
-        }}
-      >
-        <div className="flex justify-center" style={{ marginBottom: 12 }}>
-          <span
-            className="inline-flex items-center justify-center"
-            style={{ width: 56, height: 56, borderRadius: 999, backgroundColor: NEU.base, boxShadow: NEU.inSm }}
-          >
-            <Emoji3D name="Construction" size={34} fallback={Construction} fallbackColor={NEU.forest} />
-          </span>
-        </div>
-
-        <h2
-          id="existing-conference-title"
-          className="text-center"
-          style={{ margin: '0 0 8px', fontSize: 22, fontWeight: 800, lineHeight: 1.2, letterSpacing: '-0.01em', color: NEU.ink }}
-        >
-          {several ? 'You Already Have Conferences' : 'You Already Have a Conference'}
-        </h2>
-
-        <p
-          className="text-center [overflow-wrap:anywhere]"
-          style={{ margin: '0 0 18px', fontSize: 14, lineHeight: 1.55, color: NEU.inkSoft }}
-        >
-          {several
-            ? 'These are not taking applications yet. Finish setting one up instead of starting a new one?'
-            : `${first.full_name} is not taking applications yet. Finish setting it up instead of starting a new one?`}
-        </p>
-
-        <div
-          style={{ borderRadius: 18, backgroundColor: NEU.base, boxShadow: NEU.in, padding: '4px 14px', marginBottom: 20 }}
-        >
-          {found.map((c, i) => (
-            <button
-              key={c.id}
-              type="button"
-              onClick={() => router.push(`/manage/${c.slug}`)}
-              className="flex w-full items-center text-left focus:outline-none"
-              style={{
-                gap: 12,
-                padding: '11px 0',
-                border: 'none',
-                borderTop: i > 0 ? NEU.hairline : 'none',
-                background: 'none',
-                cursor: 'pointer',
-                fontFamily: OUTFIT,
-              }}
-            >
-              <LogoDisc src={c.logo_url} alt="" size={38} fallbackText={monogramFor(c.acronym || c.full_name)} />
-              <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">
-                <span className="block" style={{ fontSize: 15, fontWeight: 800, color: NEU.ink, lineHeight: 1.3 }}>
-                  {shortName(c)}
-                </span>
-                {c.acronym && c.acronym !== c.full_name && (
-                  <span className="block" style={{ fontSize: 12.5, fontWeight: 600, color: NEU.inkSoft, lineHeight: 1.35 }}>
-                    {c.full_name}
-                  </span>
-                )}
-              </span>
-              <ArrowRight size={16} strokeWidth={2.4} className="flex-shrink-0" style={{ color: NEU.forest }} aria-hidden />
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-col" style={{ gap: 10 }}>
-          <NeuButton
+      footer={
+        <>
+          <CrispButton tone="line" onClick={createAnyway}>Create a new conference anyway</CrispButton>
+          <CrispButton
+            tone="forest"
             onClick={() => router.push(`/manage/${first.slug}`)}
-            style={{ width: '100%', padding: '13px 22px', fontSize: 14, letterSpacing: 0, overflowWrap: 'anywhere' }}
+            style={{ height: 'auto', minHeight: 44, padding: '10px 18px', whiteSpace: 'normal', overflowWrap: 'anywhere' }}
           >
             {`Continue setting up ${shortName(first)}`}
-          </NeuButton>
+          </CrispButton>
+        </>
+      }
+    >
+      <p className="[overflow-wrap:anywhere]" style={{ margin: '0 6px 14px', fontSize: 15, lineHeight: 1.5, color: NEU.inkSoft }}>
+        {several
+          ? 'These are not taking applications yet. Finish setting one up instead of starting a new one?'
+          : `${first.full_name} is not taking applications yet. Finish setting it up instead of starting a new one?`}
+      </p>
+      <div className="flex flex-col" style={{ gap: 8 }}>
+        {found.map((c) => (
           <button
+            key={c.id}
             type="button"
-            onClick={createAnyway}
-            className="inline-flex items-center justify-center w-full focus:outline-none"
-            style={{
-              borderRadius: 999,
-              padding: '12px 18px',
-              backgroundColor: NEU.base,
-              boxShadow: NEU.outSm,
-              border: 'none',
-              color: NEU.ink,
-              fontFamily: OUTFIT,
-              fontWeight: 700,
-              fontSize: 13.5,
-              cursor: 'pointer',
-            }}
+            onClick={() => router.push(`/manage/${c.slug}`)}
+            className="flex w-full items-center text-left bg-[#FAF8F3] hover:bg-[#F1ECE1] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
+            style={{ gap: 12, padding: '11px 14px', border: 'none', borderRadius: POPUP_INNER_RADIUS, cursor: 'pointer', fontFamily: OUTFIT }}
           >
-            Create a new conference anyway
+            <LogoDisc src={c.logo_url} alt="" size={38} fallbackText={monogramFor(c.acronym || c.full_name)} />
+            <span className="flex-1 min-w-0 [overflow-wrap:anywhere]">
+              <span className="block" style={{ fontSize: 15, fontWeight: 800, color: NEU.ink, lineHeight: 1.3 }}>
+                {shortName(c)}
+              </span>
+              {c.acronym && c.acronym !== c.full_name && (
+                <span className="block" style={{ fontSize: 13, fontWeight: 600, color: NEU.inkSoft, lineHeight: 1.35 }}>
+                  {c.full_name}
+                </span>
+              )}
+            </span>
+            <ArrowRight size={16} strokeWidth={2.4} className="flex-shrink-0" style={{ color: NEU.forest }} aria-hidden />
           </button>
-        </div>
+        ))}
       </div>
-    </ModalOverlay>
+    </PopupCard>
   );
 }

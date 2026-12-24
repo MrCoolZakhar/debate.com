@@ -3,12 +3,10 @@
 // The dashboard's feed: what an event is, the sentence it prints, and the full
 // list in a pop-up. The events are built once by the dashboard page.
 
-import { X } from 'lucide-react';
-import Avatar from '@/components/Avatar';
+import PersonFace from '@/components/PersonFace';
+import PopupCard from '@/components/PopupCard';
 import ProfileLink from '@/components/ProfileLink';
 import { CircleFlag } from '@/components/CircleFlag';
-import GrowDialog from '@/components/GrowDialog';
-import { useScrollLock } from '@/hooks/useScrollLock';
 import { committeeShort } from '@/app/manage/[slug]/applications/delegations/kit';
 import { CommitteeDisc, committeeEmblemSrc } from '@/app/conferences/[slug]/participant/delegation/leaderKit';
 
@@ -82,7 +80,7 @@ export function ActivityRow({ ev, now, full = false }: { ev: ActivityEvent; now:
   return (
     <li className="flex items-center" style={{ gap: 12, padding: full ? '9px 0' : '5px 0' }}>
       <ProfileLink userId={ev.subject?.id} name={ev.name} className="flex-shrink-0">
-        <Avatar rounded url={ev.subject?.avatarUrl ?? null} name={ev.name} size={full ? 36 : 32} />
+        <PersonFace url={ev.subject?.avatarUrl ?? null} name={ev.name} size={full ? 36 : 32} />
       </ProfileLink>
       <div className="min-w-0 flex-1 [overflow-wrap:anywhere]" style={{ fontSize: 14, lineHeight: 1.35, color: SOFT }}>
         <b style={{ color: INK, fontWeight: 700 }}>{ev.name}</b> <ActivityWords ev={ev} />
@@ -94,30 +92,11 @@ export function ActivityRow({ ev, now, full = false }: { ev: ActivityEvent; now:
 }
 
 export function ActivityDialog({ events, now, onClose }: { events: ActivityEvent[]; now: number; onClose: () => void }) {
-  useScrollLock(true);
   return (
-    <GrowDialog
-      onClose={onClose}
-      ariaLabel="Everything that just happened"
-      backdropStyle={{ backgroundColor: 'rgba(28,20,16,0.45)' }}
-      panelClassName="relative w-full max-w-[560px] flex flex-col"
-      panelStyle={{ background: '#FFFFFF', borderRadius: 24, maxHeight: '88%', overflow: 'hidden', fontFamily: 'var(--font-brand), sans-serif', color: INK, boxShadow: '0 30px 70px -20px rgba(28,20,16,0.5)' }}
-    >
-      {close => (
-        <>
-          <div className="flex items-center justify-between flex-shrink-0" style={{ padding: '20px 18px 10px 26px' }}>
-            <h2 style={{ margin: 0, fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em' }}>Just Now</h2>
-            <button type="button" onClick={close} aria-label="Close"
-              className="inline-flex items-center justify-center rounded-full border-0 bg-transparent transition-colors hover:bg-[#F3EEE2] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
-              style={{ width: 40, height: 40, color: INK, cursor: 'pointer' }}>
-              <X size={20} />
-            </button>
-          </div>
-          <ul style={{ margin: 0, padding: '0 26px 22px', listStyle: 'none', overflowY: 'auto', minHeight: 0 }}>
-            {events.map(ev => <ActivityRow key={ev.key} ev={ev} now={now} full />)}
-          </ul>
-        </>
-      )}
-    </GrowDialog>
+    <PopupCard title="Just Now" onClose={onClose} width={560}>
+      <ul style={{ margin: 0, padding: '0 6px', listStyle: 'none' }}>
+        {events.map(ev => <ActivityRow key={ev.key} ev={ev} now={now} full />)}
+      </ul>
+    </PopupCard>
   );
 }

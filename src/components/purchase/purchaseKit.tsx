@@ -11,11 +11,11 @@
 //
 // Anything inside an element carrying `gv-buy-dark` takes the forest styles,
 // so one set of rules serves the Unlimited panel and the Credits right column.
-// The pay control on both is the GoldButton: gold fill, ink, UPPERCASE.
+// The pay control on both is the GoldButton: gold fill, ink, sentence case.
 //
 // From 860px the panel is two columns; below that one column; on a phone
-// (≤743px) a full-height sheet with safe-area padding and dvh heights so the
-// card form is never under the keyboard.
+// (≤743px) a sheet from the bottom edge, capped in dvh so the card form is
+// never under the keyboard.
 //
 // Icons are Microsoft Fluent 3D emoji through Emoji3D, each with a lucide
 // fallback. Titles are plain sans (the gold italic word is for a page's main heading only).
@@ -177,8 +177,8 @@ export function ErrorLine({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * THE pay control on both pop-ups: full width, 54px, gold fill, ink type,
- * UPPERCASE with tabular numerals. Give it uppercase children ("PAY $21.25").
+ * THE pay control on both pop-ups: full width, 54px, gold fill, ink type, tabular
+ * numerals. Sentence case ("Pay $21.25"), like every button.
  */
 export function GoldButton({ children, onClick, busy, busyText, disabled, testId }: {
   children: React.ReactNode; onClick: () => void; busy?: boolean; busyText?: string; disabled?: boolean; testId?: string;
@@ -192,14 +192,14 @@ export function GoldButton({ children, onClick, busy, busyText, disabled, testId
       className="gv-buy-gold"
       data-testid={testId}
     >
-      {busy ? busyText ?? 'ONE MOMENT…' : children}
+      {busy ? busyText ?? 'One moment…' : children}
     </button>
   );
 }
 
 export const PURCHASE_CSS = `
-.gv-buy-backdrop{position:fixed;inset:0;z-index:9090;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:rgba(0,0,0,0.5);animation:gvBuyFade 200ms ease;font-family:${OUTFIT};color:${INK}}
-.gv-buy-panel{position:relative;width:100%;max-width:520px;max-height:calc(100dvh - 48px);display:flex;flex-direction:column;background:${CREAM};border-radius:24px;box-shadow:0 30px 80px -20px rgba(0,0,0,0.55);overflow:hidden;animation:gvBuyRise 360ms cubic-bezier(0.2,0.8,0.2,1);outline:none}
+.gv-buy-backdrop{position:fixed;inset:0;z-index:9090;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:rgba(40,30,16,0.55);animation:gvBuyFade 200ms ease;font-family:${OUTFIT};color:${INK}}
+.gv-buy-panel{position:relative;width:100%;max-width:520px;max-height:calc(100dvh - 48px);display:flex;flex-direction:column;background:${CREAM};border-radius:28px;box-shadow:0 30px 80px -20px rgba(0,0,0,0.55);overflow:hidden;animation:gvBuyRise 360ms cubic-bezier(0.2,0.8,0.2,1);outline:none}
 .gv-buy-panel.gv-buy-dark{background:${FOREST};color:${DARK_INK}}
 
 /* Focus rings: forest on the light ground, gold on the forest ground. */
@@ -318,9 +318,9 @@ export const PURCHASE_CSS = `
 .gv-buy-dark .gv-buy-changebtn{color:${GOLD}}
 
 /* THE pay button: the one gold CTA (src/components/GoldButton.tsx), full width. */
-.gv-buy-gold{width:100%;min-height:54px;padding:0 20px;border:none;border-radius:12px;cursor:pointer;color:${GOLD_CTA_INK};font-family:${OUTFIT};font-size:15.5px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;font-variant-numeric:tabular-nums;background:${GOLD_CTA_BG};box-shadow:${GOLD_CTA_SHADOW};transition:transform 120ms ease,box-shadow 160ms ease,background 160ms ease,opacity 160ms ease}
-.gv-buy-gold:hover:not(:disabled){background:${GOLD_CTA_BG_HOVER};box-shadow:${GOLD_CTA_SHADOW_HOVER};transform:translateY(-1px)}
-.gv-buy-gold:active:not(:disabled){transform:translateY(0) scale(0.985)}
+.gv-buy-gold{width:100%;min-height:54px;padding:0 20px;border:none;border-radius:15px;cursor:pointer;color:${GOLD_CTA_INK};font-family:${OUTFIT};font-size:16.5px;font-weight:700;font-variant-numeric:tabular-nums;background:${GOLD_CTA_BG};box-shadow:${GOLD_CTA_SHADOW};transition:transform 120ms ease,box-shadow 160ms ease,background 160ms ease,opacity 160ms ease}
+.gv-buy-gold:hover:not(:disabled){background:${GOLD_CTA_BG_HOVER};box-shadow:${GOLD_CTA_SHADOW_HOVER}}
+.gv-buy-gold:active:not(:disabled){transform:scale(0.96)}
 .gv-buy-gold:disabled{cursor:default;opacity:0.55;transform:none}
 
 /* Unlimited plans */
@@ -355,11 +355,12 @@ export const PURCHASE_CSS = `
   .gv-buy-x{top:16px;right:16px}
 }
 @media (max-width:743px){
-  .gv-buy-backdrop{padding:0;align-items:stretch;background:rgba(0,0,0,0.6);overscroll-behavior:none}
-  .gv-buy-panel{max-width:none;width:100%;height:100%;max-height:none;border-radius:0;box-shadow:none;animation:gvBuySheet 340ms cubic-bezier(0.2,0.8,0.2,1)}
-  .gv-buy-x{top:calc(10px + env(safe-area-inset-top));right:calc(10px + env(safe-area-inset-right));width:44px;height:44px}
+  /* One pop-up (Peter, 23 Dec 2026): a sheet from the bottom edge, only its top corners round. */
+  .gv-buy-backdrop{padding:0;align-items:flex-end;overscroll-behavior:none}
+  .gv-buy-panel{max-width:none;width:100%;height:auto;max-height:calc(100dvh - 44px - env(safe-area-inset-top,0px));border-radius:28px 28px 0 0;box-shadow:none;animation:gvBuySheet 340ms cubic-bezier(0.2,0.8,0.2,1)}
+  .gv-buy-x{top:12px;right:calc(12px + env(safe-area-inset-right));width:44px;height:44px}
   .gv-buy-body{flex:1 1 auto;-webkit-overflow-scrolling:touch}
-  .gv-buy-left{padding:calc(22px + env(safe-area-inset-top)) 20px 20px;gap:18px}
+  .gv-buy-left{padding:22px 20px 20px;gap:18px}
   .gv-buy-right{padding:22px 20px calc(24px + env(safe-area-inset-bottom))}
   .gv-buy-title{font-size:26px}
   .gv-buy-balance-big{font-size:44px}

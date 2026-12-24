@@ -25,7 +25,7 @@ export const ANN_FORM_CSS = `
 .gv-ann-input{width:100%;height:50px;padding:0 14px;border-radius:12px;border:1.5px solid rgba(27,56,40,0.28);background:#FFFFFF;color:${INK};font-family:inherit;font-size:16px}
 .gv-ann-input:focus{outline:none;border-color:${FOREST};box-shadow:0 0 0 3px rgba(27,56,40,0.12)}
 .gv-ann-cta{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
-.gv-ann-btn{display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:0 16px;border-radius:12px;background:linear-gradient(90deg,#1B3828 0%,#2A5A3C 100%);box-shadow:0 8px 18px -12px rgba(27,56,40,0.7);cursor:text;flex-shrink:0;max-width:100%}
+.gv-ann-btn{display:inline-flex;align-items:center;gap:8px;min-height:50px;padding:0 16px;border-radius:14px;background:#1B3828;box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4);cursor:text;flex-shrink:0;max-width:100%}
 .gv-ann-btn:focus-within{box-shadow:0 0 0 2px #FFFFFF,0 0 0 4px ${GOLD},0 8px 18px -12px rgba(27,56,40,0.7)}
 .gv-ann-btn input{background:transparent;border:none;outline:none;color:#FFFFFF;font-family:inherit;font-weight:700;font-size:16px;padding:0;min-width:0;max-width:100%}
 .gv-ann-btn input::placeholder{color:rgba(255,255,255,0.7)}

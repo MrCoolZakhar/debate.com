@@ -1,8 +1,8 @@
 'use client';
 
 // PublishControls — the conference's status and Publish / Unpublish, in the
-// manage header (prompt 106; they used to sit on the dashboard). A pill says
-// "Public" or "Draft" (icon and word), and the button beside it:
+// manage header (prompt 106; they used to sit on the dashboard). It says "Public"
+// or "Draft" in words, with the big button beside it (23 Dec 2026):
 //   Publish    a banner (src/lib/publishReadiness.ts; the logo and committees are optional
 //              since 4 Dec 2026; payments never block publishing, owner 12 Oct 2026),
 //              then PublishModal
@@ -12,9 +12,10 @@
 // conferences update policy is is_conference_organizer). After either, the
 // conference is re-read so the pill and the dashboard change together.
 
-import { useRef, useState } from 'react';
-import { Globe2, PencilLine } from 'lucide-react';
-import { PurchaseShell, PURCHASE_CSS } from '@/components/purchase/purchaseKit';
+import { useRef, useState, type ReactNode } from 'react';
+import { Globe2 } from 'lucide-react';
+import CrispButton from '@/components/CrispButton';
+import PopupCard from '@/components/PopupCard';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError } from '@/lib/friendlyError';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
@@ -23,36 +24,16 @@ import PublishModal from './PublishModal';
 import { checkPublishReady } from '@/lib/publishReadiness';
 
 const CSS = `
-.gv-pc-pill{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;font-size:12.5px;font-weight:700;white-space:nowrap}
-.gv-pc-pill.gv-pc-public{background:#2F7A4D;color:#FFFFFF}
-.gv-pc-pill.gv-pc-draft{background:rgba(237,231,216,0.14);color:#EDE7D8;box-shadow:inset 0 0 0 1px rgba(237,231,216,0.28)}
-.gv-pc-btn{display:inline-flex;align-items:center;justify-content:center;height:34px;padding:0 14px;border-radius:10px;border:none;font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap;transition:background-color 140ms ease,opacity 140ms ease}
-.gv-pc-btn:focus{outline:none}
-.gv-pc-btn:focus-visible{outline:2px solid #EED98A;outline-offset:2px}
-.gv-pc-btn:disabled{opacity:0.6;cursor:default}
-.gv-pc-when{font-size:12.5px;font-weight:600;color:#EDE7D8;white-space:nowrap}
-.gv-pc-light .gv-pc-when{color:#1C1410}
-.gv-pc-publish{background:#EED98A;color:#1B3828}
-.gv-pc-publish:hover:not(:disabled){background:#F5E6A8}
-.gv-pc-unpublish{background:transparent;color:#EDE7D8;box-shadow:inset 0 0 0 1.5px rgba(237,231,216,0.45)}
-.gv-pc-unpublish:hover:not(:disabled){background:rgba(237,231,216,0.1)}
-/* In the phone drawer (ivory ground) */
-.gv-pc-light .gv-pc-pill.gv-pc-draft{background:rgba(27,56,40,0.08);color:#1B3828;box-shadow:none}
-.gv-pc-light .gv-pc-publish{background:linear-gradient(90deg,#1B3828 0%,#2A5A3C 100%);color:#EED98A}
-.gv-pc-light .gv-pc-unpublish{color:#1C1410;box-shadow:inset 0 0 0 1.5px #1C1410}
-.gv-pc-light .gv-pc-btn:focus-visible{outline-color:#1B3828}
-/* The unpublish question: as small as its content */
-.gv-buy-panel.gv-pc-pop{max-width:440px;min-height:0}
-.gv-buy-panel.gv-pc-pop .gv-buy-body{flex-direction:column}
-@media (max-width:743px){.gv-buy-panel.gv-pc-pop{height:auto;max-height:92dvh;margin-top:auto;border-radius:22px 22px 0 0}}
+.gv-pc-when{font-size:14px;font-weight:600;color:#5C5248;white-space:nowrap}
+.gv-pc-when b{color:#1C1410;font-weight:800}
 `;
 
-export default function PublishControls({ conference, onChanged, light }: {
+export default function PublishControls({ conference, onChanged, beside }: {
   conference: Conference;
+  /** The phone menu: this button sits next to the main one, and the status goes under both. */
+  beside?: ReactNode;
   /** Re-reads the conference quietly (the layout's refreshConferenceQuiet). */
   onChanged: () => Promise<void>;
-  /** Drawn on the ivory phone drawer instead of the forest header. */
-  light?: boolean;
 }) {
   const [publishing, setPublishing] = useState(false);
   const [unpublishing, setUnpublishing] = useState(false);
@@ -119,23 +100,15 @@ export default function PublishControls({ conference, onChanged, light }: {
     }
   };
 
+  const status = <span className="gv-pc-when" title={goLive?.title}><b>{live ? 'Public' : 'Draft'}</b>{goLive ? <>, {goLive.text.replace(/^./, ch => ch.toLowerCase())}</> : null}</span>;
+  const button = live
+    ? <CrispButton size={beside ? 44 : 40} tone="line" onClick={() => { setErr(''); setUnpublishing(true); }}>Unpublish</CrispButton>
+    : <CrispButton size={beside ? 44 : 46} disabled={checking} onClick={() => { void startPublish(); }}>{!beside && <Globe2 size={19} strokeWidth={2.2} aria-hidden />}{checking ? 'Checking' : 'Publish'}</CrispButton>;
+
   return (
-    <span className={`inline-flex items-center gap-2${light ? ' gv-pc-light' : ''}`}>
+    <span className={beside ? 'flex flex-col gap-2.5' : 'inline-flex items-center gap-3'}>
       <style>{CSS}</style>
-      <span className={`gv-pc-pill ${live ? 'gv-pc-public' : 'gv-pc-draft'}`}>
-        {live ? <Globe2 size={14} strokeWidth={2.4} aria-hidden /> : <PencilLine size={14} strokeWidth={2.4} aria-hidden />}
-        {live ? 'Public' : 'Draft'}
-      </span>
-      {!live && goLive && (
-        <span className="gv-pc-when" title={goLive.title}>{goLive.text}</span>
-      )}
-      {live ? (
-        <button type="button" className="gv-pc-btn gv-pc-unpublish" onClick={() => { setErr(''); setUnpublishing(true); }}>Unpublish</button>
-      ) : (
-        <button type="button" className="gv-pc-btn gv-pc-publish" disabled={checking} onClick={() => { void startPublish(); }}>
-          {checking ? 'Checking' : 'Publish'}
-        </button>
-      )}
+      {beside ? <><span className="grid grid-cols-2 gap-2.5">{button}{beside}</span>{status}</> : <>{status}{button}</>}
 
       {publishing && (
         <PublishModal
@@ -145,28 +118,22 @@ export default function PublishControls({ conference, onChanged, light }: {
         />
       )}
       {unpublishing && (
-        <>
-          <style>{PURCHASE_CSS}</style>
-          <PurchaseShell tone="light" label="Unpublish your conference" onClose={() => { if (!busyRef.current) setUnpublishing(false); }} panelClass="gv-pc-pop" testId="unpublish">
-            <div style={{ padding: '28px 26px 26px', display: 'flex', flexDirection: 'column', gap: 14, width: '100%' }}>
-              <h2 style={{ margin: 0, paddingRight: 40, fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em', color: '#1C1410' }}>Unpublish Your Conference?</h2>
-              <p style={{ margin: 0, fontSize: 15, lineHeight: 1.55, color: '#1C1410' }}>
-                It disappears from gavelling.com and nobody new can apply. Applications you already have stay as they are.
-              </p>
-              {err && <p role="alert" style={{ margin: 0, fontSize: 14, color: '#8B2020' }}>{err}</p>}
-              <div className="flex items-center gap-3 flex-wrap">
-                <button type="button" disabled={busy} onClick={() => setUnpublishing(false)}
-                  style={{ minHeight: 46, padding: '0 20px', borderRadius: 12, border: 'none', background: 'linear-gradient(90deg,#1B3828 0%,#2A5A3C 100%)', color: '#EED98A', fontFamily: 'inherit', fontSize: 14.5, fontWeight: 700, cursor: 'pointer' }}>
-                  Keep it public
-                </button>
-                <button type="button" disabled={busy} onClick={() => { void unpublish(); }}
-                  style={{ minHeight: 46, padding: '0 20px', borderRadius: 12, border: 'none', background: '#FFFFFF', boxShadow: 'inset 0 0 0 1.5px #1C1410', color: '#1C1410', fontFamily: 'inherit', fontSize: 14.5, fontWeight: 700, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1 }}>
-                  {busy ? 'Unpublishing' : 'Unpublish'}
-                </button>
-              </div>
-            </div>
-          </PurchaseShell>
-        </>
+        <PopupCard
+          title="Unpublish Your Conference?"
+          width={440}
+          onClose={() => { if (!busyRef.current) setUnpublishing(false); }}
+          footer={
+            <>
+              <CrispButton tone="line" disabled={busy} onClick={() => { void unpublish(); }}>{busy ? 'Unpublishing' : 'Unpublish'}</CrispButton>
+              <CrispButton tone="forest" disabled={busy} onClick={() => setUnpublishing(false)}>Keep it public</CrispButton>
+            </>
+          }
+        >
+          <p style={{ margin: 0, padding: '0 6px 6px', fontSize: 15, lineHeight: 1.55, color: '#1C1410' }}>
+            It disappears from gavelling.com and nobody new can apply. Applications you already have stay as they are.
+          </p>
+          {err && <p role="alert" style={{ margin: 0, padding: '0 6px 6px', fontSize: 14, color: '#8B2020' }}>{err}</p>}
+        </PopupCard>
       )}
     </span>
   );

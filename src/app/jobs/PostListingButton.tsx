@@ -431,12 +431,12 @@ export default function PostListingButton({ onClick }: { onClick: () => void }) 
 }
 
 const BUTTON_CSS = `
-.gv-jobs-post{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border:none;border-radius:11px;cursor:pointer;font-family:${FONT};font-size:15px;font-weight:700;color:#FFFFFF;white-space:nowrap;background:linear-gradient(90deg,#1B3828 0%,#2A5A3C 55%,#1E4A31 100%);box-shadow:0 6px 16px rgba(27,56,40,0.22);transition:transform 120ms ease,box-shadow 140ms ease}
-.gv-jobs-post:hover{box-shadow:0 8px 20px rgba(27,56,40,0.28)}
+.gv-jobs-post{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border:none;border-radius:13px;cursor:pointer;font-family:${FONT};font-size:15px;font-weight:700;color:#FFFFFF;white-space:nowrap;background:#1B3828;box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4);transition:transform 120ms ease,background-color 140ms ease}
+.gv-jobs-post:hover{background:#234733}
 .gv-jobs-post:active{transform:scale(0.98)}
 .gv-jobs-post:focus{outline:none}
 .gv-jobs-post:focus-visible{outline:2px solid ${FOREST};outline-offset:2px}
-.gv-jobs-promote{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border:none;border-radius:11px;cursor:pointer;font-family:${FONT};font-size:15px;font-weight:700;color:${GOLD_CTA_INK};white-space:nowrap;background:${GOLD_CTA_BG};box-shadow:${GOLD_CTA_SHADOW};transition:transform 120ms ease,box-shadow 160ms ease,background 160ms ease}
+.gv-jobs-promote{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border:none;border-radius:13px;cursor:pointer;font-family:${FONT};font-size:15px;font-weight:700;color:${GOLD_CTA_INK};white-space:nowrap;background:${GOLD_CTA_BG};box-shadow:${GOLD_CTA_SHADOW};transition:transform 120ms ease,box-shadow 160ms ease,background 160ms ease}
 .gv-jobs-promote:hover{background:${GOLD_CTA_BG_HOVER};box-shadow:${GOLD_CTA_SHADOW_HOVER}}
 .gv-jobs-promote:active{transform:scale(0.98)}
 .gv-jobs-promote:focus{outline:none}

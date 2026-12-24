@@ -30,21 +30,12 @@ export function kindIcon(kind: string) {
 }
 
 export const CD_CSS = `
-.gv-cd-hero{position:relative;margin-top:30px;padding:46px 28px 26px!important}
-.gv-cd-hero-disc{position:absolute;top:-34px;left:26px}
-.gv-cd-hero-title{margin:0;font-size:clamp(28px,3vw,34px);font-weight:800;letter-spacing:-0.02em;line-height:1.1;color:${INK}}
-.gv-cd-hero-line{margin:8px 0 0;font-size:15px;line-height:1.5;color:${INK_SOFT};max-width:560px}
-.gv-cd-hero-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:20px}
-.gv-cd-count{display:inline-flex;align-items:baseline;gap:10px}
-.gv-cd-count-word{font-size:16px;font-weight:700;color:${INK}}
-.gv-cd-hero .gv-st-btn{min-height:50px;padding:0 22px;font-size:15.5px}
 .gv-cd-rows{display:flex;flex-direction:column;gap:14px}
 .gv-cd-row{display:flex;flex-wrap:wrap;align-items:center;gap:16px;padding:18px 20px;border-radius:20px;background:#FFFFFF;box-shadow:0 1px 0 rgba(27,56,40,0.08),0 18px 40px -30px rgba(27,56,40,0.45)}
 .gv-cd-row-main{flex:1 1 auto;min-width:0}
 .gv-cd-row-title{margin:0;font-size:17.5px;font-weight:800;line-height:1.3;color:${INK};overflow-wrap:anywhere}
 .gv-cd-row-sub{margin:4px 0 0;font-size:14px;line-height:1.45;color:${INK_SOFT};overflow-wrap:anywhere}
-.gv-cd-row-who{display:inline-block;margin-top:8px;padding:4px 10px;border-radius:8px;font-size:13px;font-weight:700;color:${FOREST};background:rgba(61,122,82,0.10)}
-.gv-cd-row-who[data-some="true"]{color:#7A5A10;background:rgba(238,217,138,0.40)}
+.gv-cd-row-who{display:block;margin-top:4px;font-size:14px;font-weight:600;color:${INK_SOFT}}
 .gv-cd-row-actions{display:flex;align-items:center;gap:8px;flex-shrink:0;flex-wrap:wrap;justify-content:flex-end}
 .gv-cd-row-actions .gv-st-btn{min-height:44px;padding:0 16px;font-size:14.5px}
 .gv-cd-move{width:44px;height:44px;border-radius:12px;border:none;background:#F6F3EC;color:${FOREST};display:inline-flex;align-items:center;justify-content:center;cursor:pointer}
@@ -58,11 +49,6 @@ export const CD_CSS = `
 .gv-cd-ask-btns{display:flex;gap:8px}
 .gv-st-btn.gv-cd-ask-yes{background:#8B2020;color:#fff;border:none}
 @media (max-width:700px){.gv-cd-row{flex-wrap:wrap}.gv-cd-row-actions{width:100%;justify-content:flex-start;padding-left:68px}}
-.gv-cd-kinds{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
-.gv-cd-kind{display:flex;align-items:center;gap:10px;min-height:58px;padding:6px 12px 6px 6px;border-radius:14px;border:1.5px solid rgba(27,56,40,0.18);background:#FFFFFF;color:${INK};font-family:inherit;font-size:14.5px;font-weight:700;text-align:left;cursor:pointer}
-.gv-cd-kind[aria-checked="true"]{border-color:${FOREST};box-shadow:0 0 0 1px ${FOREST};background:rgba(61,122,82,0.06)}
-.gv-cd-kind:focus{outline:none}
-.gv-cd-kind:focus-visible{outline:2px solid ${FOREST};outline-offset:2px}
 .gv-cd-input{width:100%;height:50px;padding:0 14px;border-radius:12px;border:1.5px solid rgba(27,56,40,0.28);background:#FFFFFF;color:${INK};font-family:inherit;font-size:16px}
 .gv-cd-input:focus{outline:none;border-color:${FOREST};box-shadow:0 0 0 3px rgba(27,56,40,0.12)}
 .gv-cd-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;min-height:136px;padding:18px;border-radius:14px;border:2px dashed rgba(27,56,40,0.28);background:#FAF8F3;color:${INK};font-family:inherit;cursor:pointer}
@@ -86,7 +72,6 @@ export const EXTRA_CSS = `
 .gv-cd-row-ret{margin:6px 0 0;font-size:13.5px;line-height:1.5;color:${INK_SOFT};display:flex;flex-wrap:wrap;gap:4px 14px}
 .gv-cd-row-ret b{color:${INK};font-weight:800;font-variant-numeric:tabular-nums}
 .gv-cd-gold{color:#8A6410!important;font-weight:800}
-.gv-cd-hero-review{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;font-size:15px;font-weight:700;color:${INK}}
 .gv-cd-field{display:flex;flex-direction:column;gap:6px}
 .gv-cd-count-line{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;color:${INK_SOFT}}
 .gv-cd-area{width:100%;min-height:84px;padding:11px 14px;border-radius:12px;border:1.5px solid rgba(27,56,40,0.28);background:#FFFFFF;color:${INK};font-family:inherit;font-size:16px;line-height:1.45;resize:vertical}
@@ -102,8 +87,6 @@ export const EXTRA_CSS = `
 .gv-cd-switch b{display:block;font-size:15px;color:${INK}}
 .gv-cd-switch small{display:block;font-size:13px;line-height:1.45;color:${INK_SOFT};margin-top:2px}
 .gv-cd-sub-block{margin-top:12px;padding:14px;border-radius:14px;background:#F6F3EC;display:flex;flex-direction:column;gap:14px}
-.gv-cd-check{display:flex;align-items:flex-start;gap:10px;cursor:pointer;font-size:15px;color:${INK}}
-.gv-cd-check input{width:20px;height:20px;margin-top:1px;accent-color:${FOREST};flex-shrink:0}
 .gv-cd-err{margin:4px 0 0;font-size:13.5px;color:${DANGER}}
 .gv-buy-panel.gv-cd-pop{max-width:680px;min-height:0}
 .gv-buy-panel.gv-cd-pop .gv-buy-body{flex-direction:column;min-height:0}

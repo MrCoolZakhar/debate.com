@@ -5,28 +5,24 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { PillToggle } from '@/app/account/accountUi';
 import { saveAllocationEmailAuto, allocationAutoSavedMessage } from '@/app/manage/[slug]/allocations/allocationEmails';
-import {
-  Mail, AlertTriangle, Send, Bell, Copy, X, ChevronDown,
-  BadgeCheck, MessageSquare, ArrowRight, Compass, Wrench,
-  Zap, Clock, BookOpen, KeyRound, PenLine, Plus, Inbox, Users, CheckCircle2,
-  CreditCard, Globe, FileText, Mic, HelpCircle, Info, Repeat, XCircle, CircleDashed,
-  Lock,
-} from 'lucide-react';
+import { AlertTriangle, FileText, Info } from 'lucide-react';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
+import { readAllRows } from '@/lib/publicConferences';
 import { readFeeTokens } from '@/lib/feeToken';
+import { fetchAllRows } from '@/lib/fetchAllRows';
 import { useAuth } from '@/components/AuthProvider';
 import { ConfirmModal, useConfirmModal } from '@/components/ConfirmModal';
 import {
   EMAIL_TOKEN_KEYS, EMAIL_TOKEN_LABELS, DOCUMENT_TOKEN_SAMPLES,
   type EmailTokenContext, type EmailTokenKey,
 } from '@/lib/emailTokens';
-import { ALWAYS_ON_EMAILS, ALWAYS_ON_LINE } from './alwaysOnEmails';
-import { EVENT_REGISTRY, joinFieldLabels, queueEventEmail, getEventLabel, notifyIfNeeded, turnOnDefaultEmail, turnOffDefaultEmail, eventOnWhenMissing, newTemplateStartsEnabled, hasDraftContent, type EventDef, type EventKey } from '@/lib/emailEvents';
-import { EASE, NEU, NEU_GRADIENTS, Emoji3D, NeuIconDisc, type NeuGradient } from '@/components/neu';
+import { ALWAYS_ON_EMAILS } from './alwaysOnEmails';
+import { EVENT_REGISTRY, joinFieldLabels, queueEventEmail, getEventLabel, notifyIfNeeded, turnOnDefaultEmail, turnOffDefaultEmail, eventOnWhenMissing, newTemplateStartsEnabled, hasDraftContent, CHAIR_ACCEPTED_KEY, type EventDef, type EventKey } from '@/lib/emailEvents';
+import { NEU, Emoji3D } from '@/components/neu';
 import {
   SOFT, GREEN_INK, RED,
-  CARD_BORDER, CARD_SHADOW as LIFTED_SHADOW, CARD_SHADOW_HOVER as HOVER_SHADOW,
+  CARD_BORDER, 
 } from '../live/tokens';
 import { useDraftNotices, DraftNoticeList } from '@/components/DraftNotice';
 import { notifyErr, notifyOk, clearErr } from '@/lib/appNotify';
@@ -47,7 +43,7 @@ import AudienceReach, {
 } from '@/components/email/AudienceReach';
 import { formatFee } from '@/lib/utils';
 import { activePhaseFee, type FeePhase } from '@/lib/finance';
-import { getDefaultEventEmail } from '@/lib/defaultEmails';
+import { emailAudience, emailReaders, getDefaultEventEmail } from '@/lib/defaultEmails';
 import DefaultEmailPreviewModal from '@/components/DefaultEmailPreviewModal';
 import EmailIssuesNotice from '@/components/conferences/EmailIssuesNotice';
 import { markEmailsExplored } from '@/lib/emailsExplored';
@@ -56,12 +52,15 @@ import GuidedWalkthrough, {
   TourGold, TourGreen, OTTER_INTRO, OTTER_OUTRO, type WalkthroughStep,
 } from '@/components/GuidedWalkthrough';
 import ProfileLink from '@/components/ProfileLink';
-import Portal from '@/components/Portal';
+import PersonFace from '@/components/PersonFace';
+import PopupCard, { POPUP_INNER_RADIUS } from '@/components/PopupCard';
+import CrispButton from '@/components/CrispButton';
 import { friendlyError, plainOrFallback, UserFacingError } from '@/lib/friendlyError';
 import { formatConferenceDates } from '@/lib/conferenceDates';
 import { waitingSince } from './waitingOnReply';
 import MessagesHeader, { type MessagesTab } from './MessagesHeader';
 import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
+import SentSplit, { type SentDetail, type SentItem } from './SentSplit';
 import InboxSplit, { type SplitThread, type SplitDetail } from './InboxSplit';
 import AutomaticEmailsList, { type AutoGroup, type AutoRow } from './AutomaticEmailsList';
 import { JOURNEY, EVENT_JOURNEY, EVENT_COPY, REMINDER_OF, automaticEventListed } from './automaticEmails';
@@ -161,6 +160,8 @@ interface Committee {
   abbreviation: string | null;
   study_guides_publish_at: string | null;
   study_guides_notified_at: string | null;
+  session_code: string | null;
+  chair_user_ids: string[] | null;
 }
 
 interface Society {
@@ -184,7 +185,6 @@ interface EmailSend {
   sent_at: string | null;
   status: 'draft' | 'scheduled' | 'sent' | 'failed';
   created_at: string;
-  body_html: string | null;
 }
 
 interface OutboxDetailRow {
@@ -199,15 +199,22 @@ interface OutboxDetailRow {
   fallback_fields?: string[] | null;
 }
 
-/** One row of the whole outbox, summary columns only (no bodies). This is what
- *  lets the Sent feed show AUTOMATIC traffic — the majority of real sends have
- *  no email_sends row at all, only outbox rows written by queueEventEmail. */
-interface OutboxFeedRow extends OutboxDetailRow {
+/** One line of `sent_email_summary`: a template (or a subject with none), a day
+ *  and a send, already counted by the database. Reading the rows themselves
+ *  stopped at 1,000, so the biggest conferences saw wrong numbers. */
+interface OutboxSummaryRow {
   template_id: string | null;
   email_send_id: string | null;
-  subject: string;
-  created_at: string;
-  send_after: string | null;
+  day: string;
+  subject: string | null;
+  latest_at: string;
+  count: number;
+  delivered: number;
+  failed: number;
+  pending: number;
+  held: number;
+  fallback: number;
+  fallback_fields: string[] | null;
 }
 
 /** Automatic outbox rows grouped by event + day — one feed entry per burst. */
@@ -221,20 +228,14 @@ interface AutoSendGroup {
   delivered: number;
   failed: number;
   pending: number;
+  held: number;
   /** Rows that went out as our default copy (fallback_fields), and their fields. */
   fallback: number;
   fallbackFields: string[];
-  rows: OutboxFeedRow[];
+  /** What to ask the database for when its people are opened. */
+  sources: { templateId: string | null; subject: string | null }[];
 }
 
-/** In-progress application drafts (public.application_draft_status — the
- *  security-barrier view; the raw table is not organiser-readable). */
-interface DraftStatusRow {
-  id: string;
-  updated_at: string;
-  reminders_sent: number | null;
-  reminder_opt_out: boolean | null;
-}
 
 /** Provider errors are written for engineers. Organizers need to know which
  *  address is wrong, that they can fix it themselves, and where. `fixable`
@@ -311,36 +312,6 @@ interface InboxProfile {
   avatar_url: string | null;
 }
 
-const KIND_CHIP: Record<string, { label: string; color: string; Icon: typeof HelpCircle }> = {
-  question: { label: 'Question', color: '#1B3828', Icon: HelpCircle },
-  swap_request: { label: 'Allocation change', color: GOLD_INK, Icon: Repeat },
-  swap_notice: { label: 'Swap', color: '#6B5F52', Icon: Repeat },
-};
-
-const INBOX_STATE_OPTIONS = [
-  { value: 'open', label: 'Open' },
-  { value: 'closed', label: 'Closed' },
-];
-
-/** The recede in the inbox band, indexed by distance from the front of the
- *  pile. Index 0 is a live row and is never touched (scale 1, opacity 1, no
- *  blur); 1 and up are the ghosts stacked behind it.
- *
- *  Same mechanism as the co-chair feedback dock (`FeedbackLogPanel.tsx:194`),
- *  a steeper curve. The dock stays gentle because its pills are all readable
- *  peers arranged symmetrically around a focused row; this is the front of a
- *  pile, the recede is monotonic, and nothing past index 0 is meant to be
- *  read, so it can afford to fall away properly. Anything carrying a number
- *  a person has to act on lives at index 0. */
-const STACK_SCALE = [1, 0.965, 0.935, 0.905];
-const STACK_OPACITY = [1, 0.6, 0.42, 0.3];
-const STACK_BLUR = [0, 0.9, 1.7, 2.5];
-
-const INBOX_KIND_OPTIONS = [
-  { value: 'question', label: 'Question' },
-  { value: 'swap_request', label: 'Allocation change' },
-  { value: 'swap_notice', label: 'Swap' },
-];
 
 const INDEPENDENT_KEY = '__independent__';
 
@@ -507,7 +478,7 @@ const AD_HOC_SEEDS: AdHocSeed[] = [
       subject: 'Reminder: your {{conference_name}} fee is still unpaid',
       blocks: [
         { type: 'paragraph', content: "Hi {{delegate_name}},\n\nA quick reminder that your {{role}} registration fee of {{fee}} for {{conference_name}} is still outstanding. You can settle it any time from your account, and if you've paid or arranged a waiver in the last day or two, please ignore this." },
-        { type: 'button', label: 'VIEW MY CONFERENCE', destination: 'documents' },
+        { type: 'button', label: 'View my conference', destination: 'documents' },
         { type: 'paragraph', variant: 'small', content: 'Questions about payment? Reply to this email and the organizing team will help.' },
       ],
       audience: { paymentStatuses: ['unpaid'] },
@@ -530,7 +501,7 @@ const AD_HOC_SEEDS: AdHocSeed[] = [
         { type: 'paragraph', content: 'Add your venue address, doors-open time and transport tips here.' },
         { type: 'paragraph', variant: 'heading', content: 'What to bring' },
         { type: 'paragraph', content: 'Add your dress code, printed materials and anything else to pack here.' },
-        { type: 'button', label: 'VIEW MY CONFERENCE', destination: 'documents' },
+        { type: 'button', label: 'View my conference', destination: 'documents' },
         { type: 'paragraph', variant: 'small', content: "If anything changes we'll email again. This is the one to keep." },
       ],
     },
@@ -552,59 +523,6 @@ const PANEL: React.CSSProperties = {
   boxShadow: '0 0 0 1px rgba(27,56,40,0.07), 0 2px 4px rgba(27,56,40,0.05), 0 10px 26px -10px rgba(27,56,40,0.22)',
 };
 
-/** `PANEL` with a gold wash, and its green sibling.
- *
- *  The gradient runs 150deg, the same direction the neumorphic light already
- *  comes from, so a washed card reads as the SAME ivory material catching more
- *  light, not as a differently coloured card dropped into the page. Both stop
- *  well short of saturation, because every one of them has to carry text:
- *
- *    ink on the darkest corner of the wash        gold      green
- *    NEU.ink   #1C1410 ......................... 14.3:1    12.9:1
- *    SOFT      #6A5A4A .......................... 5.17:1    4.62:1
- *    GOLD_INK  #6B5A15 .......................... 5.30:1      n/a
- *    GREEN_INK #2F6644 ...........................  n/a      4.80:1
- *
- *  The green wash is capped at 0.15 for exactly that reason: at 0.20 GREEN_INK
- *  measured 4.45:1 on its own panel, which fails. Do not deepen either stop
- *  without re-measuring the ink that sits on it. */
-const GOLD_PANEL: React.CSSProperties = {
-  background: 'linear-gradient(150deg, rgba(238,217,138,0.42), rgba(238,217,138,0.10) 62%), #F0EBDD',
-  border: '1px solid rgba(182,135,31,0.34)',
-  boxShadow: LIFTED_SHADOW,
-};
-
-const GREEN_PANEL: React.CSSProperties = {
-  background: 'linear-gradient(150deg, rgba(61,122,82,0.15), rgba(61,122,82,0.04) 62%), #F0EBDD',
-  border: '1px solid rgba(47,102,68,0.26)',
-  boxShadow: LIFTED_SHADOW,
-};
-
-/** The failure wash. Capped at 0.10 (not the 0.12 that looked right) because
- *  SOFT measured 4.53:1 there, inside the rounding error of the AA line.
- *  At 0.10: SOFT 4.72:1, RED 6.44:1, NEU.ink 14.5:1. */
-const RED_PANEL: React.CSSProperties = {
-  background: 'linear-gradient(150deg, rgba(139,32,32,0.10), rgba(139,32,32,0.03) 62%), #F0EBDD',
-  border: '1px solid rgba(139,32,32,0.28)',
-  boxShadow: LIFTED_SHADOW,
-};
-
-/** The pressed well. Neumorphism's other half: `PANEL` is the raised card,
- *  this is a dent IN that card. Lifted verbatim from the live page's
- *  now-playing panel (`live/CommitteeCard.tsx:474-479`) — same base colour,
- *  same inset shadow — so the two surfaces are visibly the same material. */
-const WELL: React.CSSProperties = {
-  backgroundColor: '#EDE7D8',
-  boxShadow: NEU.inSm,
-};
-
-/** A raised token sitting IN a pressed well — the live card's art disc
- *  (`live/CommitteeCard.tsx:487`). This is the one gesture that makes the
- *  system read as neumorphic rather than as flat cards with shadows. */
-const RAISED_DISC: React.CSSProperties = {
-  backgroundColor: '#F0EBDD',
-  boxShadow: NEU.outSm,
-};
 
 /** Same three-state rule queueEventEmail applies: a stub row created by TURN ON
  *  (enabled, empty content) still sends the DEFAULT copy. It delegates to the
@@ -614,30 +532,13 @@ const RAISED_DISC: React.CSSProperties = {
  *  sent as a draft there, which is a subject with a blank page under it. */
 const templateHasContent = hasDraftContent;
 
-/** An automatic email that is on with nothing written in it sends Gavelling's
- *  default copy (29 Sep 2026: said plainly, so nobody thinks it sends blank). */
-const DEFAULT_LABEL = "Uses Gavelling's default";
+/** Whether an automatic email goes out while the conference has no saved row for it.
+ *  'New question' (request_received) and the unfinished-application reminder
+ *  (draft_reminder) are sent by their own functions, outside the shared list, so they are named here: the switch has to show what really happens. */
+const sendsWithoutRowAlone = (key: string) => key === 'request_received' || key === 'draft_reminder' || eventOnWhenMissing(key);
+
 const TEMPLATE_PAIR_ERROR = "Add both a subject and a message, or clear both to use Gavelling's default.";
 
-/** The default's subject and its opening words, for the row's inline preview. */
-function defaultPreviewText(eventKey: string): { subject: string; opening: string } | null {
-  const d = getDefaultEventEmail(eventKey);
-  if (!d) return null;
-  // Merge fields read as plain words in brackets ({{delegate_name}} → [delegate name]).
-  const plain = (t: string) => t
-    .replace(/\{\{\s*([a-z_]+)\s*\}\}/gi, (_m, k: string) => `[${k.replace(/_/g, ' ')}]`)
-    .replace(/[*_`]/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-  const words: string[] = [];
-  for (const b of d.blocks) {
-    // The heading repeats the subject; the opening starts at the greeting.
-    if (b.type === 'paragraph' && b.content && b.variant !== 'heading') words.push(plain(b.content));
-    if (words.join(' ').length > 220) break;
-  }
-  const opening = words.join(' ');
-  return { subject: plain(d.subject), opening: opening.length > 220 ? `${opening.slice(0, 217).trimEnd()}...` : opening };
-}
 
 // ── Automatic-emails registry: grouped by the participant's journey in
 // ./automaticEmails.ts (exhaustive over EventKey, the same compile-time
@@ -667,7 +568,7 @@ function formatSentAt(iso: string | null): string | null {
   const d = new Date(iso);
   const time = d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
   const isToday = d.toDateString() === new Date().toDateString();
-  return isToday ? time : `${time} · ${formatDate(iso)}`;
+  return isToday ? time : `${time}, ${formatDate(iso)}`;
 }
 
 function formatDateRange(start: string, end: string): string {
@@ -678,6 +579,7 @@ function roleLabel(role: string) {
   const map: Record<string, string> = {
     delegate: 'Delegate', chair: 'Chair', 'head-delegate': 'Head Delegate',
     'faculty-advisor': 'Faculty Advisor', observer: 'Observer',
+    secretariat: 'Secretariat', staff: 'Staff',
   };
   return map[role] ?? role;
 }
@@ -766,223 +668,21 @@ function toggleInSet<T>(set: Set<T>, value: T): Set<T> {
   return next;
 }
 
-// Dots keep their status hues; TEXT uses the inks that actually pass on the
-// tinted chip surfaces (see ../live/tokens for the measurements — #3D7A52 is
-// 4.30:1 and #B6871F 2.72:1, both fail as text).
-const STATUS_COLORS: Record<string, { text: string; Icon: typeof Clock }> = {
-  sent:      { text: GREEN_INK, Icon: CheckCircle2 },
-  scheduled: { text: GOLD_INK, Icon: Clock },
-  draft:     { text: SOFT, Icon: PenLine },
-  failed:    { text: RED, Icon: XCircle },
-  pending:   { text: GOLD_INK, Icon: Clock },
+/** What the outbox says about one person, in the organiser's words. */
+const OUTBOX_WORDS: Record<string, { text: string; ink: string }> = {
+  sent: { text: 'Delivered', ink: GREEN_INK },
+  failed: { text: 'Failed', ink: RED },
+  pending: { text: 'Sending', ink: GOLD_INK },
+  sending: { text: 'Sending', ink: GOLD_INK },
+  held: { text: 'Paused', ink: GOLD_INK },
 };
 
-function outboxStatusColor(status: string) {
-  return STATUS_COLORS[status] ?? { text: SOFT, Icon: CircleDashed };
-}
+const peopleCount = (n: number) => `${n.toLocaleString('en-GB')} ${n === 1 ? 'person' : 'people'}`;
 
-// ── Small shared bits ─────────────────────────────────────────────────────────
-
-/** The title above one of the three sections.
- *
- *  It sits OUTSIDE the card, not inside it, so the three headings align on one
- *  baseline no matter how tall or short the card under each of them is, which is
- *  thing that makes three columns read as three peers rather than as a stack
- *  of unrelated panels.
- *
- *  Every disc passes a lucide `fallback`: the Fluent art is a CDN image and a
- *  blocked request must land on a glyph, never on a hole. */
-function ColumnHeading({
-  emoji, icon, gradient, title, sub, count,
-}: {
-  emoji: string;
-  icon: typeof Bell;
-  gradient: NeuGradient;
-  title: string;
-  sub: string;
-  /** Unread badge. Rendered only above zero, in the forest/gold pairing. */
-  count?: number;
-}) {
-  return (
-    <div className="flex items-center gap-3 mb-3">
-      <NeuIconDisc gradient={gradient} emoji={emoji} icon={icon} size={44} />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <h2
-            className="font-black"
-            style={{
-              color: NEU.ink, fontFamily: OUTFIT, fontSize: 22,
-              lineHeight: 1.1, letterSpacing: '-0.022em',
-              textWrap: 'balance', overflowWrap: 'anywhere',
-            }}
-          >
-            {title}
-          </h2>
-          {!!count && count > 0 && (
-            <span
-              className="inline-flex items-baseline gap-1 flex-shrink-0"
-              style={{ fontFamily: OUTFIT, fontVariantNumeric: 'tabular-nums' }}
-            >
-              <span style={{ color: GOLD_INK, fontSize: 22, fontWeight: 900, lineHeight: 1.1 }}>{count}</span>
-              <span style={{ color: SOFT, fontSize: 12, fontWeight: 700 }}>unread</span>
-            </span>
-          )}
-        </div>
-        <p
-          style={{
-            color: SOFT, fontFamily: OUTFIT, fontSize: 12.5,
-            lineHeight: 1.4, marginBlockStart: 2, textWrap: 'pretty',
-          }}
-        >
-          {sub}
-        </p>
-      </div>
-    </div>
-  );
-}
-
-function GhostBtn({
-  onClick, children, title: btnTitle, danger = false, disabled = false,
-}: {
-  onClick: () => void; children: React.ReactNode; title?: string; danger?: boolean; disabled?: boolean;
-}) {
-  const ink = danger ? RED : '#1C1410';
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      title={btnTitle}
-      disabled={disabled}
-      className="rounded-lg py-1.5 px-3 text-xs font-bold focus:outline-none active:scale-[0.96] disabled:opacity-50"
-      style={{
-        border: danger ? '1px solid rgba(139,32,32,0.3)' : CARD_BORDER,
-        color: ink, backgroundColor: 'transparent', fontFamily: OUTFIT,
-        cursor: disabled ? 'default' : 'pointer', minHeight: 32,
-        transitionProperty: 'background-color, transform', transitionDuration: '180ms', transitionTimingFunction: EASE,
-      }}
-      onMouseEnter={e => { if (!disabled) (e.currentTarget as HTMLElement).style.backgroundColor = danger ? 'rgba(139,32,32,0.06)' : 'rgba(27,56,40,0.05)'; }}
-      onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
-    >
-      {children}
-    </button>
-  );
-}
-
-/** The landing's primary action. One step past the live page's forest buttons:
- *  a two-stop forest gradient, an inner top highlight so it reads extruded,
- *  gold ink (#EED98A on #1B3828 is 8.9:1), lift on hover, 0.96 press. */
-function PrimaryBtn({
-  onClick, children, icon: Icon, disabled = false,
-}: {
-  onClick: () => void; children: React.ReactNode; icon?: typeof Plus; disabled?: boolean;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className="inline-flex items-center gap-1.5 rounded-xl px-4 text-xs font-bold focus:outline-none active:scale-[0.96] disabled:opacity-60"
-      style={{
-        minHeight: 40,
-        background: 'linear-gradient(160deg, #24513A 0%, #1B3828 62%)',
-        color: '#EED98A', fontFamily: OUTFIT,
-        border: 'none', cursor: disabled ? 'default' : 'pointer',
-        boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.18), 0 4px 12px -2px rgba(27,56,40,0.28)',
-        transitionProperty: 'box-shadow, filter, transform', transitionDuration: '180ms', transitionTimingFunction: EASE,
-      }}
-      onMouseEnter={e => {
-        if (disabled) return;
-        const el = e.currentTarget as HTMLElement;
-        el.style.boxShadow = 'inset 0 1px 0 rgba(255,255,255,0.22), 0 7px 16px -3px rgba(27,56,40,0.34)';
-        el.style.filter = 'brightness(1.06)';
-      }}
-      onMouseLeave={e => {
-        const el = e.currentTarget as HTMLElement;
-        el.style.boxShadow = 'inset 0 1px 0 rgba(255,255,255,0.18), 0 4px 12px -2px rgba(27,56,40,0.28)';
-        el.style.filter = 'none';
-      }}
-    >
-      {Icon && <Icon size={14} strokeWidth={2.5} />} {children}
-    </button>
-  );
-}
-
-/** One card on the "Coming up" rail. Gold-tinted when it is a recommendation;
- *  otherwise the same ivory panel as everything else. Exactly one action. */
-function RailCard({
-  icon: Icon, emoji, title, sub, gold = false, live = false,
-  actionLabel, onAction, onDismiss,
-}: {
-  icon: typeof Bell;
-  /** Fluent 3D asset name. `icon` stays required and becomes its fallback, so
-   *  a blocked CDN degrades to exactly the glyph this card had before. */
-  emoji: string;
-  title: string; sub?: string; gold?: boolean; live?: boolean;
-  actionLabel?: string; onAction?: () => void; onDismiss?: () => void;
-}) {
-  return (
-    <div
-      className="relative flex items-start gap-3 rounded-2xl px-4 py-3.5"
-      style={{
-        // FULL WIDTH, not `flex: 1 1 240px` with a 340px cap. These cards used
-        // to wrap across a full-page rail; they are a column now, and a card
-        // that stops at 340px inside a 420px column leaves a ragged right edge
-        // down the whole section.
-        ...(gold ? GOLD_PANEL : PANEL),
-        width: '100%',
-      }}
-    >
-      <NeuIconDisc
-        gradient={gold ? NEU_GRADIENTS.gold : NEU_GRADIENTS.forest}
-        emoji={emoji}
-        icon={Icon}
-        size={38}
-        style={{ marginTop: 1 }}
-      />
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-bold flex items-center gap-1.5" style={{ color: '#1C1410', fontFamily: OUTFIT, lineHeight: 1.3, textWrap: 'pretty' }}>
-          {live && <span className="inline-block rounded-full animate-pulse flex-shrink-0" style={{ width: 7, height: 7, backgroundColor: '#B6871F' }} />}
-          {title}
-        </p>
-        {sub && (
-          <p className="text-xs mt-0.5" style={{ color: SOFT, fontFamily: OUTFIT, lineHeight: 1.45, textWrap: 'pretty' }}>
-            {sub}
-          </p>
-        )}
-        {actionLabel && onAction && (
-          <button
-            type="button"
-            onClick={onAction}
-            className="inline-flex items-center gap-1 mt-1.5 text-xs font-bold focus:outline-none active:scale-[0.96]"
-            style={{
-              color: '#1B3828', background: 'none', border: 'none', padding: '4px 0',
-              fontFamily: OUTFIT, cursor: 'pointer',
-              transitionProperty: 'transform', transitionDuration: '150ms', transitionTimingFunction: EASE,
-            }}
-          >
-            {actionLabel} <ArrowRight size={12} strokeWidth={2.5} />
-          </button>
-        )}
-      </div>
-      {onDismiss && (
-        <button
-          type="button"
-          onClick={onDismiss}
-          title="Dismiss for now"
-          aria-label={`Dismiss "${title}" for now`}
-          className="absolute focus:outline-none"
-          style={{
-            top: 4, right: 4, padding: 7, border: 'none', background: 'none',
-            color: SOFT, cursor: 'pointer', lineHeight: 0, borderRadius: 8,
-          }}
-          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = '#1C1410'; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = SOFT; }}
-        >
-          <X size={12} />
-        </button>
-      )}
-    </div>
-  );
+/** "21 Dec", with the year only when it is not this one. */
+function shortDate(iso: string): string {
+  const d = new Date(iso);
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', ...(d.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }) });
 }
 
 // ── New-email picker ─────────────────────────────────────────────────────────
@@ -1006,10 +706,6 @@ function RailCard({
 //   • The saved-emails list left with it: those rows already have a home in
 //     "In the works" on the landing, and duplicating them here made a picker
 //     that grew without bound.
-//
-// Rendered through `Portal` per the repo's floating-layer rule — no ancestor's
-// `overflow` can clip it, and it cannot inherit a stacking context from the
-// band it was opened from.
 function NewEmailModal({
   onClose, onPick, onCustom, reach,
 }: {
@@ -1023,116 +719,37 @@ function NewEmailModal({
    *  use, so the card and the SEND button can never disagree. */
   reach: Record<string, number | null>;
 }) {
-  // Escape closes, and the scroll lock stops the landing drifting behind the
-  // scrim on trackpads.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
-    window.addEventListener('keydown', onKey);
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prev;
-    };
-  }, [onClose]);
-
   return (
-    <Portal>
-      <div
-        className="fixed inset-0 z-[120] flex items-center justify-center p-4 overflow-y-auto"
-        style={{ backgroundColor: 'rgba(27,56,40,0.42)', backdropFilter: 'blur(3px)' }}
-        onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Start a new email"
-      >
-        <div
-          className="relative w-full rounded-3xl p-5 sm:p-6 my-auto"
-          style={{
-            ...PANEL,
-            maxWidth: 760,
-            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.75), 0 0 0 1px rgba(27,56,40,0.07), 16px 18px 46px rgba(27,56,40,0.34)',
-            animation: `commsPop 220ms ${EASE} both`,
-          }}
-        >
-          <style>{`@keyframes commsPop{from{opacity:0;transform:translateY(10px) scale(0.985)}to{opacity:1;transform:none}}`}</style>
-
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close"
-            className="absolute focus:outline-none rounded-lg"
-            style={{ top: 12, right: 12, padding: 8, border: 'none', background: 'none', color: SOFT, cursor: 'pointer', lineHeight: 0 }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = '#1C1410'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = SOFT; }}
-          >
-            <X size={16} />
-          </button>
-
-          <h2
-            style={{ color: '#1C1410', fontFamily: OUTFIT, fontSize: 24, fontWeight: 800, letterSpacing: '-0.015em', lineHeight: 1.15, textWrap: 'balance' }}
-          >
-            What are you sending?
-          </h2>
-          <p style={{ color: '#5A4A3C', fontFamily: OUTFIT, fontSize: 15, marginBlockStart: 4, textWrap: 'pretty' }}>
-            Pick a starting point. You can change every word.
-          </p>
-
-          <div className="grid gap-3 sm:grid-cols-2" style={{ marginBlockStart: 18 }}>
-            {AD_HOC_SEEDS.map(seed => {
-              const reachOf = seed.id in reach ? reach[seed.id] : null;
-              return (
-              <button
-                key={seed.id}
-                type="button"
-                onClick={() => onPick(seed)}
-                className="gv-seed rounded-2xl p-4 text-left flex items-start gap-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-                style={{
-                  backgroundColor: '#FFFFFF', border: '2px solid rgba(27,56,40,0.10)', cursor: 'pointer',
-                  transitionProperty: 'border-color, transform', transitionDuration: '160ms', transitionTimingFunction: EASE,
-                }}
-              >
-                <span
-                  className="flex items-center justify-center rounded-xl flex-shrink-0"
-                  style={{ width: 44, height: 44, backgroundColor: 'rgba(238,217,138,0.5)' }}
-                  aria-hidden
-                >
-                  <Emoji3D name={seed.emoji} size={26} fallback={FileText} fallbackColor="#1B3828" />
-                </span>
-                <span className="min-w-0 flex-1 block">
-                  <span className="block" style={{ color: '#1C1410', fontFamily: OUTFIT, fontSize: 16, fontWeight: 700, lineHeight: 1.25, overflowWrap: 'anywhere' }}>
-                    {seed.title}
+    <PopupCard
+      title="What Are You Sending?" onClose={onClose} width={720}
+      footer={<CrispButton tone="line" onClick={onCustom}>Write my own</CrispButton>}
+    >
+      <div className="grid gap-3 sm:grid-cols-2">
+        {AD_HOC_SEEDS.map(seed => {
+          const reachOf = seed.id in reach ? reach[seed.id] : null;
+          return (
+            <button
+              key={seed.id}
+              type="button"
+              onClick={() => onPick(seed)}
+              className="text-start flex items-start gap-3 border-0 cursor-pointer bg-white shadow-[inset_0_0_0_1px_rgba(28,20,16,0.16)] hover:shadow-[inset_0_0_0_2px_#1B3828] transition-shadow focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B6871F]"
+              style={{ padding: 16, borderRadius: POPUP_INNER_RADIUS, fontFamily: OUTFIT }}
+            >
+              <Emoji3D name={seed.emoji} size={36} fallback={FileText} fallbackColor="#1B3828" />
+              <span className="min-w-0 flex-1 block">
+                <span className="block [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontSize: 16.5, fontWeight: 700, lineHeight: 1.25 }}>{seed.title}</span>
+                <span className="block" style={{ color: SOFT, fontSize: 14, lineHeight: 1.4, marginBlockStart: 3 }}>{seed.blurb}</span>
+                {reachOf !== null && (
+                  <span className="block" style={{ marginBlockStart: 6, color: reachOf === 0 ? SOFT : '#1B3828', fontSize: 14, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+                    {reachOf === 0 ? 'Nobody yet' : `Goes to ${peopleCount(reachOf)}`}
                   </span>
-                  <span className="block" style={{ color: '#5A4A3C', fontFamily: OUTFIT, fontSize: 13.5, lineHeight: 1.4, marginBlockStart: 3, textWrap: 'pretty' }}>
-                    {seed.blurb}
-                  </span>
-                  {reachOf !== null && (
-                    <span className="flex items-center gap-1.5" style={{ marginBlockStart: 6, color: reachOf === 0 ? '#5A4A3C' : '#1B3828', fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-                      <Users size={14} aria-hidden />
-                      {reachOf === 0 ? 'Nobody yet' : `Goes to ${reachOf.toLocaleString()} ${reachOf === 1 ? 'person' : 'people'}`}
-                    </span>
-                  )}
-                </span>
-              </button>
-              );
-            })}
-          </div>
-          <style>{`.gv-seed:hover{border-color:rgba(27,56,40,0.45)!important;transform:translateY(-1px)}@media (prefers-reduced-motion: reduce){.gv-seed{transition:none!important}.gv-seed:hover{transform:none}}`}</style>
-
-          {/* The one custom button, under a rule so it reads as the other
-              branch rather than a fifth template. */}
-          <div
-            className="flex flex-wrap items-center justify-between gap-3"
-            style={{ marginBlockStart: 18, paddingBlockStart: 15, borderTop: '1px solid rgba(27,56,40,0.11)' }}
-          >
-            <p style={{ color: '#5A4A3C', fontFamily: OUTFIT, fontSize: 14, textWrap: 'pretty', flex: '1 1 200px' }}>
-              Nothing here fits? Start with a blank email.
-            </p>
-            <PrimaryBtn icon={PenLine} onClick={onCustom}>Write my own</PrimaryBtn>
-          </div>
-        </div>
+                )}
+              </span>
+            </button>
+          );
+        })}
       </div>
-    </Portal>
+    </PopupCard>
   );
 }
 
@@ -1171,300 +788,6 @@ function NewEmailModal({
 // The rail did not die — it lost its promoted card. Whatever the console is
 // showing, `promoted` names, and the rail skips it. Nothing is ever said twice.
 
-type ConsoleTone = 'alert' | 'live' | 'warn' | 'calm' | 'idle';
-
-/** Which rail chip this console state has absorbed, so the rail can skip it. */
-type PromotedKey = 'draining' | 'unanswered' | 'session-codes' | null;
-
-interface ConsoleModel {
-  tone: ConsoleTone;
-  eyebrow: string;
-  headline: string;
-  sub: string;
-  icon: typeof Bell;
-  /** Animated dot on the eyebrow — only ever true for mail actually in flight. */
-  pulse: boolean;
-  action: { label: string; onClick: () => void } | null;
-  promoted: PromotedKey;
-}
-
-const CONSOLE_INK: Record<ConsoleTone, string> = {
-  alert: RED,
-  live: GOLD_INK,
-  warn: GOLD_INK,
-  calm: GREEN_INK,
-  idle: SOFT,
-};
-
-/** Disc fill per tone. Tinted, never saturated — the disc is a token in a
- *  well, and the well is ivory. */
-const CONSOLE_DISC: Record<ConsoleTone, string> = {
-  alert: 'linear-gradient(150deg, rgba(139,32,32,0.16), rgba(139,32,32,0.05))',
-  live: 'linear-gradient(150deg, rgba(182,135,31,0.24), rgba(182,135,31,0.07))',
-  warn: 'linear-gradient(150deg, rgba(182,135,31,0.24), rgba(182,135,31,0.07))',
-  calm: 'linear-gradient(150deg, rgba(61,122,82,0.20), rgba(61,122,82,0.06))',
-  idle: 'linear-gradient(150deg, rgba(27,56,40,0.10), rgba(27,56,40,0.03))',
-};
-
-/** The art per tone. 3D over lucide, because the console is the one thing on
- *  the page that has to be readable from across a room, and a monochrome
- *  forest glyph at 22px is not. Every one keeps its lucide glyph as the CDN
- *  fallback, so a blocked image degrades to what was there before. */
-const CONSOLE_EMOJI: Record<ConsoleTone, string> = {
-  alert: 'Warning',
-  live: 'Envelope with arrow',
-  warn: 'Bellhop bell',
-  calm: 'Check mark button',
-  idle: 'Envelope',
-};
-
-/** The card surface per tone. The wash rides on the OUTER card and the well
- *  inside stays the neutral pressed dent, so every word in the console sits on
- *  ivory whatever the state is: the colour is a band around the statement,
- *  never behind it. `idle` gets no wash at all: nothing has happened yet, and
- *  a coloured card would be saying something. */
-const CONSOLE_PANEL: Record<ConsoleTone, React.CSSProperties> = {
-  alert: RED_PANEL,
-  live: GOLD_PANEL,
-  warn: GOLD_PANEL,
-  calm: GREEN_PANEL,
-  idle: PANEL,
-};
-
-/** Meter fill per tone — the live card's `toneFill`, same two-stop idea. */
-const CONSOLE_FILL: Record<ConsoleTone, [string, string]> = {
-  alert: ['#8B2020', '#B04A4A'],
-  live: ['#B6871F', '#EED98A'],
-  warn: ['#B6871F', '#EED98A'],
-  calm: ['#2F6644', '#3D7A52'],
-  idle: ['#9A8A78', '#C8BEA8'],
-};
-
-/** THE PANEL. Raised card, pressed well inside it, raised disc inside that —
- *  the three-layer neumorphic stack the live card uses, at the one place on
- *  this page that has earned the depth.
- *
- *  The scrubber is ALWAYS rendered, even at 0%, exactly as on the live card:
- *  an empty track is a statement, a missing one is a hole. */
-function Console({
-  model, delivered, attempted, meterTone,
-}: {
-  model: ConsoleModel;
-  delivered: number;
-  attempted: number;
-  /** THE METER'S OWN TONE, deliberately separate from `model.tone`.
-   *
-   *  The scrubber measures one thing — how much mail actually landed — and it
-   *  must say the same thing whatever the console is talking about. When the
-   *  console was on "12 questions have never been answered" the bar inherited
-   *  the warn gold and rendered a full gold track, which read as a warning
-   *  about delivery when delivery was in fact perfect. Green means everything
-   *  arrived, gold means some is still moving, red means some did not. */
-  meterTone: ConsoleTone;
-}) {
-  const ink = CONSOLE_INK[model.tone];
-  const [from, to] = CONSOLE_FILL[meterTone];
-  const pct = attempted > 0 ? Math.round((delivered / attempted) * 100) : 0;
-  const Icon = model.icon;
-
-  return (
-    <section
-      className="rounded-3xl p-3.5 sm:p-4 flex flex-col"
-      style={{ ...CONSOLE_PANEL[model.tone], flex: '1 1 auto' }}
-      data-tutorial="comms-console"
-      aria-live="polite"
-    >
-      <div className="rounded-2xl p-4 flex flex-col flex-1" style={WELL}>
-        <div className="flex items-start gap-3.5 min-w-0 flex-1">
-          {/* The art. A raised disc in a pressed well — a token in a slot. */}
-          <span
-            className="flex items-center justify-center rounded-full flex-shrink-0"
-            style={{ ...RAISED_DISC, width: 58, height: 58 }}
-            aria-hidden
-          >
-            <span
-              className="flex items-center justify-center rounded-full"
-              style={{ width: 44, height: 44, background: CONSOLE_DISC[model.tone] }}
-            >
-              <Emoji3D name={CONSOLE_EMOJI[model.tone]} size={28} fallback={Icon} fallbackColor={ink} />
-            </span>
-          </span>
-
-          <div className="min-w-0 flex-1">
-            <p
-              className="font-extrabold uppercase flex items-center gap-1.5"
-              style={{
-                color: ink, fontFamily: OUTFIT, fontSize: 11.5,
-                letterSpacing: '0.09em', lineHeight: 1.25, overflowWrap: 'anywhere',
-              }}
-            >
-              {model.pulse && (
-                <span
-                  className="inline-block rounded-full animate-pulse flex-shrink-0"
-                  style={{ width: 7, height: 7, backgroundColor: '#B6871F' }}
-                />
-              )}
-              {model.eyebrow}
-            </p>
-            {/* The headline. Tight tracking and tabular figures, so a number
-                that ticks while mail drains does not reflow the line. */}
-            <p
-              className="font-extrabold"
-              style={{
-                color: '#1C1410', fontFamily: OUTFIT,
-                // NOT a vw clamp any more. `2.1vw` sized the headline off the
-                // VIEWPORT while the console now lives in a third of it, so at
-                // 1440 it asked for 26px inside a 420px column and "63 emails
-                // never arrived" broke across four lines. Fixed 21px, which is
-                // the same optical weight the old clamp produced at the width
-                // this column actually is.
-                fontSize: 21,
-                lineHeight: 1.16, letterSpacing: '-0.016em',
-                textWrap: 'balance', fontVariantNumeric: 'tabular-nums',
-                overflowWrap: 'anywhere', marginBlockStart: 3,
-              }}
-            >
-              {model.headline}
-            </p>
-            <p
-              className="font-medium"
-              style={{
-                color: SOFT, fontFamily: OUTFIT, fontSize: 13,
-                lineHeight: 1.45, marginBlockStart: 4,
-                textWrap: 'pretty', maxWidth: 560,
-              }}
-            >
-              {model.sub}
-            </p>
-          </div>
-
-          {/* The action sits with the statement it follows from, not in a
-              toolbar at the other end of the page.
-              EXACTLY ONE, and it is always the state's own action. NEW EMAIL
-              used to sit here too and the two gradient buttons read as a pair
-              of equals — which is wrong, because on the failure state one of
-              them said "63 emails never arrived" and the other said "write
-              another". NEW EMAIL is a property of the PAGE, not of any state,
-              so it moved to the page header. */}
-          {/* NOT beside the statement any more. `sm:` is a VIEWPORT query and
-              the console is now a column, so on a wide screen it put a
-              gradient button into a 420px card next to a headline and squeezed
-              both. One action, always under the words it follows from. */}
-        </div>
-
-        {/* The delivery scrubber. Measures what actually left the building:
-            delivered against everything ever attempted for this conference. */}
-        <div style={{ marginBlockStart: 14 }}>
-          <div
-            className="w-full overflow-hidden"
-            style={{
-              height: 6, borderRadius: 6, backgroundColor: '#F0EBDD',
-              // The empty track keeps its FULL inset. On the live card the
-              // 0.55 dim is fine because that card's track sits on a lighter
-              // well; here a dimmed empty track vanished into the well
-              // completely, which turns "nothing sent yet" into a missing
-              // element rather than a stated one. Only the fill is absent.
-              boxShadow: NEU.inSm,
-            }}
-          >
-            <div
-              style={{
-                inlineSize: `${pct}%`, height: '100%', borderRadius: 6,
-                background: `linear-gradient(90deg, ${from}, ${to})`,
-                transition: `inline-size 900ms ${EASE}`,
-              }}
-            />
-          </div>
-          <div
-            className="flex items-start justify-between gap-3"
-            style={{
-              marginBlockStart: 6, fontFamily: OUTFIT, fontSize: 11,
-              fontWeight: 700, letterSpacing: '0.05em',
-              fontVariantNumeric: 'tabular-nums', color: SOFT,
-            }}
-          >
-            <span className="uppercase">
-              {attempted > 0
-                ? `${delivered.toLocaleString()} of ${attempted.toLocaleString()} delivered`
-                : 'Nothing sent yet'}
-            </span>
-            <span className="uppercase flex-shrink-0" style={{ color: attempted > 0 ? CONSOLE_INK[meterTone] : SOFT }}>
-              {attempted > 0 ? `${pct}%` : ''}
-            </span>
-          </div>
-        </div>
-
-        {model.action && (
-          <div className="flex" style={{ marginBlockStart: 12 }}>
-            <PrimaryBtn onClick={model.action.onClick}>{model.action.label}</PrimaryBtn>
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
-
-/** One pressed figure in the stat strip. Deliberately tight and identical in
- *  every state — the live card's "what has happened" band: static facts, low
- *  contrast in the hierarchy, so the console above keeps dominating. */
-function StatWell({
-  label, value, ink = '#1C1410', onClick, title: wellTitle, emoji, icon: Icon,
-}: {
-  label: string; value: string | number; ink?: string;
-  onClick?: () => void; title?: string;
-  /** Fluent 3D art, seated top-right of the well. Decorative and aria-hidden:
-   *  the figure and its label already say everything, so a blocked CDN image
-   *  costs the strip nothing. */
-  emoji: string; icon: typeof Bell;
-}) {
-  const interactive = !!onClick;
-  const Tag = (interactive ? 'button' : 'div') as 'button';
-  return (
-    <Tag
-      {...(interactive ? { type: 'button' as const, onClick, title: wellTitle } : {})}
-      className={`rounded-xl px-3 py-2.5 text-left min-w-0 focus:outline-none${interactive ? ' active:scale-[0.97]' : ''}`}
-      style={{
-        ...WELL,
-        flex: '1 1 90px',
-        border: 'none',
-        cursor: interactive ? 'pointer' : 'default',
-        transitionProperty: 'box-shadow, transform',
-        transitionDuration: '180ms',
-        transitionTimingFunction: EASE,
-      }}
-      onMouseEnter={interactive ? e => {
-        (e.currentTarget as HTMLElement).style.boxShadow =
-          'inset 3px 3px 8px rgba(27,56,40,0.17), inset -3px -3px 8px rgba(255,255,255,0.7)';
-      } : undefined}
-      onMouseLeave={interactive ? e => {
-        (e.currentTarget as HTMLElement).style.boxShadow = WELL.boxShadow as string;
-      } : undefined}
-    >
-      <span className="flex items-center justify-between gap-2">
-        <span
-          className="block font-extrabold"
-          style={{
-            color: ink, fontFamily: OUTFIT, fontSize: 21, lineHeight: 1.05,
-            letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums',
-          }}
-        >
-          {value}
-        </span>
-        <Emoji3D name={emoji} size={20} fallback={Icon} fallbackColor={SOFT} style={{ opacity: 0.95 }} />
-      </span>
-      <span
-        className="block font-bold uppercase"
-        style={{
-          color: SOFT, fontFamily: OUTFIT, fontSize: 12,
-          letterSpacing: '0.09em', lineHeight: 1.3, marginBlockStart: 3,
-          textWrap: 'pretty',
-        }}
-      >
-        {label}
-      </span>
-    </Tag>
-  );
-}
 
 // ── CommunicationsPage ────────────────────────────────────────────────────────
 
@@ -1515,16 +838,25 @@ function CommunicationsPageInner() {
 
   // ── Data state ──
   const [templates, setTemplates] = useState<EmailTemplate[]>([]);
-  const [applications, setApplications] = useState<AppRow[]>([]);
+  const [applicationRows, setApplications] = useState<AppRow[]>([]);
   // {{fee}} per application, read from the invoices (src/lib/feeToken.ts) with the applications list.
   const [feeTokens, setFeeTokens] = useState<Map<string, string>>(() => new Map());
   const [committees, setCommittees] = useState<Committee[]>([]);
+  // A chair's committee is the dais they sit on (src/lib/chairDaises.ts): most
+  // chair applications carry none, so "People in DISEC" used to miss its chairs
+  // and {{committee}} came out blank for them. The real send reads the same.
+  const applications = useMemo(() => {
+    const dais = new Map<string, Committee>();
+    for (const c of committees) for (const uid of c.chair_user_ids ?? []) if (!dais.has(uid)) dais.set(uid, c);
+    return applicationRows.map(a => {
+      const c = a.role === 'chair' && !a.assigned_committee_id && a.user_id ? dais.get(a.user_id) : undefined;
+      return c ? { ...a, assigned_committee_id: c.id, assigned_committee: { abbreviation: c.abbreviation, name: c.name, session_code: c.session_code } } : a;
+    });
+  }, [applicationRows, committees]);
   const [societies, setSocieties] = useState<Society[]>([]);
   const [roleConfigs, setRoleConfigs] = useState<RoleFeeConfig[]>([]);
   const [emailSends, setEmailSends] = useState<EmailSend[]>([]);
-  const [outboxPending, setOutboxPending] = useState(0);
-  const [outboxFeed, setOutboxFeed] = useState<OutboxFeedRow[]>([]);
-  const [draftStatusRows, setDraftStatusRows] = useState<DraftStatusRow[]>([]);
+  const [outboxFeed, setOutboxFeed] = useState<OutboxSummaryRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [deepLinkHandled, setDeepLinkHandled] = useState(false);
 
@@ -1533,13 +865,13 @@ function CommunicationsPageInner() {
   // registry of self-sending emails, one click off the landing. Below 1024px
   // the inbox column collapses into its own tab.
   const [view, setView] = useState<CommsView>('home');
-  const [historyExpandedId, setHistoryExpandedId] = useState<string | null>(null);
-  const [recipientsExpandedId, setRecipientsExpandedId] = useState<string | null>(null);
-  const [autoExpandedKey, setAutoExpandedKey] = useState<string | null>(null);
-  const [expandedEventKeys, setExpandedEventKeys] = useState<Set<string>>(new Set());
-  const [worklistOpen, setWorklistOpen] = useState(true);
+  /** The email open under Emails you sent: `draft:`, `send:` or `auto:` and its id. */
+  const [sentKey, setSentKey] = useState<string | null>(null);
+  const [sentPeople, setSentPeople] = useState(false);
+  /** Sent bodies are heavy, so each is read when that email is first opened. */
+  const [sentBodies, setSentBodies] = useState<Record<string, { html: string | null } | 'loading' | 'error'>>({});
   const [dismissedRail, setDismissedRail] = useState<Record<string, number>>({});
-  const [outboxBySend, setOutboxBySend] = useState<Record<string, OutboxDetailRow[] | 'loading'>>({});
+  const [outboxBySend, setOutboxBySend] = useState<Record<string, OutboxDetailRow[] | 'loading' | 'error'>>({});
 
   // ── Inbox state ──
   const [inboxRequests, setInboxRequests] = useState<InboxRequest[]>([]);
@@ -1547,21 +879,7 @@ function CommunicationsPageInner() {
   const [inboxProfiles, setInboxProfiles] = useState<Map<string, InboxProfile>>(new Map());
   const [inboxRoles, setInboxRoles] = useState<Map<string, string>>(new Map());
   const [selectedRequestId, setSelectedRequestId] = useState<string | null>(null);
-  // Filters, same semantics as the Applications page's FILTERS popover:
-  // chips within a section OR together, sections AND together, empty
-  // section = no constraint. Search stays outside the popover.
-  const [inboxStatusFilter, setInboxStatusFilter] = useState<Set<string>>(new Set());
-  const [inboxKindFilter, setInboxKindFilter] = useState<Set<string>>(new Set());
-  const [inboxDateFrom, setInboxDateFrom] = useState('');
-  const [inboxDateTo, setInboxDateTo] = useState('');
   const [inboxSearch, setInboxSearch] = useState('');
-  const [inboxPage, setInboxPage] = useState(1);
-  // The full thread list under the stack band. Closed by default: the band at
-  // the top of the page is a prompt to answer the people waiting, not a mail
-  // client. Opening it is how you get at the search, the filters, the pages
-  // and every thread that has already been read.
-  const [inboxExpanded, setInboxExpanded] = useState(false);
-  const [markingAllRead, setMarkingAllRead] = useState(false);
   const [replyText, setReplyText] = useState('');
   const [closeConfirmOpen, setCloseConfirmOpen] = useState(false);
   const [swapActing, setSwapActing] = useState(false);
@@ -1703,23 +1021,31 @@ function CommunicationsPageInner() {
     return () => loadSeqs.current[key] === seq;
   }, []);
 
+  /** A failed read keeps what is on screen and says so once: an empty list here
+   *  reads as "nothing sent" or "nobody applied". */
+  const loadFailed = useCallback(() => {
+    notifyErr('Some of this page could not be loaded. Refresh to try again.', 'communications-load');
+  }, []);
+
   const loadTemplates = useCallback(async () => {
     if (!conferenceId || !accessToken) return;
     const fresh = beginLoad('templates');
     const supabase = getAuthedClient(accessToken);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('email_templates')
       .select('id, conference_id, event_key, name, subject, body, body_blocks, enabled, delivery, updated_at, audience, recurring_enabled, recurring_interval_days, recurring_max_sends, attachments')
       .eq('conference_id', conferenceId);
     if (!fresh()) return;
+    if (error) { loadFailed(); return; } // the switches keep what they showed
     setTemplates((data ?? []) as EmailTemplate[]);
-  }, [conferenceId, accessToken, beginLoad]);
+  }, [conferenceId, accessToken, beginLoad, loadFailed]);
 
   const loadApplications = useCallback(async () => {
     if (!conferenceId || !accessToken) return;
     const fresh = beginLoad('applications');
     const supabase = getAuthedClient(accessToken);
-    const { data } = await supabase
+    // Paged: one request stops at 1,000 people, who would silently get no email.
+    const { data, error } = await fetchAllRows((from, to) => supabase
       .from('applications')
       .select(`
         id, user_id, role, status, payment_status, attending, society_id,
@@ -1731,111 +1057,87 @@ function CommunicationsPageInner() {
         invited_email, invited_name, aid_status
       `)
       .eq('conference_id', conferenceId)
-      .neq('status', 'payment_pending'); // Pay when they apply: not sent yet (prompt 8)
+      .neq('status', 'payment_pending') // Pay when they apply: not sent yet (prompt 8)
+      .order('id')
+      .range(from, to));
     if (!fresh()) return;
+    if (error) { loadFailed(); return; }
     const apps = (data ?? []) as unknown as AppRow[];
     setApplications(apps);
     const fees = await readFeeTokens(supabase, apps.map(a => a.id));
     if (!fresh()) return;
     setFeeTokens(fees);
-  }, [conferenceId, accessToken, beginLoad]);
+  }, [conferenceId, accessToken, beginLoad, loadFailed]);
 
   const loadCommittees = useCallback(async () => {
     if (!conferenceId || !accessToken) return;
     const fresh = beginLoad('committees');
     const supabase = getAuthedClient(accessToken);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('conference_committees')
-      .select('id, name, abbreviation, study_guides_publish_at, study_guides_notified_at')
+      .select('id, name, abbreviation, study_guides_publish_at, study_guides_notified_at, session_code, chair_user_ids')
       .eq('conference_id', conferenceId)
       .order('name', { ascending: true });
     if (!fresh()) return;
+    if (error) { loadFailed(); return; }
     setCommittees((data ?? []) as Committee[]);
-  }, [conferenceId, accessToken, beginLoad]);
+  }, [conferenceId, accessToken, beginLoad, loadFailed]);
 
   const loadSocieties = useCallback(async () => {
     if (!conferenceId || !accessToken) return;
     const fresh = beginLoad('societies');
     const supabase = getAuthedClient(accessToken);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('societies')
       .select('id, name')
       .eq('conference_id', conferenceId)
       .order('name', { ascending: true });
     if (!fresh()) return;
+    if (error) { loadFailed(); return; }
     setSocieties((data ?? []) as Society[]);
-  }, [conferenceId, accessToken, beginLoad]);
+  }, [conferenceId, accessToken, beginLoad, loadFailed]);
 
   const loadRoleConfigs = useCallback(async () => {
     if (!conferenceId || !accessToken) return;
     const fresh = beginLoad('roleConfigs');
     const supabase = getAuthedClient(accessToken);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('application_role_configs')
       .select('role, fee_amount, fee_currency, fee_phases')
       .eq('conference_id', conferenceId);
     if (!fresh()) return;
+    if (error) { loadFailed(); return; }
     setRoleConfigs((data ?? []) as unknown as RoleFeeConfig[]);
-  }, [conferenceId, accessToken, beginLoad]);
+  }, [conferenceId, accessToken, beginLoad, loadFailed]);
 
   const loadEmailSends = useCallback(async () => {
     if (!conferenceId || !accessToken) return;
     const fresh = beginLoad('emailSends');
     const supabase = getAuthedClient(accessToken);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('email_sends')
-      .select('id, subject, recipient_filter, recipient_count, scheduled_at, sent_at, status, created_at, body_html')
+      .select('id, subject, recipient_filter, recipient_count, scheduled_at, sent_at, status, created_at')
       .eq('conference_id', conferenceId)
       .order('created_at', { ascending: false });
     if (!fresh()) return;
+    if (error) { loadFailed(); return; }
     setEmailSends((data ?? []) as unknown as EmailSend[]);
-  }, [conferenceId, accessToken, beginLoad]);
+  }, [conferenceId, accessToken, beginLoad, loadFailed]);
 
-  const loadOutboxPending = useCallback(async () => {
-    if (!conferenceId || !accessToken) return;
-    const fresh = beginLoad('outboxPending');
-    const supabase = getAuthedClient(accessToken);
-    const { count } = await supabase
-      .from('email_outbox')
-      .select('id', { count: 'exact', head: true })
-      .eq('conference_id', conferenceId)
-      .eq('status', 'pending');
-    if (!fresh()) return;
-    setOutboxPending(count ?? 0);
-  }, [conferenceId, accessToken, beginLoad]);
 
-  // The whole outbox, summary columns only (no bodies) — feeds the Sent band's
-  // automatic-send groups, the delivered/failed splits and the fire counts on
-  // the Automatic emails registry. READ ONLY: this page stays a writer of
-  // pending rows + the delivery kicker; the cron jobs own everything else.
+  // Everything sent, counted by the database: feeds the automatic-send groups,
+  // the delivered/failed splits and the failure banner. The people behind one
+  // line are read only when somebody opens them (loadSentPeople).
   const loadOutboxFeed = useCallback(async () => {
     if (!conferenceId || !accessToken) return;
     const fresh = beginLoad('outboxFeed');
-    const supabase = getAuthedClient(accessToken);
-    const { data } = await supabase
-      .from('email_outbox')
-      .select('id, template_id, email_send_id, recipient_application_id, recipient_email, subject, status, error, sent_at, created_at, send_after, fallback_fields')
-      .eq('conference_id', conferenceId)
-      .order('created_at', { ascending: false })
-      .limit(4000);
+    const { data, error } = await getAuthedClient(accessToken).rpc('sent_email_summary', { p_conf: conferenceId });
     if (!fresh()) return;
-    setOutboxFeed((data ?? []) as OutboxFeedRow[]);
-  }, [conferenceId, accessToken, beginLoad]);
+    const res = data as { ok?: boolean; groups?: OutboxSummaryRow[] } | null;
+    if (error || !res?.ok) { loadFailed(); return; }
+    setOutboxFeed(res.groups ?? []);
+  }, [conferenceId, accessToken, beginLoad, loadFailed]);
 
-  // In-progress application drafts, via the security-barrier status view (the
-  // raw table is not organiser-readable). Failure here just leaves the
-  // "reminders due" rail card off — nothing else depends on it.
-  const loadDraftStatus = useCallback(async () => {
-    if (!conferenceId || !accessToken) return;
-    const fresh = beginLoad('draftStatus');
-    const supabase = getAuthedClient(accessToken);
-    const { data } = await supabase
-      .from('application_draft_status')
-      .select('id, updated_at, reminders_sent, reminder_opt_out')
-      .eq('conference_id', conferenceId);
-    if (!fresh()) return;
-    setDraftStatusRows((data ?? []) as DraftStatusRow[]);
-  }, [conferenceId, accessToken, beginLoad]);
 
   // All requests + all their messages in two queries, modest for a single
   // conference's Q&R volume, and lets the list snippet / unread rule compute
@@ -1844,12 +1146,13 @@ function CommunicationsPageInner() {
     if (!conferenceId || !accessToken) return;
     const fresh = beginLoad('inbox');
     const supabase = getAuthedClient(accessToken);
-    const { data: reqData } = await supabase
+    const { data: reqData, error: reqError } = await supabase
       .from('conference_requests')
       .select('id, user_id, application_id, subject, status, kind, metadata, seen_by_organizer, organizer_seen_at, created_at, last_message_at')
       .eq('conference_id', conferenceId)
       .order('created_at', { ascending: false });
     if (!fresh()) return;
+    if (reqError) { loadFailed(); return; }
     const requests = (reqData ?? []) as InboxRequest[];
     setInboxRequests(requests);
 
@@ -1879,18 +1182,18 @@ function CommunicationsPageInner() {
       if (!roleMap.has(a.user_id)) roleMap.set(a.user_id, a.role);
     }
     setInboxRoles(roleMap);
-  }, [conferenceId, accessToken, beginLoad]);
+  }, [conferenceId, accessToken, beginLoad, loadFailed]);
 
   useEffect(() => {
     if (!conferenceId) return;
     setLoading(true);
-    Promise.all([loadTemplates(), loadApplications(), loadCommittees(), loadSocieties(), loadRoleConfigs(), loadEmailSends(), loadOutboxPending(), loadOutboxFeed(), loadDraftStatus(), loadInbox()])
+    Promise.all([loadTemplates(), loadApplications(), loadCommittees(), loadSocieties(), loadRoleConfigs(), loadEmailSends(), loadOutboxFeed(), loadInbox()])
       .finally(() => setLoading(false));
     // conferenceId, not conference: every load callback above is itself keyed
     // on conferenceId, so this only re-fires when the id genuinely changes, a
     // background refresh (quiet or otherwise) that swaps in a new conference
     // object with the same id must never restart the page load.
-  }, [conferenceId, loadTemplates, loadApplications, loadCommittees, loadSocieties, loadRoleConfigs, loadEmailSends, loadOutboxPending, loadOutboxFeed, loadDraftStatus, loadInbox]);
+  }, [conferenceId, loadTemplates, loadApplications, loadCommittees, loadSocieties, loadRoleConfigs, loadEmailSends, loadOutboxFeed, loadInbox]);
 
   // Load the rail-card 24h snoozes for this conference (client-local).
   useEffect(() => {
@@ -1933,12 +1236,21 @@ function CommunicationsPageInner() {
   useEffect(() => {
     if (sweptRef.current || !conferenceId || !accessToken) return;
     sweptRef.current = true;
-    triggerEmailDelivery(getAuthedClient(accessToken)).then(() => {
-      loadOutboxPending();
+    triggerEmailDelivery(getAuthedClient(accessToken)).then(({ sent, failed }) => {
+      if (sent + failed === 0) return;
       loadEmailSends();
       loadOutboxFeed();
     });
-  }, [conferenceId, accessToken, loadOutboxPending, loadEmailSends, loadOutboxFeed]);
+  }, [conferenceId, accessToken, loadEmailSends, loadOutboxFeed]);
+
+  async function loadSentBody(key: string) {
+    const id = key.startsWith('send:') ? key.slice(5) : null;
+    if (!id || !accessToken || (sentBodies[id] !== undefined && sentBodies[id] !== 'error')) return;
+    setSentBodies(prev => ({ ...prev, [id]: 'loading' }));
+    const { data, error } = await getAuthedClient(accessToken)
+      .from('email_sends').select('body_html').eq('id', id).maybeSingle();
+    setSentBodies(prev => ({ ...prev, [id]: error || !data ? 'error' : { html: (data as { body_html: string | null }).body_html } }));
+  }
 
   // ── Inbox derived data ───────────────────────────────────────────────────
 
@@ -1974,49 +1286,8 @@ function CommunicationsPageInner() {
     return msgs.filter(m => !m.is_organizer && (!r.organizer_seen_at || m.created_at > r.organizer_seen_at)).length;
   }
 
-  const filteredInboxRequests = useMemo(() => {
-    const q = inboxSearch.trim().toLowerCase();
-    return inboxRequests
-      .filter(r => (inboxStatusFilter.size === 0 ? true : inboxStatusFilter.has(r.status)))
-      .filter(r => (inboxKindFilter.size === 0 ? true : inboxKindFilter.has(r.kind)))
-      .filter(r => (q ? r.subject.toLowerCase().includes(q) : true))
-      .filter(r => (inboxDateFrom ? r.created_at.slice(0, 10) >= inboxDateFrom : true))
-      .filter(r => (inboxDateTo ? r.created_at.slice(0, 10) <= inboxDateTo : true))
-      // Last-activity-wins (see lastActivityOf) — a status change alone
-      // (approved, denied, closed) never reorders the list.
-      .sort((a, b) => lastActivityOf(b).localeCompare(lastActivityOf(a)));
-  }, [inboxRequests, inboxStatusFilter, inboxKindFilter, inboxSearch, inboxDateFrom, inboxDateTo, inboxMessagesByRequest]);
-
-  // Changing any filter resets to page one.
-  useEffect(() => { setInboxPage(1); }, [inboxStatusFilter, inboxKindFilter, inboxSearch, inboxDateFrom, inboxDateTo]);
-
-  const INBOX_PAGE_SIZE = 15;
-  const inboxTotalPages = Math.max(1, Math.ceil(filteredInboxRequests.length / INBOX_PAGE_SIZE));
-  const pagedInboxRequests = filteredInboxRequests.slice((inboxPage - 1) * INBOX_PAGE_SIZE, inboxPage * INBOX_PAGE_SIZE);
-  const inboxActiveFilterCount =
-    (inboxStatusFilter.size > 0 ? 1 : 0) +
-    (inboxKindFilter.size > 0 ? 1 : 0) +
-    (inboxDateFrom || inboxDateTo ? 1 : 0);
-  // Threads-with-unread count, over the whole inbox (unaffected by the
-  // active filters) — the INBOX tab badge and header count.
-  const inboxUnreadThreadCount = inboxRequests.filter(r => unreadCountOf(r) > 0).length;
-  // MARK ALL READ only ever acts on the current page ("currently visible").
-  const inboxVisibleUnreadCount = pagedInboxRequests.filter(r => unreadCountOf(r) > 0).length;
 
   // ── THE STACK BAND ────────────────────────────────────────────────────────
-  // The band at the top of the page is built from the WHOLE inbox, never from
-  // filteredInboxRequests: the filters belong to the list you open underneath
-  // it, and a band whose job is "who is waiting on me" must not be silenced by
-  // a filter somebody left on. Unread first, each half newest-activity-first,
-  // so the two crisp rows at the front are always the two oldest-unanswered
-  // things a person can act on right now.
-  const inboxByActivity = [...inboxRequests].sort((a, b) => lastActivityOf(b).localeCompare(lastActivityOf(a)));
-  const stackUnread = inboxByActivity.filter(r => unreadCountOf(r) > 0);
-  const stackRead = inboxByActivity.filter(r => unreadCountOf(r) === 0);
-  // Two crisp rows, at most. Three ghosts behind them, at most, and the ghosts
-  // are decoration: what they say is repeated verbatim in the full list.
-  const stackLive = stackUnread.slice(0, 2);
-  const stackGhosts = [...stackUnread.slice(stackLive.length), ...stackRead].slice(0, 3);
 
   const selectedRequest = inboxRequests.find(r => r.id === selectedRequestId) ?? null;
   const selectedMessages = selectedRequestId ? inboxMessagesByRequest.get(selectedRequestId) ?? [] : [];
@@ -2044,27 +1315,25 @@ function CommunicationsPageInner() {
       const t = r.template_id ? templateById.get(r.template_id) : undefined;
       if (t && !t.event_key) continue; // legacy ad-hoc rows without a send id
       const eventKey = t?.event_key ?? null;
-      const day = r.created_at.slice(0, 10);
-      const key = `${eventKey ?? `s:${r.subject}`}|${day}`;
+      const key = `${eventKey ?? `s:${r.subject}`}|${r.day}`;
       let g = map.get(key);
       if (!g) {
         g = {
-          key, eventKey, day, latestAt: r.created_at,
+          key, eventKey, day: r.day, latestAt: r.latest_at,
           label: eventKey ? getEventLabel(eventKey) : (r.subject || '(No subject)'),
-          count: 0, delivered: 0, failed: 0, pending: 0, fallback: 0, fallbackFields: [], rows: [],
+          count: 0, delivered: 0, failed: 0, pending: 0, held: 0, fallback: 0, fallbackFields: [], sources: [],
         };
         map.set(key, g);
       }
-      g.count += 1;
-      if ((r.fallback_fields?.length ?? 0) > 0) {
-        g.fallback += 1;
-        for (const f of r.fallback_fields ?? []) if (!g.fallbackFields.includes(f)) g.fallbackFields.push(f);
-      }
-      if (r.status === 'sent') g.delivered += 1;
-      else if (r.status === 'failed') g.failed += 1;
-      else g.pending += 1;
-      if (r.created_at > g.latestAt) g.latestAt = r.created_at;
-      g.rows.push(r);
+      g.count += r.count;
+      g.delivered += r.delivered;
+      g.failed += r.failed;
+      g.pending += r.pending;
+      g.held += r.held;
+      g.fallback += r.fallback;
+      for (const f of r.fallback_fields ?? []) if (!g.fallbackFields.includes(f)) g.fallbackFields.push(f);
+      if (r.latest_at > g.latestAt) g.latestAt = r.latest_at;
+      g.sources.push({ templateId: r.template_id, subject: r.subject });
     }
     return [...map.values()].sort((a, b) => b.latestAt.localeCompare(a.latestAt));
   }, [outboxFeed, templateById]);
@@ -2075,9 +1344,9 @@ function CommunicationsPageInner() {
     for (const r of outboxFeed) {
       if (!r.email_send_id) continue;
       const s = m.get(r.email_send_id) ?? { delivered: 0, failed: 0, pending: 0 };
-      if (r.status === 'sent') s.delivered += 1;
-      else if (r.status === 'failed') s.failed += 1;
-      else s.pending += 1;
+      s.delivered += r.delivered;
+      s.failed += r.failed;
+      s.pending += r.count - r.delivered - r.failed;
       m.set(r.email_send_id, s);
     }
     return m;
@@ -2095,17 +1364,8 @@ function CommunicationsPageInner() {
     return items.sort((a, b) => b.at.localeCompare(a.at));
   }, [emailSends, autoGroups]);
 
-  const failedTotal = useMemo(() => outboxFeed.filter(r => r.status === 'failed').length, [outboxFeed]);
+  const failedTotal = useMemo(() => outboxFeed.reduce((n, r) => n + r.failed, 0), [outboxFeed]);
 
-  /** How many times each automatic event has actually fired, from the outbox. */
-  const fireCountByEvent = useMemo(() => {
-    const m = new Map<string, number>();
-    for (const r of outboxFeed) {
-      const ev = r.template_id ? templateById.get(r.template_id)?.event_key : null;
-      if (ev) m.set(ev, (m.get(ev) ?? 0) + 1);
-    }
-    return m;
-  }, [outboxFeed, templateById]);
 
   // THE `lifecycle` COLUMN IS GONE FROM THIS FILE. It was a draft→ready flag
   // whose only two writers of 'ready' were deleted, so nothing could ever
@@ -2437,7 +1697,7 @@ function CommunicationsPageInner() {
   }
 
   const previewCandidates: PreviewCandidate[] = useMemo(
-    () => applications.map(a => ({ id: a.id, label: a.profiles?.display_name ?? a.invited_name ?? 'Unknown', ctx: buildContext(a) })),
+    () => applications.map(a => ({ id: a.id, label: a.profiles?.display_name ?? a.invited_name ?? 'Unknown', ctx: buildContext(a), audience: emailAudience(a.role, !!a.assigned_committee_id) })),
     [applications, conference, feeTokens] // eslint-disable-line react-hooks/exhaustive-deps
   );
 
@@ -2462,6 +1722,21 @@ function CommunicationsPageInner() {
     }
     return ctx;
   }, [conference, profile, roleConfigs]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The chosen draft or automatic email, drawn here from its wording: no read.
+  const sentDraft = sentKey ? adhocTemplates.find(t => `draft:${t.id}` === sentKey) ?? null : null;
+  const sentGroup = sentKey ? autoGroups.find(g => `auto:${g.key}` === sentKey) ?? null : null;
+  const sentEventKey = sentGroup?.eventKey ?? null;
+  const sentRender = useMemo(() => {
+    if (!conference) return '';
+    if (sentDraft) return renderEmailHtml({ blocks: normalizeBlocks(sentDraft.body_blocks, sentDraft.body), conference, ctx: testSendContext });
+    if (!sentEventKey) return '';
+    const functional = !!(EVENT_REGISTRY as readonly EventDef[]).find(e => e.key === sentEventKey)?.functional;
+    return eventEmailHtml(
+      eventEmailSource({ eventKey: sentEventKey, template: templatesByEvent.get(sentEventKey) ?? null, functional }),
+      sentEventKey, conference, testSendContext,
+    );
+  }, [conference, sentDraft, sentEventKey, templatesByEvent, testSendContext]);
 
   // The Design section's own preview iframe went with the section. The
   // composer's canvas already IS the live preview, rendering the sheet
@@ -2541,6 +1816,21 @@ function CommunicationsPageInner() {
     setAudienceRestored(hasAnySelection);
   }
 
+  /** Whether an email with no row of its own sends today. The chairs' Accepted
+   *  email follows the general one until it is switched or written itself. */
+  const sendsWithoutRow = useCallback((key: string) => (key === CHAIR_ACCEPTED_KEY
+    ? templatesByEvent.get('application_accepted')?.enabled ?? true
+    : sendsWithoutRowAlone(key)), [templatesByEvent]);
+
+  /** The row whose words send for this email today: its own, or for chairs the
+   *  organiser's own Accepted email until there is a chair version. */
+  const sendingTemplate = useCallback((key: string): EmailTemplate | null => {
+    const own = templatesByEvent.get(key);
+    if (own || key !== CHAIR_ACCEPTED_KEY) return own ?? null;
+    const general = templatesByEvent.get('application_accepted');
+    return hasDraftContent(general) ? general ?? null : null;
+  }, [templatesByEvent]);
+
   const openBuilderForEvent = useCallback((ev: EventDef) => {
     const existing = templatesByEvent.get(ev.key);
     // Nothing of their own yet: start from our default wording, so "Edit"
@@ -2567,6 +1857,7 @@ function CommunicationsPageInner() {
     autoAttachSavedRef.current = saved;
     builderAttachmentsRef.current = saved;
     setBuilderAttachments(saved);
+    openingRef.current += 1;
     setBuilderOpen(true);
   }, [templatesByEvent, attachSupport.docs]);
 
@@ -2596,6 +1887,7 @@ function CommunicationsPageInner() {
     autoAttachSavedRef.current = savedFiles;
     builderAttachmentsRef.current = savedFiles;
     setBuilderAttachments(savedFiles);
+    openingRef.current += 1;
     setBuilderOpen(true);
   }
 
@@ -2621,6 +1913,7 @@ function CommunicationsPageInner() {
     builderJustOpenedRef.current = true;
     setPickerOpen(false);
     setBuilderAttachments([]);
+    openingRef.current += 1;
     setBuilderOpen(true);
   }
 
@@ -2692,8 +1985,30 @@ function CommunicationsPageInner() {
     setBuilderBlocks(value.blocks);
   }
 
-  async function persistTemplate(subject: string, blocks: EmailBlock[], opts: { silent: boolean }): Promise<string | null> {
+  // Saves go one after another: Save pressed while the first autosave was still
+  // creating the row used to create a second one.
+  const savingRef = useRef<Promise<string | null>>(Promise.resolve(null));
+  // The row each opening of the builder created, so a late save never lands in the next email opened.
+  const openingRef = useRef(0);
+  const createdIdsRef = useRef(new Map<number, string>());
+  function persistTemplate(subject: string, blocks: EmailBlock[], opts: { silent: boolean }): Promise<string | null> {
+    const opening = openingRef.current;
+    const run = savingRef.current.catch(() => null).then(() => writeTemplate(subject, blocks, opts, opening));
+    savingRef.current = run;
+    return run;
+  }
+
+  /** Back: whatever was typed in the last moment is saved first. */
+  function leaveBuilder() {
+    if (JSON.stringify({ subject: builderSubject, blocks: builderBlocks }) !== builderInitialRef.current) {
+      void persistTemplate(builderSubject, builderBlocks, { silent: true });
+    }
+    closeBuilder();
+  }
+
+  async function writeTemplate(subject: string, blocks: EmailBlock[], opts: { silent: boolean }, opening: number): Promise<string | null> {
     if (!conference || !session) return null;
+    const templateId = builderTemplateId ?? createdIdsRef.current.get(opening) ?? null;
     const isAdHoc = builderEventKey === null;
     const eventDef = builderEventKey ? EVENT_REGISTRY.find(e => e.key === builderEventKey) : null;
     const name = isAdHoc ? builderName.trim() : (eventDef?.label ?? builderEventKey ?? '');
@@ -2741,9 +2056,9 @@ function CommunicationsPageInner() {
       notifyErr(plainOrFallback(msg, friendlyError(error, "Couldn't save the attachments. Please try again.")), 'communications-builder');
     };
 
-    if (builderTemplateId) {
+    if (templateId) {
       // Read back (prompt 144): a row-counted write that returns what it holds.
-      const { data: rows, error } = await supabase.from('email_templates').update(payload).eq('id', builderTemplateId).select('id, attachments');
+      const { data: rows, error } = await supabase.from('email_templates').update(payload).eq('id', templateId).select('id, attachments');
       if (error || (autoAttach && (rows ?? []).length === 0)) {
         if (autoAttach) attachRefused(error);
         else if (!opts.silent) notifyErr(friendlyError(error, "Couldn't save this email. Please try again."), 'communications-builder');
@@ -2751,7 +2066,7 @@ function CommunicationsPageInner() {
       }
       if (autoAttach) autoAttachSavedRef.current = attachList;
       void loadTemplates(); // silent background refresh, never blocks the builder
-      return builderTemplateId;
+      return templateId;
     }
 
     const { data, error } = await supabase.from('email_templates').insert({
@@ -2765,7 +2080,7 @@ function CommunicationsPageInner() {
       // this is one key and not the whole registry. Only on CREATE — an
       // existing row's on/off state is the organiser's, and the update branch
       // above never touches it.
-      enabled: newTemplateStartsEnabled(builderEventKey),
+      enabled: builderEventKey === CHAIR_ACCEPTED_KEY ? sendsWithoutRow(CHAIR_ACCEPTED_KEY) : newTemplateStartsEnabled(builderEventKey),
       // email_templates.delivery is read by nothing (prompt 144): an automatic
       // email sends whenever it is switched on. New rows say 'immediate'.
       delivery: 'immediate',
@@ -2778,7 +2093,8 @@ function CommunicationsPageInner() {
     }
     if (autoAttach) autoAttachSavedRef.current = attachList;
     const newId = (data as { id: string }).id;
-    setBuilderTemplateId(newId);
+    createdIdsRef.current.set(opening, newId);
+    if (openingRef.current === opening) setBuilderTemplateId(newId);
     void loadTemplates(); // silent background refresh, never blocks the builder
     return newId;
   }
@@ -2846,7 +2162,7 @@ function CommunicationsPageInner() {
       const supabase = getAuthedClient(session.access_token);
       // An essential confirmation with no row is already ON (it sends our
       // default), so the press means OFF: write the explicit off row.
-      const turningOff = eventOnWhenMissing(ev.key);
+      const turningOff = sendsWithoutRow(ev.key);
       (async () => {
         const res = turningOff
           ? await turnOffDefaultEmail(supabase, conference.id, ev.key)
@@ -2860,7 +2176,7 @@ function CommunicationsPageInner() {
         void loadTemplates();
       })()
         .catch((e: unknown) => {
-          showFlash('err', friendlyError(e, 'Could not turn this on.'));
+          showFlash('err', friendlyError(e, turningOff ? 'Could not turn this off.' : 'Could not turn this on.'));
         })
         .finally(() => setTogglingEventKeys(s => { const next = new Set(s); next.delete(ev.key); return next; }));
       return;
@@ -2872,8 +2188,9 @@ function CommunicationsPageInner() {
     setTemplates(ts => ts.map(t => (t.id === template.id ? { ...t, enabled: next } : t)));
     const supabase = getAuthedClient(session.access_token);
     (async () => {
-      const { error } = await supabase.from('email_templates').update({ enabled: next }).eq('id', template.id);
+      const { data: changed, error } = await supabase.from('email_templates').update({ enabled: next }).eq('id', template.id).select('id');
       if (error) throw error;
+      if (!changed?.length) throw new UserFacingError('That switch was not saved. Refresh and try again.');
       // One state for allocation emails: "Sending automatically" on Allocations
       // can never sit beside a switched-off Allocation Assigned email (SISMUN,
       // 23 Sep 2026: 138 seated delegates never told). Turning the email off
@@ -2902,8 +2219,9 @@ function CommunicationsPageInner() {
     setTemplates(ts => ts.map(t => (t.id === template.id ? { ...t, ...patch } : t)));
     const supabase = getAuthedClient(session.access_token);
     (async () => {
-      const { error } = await supabase.from('email_templates').update(patch).eq('id', template.id);
+      const { data: changed, error } = await supabase.from('email_templates').update(patch).eq('id', template.id).select('id');
       if (error) throw error;
+      if (!changed?.length) throw new UserFacingError('The reminder settings were not saved. Refresh and try again.');
     })().catch((e: unknown) => {
       setTemplates(ts => ts.map(t => (t.id === template.id ? prev : t)));
       showFlash('err', friendlyError(e, 'Could not update the reminder settings.'));
@@ -2925,10 +2243,11 @@ function CommunicationsPageInner() {
       body_blocks: t.body_blocks,
       delivery: 'immediate',
       enabled: false,
+      audience: t.audience,
       // A copy keeps its files (prompt 144).
       ...(t.attachments ? { attachments: t.attachments } : {}),
       updated_at: new Date().toISOString(),
-    }).select('id, conference_id, event_key, name, subject, body, body_blocks, enabled, delivery, updated_at, audience, recurring_enabled, recurring_interval_days, recurring_max_sends').single();
+    }).select('id, conference_id, event_key, name, subject, body, body_blocks, enabled, delivery, updated_at, audience, recurring_enabled, recurring_interval_days, recurring_max_sends, attachments').single();
     setDuplicatingIds(prev => { const nextSet = new Set(prev); nextSet.delete(t.id); return nextSet; });
     if (error || !data) { showFlash('err', friendlyError(error, 'Could not duplicate the template.')); return; }
     setTemplates(prev => [...prev, data as EmailTemplate]);
@@ -3129,7 +2448,6 @@ function CommunicationsPageInner() {
         body_html: renderEmailHtml({ blocks: withDocumentsButton(builderBlocks, sendAttachments), conference, ctx: {} }),
       }, ...prev]);
     }
-    setOutboxPending(p => p + result.queued);
 
     setSending(false);
     setSendConfirmOpen(false);
@@ -3138,21 +2456,51 @@ function CommunicationsPageInner() {
     showFlash('ok', `Queued ${result.queued} email${result.queued === 1 ? '' : 's'}, sending now.${result.skippedUnresolved > 0 ? ` ${result.skippedUnresolved} not sent, missing ${result.unresolvedFields.map(unresolvedFieldLabel).join(', ')}.` : ''}`);
     void loadTemplates();
     void loadEmailSends();
-    void loadOutboxPending();
     void loadOutboxFeed();
   }
 
-  async function toggleRecipientsExpanded(sendId: string) {
-    if (recipientsExpandedId === sendId) { setRecipientsExpandedId(null); return; }
-    setRecipientsExpandedId(sendId);
-    if (outboxBySend[sendId] || !session) return;
-    setOutboxBySend(prev => ({ ...prev, [sendId]: 'loading' }));
-    const supabase = getAuthedClient(session.access_token);
-    const { data } = await supabase
-      .from('email_outbox')
-      .select('id, recipient_email, status, error, sent_at, recipient_application_id, fallback_fields')
-      .eq('email_send_id', sendId);
-    setOutboxBySend(prev => ({ ...prev, [sendId]: (data ?? []) as OutboxDetailRow[] }));
+  /** Read once per email, when its people are first asked for. An automatic
+   *  email is one day of one event, so its rows are found by template and day. */
+  async function loadSentPeople(key: string) {
+    if (!session || !conferenceId || (outboxBySend[key] && outboxBySend[key] !== 'error')) return;
+    const group = key.startsWith('auto:') ? autoGroups.find(g => `auto:${g.key}` === key) : undefined;
+    if (!key.startsWith('send:') && !group) return;
+    setOutboxBySend(prev => ({ ...prev, [key]: 'loading' }));
+    const db = getAuthedClient(session.access_token);
+    const cols = 'id, recipient_email, status, error, sent_at, recipient_application_id, fallback_fields';
+    const reads = group
+      ? group.sources.map(src => readAllRows<OutboxDetailRow>((from, to) => {
+          const next = new Date(`${group.day}T00:00:00Z`);
+          next.setUTCDate(next.getUTCDate() + 1);
+          const q = db.from('email_outbox').select(cols)
+            .eq('conference_id', conferenceId).is('email_send_id', null)
+            .gte('created_at', `${group.day}T00:00:00Z`).lt('created_at', next.toISOString());
+          return (src.templateId ? q.eq('template_id', src.templateId) : q.is('template_id', null).eq('subject', src.subject ?? ''))
+            .order('id').range(from, to);
+        }))
+      : [readAllRows<OutboxDetailRow>((from, to) =>
+          db.from('email_outbox').select(cols).eq('email_send_id', key.slice(5)).order('id').range(from, to))];
+    const res = await Promise.all(reads);
+    setOutboxBySend(prev => ({ ...prev, [key]: res.some(x => x.error) ? 'error' : res.flatMap(x => x.data) }));
+  }
+
+  function showSentPeople(v: boolean) {
+    setSentPeople(v);
+    if (!sentKey) return;
+    if (v) void loadSentPeople(sentKey); else void loadSentBody(sentKey);
+  }
+
+  function openSent(key: string, people = false) {
+    setSentKey(key);
+    setSentPeople(people);
+    if (people) void loadSentPeople(key); else void loadSentBody(key);
+  }
+
+  /** "See who": the newest email that somebody did not get, opened on its people. */
+  function seeFailed() {
+    const hit = feedItems.find(i => (i.kind === 'auto' ? i.group.failed : splitBySendId.get(i.send.id)?.failed ?? 0) > 0);
+    selectTab('sent');
+    if (hit) openSent(hit.kind === 'auto' ? `auto:${hit.group.key}` : `send:${hit.send.id}`, true);
   }
 
   // ── "Explore emails" walkthrough ──────────────────────────────────────────
@@ -3210,7 +2558,7 @@ function CommunicationsPageInner() {
       id: 'inbox',
       targets: ['comms-inbox'],
       radius: 16,
-      before: () => { setView('home'); setSelectedRequestId(null); setInboxExpanded(false); },
+      before: () => { setView('home'); setSelectedRequestId(null); },
       text: (
         <>
           <TourGold>Inbox</TourGold> is the other direction: questions and allocation swap
@@ -3280,202 +2628,16 @@ function CommunicationsPageInner() {
   // There is no cadence data model; every card below is derived read-only from
   // state already on this page.
 
-  const enabledCount = templates.filter(t => t.event_key && t.enabled).length;
-  const autoDefaultCount = templates.filter(t => t.event_key && t.enabled && !templateHasContent(t)).length;
-
-  // Open threads no organizer has EVER replied to — the strongest signal on
-  // the page (and what the request_received digest keeps nudging about).
-  // swap_notice threads are informational records, not questions, so they
-  // never count as "waiting on a reply".
-  const neverAnsweredCount = inboxRequests.filter(
-    r => r.status === 'open' && r.kind !== 'swap_notice'
-      && !(inboxMessagesByRequest.get(r.id) ?? []).some(m => m.is_organizer)
-  ).length;
-
-  const scheduledRows = outboxFeed.filter(
-    r => r.status === 'pending' && r.send_after && new Date(r.send_after).getTime() > Date.now()
-  );
-  const drainingCount = Math.max(0, outboxPending - scheduledRows.length);
-  const earliestScheduled = scheduledRows.length
-    ? scheduledRows.reduce((min, r) => (r.send_after! < min ? r.send_after! : min), scheduledRows[0].send_after!)
-    : null;
-
-  const draftRemindersDue = draftStatusRows.filter(
-    d => !d.reminder_opt_out && (d.reminders_sent ?? 0) < 3
-      && new Date(d.updated_at).getTime() < Date.now() - 3 * 86400e3
-  ).length;
-
-  const upcomingGuideReleases = committees
-    .filter(
-      c => c.study_guides_publish_at && !c.study_guides_notified_at
-        && new Date(c.study_guides_publish_at).getTime() > Date.now()
-    )
-    // Earliest release first — the rail card says "Next on {date}".
-    .sort((a, b) => a.study_guides_publish_at!.localeCompare(b.study_guides_publish_at!));
 
   const daysToStart = conference.start_date
     ? Math.ceil((new Date(conference.start_date + 'T00:00:00').getTime() - Date.now()) / 86400e3)
     : null;
-  const hasAllocations = applications.some(a => a.assigned_committee_id);
+  const hasAllocations = applications.some(a => a.assigned_committee_id && a.role !== 'chair');
   const joinInvitesSent = outboxFeed.some(
     r => r.template_id && templateById.get(r.template_id)?.event_key === 'session_join_invite'
   );
   const sessionCodesNudge = daysToStart !== null && daysToStart >= 0 && daysToStart <= 30 && hasAllocations && !joinInvitesSent;
 
-  // Superset rule: no request_received row still means the default digest
-  // sends; only an explicit OFF row silences it.
-  const requestReceivedRow = templatesByEvent.get('request_received');
-  const digestOn = !requestReceivedRow || requestReceivedRow.enabled;
-
-  // Gold budget: at most two recommendation-tinted cards at once, in priority
-  // order. Everything past the budget renders as a plain card instead.
-  let goldBudget = 2;
-  const takeGold = (want: boolean) => {
-    if (!want || goldBudget === 0) return false;
-    goldBudget -= 1;
-    return true;
-  };
-  const goldUnanswered = takeGold(neverAnsweredCount > 0 && railCardVisible('unanswered'));
-  const goldDefaults = takeGold(autoDefaultCount > 0);
-  const goldSessionCodes = takeGold(sessionCodesNudge && railCardVisible('session-codes'));
-
-  // ── The console's model ───────────────────────────────────────────────────
-  // See the block comment above `Console`. One state, chosen by a ladder
-  // ordered by what the production data says each condition actually costs.
-
-  /** Everything this conference has ever put in the outbox, and how much of it
-   *  landed. Both come from `outboxFeed`, which is the whole outbox (capped at
-   *  4 000 rows; the busiest real conference is ~250). */
-  const attemptedTotal = outboxFeed.length;
-  // Plain filters, not `useMemo`: this whole block sits AFTER the loading
-  // early-return, so a hook here would be a conditional hook.
-  const deliveredTotal = outboxFeed.filter(r => r.status === 'sent').length;
-
-  /** Three registry events are `functional: true` — chair invite, organizer
-   *  invite, import join invite — and send whether or not a template row
-   *  exists. On a conference that has never touched this page they are the
-   *  only thing sending, and production says they are also the single biggest
-   *  category of real traffic, so the console must not claim nothing happens. */
-  const alwaysOnCount = (EVENT_REGISTRY as readonly EventDef[]).filter(e => e.functional).length;
-
-  // The UNANSWERED figure and the console's ANSWER THEM both land here, and
-  // both mean "show me the whole pile", not "show me the two at the front" —
-  // so this opens the list under the band as well as filtering it.
-  function jumpToInbox() {
-    setInboxStatusFilter(new Set(['open']));
-    setSelectedRequestId(null);
-    setInboxExpanded(true);
-    setView('inbox');
-  }
-
-  const consoleModel: ConsoleModel = (() => {
-    // 1 · Failures outrank everything. 63 of 380 manual-blast rows failed in
-    //     production (16.6%) against ~0% on automatic sends, and the page used
-    //     to report that in an 11px pill halfway down the Sent band.
-    if (failedTotal > 0) {
-      return {
-        tone: 'alert',
-        eyebrow: 'NEEDS A LOOK',
-        headline: `${failedTotal} email${failedTotal === 1 ? '' : 's'} never arrived`,
-        sub: failedTotal === 1
-          ? 'One recipient did not receive their email. Open the send below to see who, and why.'
-          : 'Those recipients did not receive their email. Open the sends below to see who, and why. A bad address is the usual cause and is fixable on the application.',
-        icon: AlertTriangle,
-        pulse: false,
-        action: null,
-        promoted: null,
-      };
-    }
-    // 2 · Mail actually in flight. The only state that earns a pulsing dot.
-    if (drainingCount > 0) {
-      return {
-        tone: 'live',
-        eyebrow: 'SENDING NOW',
-        headline: `${drainingCount} email${drainingCount === 1 ? '' : 's'} on the way`,
-        sub: 'Queued and draining. A large send takes a few minutes to work through. You can leave this page.',
-        icon: Zap,
-        pulse: true,
-        action: null,
-        promoted: 'draining',
-      };
-    }
-    // 3 · Unanswered questions. 43% of production threads have never had a
-    //     single organiser reply, average age 32 days, and the platform is
-    //     already emailing organisers about exactly this.
-    if (neverAnsweredCount > 0 && railCardVisible('unanswered')) {
-      return {
-        tone: 'warn',
-        eyebrow: 'WAITING ON YOU',
-        headline: `${neverAnsweredCount} question${neverAnsweredCount === 1 ? '' : 's'} ${neverAnsweredCount === 1 ? 'has' : 'have'} never been answered`,
-        sub: digestOn
-          ? 'Nobody on your team has replied yet. A reminder digest keeps nudging while they wait.'
-          : 'Nobody on your team has replied yet, and the reminder digest is switched off.',
-        icon: MessageSquare,
-        pulse: false,
-        action: { label: 'Answer them', onClick: jumpToInbox },
-        promoted: 'unanswered',
-      };
-    }
-    // 4 · Session codes, once the conference is close enough to matter.
-    if (sessionCodesNudge && railCardVisible('session-codes')) {
-      return {
-        tone: 'warn',
-        eyebrow: 'BEFORE THE FIRST SESSION',
-        headline: 'Session codes have not gone out',
-        sub: `${conference.acronym || 'The conference'} starts ${daysToStart === 0 ? 'today' : `in ${daysToStart} day${daysToStart === 1 ? '' : 's'}`} and allocated delegates still have no join invite.`,
-        icon: KeyRound,
-        pulse: false,
-        action: {
-          label: 'Send join invites',
-          onClick: () => {
-            const def = EVENT_REGISTRY.find(e => e.key === 'session_join_invite');
-            if (def) { setView('automatic'); openBuilderForEvent(def); }
-          },
-        },
-        promoted: 'session-codes',
-      };
-    }
-    // 5 · THE MODAL STATE. 88 of 157 production conferences reach this page
-    //     with nothing on it at all. It is not an error and it should not read
-    //     like an empty inbox — the platform is already writing to these
-    //     people. Say so.
-    if (attemptedTotal === 0) {
-      return {
-        tone: 'calm',
-        eyebrow: 'NOTHING TO DO YET',
-        headline: enabledCount > 0
-          ? `${enabledCount + alwaysOnCount} emails are ready to send themselves`
-          : 'Gavelling is already writing to your delegates',
-        sub: `Chair invites, organiser invites and account invites always send${enabledCount > 0 ? `, and you have ${enabledCount} more switched on` : ''}. They go out the moment an application lands, a place is offered or a fee clears. You do not have to write them.`,
-        icon: Bell,
-        pulse: false,
-        action: { label: 'See what sends', onClick: () => setView('automatic') },
-        promoted: null,
-      };
-    }
-    // 6 · Steady state.
-    return {
-      tone: 'calm',
-      eyebrow: 'ALL CLEAR',
-      headline: `${deliveredTotal.toLocaleString()} email${deliveredTotal === 1 ? '' : 's'} delivered`,
-      sub: `Nothing queued and nothing waiting on a reply. ${enabledCount + alwaysOnCount} automatic email${enabledCount + alwaysOnCount === 1 ? '' : 's'} ${enabledCount + alwaysOnCount === 1 ? 'is' : 'are'} still watching for the next thing that happens.`,
-      icon: BadgeCheck,
-      pulse: false,
-      action: null,
-      promoted: null,
-    };
-  })();
-
-  // The rail keeps everything the console did NOT absorb. Nothing is said
-  // twice, which is why the rail can now be a quiet second row.
-  const railHasCards =
-    (drainingCount > 0 && consoleModel.promoted !== 'draining')
-    || scheduledRows.length > 0
-    || (neverAnsweredCount > 0 && railCardVisible('unanswered') && consoleModel.promoted !== 'unanswered')
-    || (draftRemindersDue > 0 && railCardVisible('draft-reminders'))
-    || upcomingGuideReleases.length > 0
-    || (sessionCodesNudge && railCardVisible('session-codes') && consoleModel.promoted !== 'session-codes')
-    || autoDefaultCount > 0;
 
   const eventDef = builderEventKey ? EVENT_REGISTRY.find(e => e.key === builderEventKey) ?? null : null;
   // Recipients whose copy would still carry a ⚠field⚠ marker (a {{country}}
@@ -3499,134 +2661,135 @@ function CommunicationsPageInner() {
   const attachProblem = attachOn ? attachmentsProblem(builderAttachments) : null;
   const shownAttachments = attachOn ? builderAttachments : [];
 
-  // ── Row renderer for ad-hoc templates (SEND lives in the editor and is
-  // always visible, so these rows carry no state of their own) ─────────────
+  // ── Emails you sent ──────────────────────────────────────────────────────
 
-  function renderAdHocRow(t: EmailTemplate) {
+  function renderRecipientRow(r: OutboxDetailRow) {
+    const app = r.recipient_application_id ? appById.get(r.recipient_application_id) : undefined;
+    const name = app?.profiles?.display_name ?? app?.invited_name ?? null;
+    const word = OUTBOX_WORDS[r.status] ?? { text: r.status, ink: SOFT };
+    const sentLabel = formatSentAt(r.sent_at);
+    const failure = r.status === 'failed' && r.error ? friendlyDeliveryError(r.error, r.recipient_email) : null;
+    const noFields = r.fallback_fields?.length ? joinFieldLabels([...r.fallback_fields].sort()) : null;
     return (
-      <div
-        key={t.id}
-        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl px-4 py-3"
-        style={PANEL}
-      >
-        <div className="min-w-0 flex-1" style={{ minWidth: 180 }}>
-          <p className="font-semibold text-sm [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontFamily: OUTFIT }}>{t.name}</p>
-          <p className="text-xs truncate mt-0.5" style={{ color: SOFT, fontFamily: OUTFIT }} title={`${t.subject || '(No subject)'} · Edited ${formatDate(t.updated_at)}`}>
-            {t.subject || '(No subject)'} · Edited {formatDate(t.updated_at)}
+      <li key={r.id} className="flex items-start gap-3 py-2.5" style={{ fontFamily: OUTFIT }}>
+        <PersonFace url={app?.profiles?.avatar_url} name={name ?? r.recipient_email} size={40} />
+        <div className="min-w-0 flex-1">
+          <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontSize: 15.5, fontWeight: 700, lineHeight: 1.3, color: '#1C1410' }}>
+            <ProfileLink userId={app?.user_id} name={name}>{name ?? r.recipient_email ?? 'No email'}</ProfileLink>
           </p>
+          {name && <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontSize: 14, lineHeight: 1.4, color: SOFT }}>{r.recipient_email ?? 'No email'}</p>}
+          {failure && (
+            <p className="[overflow-wrap:anywhere]" style={{ margin: '3px 0 0', fontSize: 14, lineHeight: 1.45, color: RED }}>
+              {failure.text}{' '}
+              {failure.fixable && (
+                <Link
+                  href={`/manage/${conference?.slug}/import?tab=imported${r.recipient_application_id ? `&fix=${r.recipient_application_id}` : ''}`}
+                  className="font-bold underline underline-offset-4 rounded focus:outline-none focus-visible:outline-2 focus-visible:outline-[#B6871F]"
+                  style={{ color: '#1B3828' }}
+                >
+                  Fix it now
+                </Link>
+              )}
+            </p>
+          )}
+          {noFields && <p style={{ margin: '3px 0 0', fontSize: 14, lineHeight: 1.45, color: RED }}>{`Got our default copy: no ${noFields} yet`}</p>}
         </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
-          <GhostBtn onClick={() => handleDuplicateTemplate(t)} title="Duplicate" disabled={duplicatingIds.has(t.id)}>
-            <Copy size={13} />
-          </GhostBtn>
-          <GhostBtn onClick={() => openBuilderForAdHoc(t)}>Edit</GhostBtn>
-          <button
-            onClick={() => openBuilderForAdHoc(t)}
-            className="rounded-lg py-1.5 px-3 text-xs font-bold focus:outline-none active:scale-[0.96]"
-            style={{
-              background: 'linear-gradient(160deg, #24513A 0%, #1B3828 62%)', color: '#EED98A', fontFamily: OUTFIT,
-              border: 'none', cursor: 'pointer', minHeight: 32,
-              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.18), 3px 4px 9px rgba(27,56,40,0.26)',
-              transitionProperty: 'filter, transform', transitionDuration: '160ms', transitionTimingFunction: EASE,
-            }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.filter = 'brightness(1.07)'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.filter = 'none'; }}
-          >
-            Send
-          </button>
-          <GhostBtn onClick={() => handleDeleteTemplate(t)} title="Delete" danger disabled={deletingIds.has(t.id)}>
-            <X size={13} />
-          </GhostBtn>
-        </div>
-      </div>
+        <p className="flex-shrink-0 text-end" style={{ margin: 0, fontSize: 14, lineHeight: 1.4, color: SOFT, fontVariantNumeric: 'tabular-nums' }}>
+          <b className="block" style={{ color: word.ink }}>{word.text}</b>
+          {sentLabel}
+        </p>
+      </li>
     );
   }
 
-  // ── Shared recipient row (avatar + name + delivery state) ─────────────────
-  // One renderer for both ad-hoc recipient breakdowns (lazy-fetched per send)
-  // and automatic groups (already loaded via the feed).
-  function renderRecipientRow(r: OutboxDetailRow) {
-    const rc = outboxStatusColor(r.status);
-    const app = r.recipient_application_id ? appById.get(r.recipient_application_id) : undefined;
-    const name = app?.profiles?.display_name ?? app?.invited_name ?? null;
-    const avatarUrl = app?.profiles?.avatar_url ?? null;
-    const sentLabel = formatSentAt(r.sent_at);
-    return (
-      <div
-        key={r.id}
-        className="flex items-center justify-between gap-2 rounded-lg px-2.5 py-1.5"
-        style={{ backgroundColor: '#FAF8F3', border: '1px solid rgba(27,56,40,0.09)' }}
-      >
-        <div className="flex items-center gap-2 min-w-0">
-          <ProfileLink userId={app?.user_id} name={name}>
-            <span className="flex items-center gap-2 min-w-0">
-              {avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={avatarUrl}
-                  alt=""
-                  className="rounded-full object-cover flex-shrink-0"
-                  style={{ width: 24, height: 24, outline: '1px solid rgba(0,0,0,0.1)', outlineOffset: -1 }}
-                />
-              ) : (
-                <span
-                  className="flex items-center justify-center rounded-full flex-shrink-0"
-                  style={{ width: 24, height: 24, backgroundColor: 'rgba(27,56,40,0.1)', color: '#1B3828', fontSize: 11, fontWeight: 700, fontFamily: OUTFIT }}
-                >
-                  {(name ?? r.recipient_email ?? '?').charAt(0).toUpperCase()}
-                </span>
-              )}
-              <span className="min-w-0">
-                {name && (
-                  <span className="block text-xs font-semibold [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontFamily: OUTFIT }}>{name}</span>
-                )}
-                <span className="block [overflow-wrap:anywhere]" style={{ fontSize: name ? 10.5 : 12, color: name ? SOFT : '#1C1410', fontFamily: OUTFIT }}>
-                  {r.recipient_email ?? 'No email'}
-                </span>
-              </span>
-            </span>
-          </ProfileLink>
-        </div>
-        <div className="flex items-center gap-2 flex-shrink-0">
-          {(r.fallback_fields?.length ?? 0) > 0 && (
-            <span className="text-xs" style={{ color: RED, fontFamily: OUTFIT }}>
-              {`Default copy: no ${joinFieldLabels([...(r.fallback_fields ?? [])].sort())} yet`}
-            </span>
-          )}
-          {r.status === 'failed' && r.error && (() => {
-            const failure = friendlyDeliveryError(r.error, r.recipient_email);
-            return (
-              <>
-                <span className="text-xs truncate" style={{ color: RED, fontFamily: OUTFIT, maxWidth: 300 }} title={failure.text}>
-                  {failure.text}
-                </span>
-                {failure.fixable && (
-                  <Link
-                    href={`/manage/${conference?.slug}/import?tab=imported${r.recipient_application_id ? `&fix=${r.recipient_application_id}` : ''}`}
-                    className="inline-flex items-center gap-1 rounded-lg py-1 px-2.5 text-xs font-bold flex-shrink-0 focus:outline-none"
-                    style={{ border: '1px solid rgba(139,32,32,0.35)', color: RED, backgroundColor: 'rgba(139,32,32,0.06)', fontFamily: OUTFIT, textDecoration: 'none', whiteSpace: 'nowrap' }}
-                  >
-                    <Wrench size={11} /> Fix it now
-                  </Link>
-                )}
-              </>
-            );
-          })()}
-          {sentLabel && (
-            <span className="text-xs flex-shrink-0" style={{ color: SOFT, fontFamily: OUTFIT, fontVariantNumeric: 'tabular-nums' }}>
-              {sentLabel}
-            </span>
-          )}
-          <span
-            className="inline-flex items-center gap-1 flex-shrink-0"
-            style={{ fontSize: 12, fontWeight: 700, fontFamily: OUTFIT, color: rc.text }}
-          >
-            <rc.Icon size={14} strokeWidth={2.2} aria-hidden />
-            {r.status.charAt(0).toUpperCase() + r.status.slice(1)}
-          </span>
-        </div>
-      </div>
-    );
+  function recipientList(rows: OutboxDetailRow[]) {
+    // Whoever did not get it comes first.
+    const sorted = [...rows].sort((a, b) => Number(b.status === 'failed') - Number(a.status === 'failed'));
+    return <ul style={{ listStyle: 'none', margin: 0, padding: 0 }}>{sorted.map(renderRecipientRow)}</ul>;
+  }
+
+  const quiet = (text: string) => <p style={{ margin: '8px 0 0', fontFamily: OUTFIT, fontSize: 15, color: SOFT }}>{text}</p>;
+
+  /** "412 delivered, 3 failed", or how many people when nothing is known per person. */
+  function sentCounts(c: { delivered: number; failed: number; pending: number; held?: number } | undefined, people: number): React.ReactNode {
+    const parts: React.ReactNode[] = [];
+    if (c?.delivered) parts.push(<span key="d">{c.delivered.toLocaleString('en-GB')} delivered</span>);
+    if (c?.failed) parts.push(<span key="f" style={{ color: RED }}>{c.failed.toLocaleString('en-GB')} failed</span>);
+    if (c?.pending) parts.push(<span key="p">{c.pending.toLocaleString('en-GB')} sending</span>);
+    if (c?.held) parts.push(<span key="h">{c.held.toLocaleString('en-GB')} paused</span>);
+    if (parts.length === 0) return peopleCount(people);
+    return parts.flatMap((x, i) => (i ? [', ', x] : [x]));
+  }
+
+  const sentItems: SentItem[] = [
+    ...adhocTemplates.map(t => ({ key: `draft:${t.id}`, title: t.name || t.subject || '(No subject)', line: `Draft, edited ${shortDate(t.updated_at)}`, draft: true })),
+    ...feedItems.map((i): SentItem => {
+      if (i.kind === 'auto') {
+        const g = i.group;
+        return { key: `auto:${g.key}`, title: g.label, line: `Automatic, ${shortDate(g.latestAt)}, ${peopleCount(g.count)}`, problem: g.failed ? `${g.failed} failed` : null };
+      }
+      const e = i.send;
+      const failed = splitBySendId.get(e.id)?.failed ?? 0;
+      return {
+        key: `send:${e.id}`, title: e.subject || '(No subject)',
+        line: [e.status === 'scheduled' ? 'Scheduled' : e.status === 'draft' ? 'Not sent' : null, shortDate(i.at), e.recipient_count > 0 ? peopleCount(e.recipient_count) : null].filter(Boolean).join(', '),
+        problem: failed ? `${failed} failed` : e.status === 'failed' ? 'not sent' : null,
+      };
+    }),
+  ];
+
+  function sentDetail(): SentDetail | null {
+    if (!sentKey) return null;
+    const rows = outboxBySend[sentKey];
+    const people = !rows || rows === 'loading'
+      ? <div className="animate-pulse flex flex-col gap-3 mt-2" aria-busy="true">{[0, 1, 2].map(i => <div key={i} style={{ height: 44, borderRadius: 12, backgroundColor: '#E8E6E1' }} />)}</div>
+      : rows === 'error'
+        ? <div className="flex flex-col items-start gap-3">{quiet('The list of people could not be loaded.')}<CrispButton tone="line" onClick={() => loadSentPeople(sentKey)}>Try again</CrispButton></div>
+        : rows.length === 0 ? quiet('Nothing was recorded per person for this email.') : recipientList(rows);
+    if (sentDraft) {
+      const t = sentDraft;
+      return {
+        title: t.name || t.subject || '(No subject)',
+        counts: t.subject || '(No subject)',
+        about: `Draft, edited ${formatDate(t.updated_at)}`,
+        preview: sentRender ? { state: 'html', content: sentRender } : null,
+        people: null,
+        actions: (
+          <>
+            <CrispButton onClick={() => openBuilderForAdHoc(t)}>Edit and send</CrispButton>
+            <CrispButton tone="line" disabled={duplicatingIds.has(t.id)} onClick={() => handleDuplicateTemplate(t)}>Duplicate</CrispButton>
+            <CrispButton tone="line" disabled={deletingIds.has(t.id)} onClick={() => handleDeleteTemplate(t)} style={{ color: RED }}>Delete</CrispButton>
+          </>
+        ),
+      };
+    }
+    if (sentGroup) {
+      const g = sentGroup;
+      return {
+        title: g.label,
+        counts: sentCounts(g, g.count),
+        about: `Automatic, ${formatDate(g.latestAt)}`,
+        warning: g.fallback > 0
+          ? `${g.fallback === 1 ? '1 person' : `${g.fallback} people`} got our default copy: your version uses ${joinFieldLabels([...g.fallbackFields].sort())}, which they do not have yet.`
+          : null,
+        preview: sentRender ? { state: 'html', content: sentRender } : null,
+        previewNote: 'This is how the email looks today, with sample details',
+        people,
+      };
+    }
+    const email = emailSends.find(e => `send:${e.id}` === sentKey);
+    if (!email) return null;
+    const body = sentBodies[email.id];
+    return {
+      title: email.subject || '(No subject)',
+      counts: sentCounts(splitBySendId.get(email.id), email.recipient_count),
+      about: `${formatFilter(email.recipient_filter, societies, committees)}, ${email.sent_at ? `sent ${formatDate(email.sent_at)}` : formatDate(email.created_at)}`,
+      preview: body === undefined || body === 'loading' ? { state: 'loading' }
+        : body === 'error' ? { state: 'error' }
+          : !body.html ? { state: 'missing' }
+            : { state: looksLikeHtmlDoc(body.html) ? 'html' : 'text', content: body.html },
+      people,
+    };
   }
 
   // ── Inbox actions ────────────────────────────────────────────────────────
@@ -3666,18 +2829,6 @@ function CommunicationsPageInner() {
     });
   }
 
-  async function handleMarkAllInboxRead() {
-    if (!session || markingAllRead) return;
-    const unreadIds = pagedInboxRequests.filter(r => unreadCountOf(r) > 0).map(r => r.id);
-    if (unreadIds.length === 0) return;
-    setMarkingAllRead(true);
-    const supabase = getAuthedClient(session.access_token);
-    const nowIso = new Date().toISOString();
-    setInboxRequests(prev => prev.map(r => (unreadIds.includes(r.id) ? { ...r, organizer_seen_at: nowIso } : r)));
-    await Promise.all(unreadIds.map(id => supabase.rpc('mark_request_seen', { p_request_id: id })));
-    setMarkingAllRead(false);
-    window.dispatchEvent(new CustomEvent('gv-inbox-read-changed'));
-  }
 
   // Reply posts regardless of whether the notification email drafts, a
   // missing/disabled 'request_reply' template just nudges via DraftNotice.
@@ -4017,7 +3168,7 @@ function CommunicationsPageInner() {
   // reminders that chase an invite are folded into that invite's row.
   const automaticRow = (ev: EventDef): AutoRow => {
     const template = templatesByEvent.get(ev.key);
-    const on = ev.functional ? true : template ? template.enabled : eventOnWhenMissing(ev.key);
+    const on = ev.functional ? true : template ? template.enabled : sendsWithoutRow(ev.key);
     const copy = EVENT_COPY[ev.key as EventKey];
     const followUps = (EVENT_REGISTRY as readonly EventDef[])
       .filter(r => REMINDER_OF[r.key as EventKey] === ev.key)
@@ -4037,11 +3188,11 @@ function CommunicationsPageInner() {
       // The thumbnail is the preview pop-up's own render (eventEmailPreview.ts),
       // drawn only once the card is on screen. Reads nothing, writes nothing.
       thumbHtml: () => eventEmailHtml(
-        eventEmailSource({ eventKey: ev.key, template: template ?? null, functional: !!ev.functional }),
+        eventEmailSource({ eventKey: ev.key, template: sendingTemplate(ev.key), functional: !!ev.functional }),
         ev.key, conference, testSendContext,
       ),
       thumbKey: [
-        template?.enabled ?? '', template?.subject ?? '', template?.body?.length ?? 0,
+        template?.enabled ?? '', template?.subject ?? '', template?.body?.length ?? 0, sendingTemplate(ev.key)?.body?.length ?? 0,
         JSON.stringify(template?.body_blocks ?? null).length, JSON.stringify(conference.email_theme ?? null),
         conference.logo_url ?? '', conference.banner_url ?? '',
       ].join('|'),
@@ -4057,7 +3208,7 @@ function CommunicationsPageInner() {
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <div className={`px-6 md:px-10 ${builderOpen ? 'pt-4 pb-8' : 'py-8'}`}>
+    <div className={'gv-page'}>
 
 
       {/* Emails the database refused to send because they were empty
@@ -4109,7 +3260,7 @@ function CommunicationsPageInner() {
           onWrite={openPicker}
           marketingHref={`/manage/${conference.slug}/store?tab=marketing&open=email`}
           failedCount={failedTotal}
-          onSeeFailed={() => selectTab('sent')}
+          onSeeFailed={seeFailed}
           sessionCodesHint={sessionCodesNudge && railCardVisible('session-codes') ? `The conference starts ${daysToStart === 0 ? 'today' : `in ${daysToStart} day${daysToStart === 1 ? '' : 's'}`} and delegates do not have their session codes yet.` : null}
           onSessionCodes={() => {
             const def = EVENT_REGISTRY.find(e => e.key === 'session_join_invite');
@@ -4122,12 +3273,10 @@ function CommunicationsPageInner() {
       {/* ═══ AUTOMATIC EMAILS: a plain list of switches (AutomaticEmailsList) ═══ */}
       {!builderOpen && !loading && view === 'automatic' && (
         <AutomaticEmailsList
-          embedded
           groups={automaticGroups}
           alwaysSent={ALWAYS_ON_EMAILS}
           accent={resolveEmailTheme(conference.email_theme).accentColor}
           acronym={conference.acronym}
-          onBack={() => setView('home')}
           onToggle={(key) => {
             const ev = EVENT_REGISTRY.find(e => e.key === key);
             if (!ev || togglingEventKeys.has(key)) return;
@@ -4186,212 +3335,19 @@ function CommunicationsPageInner() {
         </InboxSplit>
       )}
 
-      {/* ═══ SENT: everything that went out, and saved emails ═══ */}
+      {/* ═══ SENT: drafts, then everything that went out, beside the chosen email ═══ */}
       {!builderOpen && !loading && view === 'sent' && (
-        <div>
-          <p className="mb-5" style={{ fontFamily: OUTFIT, color: SOFT, fontSize: 15, maxWidth: 620, textWrap: 'pretty' }}>
-            Emails you wrote and the automatic ones. Open one to see who got it.
-          </p>
-          <section style={{ maxWidth: 900 }}>
-
-            {/* In-the-works strip: drafts + ready-to-send, tucked above the feed. */}
-            {adhocTemplates.length > 0 && (
-              <div className="mb-6">
-                <button
-                  type="button"
-                  onClick={() => setWorklistOpen(v => !v)}
-                  aria-expanded={worklistOpen}
-                  className="flex items-center gap-2 focus:outline-none"
-                  style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '6px 0' }}
-                >
-                  <ChevronDown size={15} style={{ color: '#1C1410', transform: worklistOpen ? 'rotate(180deg)' : 'rotate(0)', transitionProperty: 'transform', transitionDuration: '200ms', transitionTimingFunction: EASE }} />
-                  <span className="font-semibold text-base" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-                    Your emails
-                  </span>
-                  {/* "N drafts" was a lie. The `lifecycle` column that word
-                      came from is gone from this file entirely (see
-                      `adhocTemplates` above); while it existed nothing could
-                      advance it, so it labelled already-sent emails as
-                      drafts. Production still holds 150 'draft' rows and 7
-                      orphaned 'ready' ones, which is proof enough that it
-                      never tracked anything. These are SAVED emails, some
-                      sent and some not, and the word now says so. */}
-                  <span className="text-xs font-bold" style={{ color: SOFT, fontFamily: OUTFIT, fontSize: 12, fontVariantNumeric: 'tabular-nums' }}>
-                    {adhocTemplates.length} saved
-                  </span>
-                </button>
-                {worklistOpen && (
-                  <div className="flex flex-col gap-2 mt-2">
-                    {adhocTemplates.map(t => renderAdHocRow(t))}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* The feed */}
-            {feedItems.length === 0 ? (
-              <div className="flex flex-col items-center py-16">
-                <Mail size={40} style={{ color: SOFT, marginBottom: 16 }} />
-                <p className="font-semibold text-lg mb-2" style={{ color: '#1C1410', fontFamily: OUTFIT, textWrap: 'balance' }}>
-                  Nothing sent yet
-                </p>
-                <p className="text-sm" style={{ color: SOFT, fontFamily: OUTFIT }}>
-                  Broadcasts and automatic emails will appear here.
-                </p>
-              </div>
-            ) : (
-              <div className="flex flex-col gap-3">
-                {feedItems.map(item => {
-                  if (item.kind === 'auto') {
-                    const g = item.group;
-                    const isOpen = autoExpandedKey === g.key;
-                    return (
-                      <div key={`auto-${g.key}`} className="rounded-2xl p-5" style={PANEL}>
-                        <div className="flex items-center gap-3">
-                          <NeuIconDisc gradient={NEU_GRADIENTS.gold} emoji="Bellhop bell" icon={Bell} size={34} />
-                          <p className="font-semibold text-sm flex-1 min-w-0 [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-                            {g.label}
-                          </p>
-                          <span
-                            className="flex-shrink-0 inline-flex items-center gap-1"
-                            style={{ fontSize: 12, fontFamily: OUTFIT, fontWeight: 700, color: GOLD_INK }}
-                          >
-                            <Zap size={14} strokeWidth={2.2} aria-hidden />
-                            Automatic
-                          </span>
-                        </div>
-                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5" style={{ fontSize: 12, color: SOFT, fontFamily: OUTFIT, fontVariantNumeric: 'tabular-nums' }}>
-                          <span>{g.count} recipient{g.count === 1 ? '' : 's'}</span>
-                          {g.delivered > 0 && <span style={{ color: GREEN_INK, fontWeight: 700 }}>{g.delivered} delivered</span>}
-                          {g.failed > 0 && <span style={{ color: RED, fontWeight: 700 }}>{g.failed} failed</span>}
-                          {g.pending > 0 && <span style={{ color: GOLD_INK, fontWeight: 700 }}>{g.pending} sending</span>}
-                          <span className="ml-auto flex-shrink-0">{formatDate(g.latestAt)}</span>
-                        </div>
-                        {g.fallback > 0 && (
-                          <p className="mt-1.5 [overflow-wrap:anywhere]" style={{ fontSize: 12, color: RED, fontWeight: 700, fontFamily: OUTFIT, margin: '6px 0 0' }}>
-                            {`${g.fallback === 1 ? '1 person' : `${g.fallback} people`} got our default copy: your version uses ${joinFieldLabels([...g.fallbackFields].sort())}, which they do not have yet.`}
-                          </p>
-                        )}
-                        <div className="mt-3 pt-3 flex flex-col gap-2" style={{ borderTop: '1px solid rgba(27,56,40,0.09)' }}>
-                          <div>
-                            <button
-                              onClick={() => setAutoExpandedKey(isOpen ? null : g.key)}
-                              className="text-xs font-bold focus:outline-none"
-                              style={{ color: '#1B3828', backgroundColor: 'transparent', border: 'none', fontFamily: OUTFIT, cursor: 'pointer', padding: '4px 0' }}
-                            >
-                              {isOpen ? 'Hide recipients' : 'Recipients'}
-                            </button>
-                          </div>
-                          {isOpen && (
-                            <div className="flex flex-col gap-1" style={{ maxHeight: 280, overflowY: 'auto' }}>
-                              {g.rows.map(r => renderRecipientRow(r))}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-                    );
-                  }
-
-                  const email = item.send;
-                  const sc = STATUS_COLORS[email.status] ?? STATUS_COLORS.draft;
-                  const isExpanded = historyExpandedId === email.id;
-                  const filterText = formatFilter(email.recipient_filter, societies, committees);
-                  const isHtml = looksLikeHtmlDoc(email.body_html);
-                  const split = splitBySendId.get(email.id);
-
-                  return (
-                    <div key={email.id} className="rounded-2xl p-5" style={PANEL}>
-                      <div className="flex items-center gap-3">
-                        <NeuIconDisc gradient={NEU_GRADIENTS.forest} emoji="Outbox tray" icon={Send} size={34} />
-                        <p className="font-semibold text-sm flex-1 truncate" style={{ color: '#1C1410', fontFamily: OUTFIT }} title={email.subject || '(No subject)'}>
-                          {email.subject || '(No subject)'}
-                        </p>
-                        <span
-                          className="flex-shrink-0 inline-flex items-center gap-1"
-                          style={{ fontSize: 12, fontFamily: OUTFIT, fontWeight: 700, color: sc.text }}
-                        >
-                          <sc.Icon size={14} strokeWidth={2.2} aria-hidden />
-                          {email.status.charAt(0).toUpperCase() + email.status.slice(1)}
-                        </span>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1.5" style={{ fontSize: 12, color: SOFT, fontFamily: OUTFIT }}>
-                        <span className="[overflow-wrap:anywhere]" style={{ maxWidth: 420 }}>
-                          {filterText}
-                          {email.recipient_count > 0 ? ` · ${email.recipient_count} recipient${email.recipient_count === 1 ? '' : 's'}` : ''}
-                        </span>
-                        {split && split.delivered > 0 && <span style={{ color: GREEN_INK, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{split.delivered} delivered</span>}
-                        {split && split.failed > 0 && <span style={{ color: RED, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{split.failed} failed</span>}
-                        {split && split.pending > 0 && <span style={{ color: GOLD_INK, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{split.pending} sending</span>}
-                        <span className="ml-auto flex-shrink-0">
-                          {email.sent_at ? `Sent ${formatDate(email.sent_at)}` : `${formatDate(email.created_at)}`}
-                        </span>
-                      </div>
-
-                      <div className="mt-3 pt-3 flex flex-col gap-2" style={{ borderTop: '1px solid rgba(27,56,40,0.09)' }}>
-                        <div className="flex items-center gap-4">
-                          {email.body_html && (
-                            <button
-                              onClick={() => setHistoryExpandedId(isExpanded ? null : email.id)}
-                              className="text-xs font-bold focus:outline-none"
-                              style={{ color: '#1B3828', backgroundColor: 'transparent', border: 'none', fontFamily: OUTFIT, cursor: 'pointer', padding: '4px 0' }}
-                            >
-                              {isExpanded ? 'Hide' : 'View'}
-                            </button>
-                          )}
-                          <button
-                            onClick={() => toggleRecipientsExpanded(email.id)}
-                            className="text-xs font-bold focus:outline-none"
-                            style={{ color: '#1B3828', backgroundColor: 'transparent', border: 'none', fontFamily: OUTFIT, cursor: 'pointer', padding: '4px 0' }}
-                          >
-                            {recipientsExpandedId === email.id ? 'Hide recipients' : 'Recipients'}
-                          </button>
-                        </div>
-
-                        {isExpanded && email.body_html && (
-                          isHtml ? (
-                            <iframe
-                              srcDoc={email.body_html}
-                              sandbox="allow-same-origin"
-                              title="Sent email"
-                              style={{ width: '100%', height: 480, border: `1px solid ${BORDER}`, borderRadius: 8, backgroundColor: '#FFFFFF' }}
-                            />
-                          ) : (
-                            <p
-                              className="text-sm leading-relaxed"
-                              style={{ color: '#1C1410', fontFamily: OUTFIT, whiteSpace: 'pre-wrap' }}
-                            >
-                              {email.body_html}
-                            </p>
-                          )
-                        )}
-
-                        {recipientsExpandedId === email.id && (() => {
-                          const detail = outboxBySend[email.id];
-                          if (detail === 'loading') {
-                            return <p className="text-xs" style={{ color: SOFT, fontFamily: OUTFIT }}>Loading…</p>;
-                          }
-                          if (!detail || detail.length === 0) {
-                            return (
-                              <p className="text-xs" style={{ color: SOFT, fontFamily: OUTFIT }}>
-                                No per-recipient delivery data recorded for this send.
-                              </p>
-                            );
-                          }
-                          return (
-                            <div className="flex flex-col gap-1" style={{ maxHeight: 280, overflowY: 'auto' }}>
-                              {detail.map(r => renderRecipientRow(r))}
-                            </div>
-                          );
-                        })()}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-        </div>
+        <SentSplit
+          items={sentItems}
+          openKey={sentKey}
+          detail={sentDetail()}
+          showPeople={sentPeople}
+          onShowPeople={showSentPeople}
+          onOpen={key => openSent(key)}
+          onBack={() => setSentKey(null)}
+          onRetry={() => { if (sentKey) void loadSentBody(sentKey); }}
+          onWrite={openPicker}
+        />
       )}
 
       {/* ═══════════════════════════════════════════════════════════════════════
@@ -4465,16 +3421,18 @@ function CommunicationsPageInner() {
               their audience is fixed by the event. About + the delivery radio
               ride above the editor instead of in a sidebar. */}
           {builderEventKey !== null && (
-            <div className="rounded-2xl p-5 mb-5 flex flex-col md:flex-row md:items-start gap-6" style={PANEL}>
-              <div className="flex-1 min-w-0">
-                <p className="font-semibold text-sm mb-1" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-                  About this notification
+            <div className="rounded-2xl px-5 py-4 mb-4 flex flex-col md:flex-row md:items-start gap-x-6 gap-y-3" style={PANEL}>
+              <div className="flex-1 min-w-0" style={{ fontFamily: OUTFIT }}>
+                <p style={{ color: '#1C1410', fontSize: 17, fontWeight: 800, lineHeight: 1.3 }}>
+                  {EVENT_COPY[builderEventKey as EventKey]?.name ?? getEventLabel(builderEventKey)}
                 </p>
-                <p className="text-xs leading-relaxed" style={{ color: SOFT, fontFamily: OUTFIT, maxWidth: 620, textWrap: 'pretty' }}>
+                <p style={{ color: SOFT, fontSize: 14, lineHeight: 1.5, marginTop: 2, maxWidth: 680, textWrap: 'pretty' }}>
                   {eventDef?.description}
-                </p>
-                <p className="text-xs mt-2" style={{ color: GOLD_INK, fontFamily: OUTFIT, textWrap: 'pretty' }}>
-                  Its audience is fixed by the event. Turn it on from Automatic emails once you&apos;re happy with the draft.
+                  {builderEventKey !== CHAIR_ACCEPTED_KEY && emailReaders(builderEventKey).length > 1 && (
+                    builderEventKey === 'application_accepted'
+                      ? ' Chairs have their own Accepted email.'
+                      : ' Our wording has a version for chairs and one for your team. Once you write your own, everyone gets yours.'
+                  )}
                 </p>
               </div>
               {builderEventKey === 'allocation_assigned' && conference && (
@@ -4513,7 +3471,7 @@ function CommunicationsPageInner() {
                  rendered at all. */
               backSlot={(
                 <button
-                  onClick={closeBuilder}
+                  onClick={leaveBuilder}
                   className="text-sm font-semibold focus:outline-none transition-colors"
                   style={{ color: SOFT, backgroundColor: 'transparent', border: 'none', fontFamily: OUTFIT }}
                   onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = '#1C1410'; }}
@@ -4536,7 +3494,6 @@ function CommunicationsPageInner() {
               )}
               name={builderName}
               onNameChange={builderEventKey === null ? setBuilderName : undefined}
-              recipients={{ groups: reachGroups, reachCount: finalRecipients.length }}
               conference={conference}
               conferenceId={conference.id}
               eventKey={builderEventKey}
@@ -4607,7 +3564,6 @@ function CommunicationsPageInner() {
               testAttachments={shownAttachments.length > 0 && !attachProblem ? shownAttachments : undefined}
               reachSlot={builderEventKey === null ? (
                 <AudienceReach
-                  layout="column"
                   sections={audienceSections}
                   onToggle={toggleAudience}
                   onClearSection={clearAudienceSection}
@@ -4627,9 +3583,6 @@ function CommunicationsPageInner() {
                   manualAddedCount={manuallyAddedIds.size}
                   excludedCount={excludedIds.size}
                   restored={audienceRestored}
-                  onSend={handleOpenSendConfirm}
-                  sendDisabled={sending || openingSend || finalRecipients.length === 0 || !!attachProblem}
-                  sendBusyLabel={sending ? 'Queueing…' : openingSend ? 'Saving…' : null}
                 />
               ) : undefined}
             />
@@ -4714,7 +3667,7 @@ function CommunicationsPageInner() {
         <DefaultEmailPreviewModal
           eventKey={previewDefaultKey}
           eventLabel={EVENT_COPY[previewDefaultKey as EventKey]?.name ?? getEventLabel(previewDefaultKey)}
-          template={templatesByEvent.get(previewDefaultKey) ?? null}
+          template={sendingTemplate(previewDefaultKey)}
           functional={!!(EVENT_REGISTRY as readonly EventDef[]).find(e => e.key === previewDefaultKey)?.functional}
           forceDefault={previewForceDefault}
           onEdit={(EVENT_REGISTRY as readonly EventDef[]).some(e => e.key === previewDefaultKey && !e.functional) && !(builderOpen && builderEventKey === previewDefaultKey) ? () => {
@@ -4747,7 +3700,7 @@ export default function CommunicationsPage() {
   return (
     <Suspense
       fallback={
-        <div className="px-6 md:px-10 py-8 flex justify-center">
+        <div className="gv-page flex justify-center">
           <div className="w-6 h-6 rounded-full border-2 animate-spin" style={{ borderColor: '#1B3828', borderTopColor: 'transparent' }} />
         </div>
       }

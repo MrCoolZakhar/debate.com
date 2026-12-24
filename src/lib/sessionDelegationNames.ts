@@ -121,11 +121,6 @@ export async function getSessionDelegationNames(
   return run;
 }
 
-/** Forget the cached read for a session (an organiser re-allocated a seat mid-session). */
-export function forgetSessionDelegationNames(code: string): void {
-  cache.delete(code.trim().toUpperCase());
-}
-
 /**
  * The names for one seat, in seat order. Matches by country NAME or ISO CODE, case- and
  * whitespace-insensitively, because a session roster may carry either.

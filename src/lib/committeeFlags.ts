@@ -142,12 +142,3 @@ export function motionNames(
   }
   return out;
 }
-
-/** One motion type's display name. Convenience wrapper over `motionNames`. */
-export function motionName(
-  committee: Pick<Committee, 'dbSettings'> | null | undefined,
-  key: keyof MotionNames,
-  language: string,
-): string {
-  return motionNames(committee, language)[key];
-}

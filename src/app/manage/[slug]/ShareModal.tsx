@@ -23,7 +23,7 @@ export default function ShareModal({ conference, onClose }: {
 }) {
   useScrollLock(true);
   const url = useConferencePublicUrl(conference);
-  const caption = `Applications for ${conference.full_name} are open!\nApply here: ${url}`;
+  const caption = `${conference.full_name}\n${url}`;
   const [copied, setCopied] = useState<'link' | 'story' | null>(null);
 
   const counted = () => { if (conference.is_public) void markOrganiserVisit(conference.id, 'share'); };
@@ -53,8 +53,7 @@ export default function ShareModal({ conference, onClose }: {
             style={{ top: 16, insetInlineEnd: 16, width: 40, height: 40, color: INK, cursor: 'pointer' }}>
             <X size={20} />
           </button>
-          <h2 style={{ margin: 0, paddingInlineEnd: 44, fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.15 }}>Share Your Conference</h2>
-          <p style={{ margin: '6px 0 18px', fontSize: 15, lineHeight: 1.5, color: SOFT }}>Anyone who opens the link can apply.</p>
+          <h2 style={{ margin: '0 0 16px', paddingInlineEnd: 44, fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.15 }}>Share Your Conference</h2>
 
           <p className="[overflow-wrap:anywhere]" style={{ margin: '0 0 12px', fontSize: 17, fontWeight: 700, lineHeight: 1.35 }}>{url.replace(/^https?:\/\//, '')}</p>
           <div className="flex flex-wrap gap-2.5">

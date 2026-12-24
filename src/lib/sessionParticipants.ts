@@ -26,6 +26,7 @@
 //     (migration `session_people_review_fixes`)
 //   • `release_chair_device_claim(p_code, p_key)` forgets a signed-in chair account's
 //     device claim.
+//   The last two have no wrapper here: nothing in the app calls them.
 //
 // Not a security boundary (AGENTS.md rule 15): the chair suffix is anon-readable and is
 // the only credential these check, and the Moderator-only gate is in the UI. A removed
@@ -140,7 +141,7 @@ export function seatKickTopic(committeeId: string): string {
 
 /**
  * Remove whoever holds a seat. On success, also nudges the removed phone over Realtime so
- * it re-verifies at once instead of within 30 s. The phone never trusts the broadcast: it
+ * it re-verifies at once instead of within 90 s. The phone never trusts the broadcast: it
  * asks claim_delegate_seat, which answers `kicked` only when the tombstone names it.
  */
 export async function kickDelegateSeat(code: string, suffix: string | null | undefined, committeeId: string, country: string): Promise<{ ok: boolean; reason?: string }> {
@@ -175,14 +176,5 @@ async function nudgeSeat(committeeId: string, country: string): Promise<void> {
       });
     });
     setTimeout(() => { void supabase.removeChannel(channel); }, 500);
-  } catch { /* best effort: the 30 s re-verify still catches it */ }
-}
-
-/** 'moderator' when the name holds the gavel (refused by the server too); 'not_found' when it is no longer on the dais. */
-export async function removeSessionChair(code: string, suffix: string | null | undefined, name: string): Promise<{ ok: boolean; reason?: string }> {
-  return rpcOk(code, suffix, 'remove_session_chair', { p_code: code.toUpperCase(), p_name: name });
-}
-
-export async function releaseChairDeviceClaim(code: string, suffix: string | null | undefined, key: string): Promise<boolean> {
-  return (await rpcOk(code, suffix, 'release_chair_device_claim', { p_code: code.toUpperCase(), p_key: key })).ok;
+  } catch { /* best effort: the 90 s re-verify still catches it */ }
 }

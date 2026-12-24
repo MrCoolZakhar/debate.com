@@ -122,7 +122,7 @@ const CSS = `
 .gv-cancel-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:4px}
 .gv-cancel-keep{flex:1 1 200px;min-height:52px;padding:0 20px;border:none;border-radius:12px;background:linear-gradient(90deg,#1B3828 0%,#2A5A3C 100%);color:#FFFFFF;font-family:${OUTFIT};font-size:15px;font-weight:700;cursor:pointer}
 .gv-cancel-keep:hover:not(:disabled){background:linear-gradient(90deg,#234a35 0%,#33694a 100%)}
-.gv-cancel-go{flex:1 1 200px;min-height:52px;padding:0 20px;border:none;border-radius:12px;background:#FFFFFF;box-shadow:inset 0 0 0 1.5px ${INK};color:${INK};font-family:${OUTFIT};font-size:15px;font-weight:700;cursor:pointer}
+.gv-cancel-go{flex:1 1 200px;min-height:52px;padding:0 20px;border:none;border-radius:15px;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(28,20,16,0.18),0 1px 1px rgba(28,20,16,0.06);color:${INK};font-family:${OUTFIT};font-size:15px;font-weight:700;cursor:pointer}
 .gv-cancel-go:hover:not(:disabled){background:${IVORY}}
 .gv-cancel-keep:disabled,.gv-cancel-go:disabled{opacity:0.6;cursor:default}
 @media (max-width:743px){.gv-cancel-body{padding:calc(22px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}}

@@ -15,7 +15,7 @@ Database `store_flags` (read from the database 22 Dec 2026; check it live before
 | `email_attachments` | files on builder emails | on |
 | `job_board_live` | the job board | on |
 | `job_auto_listings` | automatic chair listings | off |
-| `launch_track_keys` | the launch track's checklist keys | off (flip with the launch track's production push) |
+| `launch_track_keys` | the launch track's checklist keys | on (23 Dec 2026, with the production push; no checkmark was lost) |
 | `listings_live` | Gavelling listings go public when they meet the bar | on (21 Oct 2026, owner) |
 | `fin_refund_outcome` | refund outcomes | on |
 | `fin_checkout_vouchers` | discount codes at /pay checkout | on |
@@ -38,7 +38,7 @@ Client constants:
 
 ## Pending
 
-- `scratch-launch-track.sql`: APPLIED 17 Dec 2026 (Peter, migration `launch_track_keys_and_draft_reminders`) BEHIND the switch `store_flags.launch_track_keys` (OFF). On, `conference_setup_status` returns the launch track's keys (page, committees, applications, share, financials, chairs, tour; share done = `conferences.shared_at`, verified or a self-submitted application; tour = Communications and Store visited) and the checkmark needs them; checked in a rolled-back transaction: none of the 125 verified conferences loses its mark. `shared_at` and `launch_skipped` are written only by `mark_organiser_visit` ('share', 'tour', 'skip:<key>'). **Flip the switch with the production push of the launch track**, never before (production's old dashboard reads the old keys).
+- `scratch-launch-track.sql`: APPLIED 17 Dec 2026 (Peter, migration `launch_track_keys_and_draft_reminders`) behind the switch `store_flags.launch_track_keys` (ON since 23 Dec 2026). `conference_setup_status` returns the launch track's keys (page, committees, applications, share, financials, chairs, tour; share done = `conferences.shared_at`, verified or a self-submitted application; tour = Communications and Store visited) and the checkmark needs them; checked in a rolled-back transaction: none of the 125 verified conferences loses its mark. `shared_at` and `launch_skipped` are written only by `mark_organiser_visit` ('share', 'tour', 'skip:<key>'). **Flip the switch with the production push of the launch track**, never before (production's old dashboard reads the old keys).
 - `scratch-advent-calendar.sql`: APPLIED 1 Dec 2026 (migration `advent_calendar_2026`, Peter's one-off go from Claude Code). The advent calendar's draw, grants and caps (`advent_my_days`, `advent_open_day`, `advent_set_gavel_name`); `?advent_preview=1` shows a draw that grants nothing. Rules: `docs/conferences/advent-calendar.md`.
 - `scratch-advisor-push.sql` + `supabase-functions/advisor-push/index.ts`: not applied, not deployed. Web push for the faculty advisor board (owner, 23 Oct 2026); the client control stays hidden until `NEXT_PUBLIC_VAPID_PUBLIC_KEY` is set on Vercel. Steps, secrets and the one-advisor test: `docs/sessions/advisor-push.md`. Chat's Supabase work.
 - `scratch-awards-setup.sql`: an unapplied draft enforcing the awards gate in the chair INSERT policy and `submit_committee_awards`. Owners decide.
@@ -59,14 +59,27 @@ Client constants:
 - Referral codes: the database objects remain unshown; removing them is the chat's Supabase work. The old "step 6" ownership check is moot.
 - `www.gavelling.com` must 308 to `https://gavelling.com` at the Vercel domain level with a valid certificate (Peter or Christian).
 
-**Dead code to delete:** `SpotlightRow` in `ExploreFeed.tsx`, `awards/AwardsConsole.tsx`, the `BrandLogo` fallback, `src/app/_archive/*`, the old board component in `applications/DelegationsBoard.tsx` (only `PeopleDelegationsSwitch` is used), `CoDelegateCard`'s default export and `RosterGroup` / `RosterRow` in `participant/`.
+**Parked on purpose, do not delete:** `src/components/store/SalePopupGate.tsx`, the Store sale pop-up, mounted nowhere until the next sale (put it back in the root layout then).
 
-- **Cron `public-page-refresh` waits for a release** (Christian, 23 Dec 2026: an organiser's save shows on its own, never after a day). The route now checks its key with the database (`page_refresh_key_ok`), so nothing is needed on Vercel. Once that route is on production the chat schedules `send_public_page_refreshes()` every 10 seconds; the daily timer stays as the safety net.
+- Crons `allocation-notices` and `allocation-release`: written, tested and OFF (23 Dec 2026), waiting for Peter to read the emails (`.claude/rules/email.md`).
+- `scratch-email-reach.sql`: APPLIED 23 Dec 2026 (Peter's yes), migration `email_reach_unsubscribe_scope_and_delivery_events`. The newsletter half of unsubscribe starts only when the site from `6a56f39e` is in production: until then `/unsubscribe` still sends 'all'. The 442 people cut off before it stay off (Peter, 23 Dec 2026: "leave them off").
+- **One-word names**: the site allows them since Prompt 136 (branch), but the database's `person_name_problem` still answers `one_word`, so applying, publishing and renaming are refused. Drop that line from the function BEFORE the branch goes to production, or those people meet a pop-up that says their name is fine and never lets them through. It also turns "Your committee" for chairs on for every conference that never switched it off.
+- Edge function `event-emails` v5 (chair and team wording): in git, NOT deployed. Deploy AFTER the site is live (its pictures come with it).
+- Resend webhook for bounces and spam reports: the route exists and answers 503 until `RESEND_WEBHOOK_SECRET` is in Vercel.
+- `scratch-import-one-step.sql`: a draft for Christian, not applied. All the money items from Peter's audit answers: `docs/handovers/2026-12-23-christian-money-items.md`.
+- The chair console redraws whole every second; a four-step plan is in the 23 Dec 2026 commit message. Not started.
 
-## Round 4 redesign (22 Dec 2026), on the branch, not in production
+**Dead code to delete:** the `BrandLogo` fallback, `src/app/_archive/*` (the conferences map in it went on 23 Dec 2026).
+
+- **Cron `public-page-refresh`: ON since 23 Dec 2026, 16:18 New York** (production `29ebd738`): `send_public_page_refreshes()` every 10 seconds, so an organiser's save refreshes the public page on its own. To stop it: `select cron.unschedule('public-page-refresh')`. The daily timer stays as the safety net.
+
+- **Advent gifts 23 and 24**: ON since 23 Dec 2026 (Peter), rows `mun_wordle` and `crisis_launch` in `advent_special_doors`.
+
+## Round 4 redesign (22 Dec 2026), in production since 23 Dec 2026 (`8189a1ce`)
 - Waiting for Peter's vote: the open roles page (three drawings, page "Open roles" of https://claude.ai/artifact/EmtkBNZBxcg9p4iJTXCuFV). `/jobs` keeps its look until then.
 - Share pictures made 23 Dec 2026: `public/og/gavelling.jpg` (homepage and every page without its own), `public/og/explore.jpg`, `public/games/munillion-og.jpg?v=2`.
-- The default email texts still say "seat": they also live in the database, so change both together with Peter's yes.
+- The default email texts no longer say "seat" (23 Dec 2026). The error sentences inside `delegation_request_move`, `respond_delegation_move_request` and `delegation_assign_seat` still do: Christian's delegation code.
 - `check:indexability` still lists three known, older leftovers: two public CVs that no longer exist linked from old conference pages, and one blog link to `/conferences/organise` that redirects.
 - **Conference page, three drawings (23 Dec 2026)** were not chosen: Peter said "build none" the same day. The page keeps its look. https://claude.ai/artifact/EmtkBNZBxcg9p4iJTXCuFV#page-r6
 - `check:indexability` also lists `/conferences/onyxmun2026/awards`: no other page links to it.
+- `public/ambassador-photos/*.png`: 14 of the old PNG copies stay because profiles store them as profile pictures (`profiles.avatar_url`, 23 Dec 2026). Before deleting any file in `public/`, search the picture columns in the database too, not only the code.

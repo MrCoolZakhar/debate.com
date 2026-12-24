@@ -4,7 +4,6 @@
 // allocations) and passes it into classifyImportRows.
 
 import Papa from 'papaparse';
-import * as XLSX from 'xlsx';
 import { fold, getCountryByName, getCountryByCode } from '@/lib/countries';
 import { matchCommitteeCell, type CommitteeMatchVia } from '@/lib/committeeMatch';
 import { hasSpecialEmailChars, asciiEmailSuggestion } from '@/lib/emailAscii';
@@ -14,6 +13,9 @@ import { hasSpecialEmailChars, asciiEmailSuggestion } from '@/lib/emailAscii';
 // No seat column (owner, 3 Dec 2026): delegates sharing a country are equal, so rows
 // naming the same committee and country take its places in order. A "seat" column in
 // an older file is ignored like any other unknown column.
+/** People in one organiser import (Christian, 23 Dec 2026): a bigger file is asked to come in parts. */
+export const MAX_IMPORT_PEOPLE = 200;
+
 export const CANONICAL_HEADERS = ['email', 'name', 'role', 'delegation', 'payment', 'committee', 'country'] as const;
 export type CanonicalHeader = (typeof CANONICAL_HEADERS)[number];
 /** The only columns a file must have. Every other column, when absent, reads
@@ -79,7 +81,8 @@ function placesWord(n: number): string {
 /** The import template as an Excel workbook: the "Import" sheet to fill in (read on
  *  upload, always the first sheet), and a "Committees" sheet listing every committee
  *  and country of this conference exactly as the importer matches them, to copy from. */
-export function buildImportTemplateWorkbook(committees: TemplateCommittee[]): ArrayBuffer {
+export async function buildImportTemplateWorkbook(committees: TemplateCommittee[]): Promise<ArrayBuffer> {
+  const XLSX = await import('xlsx'); // large: loaded only when it is used
   const sorted = [...committees].sort((a, b) => (a.abbreviation ?? a.name).localeCompare(b.abbreviation ?? b.name));
   const first = sorted.find(c => c.slots.length > 0);
   const example = [
@@ -176,6 +179,7 @@ export async function parseImportFile(file: File): Promise<ParseFileResult> {
   const isXlsx = /\.xlsx$/i.test(file.name);
   if (isXlsx) {
     const buf = await file.arrayBuffer();
+    const XLSX = await import('xlsx');
     const wb = XLSX.read(buf, { type: 'array' });
     const firstSheet = wb.Sheets[wb.SheetNames[0]];
     const records = XLSX.utils.sheet_to_json(firstSheet, { defval: '', raw: false }) as Record<string, string>[];
@@ -209,6 +213,8 @@ export interface ClassifiedImportRow {
   mode: 'create' | 'update';
   /** The application to patch, for mode === 'update'. */
   existingId: string | null;
+  /** They applied themselves and had not paid: this import accepts that application. */
+  bringsIn: boolean;
   /** True when an update row would change nothing at all, so the result table
    *  can say "unchanged" rather than implying work was done. */
   noop: boolean;
@@ -267,6 +273,9 @@ export interface ExistingApplication {
   seat: number | null;
   /** Already attached to a delegation? Blank cells never clear this. */
   hasSociety: boolean;
+  /** Pay when they apply: they applied themselves and have not paid, so the application sits under
+   *  Not sent. Importing them brings them in (Christian, 23 Dec 2026, GMC 4.0). */
+  notPaid?: boolean;
 }
 
 export interface ClassifyContext {
@@ -496,7 +505,7 @@ export function classifyImportRows(rows: ParsedImportRow[], ctx: ClassifyContext
       // not be able to trigger.
       const willAllocate = !!committeeId;
       const willSetSociety = !!raw.delegation.trim() && !existing.hasSociety;
-      noop = !willAllocate && !willSetSociety;
+      noop = !willAllocate && !willSetSociety && !existing.notPaid;
       if (noop && !declinedAMove) {
         reasons.push({ severity: 'warning', message: 'Already imported, and this row adds nothing new.' });
       }
@@ -531,6 +540,7 @@ export function classifyImportRows(rows: ParsedImportRow[], ctx: ClassifyContext
       notes,
       mode,
       existingId: existing?.id ?? null,
+      bringsIn: !!existing?.notPaid,
       noop,
       allocatedAfterImport: !!committeeId || (!!existing?.committeeId && !!existing?.countryCode),
       resolved: {
@@ -556,12 +566,4 @@ export interface ImportSummary {
   valid: number;
   warning: number;
   error: number;
-}
-
-export function summarizeRows(rows: ClassifiedImportRow[]): ImportSummary {
-  return {
-    valid: rows.filter(r => r.cls === 'valid').length,
-    warning: rows.filter(r => r.cls === 'warning').length,
-    error: rows.filter(r => r.cls === 'error').length,
-  };
 }

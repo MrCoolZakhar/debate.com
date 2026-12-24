@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
 import Link from 'next/link';
+import SpotlightShelf from '@/components/conferences/SpotlightShelf';
+import { loadSpotlights, spotlightsFor } from '@/lib/runningSpotlights';
 import { notFound, redirect } from 'next/navigation';
 import { pageMetadata, SITE_URL } from '@/lib/seo';
 import { fetchListedConferences, type ListedConference } from '@/lib/listedConferences';
@@ -234,6 +236,9 @@ export default async function HubPage({ params }: { params: Promise<{ hub: strin
   const { hub, hubs, upcoming, past, all, today } = data;
   const url = `${SITE_URL}${hubPath(hub.slug)}`;
   const lines = intro(hub, upcoming, past);
+  const spots = spotlightsFor(await loadSpotlights(), hub.kind === 'country' ? { country: hub.name, continent: hub.continent } : {});
+
+  const shelf = <SpotlightShelf key="spotlights" conferences={spots} style={{ marginTop: 36 }} />;
 
   // Past conferences shown: a country or online hub shows the last year's
   // (or, when nothing is upcoming, its most recent ones); a year or month
@@ -284,13 +289,15 @@ export default async function HubPage({ params }: { params: Promise<{ hub: strin
       <JsonLd data={crumbs} />
       <Breadcrumbs items={[{ label: 'Conferences', href: '/conferences/explore' }, { label: 'By country', href: HUB_INDEX_PATH }, { label: hub.name }]} />
       {hub.kind === 'country' && hub.code ? (
-        <CountryBoard name={hub.name} code={hub.code} {...countryBoard(hub, upcoming)} />
+        <CountryBoard name={hub.name} code={hub.code} {...countryBoard(hub, upcoming)} lead={shelf} />
       ) : (
         <>
           <HubTitle>{hub.heading}</HubTitle>
           <Lead>{lines.join(' ')}</Lead>
         </>
       )}
+
+      {!(hub.kind === 'country' && hub.code) && shelf}
 
       {yearMonths.length > 0 && (
         <section aria-labelledby="hub-months" style={{ marginTop: 32 }}>

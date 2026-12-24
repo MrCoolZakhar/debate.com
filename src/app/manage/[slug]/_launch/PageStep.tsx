@@ -40,7 +40,7 @@ import { uploadSmallLogoCopy } from '@/lib/conferenceAssets';
 import { CountryPicker } from '@/app/manage/[slug]/settings/countryPicker';
 import { getFreshAuthedClient, supabaseAuthClient } from '@/lib/supabase-auth';
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/supabase';
-import { shrinkImage, MAX_SIDE, ONE_YEAR_CACHE } from '@/lib/shrinkImage';
+import { shrinkImage, MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, TOO_BIG_MESSAGE } from '@/lib/shrinkImage';
 import { notifyErr } from '@/lib/appNotify';
 import { friendlyError } from '@/lib/friendlyError';
 import { useManage } from '@/app/manage/[slug]/layout';
@@ -188,7 +188,8 @@ export function PageStep({ data, onDone, renderFooter }: {
     try {
       const client = await getFreshAuthedClient();
       if (!client) { notifyErr('Your session has expired, please refresh and sign in again.', 'launch-page'); return; }
-      const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.banner });
+      const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.banner, maxBytes: MAX_BYTES.banner });
+      if (shrunk.tooBig) { notifyErr(TOO_BIG_MESSAGE, 'launch-page'); return; }
       const path = `banners/${c.id}-${Date.now()}.${shrunk.ext}`;
       const { error } = await client.storage.from('conference-assets').upload(path, shrunk.blob, { contentType: shrunk.contentType, upsert: true, cacheControl: ONE_YEAR_CACHE });
       if (error) { notifyErr(friendlyError(error, "Couldn't upload the banner. Please try a different image."), 'launch-page'); return; }
@@ -209,7 +210,8 @@ export function PageStep({ data, onDone, renderFooter }: {
     try {
       const client = await getFreshAuthedClient();
       if (!client) { notifyErr('Your session has expired, please refresh and sign in again.', 'launch-page'); return; }
-      const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.logo });
+      const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.logo, maxBytes: MAX_BYTES.logo });
+      if (shrunk.tooBig) { notifyErr(TOO_BIG_MESSAGE, 'launch-page'); return; }
       const path = `logos/${c.id}-${Date.now()}.${shrunk.ext}`;
       const { error } = await client.storage.from('conference-assets').upload(path, shrunk.blob, { contentType: shrunk.contentType, upsert: true, cacheControl: ONE_YEAR_CACHE });
       if (error) { notifyErr(friendlyError(error, "Couldn't upload the logo. Please try a different image."), 'launch-page'); return; }

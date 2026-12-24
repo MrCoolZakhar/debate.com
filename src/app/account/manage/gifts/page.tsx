@@ -8,10 +8,10 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Gift } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
-import { GoldWord } from '@/components/BrandHeading';
+import CrispButton from '@/components/CrispButton';
 import { friendlyError } from '@/lib/friendlyError';
 import { fetchSentGifts, openGiftPopup, reloadReceivedGifts, useReceivedGifts, useReloadOnGiftClose, type SentGift } from '@/lib/giftVouchers';
-import { AccountHero, HeroOverlap } from '../../accountShell';
+import { AccountHero } from '../../accountShell';
 import CodeCard from './CodeCard';
 import PrizeVouchers from './PrizeVouchers';
 import GiftsForYou from './GiftsForYou';
@@ -40,24 +40,20 @@ export default function GiftsAndCodesPage() {
   return (
     <div>
       <AccountHero
-        label="Manage account"
-        title={<>Gifts and <GoldWord>Codes</GoldWord></>}
-        line="Every gift you have received and sent, and where you redeem a code"
+        title="Gifts and Codes"
         aside={(
-          <button type="button" className="gv-acct-btn" onClick={() => openGiftPopup()}>
-            <Gift size={18} strokeWidth={1.5} aria-hidden />
+          <CrispButton onClick={() => openGiftPopup()}>
+            <Gift size={18} strokeWidth={2} aria-hidden />
             Send a gift
-          </button>
+          </CrispButton>
         )}
       />
-      <HeroOverlap>
-        <div className="flex flex-col gap-6">
-          <PrizeVouchers uid={uid} />
-          <CodeCard received={received} onRedeemed={reloadAll} />
-          <GiftsForYou received={received} uid={uid} />
-          <GiftsYouSent sent={sent && sent.uid === uid ? sent.rows : null} error={sentError} />
-        </div>
-      </HeroOverlap>
+      <div className="flex flex-col gap-6">
+        <PrizeVouchers uid={uid} />
+        <CodeCard received={received} onRedeemed={reloadAll} />
+        <GiftsForYou received={received} uid={uid} />
+        <GiftsYouSent sent={sent && sent.uid === uid ? sent.rows : null} error={sentError} />
+      </div>
     </div>
   );
 }

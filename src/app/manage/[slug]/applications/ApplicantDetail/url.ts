@@ -20,12 +20,6 @@ function writeParams(mut: (p: URLSearchParams) => void) {
   window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
 }
 
-/** The application id in the URL when the page loads. */
-export function initialApplicantId(): string | null {
-  if (typeof window === 'undefined') return null;
-  return new URLSearchParams(window.location.search).get('app');
-}
-
 /** The tab in the URL, if it names a real tab. */
 export function initialApplicantTab(): ApplicantTab | null {
   if (typeof window === 'undefined') return null;

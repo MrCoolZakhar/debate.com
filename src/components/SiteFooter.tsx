@@ -65,7 +65,7 @@ export default function SiteFooter({
           </span>
         </div>
       </div>
-      <FooterLegal tone="ivory" />
+      <FooterLegal />
     </footer>
   );
 }

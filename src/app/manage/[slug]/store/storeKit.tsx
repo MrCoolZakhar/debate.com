@@ -37,15 +37,15 @@ export const STORE_CSS = `
 .gv-st-sec-line{margin:0 0 14px;font-size:14px;color:${INK_SOFT}}
 .gv-st-big{font-size:34px;font-weight:900;letter-spacing:-0.03em;line-height:1;font-variant-numeric:tabular-nums;color:${FOREST}}
 .gv-st-big-cap{display:block;margin-top:4px;font-size:12.5px;font-weight:600;color:${INK_SOFT}}
-.gv-st-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:none;cursor:pointer;font-family:${OUTFIT};font-size:13.5px;font-weight:700;letter-spacing:0.01em;text-decoration:none;transition:background-color 140ms ease,transform 120ms ease,opacity 140ms ease}
+.gv-st-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:12px;border:none;cursor:pointer;font-family:${OUTFIT};font-size:14px;font-weight:700;text-decoration:none;transition:background-color 140ms ease,transform 120ms ease,opacity 140ms ease}
 .gv-st-btn:active{transform:scale(0.985)}
 .gv-st-btn:disabled{opacity:0.55;cursor:default;transform:none}
 .gv-st-btn:focus{outline:none}
 .gv-st-btn:focus-visible{outline:2px solid ${FOREST};outline-offset:2px}
-.gv-st-forest{background:linear-gradient(90deg,#1B3828 0%,#2A5A3C 100%);color:${GOLD}}
-.gv-st-forest:hover:not(:disabled){background:linear-gradient(90deg,#234a35 0%,#33694a 100%)}
-.gv-st-outline{background:#FFFFFF;color:${INK};box-shadow:inset 0 0 0 1.5px ${INK}}
-.gv-st-outline:hover:not(:disabled){background:${IVORY}}
+.gv-st-forest{background:#1B3828;color:#FFFFFF;box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4)}
+.gv-st-forest:hover:not(:disabled){background:#234733}
+.gv-st-outline{background:#FFFFFF;color:#1C1410;box-shadow:inset 0 0 0 1px rgba(28,20,16,0.18),0 1px 1px rgba(28,20,16,0.06)}
+.gv-st-outline:hover:not(:disabled){background:#FAF8F3}
 .gv-st-link{background:none;border:none;padding:0;font-family:${OUTFIT};font-size:13.5px;font-weight:700;color:${FOREST};text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .gv-st-link:focus{outline:none}
 .gv-st-link:focus-visible{outline:2px solid ${FOREST};outline-offset:2px;border-radius:4px}
@@ -131,7 +131,6 @@ export const STORE_CSS = `
 .gv-buy-panel.gv-st-small{max-width:460px;min-height:0}
 .gv-buy-panel.gv-st-small .gv-buy-body{flex-direction:column}
 .gv-buy-panel.gv-st-small .gv-buy-left{flex:1 1 auto}
-.gv-buy-panel.gv-st-small .gv-buy-gold{text-transform:none;letter-spacing:0.01em}
 .gv-st-dir{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .gv-st-dir button{min-height:44px;border-radius:12px;border:1.5px solid rgba(27,56,40,0.28);background:transparent;color:${INK};font-family:${OUTFIT};font-size:13.5px;font-weight:700;cursor:pointer}
 .gv-st-dir button[aria-checked="true"]{background:${FOREST};color:${GOLD};border-color:${FOREST}}
@@ -152,9 +151,10 @@ export const STORE_CSS = `
 .gv-st-sale-tag{align-self:center;display:inline-flex;align-items:center;padding:2px 7px;border-radius:6px;background:rgba(158,42,43,.09);color:${WINE};font-size:10.5px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;white-space:nowrap}
 
 @media (min-width:860px){
-  .gv-st-products{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .gv-st-products{grid-template-columns:repeat(3,minmax(0,1fr))}
   .gv-st-products.gv-st-two{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+@media (min-width:1180px){.gv-st-products:not(.gv-st-two){grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media (prefers-reduced-motion:reduce){.gv-st-product,.gv-st-product-img img{transition:none}.gv-st-product:hover{transform:none}.gv-st-product:hover .gv-st-product-img img{transform:none}}
 `;
 

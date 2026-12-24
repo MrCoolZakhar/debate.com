@@ -630,30 +630,6 @@ export function rankSeatsForPerson<A extends FitApp, C extends FitCommittee>(
   return out;
 }
 
-/** The waiting people for ONE open seat, scored the same way, best first
- *  (the committee pop-up's "best 2 or 3" and its "Choose someone else" list). */
-export function rankPeopleForSeat<A extends FitApp, C extends FitCommittee>(
-  people: readonly A[],
-  committee: C,
-  slot: SlotOf<C>,
-  spread: ReadonlySet<string>,
-  needy?: ReadonlySet<string>,
-  opts?: { includeDisallowed?: boolean },
-): RankedSeat<A, C>[] {
-  const byCountry = groupAllocationsByCountry(committee.conference_allocations);
-  const out: RankedSeat<A, C>[] = [];
-  for (const app of people) {
-    const scored = allocationScore(app, committee, slot, byCountry, spread);
-    if (scored.disallowed && !opts?.includeDisallowed) continue;
-    const reasons = needy?.has(committee.id) && !scored.reasons.includes(NEEDS_DELEGATES_REASON)
-      ? [...scored.reasons, NEEDS_DELEGATES_REASON]
-      : scored.reasons;
-    out.push({ app, committee, slot, score: scored.total, reasons, disallowed: scored.disallowed });
-  }
-  out.sort((x, y) => Number(x.disallowed) - Number(y.disallowed) || y.score - x.score);
-  return out;
-}
-
 // ── Suggestions (global, across all committees) ─────────────────────────────
 // Every accepted, attending applicant is a candidate — INCLUDING those with
 // no committee preferences (common in real data). A preference-less delegate
@@ -821,85 +797,6 @@ export function buildSuggestions<A extends FitApp, C extends FitCommittee>(
   );
 }
 
-// ── Seats for a whole delegation ─────────────────────────────────────────────
-// Written for the seat board's Delegations tab, which is gone (owner, 22 Oct
-// 2026: delegation allocations are done only in Applications › Delegations);
-// nothing mounts it today. Kept as the engine's one scorer of a seat for a
-// whole delegation, on the same scale as a person's.
-// A delegation is given block seats (society_id set, nobody on them). Which
-// seats of a country slot it may take: every seat still open, but only when
-// each seat already held there is its own (a double half held by another
-// delegation or an independent is the purity rule again, never offered).
-// The score is the seat's own part of allocationScore without a person:
-// committee fill and seat importance, the pair bonus when it completes its
-// own half-held double, the concentration penalty when it already sits in the
-// room (skipped for a spread delegation), and a nudge for a seat one of its
-// members asked for in a preference. Pure; nothing here reads or writes.
-
-// A bonus like the pair: it only adds (rebalanced 22 Oct 2026, see Scoring).
+// What one of a delegation's members asking for an allocation adds to it. A
+// bonus like the pair: it only adds (rebalanced 22 Oct 2026, see Scoring).
 export const MEMBER_PICK_BONUS = 10;
-
-/** The open seat numbers of `slot` this delegation may take, or [] when none. */
-export function openSeatsForSociety<A extends FitAllocation>(
-  slot: FitSlotSize,
-  byCountry: ReadonlyMap<string, readonly A[]>,
-  societyId: string,
-): number[] {
-  const rows = byCountry.get(slot.country_code) ?? [];
-  if (rows.some(r => allocationSocietyId(r) !== societyId)) return [];
-  const taken = new Set(rows.map(r => r.seat));
-  const out: number[] = [];
-  for (let s = 1; s <= slot.delegation_size; s++) if (!taken.has(s)) out.push(s);
-  return out;
-}
-
-export interface SocietySeatOption<C extends FitCommittee = FitCommittee> {
-  committee: C;
-  slot: SlotOf<C>;
-  /** The seat numbers a give takes: every open seat of the slot. */
-  seats: number[];
-  score: number;
-  reasons: string[];
-}
-
-/** Every slot of `committee` this delegation may take, best first. */
-export function rankSeatsForSociety<C extends FitCommittee>(
-  societyId: string,
-  committee: C,
-  spread: ReadonlySet<string>,
-  opts?: {
-    needy?: ReadonlySet<string>;
-    /** The delegation's members, whose preferences nudge a seat up. */
-    members?: readonly Pick<FitApp, 'application_preferences'>[];
-    /** Slots never given to a delegation (observer seats), by country code. */
-    skip?: ReadonlySet<string>;
-  },
-): SocietySeatOption<C>[] {
-  const byCountry = groupAllocationsByCountry(committee.conference_allocations);
-  const fullness = roomFill(committee).points;
-  const inRoom = committee.conference_allocations.some(a => allocationSocietyId(a) === societyId);
-  const asked = new Map<string, number>();
-  for (const m of opts?.members ?? []) {
-    for (const p of m.application_preferences ?? []) {
-      if (p.conference_committee_id === committee.id) asked.set(p.country_code, (asked.get(p.country_code) ?? 0) + 1);
-    }
-  }
-  const out: SocietySeatOption<C>[] = [];
-  for (const slot of committee.committee_country_slots as readonly SlotOf<C>[]) {
-    if (opts?.skip?.has(slot.country_code)) continue;
-    const seats = openSeatsForSociety(slot, byCountry, societyId);
-    if (seats.length === 0) continue;
-    let score = fullness + IMPORTANCE_NEED_WEIGHT[slot.importance];
-    const reasons: string[] = [];
-    if (slot.importance === 'high') reasons.push('HIGH PRIORITY');
-    else if (slot.importance === 'medium') reasons.push('PRIORITY PLACE');
-    const pair = seats.length < slot.delegation_size;
-    if (pair) { score += PAIR_BONUS; reasons.push(`COMPLETES PAIR +${PAIR_BONUS}`); }
-    else if (inRoom && !spread.has(societyId)) { score -= CONCENTRATION_PENALTY; reasons.push(`DELEGATION CONCENTRATION -${CONCENTRATION_PENALTY}`); }
-    if (asked.has(slot.country_code)) { score += MEMBER_PICK_BONUS; reasons.push('MEMBER PICK'); }
-    if (opts?.needy?.has(committee.id)) reasons.push(NEEDS_DELEGATES_REASON);
-    out.push({ committee, slot, seats, score, reasons });
-  }
-  out.sort((x, y) => y.score - x.score || x.slot.country_name.localeCompare(y.slot.country_name));
-  return out;
-}

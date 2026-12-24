@@ -1,15 +1,15 @@
 'use client';
 
+import CrispButton from '@/components/CrispButton';
+import PageTitle from '@/app/manage/[slug]/PageTitle';
 import { CircleFlag } from '@/components/CircleFlag';
 import { committeeLanguageFlag } from '@/lib/committeeLanguage';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Plus, X, Copy, Check, Building2, CalendarClock, Trash2, ArrowDown, ArrowUp, ArrowUpDown, LayoutGrid, LayoutList, Languages } from 'lucide-react';
+import { Plus, Copy, Check,  CalendarClock, Trash2, ArrowDown, ArrowUp, ArrowUpDown, LayoutGrid, LayoutList, Languages } from 'lucide-react';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { useAuth } from '@/components/AuthProvider';
 import {
-  sendChairInvite,
-  findChairInviteRoleConflict,
   fetchPendingChairInvites,
   resendChairInvite,
   revokeChairInvite,
@@ -21,35 +21,22 @@ import { useDraftNotices, DraftNoticeList } from '@/components/DraftNotice';
 import { notifyErr, notifyOk, clearErr, clearOk } from '@/lib/appNotify';
 import { ConfirmModal, useConfirmModal } from '@/components/ConfirmModal';
 import { DifficultyTile } from '@/components/DifficultyTile';
-import { NEU, OUTFIT, NeuButton, NeuCard } from '@/components/neu';
-import { GoldWord } from '@/components/BrandHeading';
-import ProfileLink from '@/components/ProfileLink';
+import { NEU, OUTFIT,  NeuCard } from '@/components/neu';
 import { ChairCodeChip, loadOpenDaisChairCodes } from './ChairCodeChip';
-import { CommitteeCard } from './CommitteeCard';
+import { COMMITTEE_CARD_CSS, CommitteeCard } from './CommitteeCard';
 import { DaisRow, buildDaisMembers } from './DaisRow';
 import { COMMITTEE_ROW_SELECT, EASE, type Committee, type CommitteeRow, type DisplayChair } from './committeeTypes';
 import CrisisEnableButton from '@/app/crisis/components/manage/CrisisEnableButton';
-import { ChairTitleChips } from '@/components/conferences/ChairTitlePicker';
-import type { ChairTitle } from '@/lib/chairTitles';
+import AddChairPopup from '@/components/AddChairPopup';
 import { friendlyError, UserFacingError } from '@/lib/friendlyError';
 import {
   CommitteeEditorModal,
   MonogramMedallion,
   medallionTone,
-  ModalOverlay,
   sessionCommitteeClient,
 } from '@/components/CommitteeEditorModal';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
-
-// Accepted chair applicant (AddChairModal list), same shape the assignment page reads.
-interface ChairApplicant {
-  id: string;
-  user_id: string;
-  status: string;
-  assigned_committee_id: string | null;
-  profiles: { id: string; display_name: string; email: string; avatar_url: string | null } | null;
-}
 
 // ── Design constants ──────────────────────────────────────────────────────────
 
@@ -63,15 +50,8 @@ function SortButton({ label, dir, onClick }: { label: string; dir: 'asc' | 'desc
   return (
     <button
       onClick={onClick}
-      className="gv-lift flex items-center gap-1.5 px-3.5 py-2 rounded-full text-[11.5px] font-bold focus:outline-none"
-      style={{
-        backgroundColor: active ? '#1B3828' : 'rgba(237,231,216,0.5)',
-        color: active ? '#EED98A' : '#6B5F52',
-        border: active ? '1px solid #1B3828' : '1px solid rgba(221,212,192,0.9)',
-        fontFamily: "var(--font-brand), sans-serif",
-        whiteSpace: 'nowrap',
-        cursor: 'pointer',
-      }}
+      className="inline-flex h-10 items-center gap-1 whitespace-nowrap rounded-[11px] border-0 px-2 text-[15px] font-bold cursor-pointer bg-transparent focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] hover:bg-white/60"
+      style={{ color: active ? '#1C1410' : '#5C5248', fontFamily: 'var(--font-brand), sans-serif' }}
     >
       {label}
       {dir === 'asc' ? (
@@ -99,7 +79,7 @@ function ViewToggle({ value, onChange }: { value: 'cards' | 'list'; onChange: (v
   return (
     <div
       className="inline-flex items-center gap-1 flex-shrink-0"
-      style={{ padding: 4, borderRadius: 9999, backgroundColor: NEU.base, boxShadow: NEU.inSm }}
+      style={{ padding: 4, borderRadius: 14, backgroundColor: '#FFFFFF', boxShadow: '0 1px 2px rgba(60,44,20,.10), 0 6px 16px -8px rgba(60,44,20,.25)' }}
     >
       {opts.map(({ key, label, Icon }) => {
         const active = value === key;
@@ -110,18 +90,10 @@ function ViewToggle({ value, onChange }: { value: 'cards' | 'list'; onChange: (v
             onClick={() => onChange(key)}
             className="inline-flex items-center gap-1.5 focus:outline-none"
             style={{
-              padding: '0 18px',
-              minHeight: 40,
-              borderRadius: 9999,
-              border: 'none',
-              cursor: 'pointer',
-              fontFamily: OUTFIT,
-              fontSize: 14,
-              fontWeight: 800,
-              backgroundColor: active ? NEU.surface : 'transparent',
-              color: active ? NEU.forest : NEU.inkSoft,
-              boxShadow: active ? NEU.outSm : 'none',
-              transition: `color 200ms ${EASE}, box-shadow 200ms ${EASE}`,
+              padding: '0 14px', minHeight: 38, borderRadius: 11, border: 'none', cursor: 'pointer',
+              fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 700,
+              backgroundColor: active ? '#1B3828' : 'transparent', color: active ? '#FFFFFF' : '#1C1410',
+              transition: `background-color 200ms ${EASE}`,
             }}
           >
             <Icon size={16} strokeWidth={2.4} />
@@ -140,242 +112,6 @@ function ViewToggle({ value, onChange }: { value: 'cards' | 'list'; onChange: (v
 // (`queue_chair_session_reminders`). The release pickers, Send buttons and
 // their handlers that sat here, unreachable since the release settings were
 // removed on 12 Oct 2026, are deleted.
-
-// ── AddChairModal, assign an accepted chair applicant, or invite by email ────
-
-function AddChairModal({ conferenceId, committee, committees, onClose, onDone, onInvited, onAssign }: {
-  conferenceId: string;
-  committee: Committee;
-  committees: Committee[];
-  onClose: () => void;
-  onDone: () => void;
-  onInvited: (name: string) => void;
-  // Optimistic path, the parent patches its list, closes this modal, and
-  // persists in the background (AGENTS.md Rule 5).
-  onAssign: (app: ChairApplicant) => void;
-}) {
-  const { session } = useAuth();
-  const { confirm, modal: confirmModal } = useConfirmModal();
-  const [applicants, setApplicants] = useState<ChairApplicant[] | null>(null);
-  const [email, setEmail] = useState('');
-  const [inviteTitle, setInviteTitle] = useState<ChairTitle | null>(null);
-  const [inviting, setInviting] = useState(false);
-  const [error, setError] = useState('');
-  // Its own component, its own useAuth() — so its own stable token. See the
-  // note on loadCommittees: depending on the session OBJECT re-runs this on
-  // every token refresh and around tab focus.
-  const accessToken = session?.access_token;
-
-  useEffect(() => {
-    if (!accessToken) return;
-    let cancelled = false;
-    (async () => {
-      const supabase = getAuthedClient(accessToken);
-      const { data } = await supabase
-        .from('applications')
-        .select('id, user_id, status, assigned_committee_id, profiles (id, display_name, email, avatar_url)')
-        .eq('conference_id', conferenceId)
-        .eq('role', 'chair')
-        .in('status', ['accepted', 'assigned']);
-      if (!cancelled) setApplicants((data ?? []) as unknown as ChairApplicant[]);
-    })();
-    return () => { cancelled = true; };
-  }, [accessToken, conferenceId]);
-
-  const currentIds = new Set(committee.chair_user_ids ?? []);
-  const visible = (applicants ?? [])
-    .filter(a => !currentIds.has(a.user_id))
-    .sort((a, b) => {
-      // Accepted chairs not seated anywhere first (status 'accepted', Team 14 Nov 2026), then unassigned.
-      const na = a.status === 'accepted' ? 0 : 1;
-      const nb = b.status === 'accepted' ? 0 : 1;
-      if (na !== nb) return na - nb;
-      const ua = a.assigned_committee_id ? 1 : 0;
-      const ub = b.assigned_committee_id ? 1 : 0;
-      if (ua !== ub) return ua - ub; // unassigned first
-      return (a.profiles?.display_name ?? '').localeCompare(b.profiles?.display_name ?? '');
-    });
-
-  async function handleInvite() {
-    const em = email.trim();
-    if (!em || !session) return;
-    setInviting(true); setError('');
-    const supabase = getAuthedClient(session.access_token);
-
-    async function doSend() {
-      const result = await sendChairInvite(supabase, {
-        conferenceId,
-        committeeId: committee.id,
-        committeeName: committee.name,
-        email: em,
-        title: inviteTitle,
-      });
-      if (!result.ok) {
-        setError(result.error ?? 'Could not invite that chair.');
-        return;
-      }
-      onInvited(result.invitedName ?? em);
-      setEmail('');
-      onDone();
-    }
-
-    // Two-roles warning: this email already holds an active application in
-    // another role, confirm before giving them a second one. The confirm
-    // dialog's own loading state (onConfirm) is the busy-state guard on
-    // PROCEED here, so the outer `inviting` flag can drop immediately.
-    const conflict = await findChairInviteRoleConflict(supabase, conferenceId, em);
-    if (conflict) {
-      setInviting(false);
-      await confirm({
-        title: 'This Person Already Holds a Role',
-        body: `${conflict.displayName} already has an active ${conflict.role.replace(/-/g, ' ')} application at this conference. Accepting this chair invite will give them two roles.`,
-        confirmLabel: 'Proceed',
-        cancelLabel: 'Cancel',
-        onConfirm: doSend,
-      });
-      return;
-    }
-
-    await doSend();
-    setInviting(false);
-  }
-
-  return (
-    <ModalOverlay onClose={onClose}>
-      <div className="rounded-2xl p-6" style={{ backgroundColor: '#FAF8F3', border: '1px solid #DDD4C0', width: 460, maxWidth: 'calc(100vw - 32px)', maxHeight: '80dvh', overflowY: 'auto' }}>
-        <div className="flex items-start justify-between gap-3 mb-5">
-          <div>
-            <p style={{ margin: 0, fontFamily: "var(--font-brand), sans-serif", fontSize: '9px', fontWeight: 700, letterSpacing: '0.16em', color: '#B6871F' }}>
-              ADD CHAIR
-            </p>
-            <p className="font-bold text-[15px] mt-0.5" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>
-              {committee.name}
-            </p>
-          </div>
-          <button onClick={onClose} className="focus:outline-none flex-shrink-0" style={{ color: '#9A8A78' }}><X size={18} /></button>
-        </div>
-
-        {/* Accepted chair applicants */}
-        <p style={{ margin: '0 0 8px 0', fontFamily: "var(--font-brand), sans-serif", fontSize: '10px', fontWeight: 700, letterSpacing: '0.12em', color: '#6B5F52' }}>
-          ACCEPTED CHAIR APPLICANTS
-        </p>
-        {applicants === null ? (
-          <div className="flex justify-center py-6">
-            <div className="w-5 h-5 rounded-full border-2 animate-spin" style={{ borderColor: '#1B3828', borderTopColor: 'transparent' }} />
-          </div>
-        ) : visible.length === 0 ? (
-          <p className="text-xs py-3 text-center rounded-xl" style={{ color: '#9A8A78', fontFamily: "var(--font-brand), sans-serif", border: '1px dashed #DDD4C0', backgroundColor: 'rgba(237,231,216,0.3)' }}>
-            No accepted chair applicants available.
-          </p>
-        ) : (
-          <div className="flex flex-col gap-1.5">
-            {visible.map(app => {
-              const name = app.profiles?.display_name ?? 'Unknown';
-              const assignedTo = app.assigned_committee_id
-                ? committees.find(cc => cc.id === app.assigned_committee_id)
-                : null;
-              return (
-                <div key={app.id} className="flex items-center gap-3 rounded-xl px-3 py-2" style={{ border: '1px solid #EDE7D8', backgroundColor: 'rgba(237,231,216,0.3)' }}>
-                  {/* Avatar + name link to this applicant's public MUN CV. The row is a
-                      plain div and ASSIGN is a sibling button, so no nesting concerns.
-                      An invited-but-unclaimed applicant has no user_id — ProfileLink
-                      then renders the children bare. */}
-                  <ProfileLink userId={app.user_id} name={name} className="flex items-center gap-3 min-w-0 flex-1">
-                    {app.profiles?.avatar_url ? (
-                      <img
-                        src={app.profiles.avatar_url}
-                        alt={name}
-                        style={{ width: 30, height: 30, borderRadius: '9999px', objectFit: 'cover', backgroundColor: '#EDE7D8', flexShrink: 0 }}
-                      />
-                    ) : (
-                      <span
-                        className="flex items-center justify-center flex-shrink-0"
-                        style={{ width: 30, height: 30, borderRadius: '9999px', backgroundColor: '#1B3828', color: '#EED98A', fontSize: 12, fontWeight: 700, fontFamily: "var(--font-brand), sans-serif" }}
-                      >
-                        {name.charAt(0)}
-                      </span>
-                    )}
-                    <div className="min-w-0 flex-1">
-                      <p className="text-[13px] font-semibold [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", margin: 0 }}>{name}</p>
-                      <p className="text-[11px] [overflow-wrap:anywhere]" style={{ color: '#9A8A78', fontFamily: "var(--font-brand), sans-serif", margin: 0 }}>{app.profiles?.email ?? ''}</p>
-                      {app.status === 'accepted' && (
-                        <p className="text-[11px] font-bold" style={{ color: '#9A6B2F', fontFamily: "var(--font-brand), sans-serif", margin: 0 }}>Needs a committee</p>
-                      )}
-                    </div>
-                  </ProfileLink>
-                  {app.assigned_committee_id && (
-                    <span
-                      className="flex-shrink-0 [overflow-wrap:anywhere]"
-                      style={{ fontSize: '11px', fontWeight: 700, fontFamily: "var(--font-brand), sans-serif", color: '#7A5A10', maxWidth: 110, textAlign: 'right' }}
-                    >
-                      {assignedTo ? `On ${assignedTo.abbreviation ?? assignedTo.name}` : 'Assigned'}
-                    </span>
-                  )}
-                  <button
-                    onClick={() => onAssign(app)}
-                    className="gv-lift rounded-lg py-1.5 px-3 font-bold text-[11.5px] focus:outline-none flex-shrink-0"
-                    style={{
-                      backgroundColor: '#1B3828',
-                      color: '#EED98A',
-                      fontFamily: "var(--font-brand), sans-serif", cursor: 'pointer',
-                    }}
-                    onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = '#2A5A3C'; }}
-                    onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = '#1B3828'; }}
-                  >
-                    Assign
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Invite by email */}
-        <div className="mt-5 pt-5" style={{ borderTop: '1px solid #EDE7D8' }}>
-          <p style={{ margin: '0 0 8px 0', fontFamily: "var(--font-brand), sans-serif", fontSize: '10px', fontWeight: 700, letterSpacing: '0.12em', color: '#6B5F52' }}>
-            INVITE BY EMAIL
-          </p>
-          <div className="flex gap-2">
-            <input
-              type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleInvite(); } }}
-              placeholder="chair@example.com"
-              style={{
-                flex: 1, border: '1px solid #DDD4C0', borderRadius: 8, padding: '8px 12px',
-                fontSize: 13, color: '#1C1410', backgroundColor: '#FAF8F3', outline: 'none',
-                fontFamily: "var(--font-brand), sans-serif",
-              }}
-            />
-            <button
-              onClick={handleInvite}
-              disabled={inviting || !email.trim()}
-              className="gv-lift rounded-lg px-4 font-bold text-[12px] focus:outline-none"
-              style={{
-                backgroundColor: inviting || !email.trim() ? '#DDD4C0' : '#1B3828',
-                color: inviting || !email.trim() ? '#9A8A78' : '#EED98A',
-                fontFamily: "var(--font-brand), sans-serif", cursor: 'pointer',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {inviting ? 'Inviting…' : 'Invite'}
-            </button>
-          </div>
-          <p className="text-[11px] mt-3 mb-1.5" style={{ color: '#6B5F52', fontFamily: "var(--font-brand), sans-serif", fontWeight: 600 }}>
-            Title on the dais <span style={{ fontWeight: 400, color: '#9A8A78' }}>(optional, display only)</span>
-          </p>
-          <ChairTitleChips value={inviteTitle} onChange={setInviteTitle} disabled={inviting} />
-          <p className="text-[11px] mt-2" style={{ color: '#9A8A78', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.45 }}>
-            We&apos;ll email them an invite. If they don&apos;t have a Gavelling account yet, they can make one from the email. They join this dais when they accept.
-          </p>
-          {error && <p className="text-xs mt-2" style={{ color: '#8B2020', fontFamily: "var(--font-brand), sans-serif" }}>{error}</p>}
-        </div>
-      </div>
-      {confirmModal}
-    </ModalOverlay>
-  );
-}
 
 // ── CommitteesPage ────────────────────────────────────────────────────────────
 
@@ -412,6 +148,7 @@ export default function CommitteesPage() {
   // nothing about: display_chairs is what the PUBLIC page prints.
   const [chairInvites, setChairInvites] = useState<PendingChairInvite[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
   const [editTarget, setEditTarget] = useState<Committee | null>(null);
   const [addChairTarget, setAddChairTarget] = useState<Committee | null>(null);
@@ -470,7 +207,7 @@ export default function CommitteesPage() {
   const [busyIds, setBusyIds] = useState<Set<string>>(new Set());
   // Stale-response guard for background (silent) reloads.
   const loadSeq = useRef(0);
-  const { draftNotices, dismissDraftNotice } = useDraftNotices();
+  const { draftNotices, pushDraftNotice, dismissDraftNotice } = useDraftNotices();
   const { confirm, modal: confirmModal } = useConfirmModal();
 
   function showFlash(msg: string) {
@@ -496,7 +233,7 @@ export default function CommitteesPage() {
     // The dais is two queries, not one: seated chairs ride along on the
     // committee row (display_chairs), pending invitations live in their own
     // table. Fetched together so a card never renders half a dais.
-    const [{ data }, invites] = await Promise.all([
+    const [{ data, error }, invites] = await Promise.all([
       supabase
         .from('conference_committees')
         .select(COMMITTEE_ROW_SELECT)
@@ -506,25 +243,18 @@ export default function CommitteesPage() {
     ]);
     if (seq !== loadSeq.current) return; // stale, a newer load superseded this one
 
-    const rows = (data ?? []) as CommitteeRow[];
+    // A failed read keeps what is on screen: it must never look like "no committees yet".
+    if (error) { setLoadFailed(true); setLoading(false); return; }
+    setLoadFailed(false);
+
+    const rows = (data ?? []) as unknown as CommitteeRow[];
     setChairInvites(invites);
 
-    const chairCodesPromise = loadOpenDaisChairCodes(supabase, rows); // runs beside the seat counts, never throws
-    const slotCounts = await Promise.all(
-      rows.map(async c => {
-        const { count } = await supabase
-          .from('committee_country_slots')
-          .select('*', { count: 'exact', head: true })
-          .eq('conference_committee_id', c.id);
-        return count ?? 0;
-      })
-    );
-    const chairCodes = await chairCodesPromise;
-    if (seq !== loadSeq.current) return; // stale
-
-    setCommittees(rows.map((c, i) => ({ ...c, slotCount: slotCounts[i] })));
-    setOpenDaisCodes(chairCodes);
+    setCommittees(rows.map(c => ({ ...c, slotCount: c.committee_country_slots?.[0]?.count ?? 0 })));
     setLoading(false);
+    const chairCodes = await loadOpenDaisChairCodes(supabase, rows); // never throws
+    if (seq !== loadSeq.current) return; // stale
+    setOpenDaisCodes(chairCodes);
     // Depends on the TOKEN, not on the session object.
     //
     // The bug being fixed: with `[conference]` alone, this callback was built
@@ -559,6 +289,32 @@ export default function CommitteesPage() {
     navigator.clipboard.writeText(code);
     setCopiedCode(code);
     setTimeout(() => setCopiedCode(null), 2000);
+  }
+
+  // Nobody may stay "assigned" to a committee that is gone (Peter, 23 Dec 2026). The database frees
+  // most delegates with their allocation; this catches the rest, and the chairs. Payment is never
+  // part of the write. False = a read or a write failed.
+  async function returnToWaiting(supabase: ReturnType<typeof getAuthedClient>, deletedId: string): Promise<boolean> {
+    if (!conference || !session) return false;
+    const stamp = { decided_by: session.user.id, decided_at: new Date().toISOString() };
+    const delegates = await supabase.from('applications')
+      .update({ status: 'accepted', assigned_country_code: null, assigned_country_name: null, ...stamp })
+      .eq('conference_id', conference.id).in('role', ['delegate', 'head-delegate'])
+      .eq('status', 'assigned').is('assigned_committee_id', null)
+      .select('id');
+    const [chairs, daises] = await Promise.all([
+      supabase.from('applications').select('id, user_id')
+        .eq('conference_id', conference.id).eq('role', 'chair').eq('status', 'assigned').is('assigned_committee_id', null),
+      supabase.from('conference_committees').select('chair_user_ids').eq('conference_id', conference.id).neq('id', deletedId),
+    ]);
+    if (delegates.error || chairs.error || daises.error) return false;
+    // A chair of a second committee keeps their place there.
+    const elsewhere = new Set((daises.data ?? []).flatMap(d => (d.chair_user_ids as string[] | null) ?? []));
+    const free = (chairs.data ?? []).filter(a => !a.user_id || !elsewhere.has(a.user_id)).map(a => a.id as string);
+    if (free.length === 0) return true;
+    const { data: freed, error } = await supabase.from('applications')
+      .update({ status: 'accepted', ...stamp }).in('id', free).select('id');
+    return !error && (freed?.length ?? 0) === free.length;
   }
 
   // Optimistic (AGENTS.md Rule 5): the card disappears immediately; the DB
@@ -630,6 +386,10 @@ export default function CommitteesPage() {
         .select('id');
       if (error) throw error;
       if (!removed || removed.length === 0) throw new UserFacingError('the committee refused the delete');
+      if (!(await returnToWaiting(supabase, c.id).catch(() => false))) {
+        setActionError(`"${c.name}" is deleted, but some of its people may still show as allocated. Open Allocations to give them a new place.`);
+      }
+      loadCommittees({ silent: true });
     })().catch((e: unknown) => {
       const reason = friendlyError(e, 'the delete was rejected');
       if (removedRow) {
@@ -657,13 +417,13 @@ export default function CommitteesPage() {
   /** The dais the database will write (sync_display_chairs, 26 Nov 2026): the account chairs in
    *  chair_user_ids order (by user_id when an entry has one, else by its old position), then every
    *  chair typed in by name, kept in order. */
-  function optimisticDais(prevDc: DisplayChair[], prevIds: string[], nextIds: string[], added?: DisplayChair & { user_id: string }): DisplayChair[] {
+  function optimisticDais(prevDc: DisplayChair[], prevIds: string[], nextIds: string[]): DisplayChair[] {
     const accountAt = (id: string): DisplayChair | null => {
       const byId = prevDc.find(e => e.user_id === id);
       if (byId) return byId;
       const pos = prevIds.indexOf(id);
       if (pos >= 0 && pos < prevDc.length && !prevDc[pos].user_id) return prevDc[pos];
-      return added && added.user_id === id ? added : null;
+      return null;
     };
     const accounts = nextIds.map(accountAt).filter((e): e is DisplayChair => !!e);
     const typed = prevDc.filter((e, i) => !e.user_id && i >= prevIds.length);
@@ -672,7 +432,13 @@ export default function CommitteesPage() {
 
   async function handleRemoveChair(c: Committee, index: number, name: string) {
     if (!session || !conference || busyIds.has(c.id)) return;
-    if (!window.confirm(`Remove ${name} from the ${c.abbreviation || c.name} dais?`)) return;
+    const { confirmed } = await confirm({
+      title: 'Remove This Chair?',
+      body: `${name} stops chairing ${c.abbreviation || c.name}. Their application stays accepted.`,
+      confirmLabel: 'Remove',
+      danger: true,
+    });
+    if (!confirmed) return;
     const supabase = getAuthedClient(session.access_token);
     const ids = c.chair_user_ids ?? [];
     const dc = c.display_chairs ?? [];
@@ -687,7 +453,7 @@ export default function CommitteesPage() {
       userId = ((data ?? []) as { id: string; display_name: string }[]).find(p => p.display_name === name)?.id ?? null;
     }
     if (!userId) {
-      window.alert('This dais entry is not linked to a Gavelling account, so it cannot be removed here.');
+      setActionError(`${name} has no Gavelling account, so they cannot be removed here.`);
       return;
     }
     // Optimistic: drop the chair from the card immediately; the trigger's
@@ -700,21 +466,24 @@ export default function CommitteesPage() {
     setActionError('');
     markBusy(c.id, true);
     (async () => {
-      const { error: primaryError } = await supabase.from('conference_committees').update({ chair_user_ids: nextIds }).eq('id', c.id);
-      if (primaryError) {
+      const { data: saved, error: primaryError } = await supabase.from('conference_committees').update({ chair_user_ids: nextIds }).eq('id', c.id).select('id');
+      if (primaryError || !saved?.length) {
         // Primary write failed, restore exactly the fields we touched.
         setCommittees(prev => prev.map(x => x.id === c.id ? { ...x, chair_user_ids: prevIds, display_chairs: prevDisplay } : x));
-        setActionError(`Couldn't remove ${name}. The dais was restored.`);
+        setActionError(`Could not remove ${name}. They are still on the committee.`);
         return;
       }
+      // Still a chair somewhere else: their application stays assigned.
+      if (committees.some(x => x.id !== c.id && (x.chair_user_ids ?? []).includes(userId))) { loadCommittees({ silent: true }); return; }
       const { error: appError } = await supabase.from('applications')
         .update({ status: 'accepted', assigned_committee_id: null, decided_by: session.user.id, decided_at: new Date().toISOString() })
         .eq('conference_id', conference.id)
         .eq('user_id', userId)
-        .eq('role', 'chair');
+        .eq('role', 'chair')
+        .in('status', ['assigned', 'checked-in']);
       if (appError) {
         // Secondary effect failed, surface it, but the removal stands.
-        setActionError(`${name} was removed from the dais, but their application couldn't be reset to accepted.`);
+        setActionError(`${name} was removed, but their application still says assigned.`);
       }
       loadCommittees({ silent: true });
     })().finally(() => markBusy(c.id, false));
@@ -795,40 +564,6 @@ export default function CommitteesPage() {
     showFlash(`Invite to ${label} removed.`);
   }
 
-  // Optimistic assign (mirrors assignment/page.tsx handleAssignChair semantics):
-  // dedup-append to chair_user_ids, patch the card at once, persist in the
-  // background; the DB trigger recomputes display_chairs and the silent
-  // refetch syncs the authoritative version.
-  function handleAssignChair(c: Committee, app: ChairApplicant) {
-    if (!session || busyIds.has(c.id)) return;
-    const prevIds = c.chair_user_ids;
-    const prevDisplay = c.display_chairs;
-    const nextIds = Array.from(new Set([...(c.chair_user_ids ?? []), app.user_id]));
-    const alreadyOnDais = (c.chair_user_ids ?? []).includes(app.user_id);
-    // Typed chairs stay after the account chairs (sync_display_chairs, 26 Nov 2026).
-    const nextDisplay = alreadyOnDais
-      ? (c.display_chairs ?? [])
-      : optimisticDais(c.display_chairs ?? [], c.chair_user_ids ?? [], nextIds, { name: app.profiles?.display_name ?? 'Unknown', avatar_url: app.profiles?.avatar_url ?? null, user_id: app.user_id });
-    setCommittees(prev => prev.map(x => x.id === c.id ? { ...x, chair_user_ids: nextIds, display_chairs: nextDisplay } : x));
-    setAddChairTarget(null);
-    setActionError('');
-    markBusy(c.id, true);
-    const supabase = getAuthedClient(session.access_token);
-    (async () => {
-      const { error: primaryError } = await supabase.from('conference_committees').update({ chair_user_ids: nextIds }).eq('id', c.id);
-      if (primaryError) {
-        setCommittees(prev => prev.map(x => x.id === c.id ? { ...x, chair_user_ids: prevIds, display_chairs: prevDisplay } : x));
-        setActionError(`Couldn't add ${app.profiles?.display_name ?? 'that chair'} to the dais. The change was reverted.`);
-        return;
-      }
-      const { error: appError } = await supabase.from('applications').update({ status: 'assigned', assigned_committee_id: c.id, decided_by: session.user.id, decided_at: new Date().toISOString() }).eq('id', app.id);
-      if (appError) {
-        setActionError(`${app.profiles?.display_name ?? 'The chair'} was added to the dais, but their application couldn't be marked assigned.`);
-      }
-      loadCommittees({ silent: true });
-    })().finally(() => markBusy(c.id, false));
-  }
-
   if (!conference) return null;
 
   // Pending invites, bucketed per committee for the dais rows below.
@@ -870,34 +605,20 @@ export default function CommitteesPage() {
   };
 
   return (
-    <div className="px-6 md:px-10 pt-4 pb-8">
+    <div className="gv-page">
       {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <p style={{ color: NEU.inkSoft, fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, letterSpacing: '0.06em', marginBottom: 6 }}>
-            {conference.acronym} / Committees
-          </p>
-          <h1 style={{ color: '#1C1410', fontFamily: OUTFIT, fontWeight: 900, fontSize: 'clamp(32px, 3.4vw, 42px)', letterSpacing: '-0.025em', lineHeight: 1.05, margin: 0 }}>
-            Your <GoldWord>Committees</GoldWord>
-          </h1>
-        </div>
-        {/* Add a committee — the header only ever holds this one action, and
-            the "+" says it on its own, so the label came off and the pill
-            became a 52px disc (the text pill sat at 40px tall). `style` is
-            spread last inside NeuButton, so padding/width/height here beat its
-            own '11px 22px'. The glyph is a child rather than the `icon` prop
-            because that prop hardcodes size 15, which would leave a small "+"
-            floating in a big circle. The glyph carries no text, so the name and
-            the tooltip come from NeuButton's ariaLabel/title props. */}
-        <NeuButton
-          onClick={() => setShowAdd(true)}
-          ariaLabel="Add committee"
-          title="Add committee"
-          style={{ padding: 0, width: 52, height: 52 }}
-        >
-          <Plus size={22} strokeWidth={2.6} />
-        </NeuButton>
-      </div>
+      <style>{COMMITTEE_CARD_CSS}</style>
+      <PageTitle title="Committees">
+        {committees.length > 1 && (
+          <>
+            <SortButton label="Level" dir={sortKey === 'difficulty' ? sortDir : null} onClick={() => cycleSort('difficulty')} />
+            <SortButton label="Name" dir={sortKey === 'name' ? sortDir : null} onClick={() => cycleSort('name')} />
+            <SortButton label="Type" dir={sortKey === 'type' ? sortDir : null} onClick={() => cycleSort('type')} />
+          </>
+        )}
+        {committees.length > 0 && <ViewToggle value={view} onChange={changeView} />}
+        <CrispButton onClick={() => setShowAdd(true)}><Plus size={18} strokeWidth={2.4} aria-hidden />Add a committee</CrispButton>
+      </PageTitle>
 
       <DraftNoticeList
         notices={draftNotices}
@@ -916,66 +637,28 @@ export default function CommitteesPage() {
         </div>
       )}
 
-      {!loading && committees.length === 0 && (
-        <div
-          className="flex flex-col items-center text-center py-16 px-6 rounded-2xl"
-          style={{
-            border: '1.5px dashed #C8BEA8',
-            backgroundColor: 'rgba(250,248,243,0.6)',
-          }}
-        >
-          <span
-            className="flex items-center justify-center mb-4"
-            style={{
-              width: 56, height: 56, borderRadius: '9999px',
-              background: 'linear-gradient(150deg, rgba(27,56,40,0.12), rgba(27,56,40,0.05))',
-              border: '1.5px solid rgba(27,56,40,0.18)',
-            }}
-          >
-            <Building2 size={24} style={{ color: '#1B3828' }} />
+      {!loading && loadFailed && committees.length === 0 && (
+        <section className="flex flex-col items-center gap-4 text-center" style={{ background: '#fff', borderRadius: 20, padding: '56px 24px', boxShadow: '0 1px 2px rgba(60,44,20,.10), 0 8px 22px -10px rgba(60,44,20,.22)' }}>
+          <h2 style={{ margin: 0, fontSize: 22, fontWeight: 800, letterSpacing: '-.03em', color: '#1C1410' }}>Your Committees Could Not Load</h2>
+          <CrispButton size={46} onClick={() => { void loadCommittees(); }}>Try again</CrispButton>
+        </section>
+      )}
+
+      {!loading && !loadFailed && committees.length === 0 && (
+        <section className="flex flex-col items-center gap-4 text-center" style={{ background: '#fff', borderRadius: 20, padding: '56px 24px', boxShadow: '0 1px 2px rgba(60,44,20,.10), 0 8px 22px -10px rgba(60,44,20,.22)' }}>
+          <span aria-hidden className="flex items-center gap-3">
+            {['/logos/un.svg', '/logos/who.png', '/logos/unesco.png'].map(src => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={src} src={src} alt="" style={{ width: 62, height: 62, objectFit: 'contain' }} />
+            ))}
           </span>
-          <p className="font-bold text-lg mb-1" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>No committees yet</p>
-          <p className="text-sm mb-5" style={{ color: '#9A8A78', fontFamily: "var(--font-brand), sans-serif", maxWidth: 320 }}>
-            Committees are where delegates debate. Add your first one to give applicants somewhere to be assigned.
-          </p>
-          <button
-            onClick={() => setShowAdd(true)}
-            className="gv-lift flex items-center gap-2 rounded-xl py-2.5 px-5 font-bold text-sm focus:outline-none"
-            style={{ backgroundColor: '#1B3828', color: '#EED98A', fontFamily: "var(--font-brand), sans-serif" }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = '#2A5A3C'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = '#1B3828'; }}
-          >
-            <Plus size={15} />
-            Add your first committee
-          </button>
-        </div>
+          <h2 style={{ margin: 0, fontSize: 24, fontWeight: 800, letterSpacing: '-.03em', color: '#1C1410' }}>Add Your First Committee</h2>
+          <CrispButton size={48} onClick={() => setShowAdd(true)}><Plus size={18} strokeWidth={2.4} aria-hidden />Add a committee</CrispButton>
+        </section>
       )}
 
       {!loading && committees.length > 0 && (
         <>
-          {/* Sort bar + Settings + cards/list view toggle */}
-          <div className="flex items-center justify-between gap-3 flex-wrap mb-5">
-            <div className="flex items-center gap-2.5 flex-wrap">
-            {committees.length > 1 && (
-              <div
-                className="inline-flex flex-wrap items-center gap-1.5 rounded-full px-2 py-1.5"
-                style={{
-                  backgroundColor: 'rgba(250,248,243,0.72)',
-                  backdropFilter: 'blur(16px) saturate(1.4)',
-                  WebkitBackdropFilter: 'blur(16px) saturate(1.4)',
-                  border: '1px solid rgba(221,212,192,0.85)',
-                  boxShadow: '0 6px 20px rgba(27,56,40,0.07)',
-                }}
-              >
-                <SortButton label="Difficulty" dir={sortKey === 'difficulty' ? sortDir : null} onClick={() => cycleSort('difficulty')} />
-                <SortButton label="Name" dir={sortKey === 'name' ? sortDir : null} onClick={() => cycleSort('name')} />
-                <SortButton label="MUN / Crisis" dir={sortKey === 'type' ? sortDir : null} onClick={() => cycleSort('type')} />
-              </div>
-            )}
-            </div>
-            <ViewToggle value={view} onChange={changeView} />
-          </div>
-
           {unseatedChairs > 0 && (
             <p className="[overflow-wrap:anywhere]" style={{ fontFamily: "var(--font-brand), sans-serif", fontSize: 13.5, fontWeight: 600, color: '#9A6B2F', margin: '0 0 12px' }}>
               {unseatedChairs} accepted {unseatedChairs === 1 ? 'chair needs' : 'chairs need'} a committee. Use the plus button on a committee to add them.
@@ -1029,22 +712,10 @@ export default function CommitteesPage() {
 
                     {/* Name + meta */}
                     <div className="min-w-0" style={{ flex: '1 1 240px' }}>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        {c.abbreviation && (
-                          <span style={{ fontFamily: OUTFIT, fontSize: 9.5, fontWeight: 700, letterSpacing: '0.16em', color: NEU.deepGold, fontVariantNumeric: 'tabular-nums' }}>
-                            {c.abbreviation.toUpperCase()}
-                          </span>
-                        )}
-                        {isCrisis && (
-                          <span style={{ fontFamily: OUTFIT, fontSize: 9, fontWeight: 800, letterSpacing: '0.12em', color: '#8B2020' }}>CRISIS</span>
-                        )}
-                        {isCustom && (
-                          <span style={{ fontFamily: OUTFIT, fontSize: 9, fontWeight: 800, letterSpacing: '0.12em', color: '#7A5416' }}>CUSTOM</span>
-                        )}
-                      </div>
-                      <h3 className="font-bold [overflow-wrap:anywhere]" style={{ color: NEU.ink, fontFamily: OUTFIT, fontSize: 14.5, lineHeight: 1.25, margin: '1px 0 0 0' }}>
-                        {c.name}
+                      <h3 className="[overflow-wrap:anywhere]" style={{ color: NEU.ink, fontFamily: OUTFIT, fontSize: 17, fontWeight: 800, letterSpacing: '-.02em', lineHeight: 1.25, margin: 0 }}>
+                        {c.abbreviation || c.name}{isCrisis && <span style={{ color: '#8B2020', fontSize: 14, marginInlineStart: 8 }}>Crisis</span>}
                       </h3>
+                      {c.abbreviation && <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontFamily: OUTFIT, fontSize: 14, color: '#5C5248', lineHeight: 1.3 }}>{c.name}</p>}
                       {/* items-start, not items-center: the difficulty tile is
                           now a 47px stacked column and everything beside it is
                           a 15px line of text. Centring hung that text off the
@@ -1148,23 +819,7 @@ export default function CommitteesPage() {
             })}
           </div>
           ) : (
-          /* ── Cards view (default) ───────────────────────────────────────
-             FIVE IN A ROW AT DESKTOP, and the card is sized to the PUBLIC
-             committee card on the conference page rather than to itself.
-
-             The manage content column is the viewport less the 96px rail and
-             the page's own 24/40px inset, so the ladder resolves to:
-
-               375  → 1 col, 327px      768  → 2 col, 289px
-               1024 → 3 col, 273px     1280 → 4 col, 265px
-               1440 → 5 col, 242px     1536+→ 5 col, 262px+
-
-             Every step lands within ~20% of the public card's 298px, which is
-             the point: the two surfaces should read as the same object. Nothing
-             below 5 columns is a compromise — a 242px card holds this content
-             comfortably now that the dais and the full release detail are one
-             click away rather than printed in full. */
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 min-[1400px]:grid-cols-5 gap-3.5 items-stretch">
+          <div className="cmc-grid">
             {sortedCommittees.map(c => {
               const dais = c.display_chairs ?? [];
               // display_chairs and chair_user_ids are SEPARATE arrays, correlated only
@@ -1221,20 +876,18 @@ export default function CommitteesPage() {
         />
       )}
       {addChairTarget && (
-        <AddChairModal
+        <AddChairPopup
           conferenceId={conference.id}
           committee={addChairTarget}
-          committees={committees}
+          pushDraftNotice={pushDraftNotice}
           onClose={() => setAddChairTarget(null)}
-          onDone={() => { setAddChairTarget(null); loadCommittees({ silent: true }); }}
-          onInvited={name => showFlash(`Invite sent to ${name}`)}
-          onAssign={app => handleAssignChair(addChairTarget, app)}
+          onDone={() => { void loadCommittees({ silent: true }); }}
         />
       )}
       {deleteTarget && (
         <ConfirmModal
           title="Delete This Committee?"
-          body={<><b style={{ fontWeight: 800, color: '#1C1410' }}>{deleteTarget.name}</b> and its live session are deleted, with every delegate, document, message, country slot and allocation. Applicants are kept and go back to unassigned. This can&apos;t be undone{crisisFate?.id === deleteTarget.id && <span style={{ display: 'block', marginTop: 8, fontWeight: 700, color: '#1C1410' }}>{crisisFate.line}</span>}</>}
+          body={<><b style={{ fontWeight: 800, color: '#1C1410' }}>{deleteTarget.name}</b> and its live session are deleted, with its documents, messages, countries and allocations. Its delegates and chairs are kept and wait for a new place. This can&apos;t be undone{crisisFate?.id === deleteTarget.id && <span style={{ display: 'block', marginTop: 8, fontWeight: 700, color: '#1C1410' }}>{crisisFate.line}</span>}</>}
           confirmLabel="Delete committee"
           danger
           onConfirm={() => handleDeleteCommittee(deleteTarget)}

@@ -1,5 +1,5 @@
-// How It Works on /crisis (owner, 15 Dec 2026): the four things a crisis runs on, each drawn as product pieces that pop out of the
-// frame and overlap: the directive queue, the map with troop movements, meetings, and the live alerts. Demo names and pictures;
+// How It Works on /crisis (owner, 15 Dec 2026): the five things a crisis runs on, each drawn as product pieces that pop out of the
+// frame and overlap: the directive queue, the map with troop movements, meetings, the live alerts and the resources. Demo names and pictures;
 // aria-hidden drawings (the text beside each says what it shows), sizes in canvas units like the other redraws. Server component.
 
  
@@ -171,6 +171,91 @@ export function FeatureAlerts() {
             </span>
           </At>
         ))}
+      </div>
+    </Mini>
+  );
+}
+
+/** A slice of a 100 by 100 pie, from one turn to another. */
+const slice = (from: number, to: number) => {
+  const p = (t: number) => `${(50 + 48 * Math.sin(t * 2 * Math.PI)).toFixed(2)} ${(50 - 48 * Math.cos(t * 2 * Math.PI)).toFixed(2)}`;
+  return `M50 50L${p(from)}A48 48 0 ${to - from > 0.5 ? 1 : 0} 1 ${p(to)}Z`;
+};
+
+function Spark({ d, color, id, h }: { d: string; color: string; id: string; h: number }) {
+  return (
+    <svg viewBox="0 0 100 40" preserveAspectRatio="none" style={{ display: 'block', width: '100%', height: u(h) }}>
+      <defs><linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor={color} stopOpacity=".28" /><stop offset="1" stopColor={color} stopOpacity="0" /></linearGradient></defs>
+      <path d={`${d}V40H0Z`} fill={`url(#${id})`} /><path d={d} fill="none" stroke={color} strokeWidth="2.4" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+function CabinetResources({ name, logo, color, approval, line, up, delta, why, money, moneyLine, forces, id }: {
+  name: string; logo: string; color: string; approval: string; line: string; up: boolean; delta: string; why: string; money: string; moneyLine: string; forces: Array<[string, string]>; id: string;
+}) {
+  const tile: CSSProperties = { borderRadius: u(14), background: '#fff', boxShadow: C.shadowSm, padding: `${u(10)} ${u(12)}`, minWidth: 0 };
+  const change = up ? '#2F6143' : C.danger;
+  return (
+    <div style={{ ...CARD, overflow: 'hidden', borderTop: `${u(4)} solid ${color}`, width: u(300) }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: u(10), padding: `${u(9)} ${u(13)}`, background: `color-mix(in srgb, ${color} 8%, #fff)` }}>
+        <Disc src={logo} size={40} /><b style={{ fontSize: u(18), fontWeight: 800 }}>{name}</b>
+      </div>
+      <div style={{ display: 'grid', gap: u(9), padding: u(11) }}>
+        <div style={tile}>
+          <b style={{ fontSize: u(14), fontWeight: 800 }}>Public approval</b>
+          <span style={{ display: 'flex', alignItems: 'center', gap: u(14) }}>
+            <b style={{ fontSize: u(42), lineHeight: 1.05, fontWeight: 800, letterSpacing: '-0.04em' }}>{approval}</b>
+            <span style={{ flex: 1 }}><Spark d={line} color={color} id={`${id}a`} h={50} /></span>
+          </span>
+          <span style={{ fontSize: u(12.5), color: C.inkSoft }}><b style={{ color: change }}>{delta}</b>, {why}</span>
+        </div>
+        <div style={{ ...tile, display: 'flex', alignItems: 'center', gap: u(14) }}>
+          <span><b style={{ display: 'block', fontSize: u(13), fontWeight: 700 }}>Defence budget</b><b style={{ fontSize: u(26), lineHeight: 1.1, fontWeight: 800, letterSpacing: '-0.03em' }}>{money}</b></span>
+          <span style={{ flex: 1 }}><Spark d={moneyLine} color={color} id={`${id}b`} h={34} /></span>
+        </div>
+        <div style={{ borderRadius: u(14), background: `color-mix(in srgb, ${color} 9%, #fff)`, padding: `${u(9)} ${u(12)}`, display: 'flex', justifyContent: 'space-between' }}>
+          {forces.map(([n, w]) => <span key={w}><b style={{ display: 'block', fontSize: u(21), lineHeight: 1.1, fontWeight: 800, letterSpacing: '-0.03em' }}>{n}</b><span style={{ fontSize: u(12.5), color: C.inkSoft }}>{w}</span></span>)}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/** 5. Resources: two cabinets side by side as on the Resources page, world opinion as a pie, and the newest change with its reason. */
+export function FeatureResources() {
+  return (
+    <Mini w={640} max={860}>
+      <div style={{ position: 'relative', height: u(604) }}>
+        <At style={{ left: u(6), top: u(4) }}>
+          <CabinetResources id="gvrx" name="ExComm" logo={EXCOMM_LOGO} color={EXCOMM} approval="71%" line="M0 30L18 27L36 31L54 19L72 14L100 5" up delta="+6" why="the quarantine speech" money="$52 bn"
+            moneyLine="M0 8L25 10L50 18L75 24L100 30" forces={[['180', 'Ships'], ['1,436', 'Aircraft'], ['142', 'Missiles']]} />
+        </At>
+        <At style={{ right: u(6), top: u(40) }}>
+          <CabinetResources id="gvrp" name="Soviet Presidium" logo={PRESIDIUM_LOGO} color={PRESIDIUM} approval="58%" line="M0 9L20 12L40 10L60 22L80 26L100 32" up={false} delta="-4" why="the U-2 photos at the UN" money="$47 bn"
+            moneyLine="M0 12L30 14L55 13L80 22L100 27" forces={[['14', 'Ships'], ['42', 'Aircraft'], ['36', 'Missiles']]} />
+        </At>
+        <At style={{ ...CARD, left: u(40), bottom: u(6), padding: `${u(14)} ${u(20)} ${u(14)} ${u(14)}`, display: 'flex', alignItems: 'center', gap: u(16), transform: 'rotate(-2deg)' }}>
+          <svg viewBox="0 0 100 100" style={{ width: u(132), height: u(132), flex: 'none', display: 'block' }}>
+            <defs>
+              {([['x', EXCOMM], ['p', PRESIDIUM]] as const).map(([k, c]) => (
+                <radialGradient key={k} id={`gvro${k}`} gradientUnits="userSpaceOnUse" cx="42" cy="34" r="66"><stop offset="0" style={{ stopColor: `color-mix(in oklab, ${c} 72%, #fff)` }} /><stop offset=".5" stopColor={c} /><stop offset="1" style={{ stopColor: `color-mix(in oklab, ${c} 74%, #1C0808)` }} /></radialGradient>
+              ))}
+              <pattern id="gvroh" width="5" height="5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="5" height="5" fill="#EFE8DA" /><rect width="1.6" height="5" fill="#D9CDB8" /></pattern>
+            </defs>
+            {([[0, 0.46, 'url(#gvrox)'], [0.46, 0.77, 'url(#gvrop)'], [0.77, 1, 'url(#gvroh)']] as const).map(([a, b, f]) => <path key={f} d={slice(a, b)} fill={f} stroke="#fff" strokeWidth="1.6" strokeLinejoin="round" />)}
+          </svg>
+          <span style={{ display: 'grid', gap: u(6) }}>
+            <b style={{ fontSize: u(17), fontWeight: 800 }}>World opinion</b>
+            {([['46%', 'ExComm', EXCOMM], ['31%', 'Soviet Presidium', PRESIDIUM], ['23%', 'Nobody', '#D0C3AB']] as const).map(([n, w, c]) => (
+              <span key={w} style={{ display: 'flex', alignItems: 'baseline', gap: u(8), fontSize: u(13), color: C.inkSoft }}><b style={{ minWidth: u(44), fontSize: u(17), fontWeight: 800, color: C.ink, borderLeft: `${u(4)} solid ${c}`, paddingLeft: u(7) }}>{n}</b>{w}</span>
+            ))}
+          </span>
+        </At>
+        <At style={{ ...CARD, right: u(4), bottom: u(24), width: u(214), padding: u(16), transform: 'rotate(2.5deg)' }}>
+          <span style={{ display: 'flex', alignItems: 'baseline', gap: u(8) }}><b style={{ fontSize: u(34), lineHeight: 1, fontWeight: 800, letterSpacing: '-0.03em', color: C.danger }}>-4</b><b style={{ fontSize: u(15), fontWeight: 800 }}>ships</b></span>
+          <span style={{ display: 'block', marginTop: u(6), fontSize: u(14), lineHeight: 1.35, color: C.inkSoft }}>Four ships turn back before the quarantine line</span>
+        </At>
       </div>
     </Mini>
   );

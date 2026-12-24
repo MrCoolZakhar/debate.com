@@ -6,8 +6,9 @@
 // create flow), MonogramMedallion (fallback emblem), ModalOverlay (house modal
 // backdrop) and sessionCommitteeClient (the header client a live room's RLS accepts).
 
+import CrispButton from '@/components/CrispButton';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { X, UserPlus, Mail, Send } from 'lucide-react';
+import { X, UserPlus, Send } from 'lucide-react';
 import { NEU, OUTFIT } from '@/components/neu';
 import { usePressCommitteesAvailable, pressAwareCommitteeType } from '@/lib/press';
 import { CommitteeTypeChooser, CommitteeTypeEmoji, COMMITTEE_TYPE_TITLE } from '@/components/parliamentSetup';
@@ -45,8 +46,6 @@ import { LogoCropModal } from '@/components/LogoCropModal';
 import Portal from '@/components/Portal';
 import Loader from '@/components/Loader';
 import {
-  sendChairInvite,
-  findChairInviteRoleConflict,
   resendChairInvite,
   revokeChairInvite,
   setChairInviteTitle,
@@ -54,10 +53,11 @@ import {
   pendingInviteName,
   type PendingChairInvite,
 } from '@/lib/chairInvites';
-import { ChairTitleChips, ChairTitleSelect } from '@/components/conferences/ChairTitlePicker';
+import { ChairTitleSelect } from '@/components/conferences/ChairTitlePicker';
 import type { ChairTitle } from '@/lib/chairTitles';
+import PersonFace from '@/components/PersonFace';
+import { AddChairPanel } from '@/components/AddChairPopup';
 import { DraftChairsSection, type DraftChairInvite } from '@/components/committeeSetup/DraftChairs';
-import { queueEventEmail } from '@/lib/emailEvents';
 import { friendlyError } from '@/lib/friendlyError';
 import { normaliseCommitteeLanguage, DEFAULT_COMMITTEE_LANGUAGE } from '@/lib/committeeLanguage';
 import { readLiveSeatUse, liveSeatUseLines, clearFloorOfSeats, type LiveSeatUse } from '@/lib/liveSeatRemoval';
@@ -228,27 +228,15 @@ export async function sessionCommitteeClient(
 // transaction, so a room can never exist unlinked.
 
 // ── ChairsDock (side popover, docked outside the main editor modal) ───────────
-// A small distinct panel showing the committee's seated chairs (avatars), plus
-// entry points to add an accepted applicant or invite a chair by email. Reuses
-// the existing chair flow: the create_chair_invite RPC via sendChairInvite, and
-// the chair_user_ids append the committees page assigns with.
+// The committee's chairs, and the one add-a-chair box (AddChairPopup.tsx) in place,
+// since a pop-up never opens on top of this one.
 
 interface DisplayChair { name: string; avatar_url: string | null; title?: string | null }
-interface ChairApplicant {
-  id: string;
-  user_id: string;
-  assigned_committee_id: string | null;
-  profiles: { display_name: string; email: string; avatar_url: string | null } | null;
-}
 
-function ChairsDock({ conferenceId, committeeId, committeeName, embedded = false }: {
+function ChairsDock({ conferenceId, committeeId, committeeName }: {
   conferenceId: string;
   committeeId: string;
   committeeName: string;
-  /** Inside the editor's set-up card (23 Sep 2026, owner: chairs must not
-   *  squeeze the added-list, so they moved to the left): no card of its own,
-   *  no height cap, the step-style heading, no side padding. */
-  embedded?: boolean;
 }) {
   const { session } = useAuth();
   const [chairs, setChairs] = useState<DisplayChair[] | null>(null);
@@ -259,17 +247,9 @@ function ChairsDock({ conferenceId, committeeId, committeeName, embedded = false
   const [invites, setInvites] = useState<PendingChairInvite[]>([]);
   const [inviteBusyId, setInviteBusyId] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
-  const [applicants, setApplicants] = useState<ChairApplicant[] | null>(null);
-  const [email, setEmail] = useState('');
-  // Display-only title for the next invite (src/lib/chairTitles.ts).
-  const [inviteTitle, setInviteTitle] = useState<ChairTitle | null>(null);
   const [titleBusy, setTitleBusy] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
   const [note, setNote] = useState('');
   const [err, setErr] = useState('');
-  // Two-roles warning, through the shared ConfirmModal (prompt 144).
-  const [roleConflict, setRoleConflict] = useState<{ displayName: string; role: string; email: string } | null>(null);
-  const [confirmBusy, setConfirmBusy] = useState(false);
 
   const load = useCallback(async () => {
     if (!session) return;
@@ -352,99 +332,14 @@ function ChairsDock({ conferenceId, committeeId, committeeName, embedded = false
   // Started a microtask later so no state is set synchronously in the effect.
   useEffect(() => { void Promise.resolve().then(() => load()); }, [load]);
 
-  useEffect(() => {
-    if (!expanded || !session || applicants !== null) return;
-    let cancelled = false;
-    (async () => {
-      const supabase = getAuthedClient(session.access_token);
-      const { data } = await supabase
-        .from('applications')
-        .select('id, user_id, assigned_committee_id, profiles (display_name, email, avatar_url)')
-        .eq('conference_id', conferenceId)
-        .eq('role', 'chair')
-        .in('status', ['accepted', 'assigned']);
-      if (!cancelled) setApplicants((data ?? []) as unknown as ChairApplicant[]);
-    })();
-    return () => { cancelled = true; };
-  }, [expanded, session, applicants, conferenceId]);
-
-  async function doSend(em: string) {
-    if (!session) return;
-    const supabase = getAuthedClient(session.access_token);
-    const res = await sendChairInvite(supabase, { conferenceId, committeeId, committeeName, email: em, title: inviteTitle });
-    if (!res.ok) { setErr(res.error ?? 'Could not invite that chair.'); return; }
-    setNote(`Invited ${res.invitedName ?? em}.`);
-    setEmail('');
-    setInviteTitle(null);
-    load();
-  }
-
-  async function invite() {
-    const em = email.trim();
-    if (!em || !session) return;
-    setBusy(true); setErr(''); setNote('');
-    const supabase = getAuthedClient(session.access_token);
-
-    // Two-roles warning: this email already holds an active application in
-    // another role, confirm before giving them a second one.
-    const conflict = await findChairInviteRoleConflict(supabase, conferenceId, em);
-    if (conflict) {
-      setBusy(false);
-      setRoleConflict({ ...conflict, email: em });
-      return;
-    }
-
-    await doSend(em);
-    setBusy(false);
-  }
-
-  async function handleProceedRoleConflict() {
-    if (!roleConflict || confirmBusy) return;
-    setConfirmBusy(true);
-    await doSend(roleConflict.email);
-    setConfirmBusy(false);
-    setRoleConflict(null);
-  }
-
-  async function assign(app: ChairApplicant) {
-    if (!session || chairIds.includes(app.user_id)) return;
-    setBusy(true); setErr(''); setNote('');
-    const supabase = getAuthedClient(session.access_token);
-    const nextIds = Array.from(new Set([...chairIds, app.user_id]));
-    const { error } = await supabase.from('conference_committees').update({ chair_user_ids: nextIds }).eq('id', committeeId);
-    if (error) { setBusy(false); setErr('Could not add that chair.'); return; }
-    await supabase.from('applications').update({ status: 'assigned', assigned_committee_id: committeeId, decided_by: session.user.id, decided_at: new Date().toISOString() }).eq('id', app.id);
-    // The guard at the top of this function already ensures app.user_id
-    // wasn't already seated, so every call here is a genuinely new chair.
-    queueEventEmail(supabase, conferenceId, 'chair_assigned', [app.id]);
-    setChairIds(nextIds);
-    setApplicants((prev) => prev ? prev.filter((a) => a.id !== app.id) : prev);
-    setBusy(false);
-    setNote(`Added ${app.profiles?.display_name ?? 'chair'}.`);
-    load();
-  }
-
-  const visibleApplicants = (applicants ?? []).filter((a) => !chairIds.includes(a.user_id));
-
   return (
     <div
-      className={embedded ? 'mt-4 flex flex-col pt-3' : 'flex flex-shrink-0 flex-col rounded-[24px]'}
-      /* Standalone: its own capped card that scrolls inside itself only when a
-         dais is unusually long. Embedded: a section of the set-up card. */
-      style={embedded
-        ? { boxShadow: 'inset 0 1px 0 rgba(27,56,40,0.08)' }
-        : { width: '100%', maxHeight: 220, overflowY: 'auto', overscrollBehavior: 'contain', backgroundColor: NEU.surface, boxShadow: NEU.out }}
+      className="mt-4 flex flex-col pt-3"
+      style={{ boxShadow: 'inset 0 1px 0 rgba(27,56,40,0.08)' }}
     >
-      {embedded ? (
-        <SetupStep step={3} id={`ced-chairs-${committeeId}`} title="Chairs" />
-      ) : (
-      <div className="px-4 pt-3.5 pb-2.5" style={{ borderBottom: '1px solid rgba(27,56,40,0.08)' }}>
-        <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 10, fontWeight: 800, letterSpacing: '0.16em', color: '#8A6415' }}>THE DAIS</p>
-        <h3 className="font-bold mt-0.5" style={{ margin: 0, fontSize: 15, color: '#1C1410', fontFamily: OUTFIT }}>Chairs</h3>
-      </div>
-      )}
+      <SetupStep step={3} id={`ced-chairs-${committeeId}`} title="Chairs" />
 
-      <div className={`${embedded ? 'pb-3' : 'px-4 py-3'} flex flex-col gap-2`}>
+      <div className="flex flex-col gap-2 pb-3">
         {chairs === null ? (
           <div className="flex justify-center py-4"><div className="w-4 h-4 rounded-full border-2 animate-spin" style={{ borderColor: '#1B3828', borderTopColor: 'transparent' }} /></div>
         ) : chairs.length === 0 && invites.length === 0 ? (
@@ -455,11 +350,7 @@ function ChairsDock({ conferenceId, committeeId, committeeName, embedded = false
         ) : (
           chairs.map((c, i) => (
             <div key={i} className="flex items-center gap-2.5">
-              {c.avatar_url ? (
-                <img src={c.avatar_url} alt={c.name} style={{ width: 28, height: 28, borderRadius: '9999px', objectFit: 'cover', backgroundColor: '#EDE7D8', flexShrink: 0 }} />
-              ) : (
-                <span className="flex items-center justify-center flex-shrink-0" style={{ width: 28, height: 28, borderRadius: '9999px', backgroundColor: '#1B3828', color: '#EED98A', fontSize: 11, fontWeight: 700, fontFamily: OUTFIT }}>{c.name.charAt(0)}</span>
-              )}
+              <PersonFace name={c.name} url={c.avatar_url} size={28} />
               <span className="text-[12.5px] [overflow-wrap:anywhere] min-w-0 flex-1" style={{ color: '#1C1410', fontFamily: OUTFIT }}>{c.name}</span>
               {chairIds.length === chairs.length && (
                 <ChairTitleSelect
@@ -487,16 +378,12 @@ function ChairsDock({ conferenceId, committeeId, committeeName, embedded = false
               return (
                 <div key={inv.id} className="flex items-center gap-2">
                   <span className="relative flex-shrink-0" style={{ lineHeight: 0 }}>
-                    {inv.profiles?.avatar_url ? (
-                      <img src={inv.profiles.avatar_url} alt="" style={{ width: 28, height: 28, borderRadius: '9999px', objectFit: 'cover', backgroundColor: '#EDE7D8', opacity: 0.62 }} />
-                    ) : (
-                      <span className="flex items-center justify-center" style={{ width: 28, height: 28, borderRadius: '9999px', backgroundColor: 'rgba(27,56,40,0.10)', color: '#7A5A10', fontSize: 11, fontWeight: 700, fontFamily: OUTFIT }}>{label.charAt(0).toUpperCase()}</span>
-                    )}
+                    <span style={{ display: 'block', opacity: 0.62 }}><PersonFace name={label} url={inv.profiles?.avatar_url} size={28} /></span>
                     <span aria-hidden className="absolute inset-0 pointer-events-none" style={{ borderRadius: 9999, border: '1.5px dashed #B6871F' }} />
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="text-[12px] [overflow-wrap:anywhere]" style={{ display: 'block', color: '#1C1410', fontFamily: OUTFIT, fontWeight: 600 }} title={inv.email}>{label}</span>
-                    <span style={{ display: 'block', fontFamily: OUTFIT, fontSize: 8.5, fontWeight: 800, letterSpacing: '0.12em', color: '#7A5A10' }}>PENDING</span>
+                    <span style={{ display: 'block', fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 600, color: '#7A5A10' }}>Invited</span>
                   </span>
                   <ChairTitleSelect
                     value={inv.title}
@@ -533,7 +420,7 @@ function ChairsDock({ conferenceId, committeeId, committeeName, embedded = false
         )}
       </div>
 
-      <div className={embedded ? '' : 'px-4 pb-4'}>
+      <div>
         {!expanded ? (
           <button
             onClick={() => setExpanded(true)}
@@ -546,81 +433,16 @@ function ChairsDock({ conferenceId, committeeId, committeeName, embedded = false
           </button>
         ) : (
           <div className="flex flex-col gap-3 pt-3" style={{ borderTop: '1px solid #EDE7D8' }}>
-            {/* Invite by email */}
-            <div>
-              <p style={{ margin: '0 0 6px 0', fontFamily: OUTFIT, fontSize: 9, fontWeight: 700, letterSpacing: '0.12em', color: '#6B5F52' }}>INVITE BY EMAIL</p>
-              <div className="flex gap-1.5">
-                <input
-                  type="email"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); invite(); } }}
-                  placeholder="chair@example.com"
-                  style={{ flex: 1, minWidth: 0, border: '1px solid #DDD4C0', borderRadius: 8, padding: '6px 9px', fontSize: 12, color: '#1C1410', backgroundColor: '#FAF8F3', outline: 'none', fontFamily: OUTFIT }}
-                />
-                <button
-                  onClick={invite}
-                  disabled={busy || !email.trim()}
-                  className="gv-lift rounded-lg px-2.5 flex items-center justify-center focus:outline-none flex-shrink-0"
-                  style={{ backgroundColor: busy || !email.trim() ? '#DDD4C0' : '#1B3828', color: busy || !email.trim() ? '#9A8A78' : '#EED98A', cursor: 'pointer' }}
-                  title="Send invite"
-                >
-                  <Mail size={13} />
-                </button>
-              </div>
-              <p style={{ margin: '8px 0 5px 0', fontFamily: OUTFIT, fontSize: 10.5, fontWeight: 600, color: '#6B5F52' }}>
-                Title on the dais <span style={{ fontWeight: 400, color: '#9A8A78' }}>(optional, display only)</span>
-              </p>
-              <ChairTitleChips value={inviteTitle} onChange={setInviteTitle} disabled={busy} />
-              <p className="text-[10.5px] mt-1.5" style={{ color: '#9A8A78', fontFamily: OUTFIT, lineHeight: 1.45 }}>
-                We&apos;ll email them an invite. No Gavelling account yet? They can make one from the email.
-              </p>
-            </div>
-            {/* Accepted applicants to seat */}
-            <div>
-              <p style={{ margin: '0 0 6px 0', fontFamily: OUTFIT, fontSize: 9, fontWeight: 700, letterSpacing: '0.12em', color: '#6B5F52' }}>ACCEPTED APPLICANTS</p>
-              {applicants === null ? (
-                <div className="flex justify-center py-3"><div className="w-4 h-4 rounded-full border-2 animate-spin" style={{ borderColor: '#1B3828', borderTopColor: 'transparent' }} /></div>
-              ) : visibleApplicants.length === 0 ? (
-                <p className="text-[11px]" style={{ color: '#9A8A78', fontFamily: OUTFIT }}>None available.</p>
-              ) : (
-                <div className="flex flex-col gap-1.5">
-                  {visibleApplicants.map((app) => (
-                    <button
-                      key={app.id}
-                      onClick={() => assign(app)}
-                      disabled={busy}
-                      className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-left focus:outline-none"
-                      style={{ border: '1px solid #EDE7D8', backgroundColor: 'rgba(237,231,216,0.3)', cursor: 'pointer' }}
-                      title={`Add ${app.profiles?.display_name ?? 'chair'}`}
-                    >
-                      {app.profiles?.avatar_url ? (
-                        <img src={app.profiles.avatar_url} alt="" style={{ width: 22, height: 22, borderRadius: '9999px', objectFit: 'cover', flexShrink: 0 }} />
-                      ) : (
-                        <span className="flex items-center justify-center flex-shrink-0" style={{ width: 22, height: 22, borderRadius: '9999px', backgroundColor: '#1B3828', color: '#EED98A', fontSize: 10, fontWeight: 700, fontFamily: OUTFIT }}>{(app.profiles?.display_name ?? '?').charAt(0)}</span>
-                      )}
-                      <span className="text-[11.5px] [overflow-wrap:anywhere] flex-1 min-w-0" style={{ color: '#1C1410', fontFamily: OUTFIT }}>{app.profiles?.display_name ?? 'Unknown'}</span>
-                      <UserPlus size={12} style={{ color: '#1B3828', flexShrink: 0 }} />
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
+            <AddChairPanel
+              conferenceId={conferenceId}
+              committee={{ id: committeeId, name: committeeName, abbreviation: null }}
+              onDone={() => { setExpanded(false); void load(); }}
+            />
           </div>
         )}
         {note && <p className="text-[10.5px] mt-2" style={{ color: '#2A5A3C', fontFamily: OUTFIT }}>{note}</p>}
         {err && <p className="text-[10.5px] mt-2" style={{ color: '#8B2020', fontFamily: OUTFIT }}>{err}</p>}
       </div>
-      {roleConflict && (
-        <ConfirmModal
-          title="This Person Already Holds a Role"
-          body={<>{roleConflict.displayName} already has an active {roleConflict.role.replace(/-/g, ' ')} application at this conference. Accepting this chair invite will give them two roles.</>}
-          confirmLabel="Invite anyway"
-          loading={confirmBusy}
-          onConfirm={() => { void handleProceedRoleConflict(); }}
-          onCancel={() => { if (!confirmBusy) setRoleConflict(null); }}
-        />
-      )}
     </div>
   );
 }
@@ -989,11 +811,12 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
     const turnedDoubleOff = delegationSize < sizeNow;
 
     if (removed.length > 0 && !forceRemoval) {
-      const { data: allocs } = await supabase
+      const { data: allocs, error: allocsError } = await supabase
         .from('conference_allocations')
         .select('id')
         .eq('conference_committee_id', ex.id)
         .in('country_name', removed);
+      if (allocsError) { setError('Could not check who is allocated. Please try again.'); return 'fail'; }
       if ((allocs?.length ?? 0) > 0) {
         setPendingRemovalCount(allocs!.length);
         return 'needs_confirm_removal';
@@ -1007,10 +830,11 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
     // (more people on a country than the new size) lose their seat; the others
     // move down into free places first (seatOverflow / compactSeats).
     if (turnedDoubleOff && !forceDoubleOff) {
-      const { data: seated } = await supabase
+      const { data: seated, error: seatedError } = await supabase
         .from('conference_allocations')
         .select('id, country_code, seat')
         .eq('conference_committee_id', ex.id);
+      if (seatedError) { setError('Could not check who is allocated. Please try again.'); return 'fail'; }
       const overflow = seatOverflow((seated ?? []) as SeatedRow[], delegationSize);
       if (overflow > 0) {
         setPendingDoubleOffCount(overflow);
@@ -1095,8 +919,9 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
     }
 
     if (removed.length > 0) {
-      await supabase.from('conference_allocations').delete().eq('conference_committee_id', ex.id).in('country_name', removed);
-      await supabase.from('committee_country_slots').delete().eq('conference_committee_id', ex.id).in('country_name', removed);
+      const { error: allocGone } = await supabase.from('conference_allocations').delete().eq('conference_committee_id', ex.id).in('country_name', removed);
+      const { error: slotsGone } = allocGone ? { error: allocGone } : await supabase.from('committee_country_slots').delete().eq('conference_committee_id', ex.id).in('country_name', removed);
+      if (slotsGone) { console.error('[committee-editor]', slotsGone); setError('Could not remove those places. Please try again.'); return 'fail'; }
       if (sessDb) {
         // A removed seat holding the floor leaves it FIRST, delegate_id and country together,
         // so the delete below never leaves a country on the floor with nobody behind it.
@@ -1112,7 +937,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
     }
     if (added.length > 0) {
       // Newly added countries always insert at the committee's current size.
-      await supabase.from('committee_country_slots').insert(
+      const { error: addError } = await supabase.from('committee_country_slots').insert(
         added.map((r) => ({
           conference_committee_id: ex.id,
           country_code: getCountryByName(r.name)?.code ?? r.name,
@@ -1124,6 +949,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
           group_id: isCustom ? validGroupId(r.groupId) : null,
         }))
       );
+      if (addError) { console.error('[committee-editor]', addError); setError('Could not add the new places. Please try again.'); return 'fail'; }
       if (sessDb) {
         // A seat the room already has (a chair added it on the floor, or an earlier save
         // half landed) is SKIPPED, not a failure: `delegates` is UNIQUE (committee_id,
@@ -1144,18 +970,20 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
     }
     // Persist tier-only changes on existing slots (the allocator reads this column).
     for (const r of retiered) {
-      await supabase.from('committee_country_slots')
+      const { error: rowError } = await supabase.from('committee_country_slots')
         .update({ importance: r.importance })
         .eq('conference_committee_id', ex.id)
         .eq('country_name', r.name);
+      if (rowError) { console.error('[committee-editor]', rowError); setError(`Could not save the change to ${r.name}. Please try again.`); return 'fail'; }
     }
     // Persist observer-flag changes on kept rows, on both the slot (edit-prefill
     // home) and the live session delegate (so the session treats it identically).
     for (const r of reobserved) {
-      await supabase.from('committee_country_slots')
+      const { error: rowError } = await supabase.from('committee_country_slots')
         .update({ is_observer: !!r.isObserver })
         .eq('conference_committee_id', ex.id)
         .eq('country_name', r.name);
+      if (rowError) { console.error('[committee-editor]', rowError); setError(`Could not save the change to ${r.name}. Please try again.`); return 'fail'; }
       if (sessDb) {
         const { error: e } = await sessDb.from('delegates')
           .update({ is_observer: !!r.isObserver })
@@ -1167,10 +995,11 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
 
     // Persist flag / group changes on kept rows.
     for (const r of rearted) {
-      await supabase.from('committee_country_slots')
+      const { error: rowError } = await supabase.from('committee_country_slots')
         .update({ logo_url: r.logoUrl ?? null, group_id: isCustom ? validGroupId(r.groupId) : null })
         .eq('conference_committee_id', ex.id)
         .eq('country_name', r.name);
+      if (rowError) { console.error('[committee-editor]', rowError); setError(`Could not save the change to ${r.name}. Please try again.`); return 'fail'; }
     }
 
     // …and mirror the RESOLVED art onto the live session's delegates, the same
@@ -1461,6 +1290,11 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
         @media (min-width: 640px) {
           .gv-ced-head { flex-direction: row; align-items: flex-start; }
         }
+        /* A phone sheet is one solid surface, not two cards floating on the dim page. */
+        @media (max-width: 639px) {
+          .gv-ced-row { gap: 0; background: ${NEU.surface}; }
+          .gv-ced-row > div, .gv-ced-row .gv-ced-roster { box-shadow: none !important; border-radius: 0 !important; }
+        }
         @media (min-width: 1100px) {
           .gv-ced-row { flex-direction: row; align-items: stretch; height: min(820px, calc(100dvh - var(--gv-modal-gutter, 88px))); overflow: visible; }
           .gv-ced-main { flex: 1 1 auto; min-width: 0; min-height: 0; }
@@ -1567,7 +1401,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
             />
 
             {isEdit && existing && (
-              <ChairsDock embedded conferenceId={conferenceId} committeeId={existing.id} committeeName={name.trim() || existing.name} />
+              <ChairsDock conferenceId={conferenceId} committeeId={existing.id} committeeName={name.trim() || existing.name} />
             )}
             {draftMode && (
               <DraftChairsSection invites={chairInvites} onChange={setChairInvites} onTyping={onChairTyping} />
@@ -1641,7 +1475,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
     </ModalOverlay>
     {confirmLeave && (
       <ModalOverlay onClose={() => setConfirmLeave(false)} labelledBy="ced-leave-title">
-        <div className="flex flex-col gap-4 rounded-[24px] p-6" style={{ backgroundColor: '#FFFFFF', boxShadow: '0 30px 70px -28px rgba(27,56,40,0.55), 0 0 0 1px rgba(27,56,40,0.06)', width: 420, maxWidth: 'calc(100vw - 32px)' }}>
+        <div className="flex flex-col gap-4 rounded-[28px] p-6" style={{ backgroundColor: '#FFFFFF', boxShadow: '0 30px 70px -28px rgba(27,56,40,0.55), 0 0 0 1px rgba(27,56,40,0.06)', width: 420, maxWidth: 'calc(100vw - 32px)' }}>
           <h2 id="ced-leave-title" style={{ margin: 0, fontFamily: OUTFIT, fontSize: 20, fontWeight: 800, letterSpacing: '-0.01em', color: '#1C1410' }}>
             Leave Without Saving?
           </h2>
@@ -1662,7 +1496,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
               autoFocus
               onClick={() => setConfirmLeave(false)}
               className="rounded-xl py-3 focus:outline-none focus-visible:shadow-[0_0_0_3px_#FFFFFF,0_0_0_5px_#1B3828]"
-              style={{ border: 'none', backgroundImage: 'linear-gradient(90deg,#1B3828,#2A5A3C)', color: '#FFFFFF', fontFamily: OUTFIT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}
+              style={{ border: 'none', backgroundColor: '#1B3828', color: '#FFFFFF', fontFamily: OUTFIT, fontSize: 15, fontWeight: 700, cursor: 'pointer' }}
             >
               Keep editing
             </button>
@@ -1758,12 +1592,15 @@ export function CommitteeEditorModal({ conference, committee, onSaved, onClose, 
   const [initialGroups, setInitialGroups] = useState<SlotGroup[]>(committee ? parseGroups(committee.groups) : (draftInitial?.groups ?? []));
   const [initialLanguage, setInitialLanguage] = useState<string | null>(committee ? (committee.working_language ?? null) : (draftInitial?.workingLanguage ?? null));
 
+  const [loadError, setLoadError] = useState(false);
+  const [loadTry, setLoadTry] = useState(0);
+
   useEffect(() => {
     if (!committee || !session) return;
     let cancelled = false;
     (async () => {
       const supabase = getAuthedClient(session.access_token);
-      const [{ data: slots }, { data: committeeRow }] = await Promise.all([
+      const [{ data: slots, error: slotsError }, { data: committeeRow, error: rowError }] = await Promise.all([
         supabase
           .from('committee_country_slots')
           .select('country_name, importance, is_observer, logo_url, group_id')
@@ -1774,7 +1611,10 @@ export function CommitteeEditorModal({ conference, committee, onSaved, onClose, 
           .eq('id', committee.id)
           .single(),
       ]);
+      // Never open the editor on a half-read committee: saving it would write the gaps back.
+      if (!cancelled && (slotsError || rowError)) { setLoadError(true); return; }
       if (!cancelled) {
+        setLoadError(false);
         setInitialRoster(
           (slots ?? []).map((r: { country_name: string; importance: string | null; is_observer: boolean | null; logo_url: string | null; group_id: string | null }) => ({
             name: r.country_name,
@@ -1791,14 +1631,14 @@ export function CommitteeEditorModal({ conference, committee, onSaved, onClose, 
       }
     })();
     return () => { cancelled = true; };
-  }, [committee, session]);
+  }, [committee, session, loadTry]);
 
   // Create flow, choose committee type first (MUN / Crisis / Custom / Press).
   // 'specialised' is no longer offered; stored rows keep it and read as Custom.
   if (!isEdit && !pendingType) {
     return (
       <ModalOverlay onClose={onClose}>
-        <div className="flex flex-col gap-4 rounded-[24px] p-5 sm:p-6" style={{ backgroundColor: NEU.base, boxShadow: NEU.out, width: 600, maxWidth: 'calc(100vw - 32px)' }}>
+        <div className="flex flex-col gap-4 rounded-[28px] p-5 sm:p-6" style={{ backgroundColor: NEU.base, boxShadow: NEU.out, width: 600, maxWidth: 'calc(100vw - 32px)' }}>
           <div className="flex items-center justify-between gap-3">
             <h2 style={{ margin: 0, color: NEU.ink, fontFamily: OUTFIT, fontSize: 19, fontWeight: 800, letterSpacing: '-0.01em' }}>Choose a Committee Type</h2>
             <button
@@ -1818,6 +1658,20 @@ export function CommitteeEditorModal({ conference, committee, onSaved, onClose, 
   }
 
   // Edit flow, brief spinner while the current slots load.
+  if (isEdit && loadError) {
+    return (
+      <ModalOverlay onClose={onClose}>
+        <div className="flex flex-col items-center gap-4 rounded-[28px] p-8 text-center" style={{ backgroundColor: NEU.base, boxShadow: NEU.out, width: 420, maxWidth: 'calc(100vw - 32px)', fontFamily: OUTFIT, color: NEU.ink }}>
+          <h2 style={{ margin: 0, fontSize: 19, fontWeight: 800 }}>This Committee Could Not Load</h2>
+          <div className="flex gap-2.5">
+            <CrispButton size={44} tone="line" onClick={onClose}>Close</CrispButton>
+            <CrispButton size={44} onClick={() => { setLoadError(false); setLoadTry((n) => n + 1); }}>Try again</CrispButton>
+          </div>
+        </div>
+      </ModalOverlay>
+    );
+  }
+
   if (isEdit && (initialRoster === null || initialDelegationSize === null)) {
     return (
       <ModalOverlay onClose={onClose}>

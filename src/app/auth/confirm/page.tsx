@@ -1,5 +1,6 @@
 'use client';
 
+import { friendlyError } from '@/lib/friendlyError';
 import { useMemo, useState, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { createAuthClient } from '@/lib/supabase-auth';
@@ -51,8 +52,8 @@ function ConfirmInner() {
         email,
         options: { emailRedirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(next)}` },
       })
-      .then(() => null)
-      .catch(() => null);
+      .then(({ error }) => (error ? friendlyError(error, 'Could not send it. Try again in a minute') : null))
+      .catch((e) => friendlyError(e, 'Could not send it. Try again in a minute'));
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -128,8 +129,8 @@ function ConfirmInner() {
               placeholder="you@example.com"
               autoComplete="email"
             />
-            <PrimaryButton loading={loading} loadingText="SENDING...">
-              SEND CODE
+            <PrimaryButton loading={loading} loadingText="Sending…">
+              Send code
             </PrimaryButton>
           </form>
         </>

@@ -305,11 +305,3 @@ export function factorName(factor: { id: string; name: string }, language: strin
 export function sourceName(source: { id: string; name: string }, language: string): string {
   return resolve(DEFAULT_SOURCE_NAMES, SOURCE_NAMES_LOCALIZED, source.id, source.name, language);
 }
-
-/** The localized default for a built-in, for use as a rename field's placeholder. */
-export function localizedFactorDefault(id: string, language: string): string {
-  return FACTOR_NAMES_LOCALIZED[language]?.[id] ?? DEFAULT_FACTOR_NAMES[id] ?? '';
-}
-export function localizedSourceDefault(id: string, language: string): string {
-  return SOURCE_NAMES_LOCALIZED[language]?.[id] ?? DEFAULT_SOURCE_NAMES[id] ?? '';
-}

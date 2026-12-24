@@ -49,8 +49,8 @@ import type { Conference } from '@/app/manage/[slug]/layout';
 import { useManage } from '@/app/manage/[slug]/layout';
 import PaymentFlow from '@/app/manage/[slug]/financials/onboarding/PaymentFlow';
 import { useConferencePublicUrl } from '@/components/conferences/ShareConferenceLink';
-import type { ConferenceMoney } from '@/lib/conferenceMoney';
 import { hasVisitedOrganiserPage, markOrganiserVisit } from '@/lib/organiserVisits';
+import UntoldSeatsRow from '../UntoldSeatsRow';
 import { LAUNCH_CSS, GoButton, NextStepButton } from './launchKit';
 import type { LaunchStepKey } from './launchTypes';
 import { useLaunchData, type LaunchAppRow } from './useLaunchData';
@@ -176,11 +176,10 @@ function HeroBones() {
 }
 
 /** What shows while the launch track's data loads (the dashboard page uses it too). */
-export function LaunchSkeleton({ withHeader = false }: { withHeader?: boolean }) {
+export function LaunchSkeleton() {
   return (
     <div className="lt-root" role="status" aria-label="Loading your launch steps">
       <style>{LAUNCH_CSS + SHELL_CSS + PHONE_CSS}</style>
-      {withHeader && <span className="lt-bone" aria-hidden style={{ width: 280, height: 38, marginBottom: 12, flex: 'none' }} />}
       <TrackBones />
       <div className="lt-grid lt-solo">
         <section className="lt-card lt-hero"><HeroBones /></section>
@@ -200,8 +199,6 @@ export interface LaunchStepTruth {
   applications: boolean;
   financials: boolean;
   chairs: boolean;
-  communications: boolean;
-  store: boolean;
 }
 
 /** What the checkmark still waits for, in the words of the step bar (keys from verification_pending). */
@@ -213,19 +210,16 @@ const PENDING_WORDS: Record<string, string> = {
   financials: 'a payment method',
   chairs: 'a chair or a chair position',
   tour: 'the menu tour',
-  communications: 'a visit to Communications',
 };
 
 export default function LaunchDashboard({
-  conference, slug, apps, acceptedChairs, also, money, truth, statusKeys, statusLoaded, onChairsProgress, onFinishedChange, activity, now,
+  conference, slug, apps, also, truth, statusKeys, statusLoaded, onChairsProgress, onFinishedChange, activity, now,
 }: {
   conference: Conference;
   slug: string;
   apps: LaunchAppRow[];
-  acceptedChairs: number;
   /** Accepted people who are not delegates, for the finished dashboard. */
   also: { chairs: number; advisors: number; observers: number };
-  money: ConferenceMoney | null;
   truth: LaunchStepTruth;
   /** The server's answer per checklist key, read once by the page (conference_setup_status). */
   statusKeys: Record<string, boolean>;
@@ -240,8 +234,8 @@ export default function LaunchDashboard({
 }) {
   const { refreshConferenceQuiet, refreshVerification, financialsReadOnly, verification } = useManage();
   const publicUrl = useConferencePublicUrl(conference);
-  const data = useLaunchData(conference, apps, acceptedChairs, money, publicUrl, statusKeys, statusLoaded);
-  const { server, reloadServer, received, serverLoaded } = data;
+  const data = useLaunchData(conference, publicUrl, statusKeys, statusLoaded);
+  const { server, reloadServer, serverLoaded } = data;
 
   // What the database does not know yet, kept on this browser.
   const passedKey = `gv-launch-passed:${conference.id}`;
@@ -296,7 +290,7 @@ export default function LaunchDashboard({
 
   // The walkthrough replaced the tour step: it is done from its stamp (the
   // server's key once the launch keys are on, else Communications and Store both visited).
-  const tourDone = toured || ('tour' in server.keys ? server.keys.tour : truth.communications && truth.store);
+  const tourDone = toured || !!server.keys.tour;
 
   // Every step done or moved past: the numbers appear and the track is finished.
   // (Never judged before the track's own data is in: a half-loaded dashboard must not look finished.)
@@ -423,15 +417,17 @@ export default function LaunchDashboard({
         committees: data.committees, expected: conference.expected_delegates ?? 0,
       }),
       series: seriesOf(delegates),
+      week: delegates.filter(a => a.submitted_at && Date.parse(a.submitted_at) >= nowMs - 7 * DAY_MS).length,
     };
   }, [apps, data.roles, data.committees, conference, home.given, home.bills, nowMs]);
   const shareBox = sharing && <ShareModal conference={conference} onClose={() => { setSharing(false); reloadServer(); void refreshVerification(); }} />;
   const homeScreen = (lead?: ReactNode) => (
     <>
+      <UntoldSeatsRow conferenceId={conference.id} slug={slug} />
       <OrganiserHome
         slug={slug} name={conference.acronym || conference.full_name} logoUrl={conference.logo_url} isVerified={conference.is_verified}
         {...homeView} lead={lead} also={also} committeesReady={!!home.given && home.given !== 'none'}
-        events={activity} now={now} week={received?.week ?? 0} traffic={home.traffic} offers={home.offers}
+        events={activity} now={now} traffic={home.traffic} offers={home.offers}
         phone={<PagePhone slug={slug} />} onShare={conference.is_public ? () => setSharing(true) : null}
       />
       {shareBox}
@@ -566,11 +562,12 @@ export default function LaunchDashboard({
           );
         })}
         <span className="lt-cst lt-v">
-          <span className="lt-dsc"><Rosette verified={false} /></span>
+          <span className="lt-dsc"><Rosette /></span>
           <span className="lt-cl">Verified</span>
         </span>
       </nav>}
 
+      {!homeOn && <UntoldSeatsRow conferenceId={conference.id} slug={slug} />}
       {homeOn ? homeScreen(<p className="lt-left"><b>{endTitle.title}</b> {endTitle.line}</p>) : <div className="lt-grid lt-solo">
         <section className="lt-card lt-hero lt-newfill" key={current ?? (ready ? 'end' : 'wait')} aria-labelledby="lt-step-title">
           {!ready ? (
@@ -595,12 +592,11 @@ export default function LaunchDashboard({
   );
 }
 
-/** The checkmark's rosette, grey until verified. */
-function Rosette({ verified }: { verified: boolean }) {
-  const fill = verified ? '#2F63B0' : '#CFC5B3';
+/** The checkmark's rosette, grey: a verified conference sees the finished dashboard instead. */
+function Rosette() {
   return (
     <svg width="40" height="40" viewBox="0.6 0 22.8 21.2" aria-hidden>
-      <path fill={fill} d="M12 1.5l2.4 1.8 3-.2.9 2.9 2.5 1.7-.9 2.9.9 2.9-2.5 1.7-.9 2.9-3-.2L12 19.7l-2.4-1.8-3 .2-.9-2.9-2.5-1.7.9-2.9-.9-2.9 2.5-1.7.9-2.9 3 .2z" />
+      <path fill="#CFC5B3" d="M12 1.5l2.4 1.8 3-.2.9 2.9 2.5 1.7-.9 2.9.9 2.9-2.5 1.7-.9 2.9-3-.2L12 19.7l-2.4-1.8-3 .2-.9-2.9-2.5-1.7.9-2.9-.9-2.9 2.5-1.7.9-2.9 3 .2z" />
       <path d="M8.2 10.6l2.6 2.6 5-5" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );

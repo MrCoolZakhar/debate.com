@@ -10,10 +10,6 @@
  * indexability problem: CLAUDE.md §4 requires every sitemap URL to be reachable
  * by a plain server-rendered <a href> from another sitemap page, and the blog
  * was a leaf with one edge.
- *
- * `brand="conferences"` is stated rather than left to SiteNav's pathname
- * heuristic (which would read /blog as unknown). The blog is the top of the
- * whole funnel and Gavelling is conferences-first.
  */
 
 import SiteNav from '@/components/SiteNav';
@@ -24,7 +20,7 @@ const PAGE = '#EDE7D8';
 export default function BlogChrome({ children }: { children: React.ReactNode }) {
   return (
     <div style={{ minHeight: '100vh', backgroundColor: PAGE, display: 'flex', flexDirection: 'column' }}>
-      <SiteNav brand="conferences" />
+      <SiteNav />
       <main style={{ flex: 1 }}>{children}</main>
 
       <SiteFooter className="mt-[72px]" />

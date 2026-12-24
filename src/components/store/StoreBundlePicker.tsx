@@ -2,7 +2,7 @@
 
 // ── Pick Your Bundle, the black Store version (prompt 86, 27 Nov 2026) ──────
 //
-// The behaviour of src/components/pricing/BundlePicker.tsx in the Store's
+// The bundle picker in the Store's
 // black: a sticky panel (the caption for the amount picked, the amount huge,
 // the price a credit with the full price struck through, the amount chips,
 // the nudge to the next tier and the buy button that opens the credits pop-up

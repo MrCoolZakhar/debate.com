@@ -13,7 +13,9 @@
 // waits, and opens Things to do on that one proof.
 
 import { useState } from 'react';
-import { CvAvatar } from '@/app/conferences/[slug]/participant/delegation/leaderKit';
+import PersonFace from '@/components/PersonFace';
+import { getCountryByName } from '@/lib/countries';
+import ProfileLink from '@/components/ProfileLink';
 import { NEU, OUTFIT } from '@/components/neu';
 import { PURCHASE_CSS } from '@/components/purchase/purchaseKit';
 import { formatCents } from '@/app/manage/[slug]/financials/shared';
@@ -31,7 +33,7 @@ export interface NotPaidRow {
   role: string;
   submitted_at: string | null;
   pay_reminders_sent?: number | null;
-  profiles: { display_name: string; email: string; avatar_url: string | null } | null;
+  profiles: { display_name: string; email: string; avatar_url: string | null; nationality?: string | null } | null;
 }
 
 function savedDate(iso: string | null): string | null {
@@ -77,7 +79,7 @@ export default function NotPaidView({ rows, money, livePays, roleLabel, onChange
                 className="w-full flex items-center gap-3 flex-wrap"
                 style={{ padding: '11px 13px', borderRadius: 14, border: '1.5px dashed rgba(154,138,120,0.45)', backgroundColor: 'transparent' }}
               >
-                <CvAvatar userId={r.user_id} name={name} url={r.profiles?.avatar_url ?? null} size={34} nested={false} />
+                <ProfileLink userId={r.user_id} name={name} style={{ flexShrink: 0, lineHeight: 0 }}><PersonFace name={name} url={r.profiles?.avatar_url} size={36} country={getCountryByName(r.profiles?.nationality ?? '')?.code} /></ProfileLink>
                 <div className="min-w-0" style={{ flex: '1 1 200px' }}>
                   <p className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 700, color: NEU.ink, margin: 0 }}>{name}</p>
                   {email && <p className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 12, color: NEU.inkSoft, margin: '1px 0 0' }}>{email}</p>}
@@ -96,7 +98,7 @@ export default function NotPaidView({ rows, money, livePays, roleLabel, onChange
                     style={{
                       marginLeft: 'auto', minHeight: 36, padding: '0 14px', borderRadius: 10, border: 'none', cursor: 'pointer',
                       fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: '#FFFFFF',
-                      background: 'linear-gradient(90deg, #1B3828 0%, #2A5A3E 100%)',
+                      background: '#1B3828', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)',
                     }}
                   >
                     Verify payment

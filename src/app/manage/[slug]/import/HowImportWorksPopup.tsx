@@ -15,7 +15,7 @@
 import Link from 'next/link';
 import { Download } from 'lucide-react';
 import { PurchaseShell, PURCHASE_CSS } from '@/components/purchase/purchaseKit';
-import { CANONICAL_HEADERS, type CanonicalHeader } from '@/lib/applicantImport';
+import { CANONICAL_HEADERS, MAX_IMPORT_PEOPLE, type CanonicalHeader } from '@/lib/applicantImport';
 import { IMPORTS_PAID_LAUNCH } from './importQuote';
 
 const FONT = "var(--font-brand), sans-serif";
@@ -44,7 +44,7 @@ const COLUMNS: Record<CanonicalHeader, Column> = {
   delegation: {
     what: 'Their school or delegation',
     needed: 'No',
-    values: 'Any name. A new one is added to your delegations',
+    values: 'Any name, spelled the same way every time. A new one is added to your delegations',
   },
   payment: {
     what: 'Whether they have paid',
@@ -97,7 +97,7 @@ export default function HowImportWorksPopup({ slug, onClose, onDownloadTemplate 
             <div className="gv-hiw-body">
               <h3 className="gv-hiw-stitle">Fill One Row per Person</h3>
               <p className="gv-hiw-text">
-                Keep all eight column headers in the first row, even when a whole column is empty. A file missing a header is not read
+                The first row needs email, name and role. The other columns can be left out
               </p>
               <div className="gv-hiw-scroll">
                 <table className="gv-hiw-table">
@@ -132,7 +132,7 @@ export default function HowImportWorksPopup({ slug, onClose, onDownloadTemplate 
             <div className="gv-hiw-body">
               <h3 className="gv-hiw-stitle">Upload and Check</h3>
               <p className="gv-hiw-text">
-                Drop the file on this page, as CSV or Excel. You see every row first: ready, without an allocation (they come in and you allocate them later), or skipped (a missing email, name or role, or a value we do not accept). Fix a skipped row in place or leave it out
+                Drop the file on this page, as CSV or Excel, with up to {MAX_IMPORT_PEOPLE} people. For more, use several files. You see every row first: ready, without an allocation (they come in and you allocate them later), or skipped (a missing email, name or role, or a value we do not accept). Fix a skipped row in place or leave it out
               </p>
               <p className="gv-hiw-text">Nothing is imported until you press Import and confirm</p>
             </div>
@@ -177,7 +177,7 @@ const CSS = `
 .gv-hiw-stitle{margin:2px 0 0;font-size:17px;font-weight:700;letter-spacing:-0.01em;line-height:1.3;color:${INK}}
 .gv-hiw-text{margin:0;font-size:15px;line-height:1.55;color:#3E352C;text-wrap:pretty}
 .gv-hiw-small{font-size:13.5px;color:${INK_SOFT}}
-.gv-hiw-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;cursor:pointer;font-family:${FONT};font-size:15px;font-weight:600;color:${INK};background:#FFFFFF;border:1.5px solid rgba(28,20,16,0.22)}
+.gv-hiw-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:12px;cursor:pointer;font-family:${FONT};font-size:15px;font-weight:700;color:${INK};background:#FFFFFF;border:none;box-shadow:inset 0 0 0 1px rgba(28,20,16,0.18),0 1px 1px rgba(28,20,16,0.06)}
 .gv-hiw-btn:hover{border-color:rgba(27,56,40,0.5)}
 .gv-hiw-scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;border-radius:12px;border:1px solid rgba(27,56,40,0.1)}
 .gv-hiw-table{width:100%;min-width:540px;border-collapse:collapse;font-size:13.5px;line-height:1.45;color:${INK}}

@@ -51,9 +51,9 @@ export default function OtherRolesBlock({ slug, apps, tiles, primaryRole, onPick
   const labelOf = (role: string) => tiles.find(t => t.role === role)?.label ?? role.replace(/-/g, ' ');
 
   return (
-    <div className="mt-4 pt-4 flex flex-col gap-2.5" style={{ borderTop: light ? '1px solid var(--gv-border)' : '1px solid color-mix(in srgb, var(--gv-on-main) 18%, transparent)' }}>
+    <div className="mt-4 pt-4 flex flex-col gap-2.5" style={{ borderTop: light ? '1px solid var(--gv-border)' : '1px solid rgba(28,20,16,0.10)' }}>
       {line && (
-        <p className="text-xs [overflow-wrap:anywhere]" style={{ margin: 0, color: light ? '#6B5F52' : 'color-mix(in srgb, var(--gv-on-main) 78%, transparent)', fontFamily: FONT, lineHeight: 1.55 }}>
+        <p className="text-xs [overflow-wrap:anywhere]" style={{ margin: 0, color: light ? '#6B5F52' : '#5C5248', fontFamily: FONT, lineHeight: 1.55 }}>
           {line}
         </p>
       )}
@@ -64,13 +64,13 @@ export default function OtherRolesBlock({ slug, apps, tiles, primaryRole, onPick
           className="flex items-center justify-between gap-2 rounded-xl px-3 py-2 focus:outline-none"
           style={light
             ? { backgroundColor: '#FFFFFF', border: '1px solid var(--gv-border)', color: 'var(--gv-main)', textDecoration: 'none', fontFamily: FONT }
-            : { backgroundColor: 'color-mix(in srgb, var(--gv-accent-light) 8%, transparent)', border: '1px solid color-mix(in srgb, var(--gv-accent-light) 22%, transparent)', color: 'var(--gv-on-main)', textDecoration: 'none', fontFamily: FONT }}
+            : { backgroundColor: '#F5F0E5', border: 'none', color: '#1C1410', textDecoration: 'none', fontFamily: FONT }}
         >
           <span className="text-sm font-bold [overflow-wrap:anywhere]">{labelOf(r)}</span>
           <span className="text-xs font-semibold">Applied</span>
         </Link>
       ))}
-      {offered.length > 0 && <RoleApplyCards tiles={offered} onPick={onPick} />}
+      {offered.length > 0 && <RoleApplyCards tiles={offered} onPick={onPick} name={`gv-other-${tone}`} />}
     </div>
   );
 }

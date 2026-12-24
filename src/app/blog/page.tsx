@@ -10,6 +10,7 @@ import { PhotoCreditsList } from '@/components/blog/BlogPhoto';
 import type { PhotoId } from '@/components/blog/photos';
 import { listGuides } from '@/lib/premiumGuides';
 import GuideCardGrid from '../guides/GuideCardGrid';
+import GuideHighlight from '../guides/GuideHighlight';
 import '../guides/guides.css';
 
 export const metadata: Metadata = pageMetadata({
@@ -44,25 +45,26 @@ const breadcrumbSchema = {
   ],
 };
 
-/** How many posts a shelf shows on a phone before "See all N". */
-const PHONE_SHELF_PREVIEW = 4;
+/** How many posts a shelf shows before "See all N" (Peter, 23 Dec 2026). */
+const SHELF_PREVIEW = 9;
 
-const SHELF_PREVIEW_CSS = `
-.gv-shelf-more-btn { display: none; }
-@media (min-width: 640px) { .gv-shelf-more { display: none; } }
-@media (max-width: 639px) {
-  .gv-shelf-more:not(:checked) ~ .gv-shelf-grid > :nth-child(n+${PHONE_SHELF_PREVIEW + 1}) { display: none; }
-  .gv-shelf-more-btn {
-    display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; margin-top: 16px;
-    border-radius: 11px; border: 1.5px solid #1C1410; background: #FFFFFF; color: #1C1410;
-    font-size: 15px; font-weight: 700; cursor: pointer;
-  }
-  .gv-shelf-more:focus-visible ~ .gv-shelf-more-btn { outline: 2px solid #1B3828; outline-offset: 2px; }
-  .gv-shelf-more-close { display: none; }
-  .gv-shelf-more:checked ~ .gv-shelf-more-btn .gv-shelf-more-open { display: none; }
-  .gv-shelf-more:checked ~ .gv-shelf-more-btn .gv-shelf-more-close { display: inline; }
+const SHELF_CSS = `
+.gv-shelf-more:not(:checked) ~ .gv-shelf-grid > :nth-child(n+${SHELF_PREVIEW + 1}) { display: none; }
+.gv-shelf-more-btn {
+  display: flex; align-items: center; justify-content: center; width: fit-content; min-width: 160px; height: 44px; margin: 22px auto 0; padding: 0 20px;
+  border-radius: 12px; background: #FFFFFF; color: #1C1410; box-shadow: inset 0 0 0 1px rgba(28,20,16,0.18), 0 1px 1px rgba(28,20,16,0.06);
+  font-size: 15px; font-weight: 700; cursor: pointer; user-select: none; transition: background-color 150ms ease, transform 150ms ease;
 }
+.gv-shelf-more-btn:hover { background: #FAF8F3; }
+.gv-shelf-more-btn:active { transform: scale(0.96); }
+.gv-shelf-more:focus-visible ~ .gv-shelf-more-btn { outline: 2px solid #B6871F; outline-offset: 2px; }
+.gv-shelf-more-close { display: none; }
+.gv-shelf-more:checked ~ .gv-shelf-more-btn .gv-shelf-more-open { display: none; }
+.gv-shelf-more:checked ~ .gv-shelf-more-btn .gv-shelf-more-close { display: inline; }
+@media (max-width: 639px) { .gv-shelf-more-btn { width: 100%; } }
 `;
+
+const H2_STYLE = { color: '#1C1410', fontSize: 'clamp(22px, 3vw, 28px)', lineHeight: 1.15, letterSpacing: '-0.022em' } as const;
 
 export default function BlogIndexPage() {
   const lead = articles.find((a) => a.featured) ?? byNewest(articles)[0];
@@ -95,13 +97,13 @@ export default function BlogIndexPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbSchema) }} />
 
       <BlogChrome>
-        <style>{SHELF_PREVIEW_CSS}</style>
-        <div className="mx-auto w-full max-w-[1060px] px-4 sm:px-8">
+        <style>{SHELF_CSS}</style>
+        <div className="mx-auto w-full max-w-[1240px] px-4 sm:px-8">
           <header className="pt-6 pb-9 sm:pt-10 sm:pb-12">
             <h1
               className="m-0 font-extrabold"
               style={{
-                color: '#1B3828',
+                color: '#1C1410',
                 fontSize: 'clamp(32px, 6vw, 52px)',
                 lineHeight: 1.06,
                 letterSpacing: '-0.025em',
@@ -109,12 +111,6 @@ export default function BlogIndexPage() {
             >
               MUN Guides
             </h1>
-            <p
-              className="m-0 mt-4 max-w-[52ch]"
-              style={{ color: '#55483C', fontSize: 'clamp(16.5px, 2.4vw, 19px)', lineHeight: 1.6 }}
-            >
-              {articles.length} free guides to running a Model UN committee, for chairs, delegates and secretariats.
-            </p>
           </header>
 
           {/* Premium guides sit on top of the free posts (owner, 25 Sep 2026).
@@ -126,7 +122,7 @@ export default function BlogIndexPage() {
               <h2
                 id="premium-guides"
                 className="m-0 font-extrabold"
-                style={{ color: '#1B3828', fontSize: 'clamp(21px, 3vw, 26px)', letterSpacing: '-0.014em' }}
+                style={H2_STYLE}
               >
                 Premium Guides
               </h2>
@@ -134,24 +130,20 @@ export default function BlogIndexPage() {
                 All premium guides
               </Link>
             </div>
-            <p className="m-0 mt-2 max-w-[62ch] text-[15px] leading-[1.55]" style={{ color: '#55483C' }}>
-              The opening sections are free to read. The rest comes with Gavelling Unlimited.
-            </p>
             {/* Three: one each for delegates, chairs and organisers. */}
             <GuideCardGrid guides={premiumGuides} picks />
           </section>
 
-          {/* The lead guide. One post is the protagonist of this page; the rest
-              are shelved below it (rulebook §2: every viewport has one obvious
-              protagonist). Which post it is comes from `featured` in the
-              manifest, so it is an editorial decision, not a date accident. */}
+          {/* Six "Start here" thumbnails. The first is the post marked
+              `featured` in the manifest, so it is an editorial decision, not a
+              date accident. */}
           <section aria-labelledby="start-here" className="pb-2">
             <h2
               id="start-here"
-              className="m-0 mb-3 text-[13px] font-bold uppercase"
-              style={{ color: '#6A5A4A', letterSpacing: '0.08em' }}
+              className="m-0 mb-4 font-extrabold"
+              style={H2_STYLE}
             >
-              Start here
+              Start Here
             </h2>
             <div className="gv-start-here">
               {startHere.map((post) => (
@@ -168,7 +160,7 @@ export default function BlogIndexPage() {
 
           {SHELF_ORDER.map((key) => {
             const shelf = SHELVES[key];
-            const Icon = shelf.icon;
+            const premium = premiumGuides.find((g) => g.slug === shelf.premium) ?? premiumGuides[0];
             // Every post is listed under its shelf, the lead one included: a
             // reader who skipped past the top of the page should still find it
             // where it belongs, and /blog must link to every post exactly once
@@ -178,26 +170,12 @@ export default function BlogIndexPage() {
 
             return (
               <section key={key} id={key} className="gv-shelf pt-12 sm:pt-14">
-                <div
-                  className="flex flex-wrap items-baseline gap-x-4 gap-y-1.5 border-b pb-4"
-                  style={{ borderColor: '#DDD4C0' }}
-                >
-                  <h2
-                    className="m-0 inline-flex items-center gap-2.5 font-extrabold"
-                    style={{ color: '#1B3828', fontSize: 'clamp(21px, 3vw, 26px)', letterSpacing: '-0.014em' }}
-                  >
-                    <Icon size={22} strokeWidth={2.2} aria-hidden="true" style={{ color: shelf.accent }} />
-                    {shelf.label}
-                  </h2>
-                  <p className="m-0 text-[14.5px]" style={{ color: '#55483C' }}>
-                    {shelf.lead}
-                  </p>
-                </div>
+                <h2 className="m-0 mb-4 font-extrabold" style={H2_STYLE}>{shelf.label}</h2>
+                {premium && <GuideHighlight guide={premium} />}
 
-                {/* On phones only the first few posts show until "See all N" is
-                    pressed. Every post is still in the HTML (CSS hides the
-                    rest), so /blog keeps linking to all of them. */}
-                {posts.length > PHONE_SHELF_PREVIEW && (
+                {/* The rest wait for "See all N". Every post is still in the HTML
+                    (CSS hides them), so /blog keeps linking to all of them. */}
+                {posts.length > SHELF_PREVIEW && (
                   <input
                     type="checkbox"
                     id={`more-${key}`}
@@ -205,15 +183,12 @@ export default function BlogIndexPage() {
                     aria-label={`See all ${posts.length} ${shelf.label} guides`}
                   />
                 )}
-                <div
-                  className="gv-shelf-grid mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
-                  style={{ '--gv-accent': shelf.accent } as React.CSSProperties}
-                >
+                <div className="gv-shelf-grid mt-5 grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
                   {posts.map((post) => (
-                    <BlogCard key={post.slug} post={post} />
+                    <BlogCard key={post.slug} post={post} compact />
                   ))}
                 </div>
-                {posts.length > PHONE_SHELF_PREVIEW && (
+                {posts.length > SHELF_PREVIEW && (
                   <label htmlFor={`more-${key}`} className="gv-shelf-more-btn" aria-hidden="true">
                     <span className="gv-shelf-more-open">See all {posts.length}</span>
                     <span className="gv-shelf-more-close">Show fewer</span>
@@ -224,7 +199,7 @@ export default function BlogIndexPage() {
           })}
 
           {photoIds.length > 0 ? (
-            <section aria-labelledby="photo-credits" className="mt-16 border-t pt-8" style={{ borderColor: '#DDD4C0' }}>
+            <section aria-labelledby="photo-credits" className="mt-16">
               <h2 id="photo-credits" className="m-0 text-[17px] font-extrabold" style={{ color: '#1B3828' }}>
                 Photo Credits
               </h2>

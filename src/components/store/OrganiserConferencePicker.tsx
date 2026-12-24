@@ -34,7 +34,7 @@ import { notifyOk } from '@/lib/appNotify';
 import { refreshCreditsEverywhere } from '@/hooks/useCredits';
 import { readOrganizedConferences, type OrganizedConference } from '@/app/jobs/StandalonePostingPopup';
 import { readConferencePromoteGroup, type ConfPromoteGroup } from '@/app/jobs/PostListingButton';
-import { bundleFromCatalog, PLACEMENTS, priceLine, readStoreState, useStoreData, type BundleDef, type Placement, type StoreAnswer } from '@/app/manage/[slug]/store/storeApi';
+import { bundleFromCatalog, placementsOnSale, priceLine, readStoreState, useStoreData, type BundleDef, type Placement, type StoreAnswer } from '@/app/manage/[slug]/store/storeApi';
 import { SalePrice, STORE_CSS as MANAGE_STORE_CSS } from '@/app/manage/[slug]/store/storeKit';
 import { fetchMarketingCatalog, salePrice, type MarketingCatalog } from '@/lib/marketing';
 import InstagramPopup from '@/app/manage/[slug]/store/InstagramPopup';
@@ -62,7 +62,7 @@ export type OrganiserAction =
 
 const MARKETING_KINDS: OrganiserAction['kind'][] = ['marketing_email', 'instagram', 'bundle', 'spotlight_pick', 'marketing_tab'];
 
-const SPOT_NAMES: Record<Placement, string> = { homepage: 'Homepage', explore: 'Explore', region: 'Region', country: 'Country' };
+const SPOT_NAMES: Record<Placement, string> = { banner: 'Banner', homepage: 'Homepage', explore: 'Explore', region: 'Region', country: 'Country' };
 
 /** A conference row: the /jobs read, plus what the list and the pop-ups draw. */
 interface PickRow extends OrganizedConference {
@@ -387,7 +387,7 @@ function StoreStep({ conf, action, eyebrow, onClose }: {
         <style>{MANAGE_STORE_CSS}</style>
         <p className="gv-buy-sub">Where should {name} show first?</p>
         <ul className="gv-ocp-list">
-          {PLACEMENTS.map((pl) => {
+          {placementsOnSale(data.prices).map((pl) => {
             const pr = data.prices[pl];
             const week = pr ? pr.day_price * 7 > pr.week_price : true;
             const full = pr ? (week ? pr.week_price : pr.day_price) : null;
@@ -578,8 +578,8 @@ const CSS = `
 .gv-ocp-fine{margin:0;font-size:13px;line-height:1.5;color:${INK_SOFT}}
 .gv-ocp-empty{display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-top:4px;padding:24px;border-radius:16px;background:${IVORY};box-shadow:inset 0 0 0 1px rgba(28,20,16,0.06)}
 .gv-ocp-empty-t{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;line-height:1.2;color:${INK}}
-.gv-ocp-btn{display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;min-height:48px;padding:0 20px;border-radius:12px;background:linear-gradient(90deg,#1B3828 0%,#2A5A3C 55%,#1E4A31 100%);color:#FFFFFF;font-size:15px;font-weight:700;text-decoration:none}
-.gv-ocp-btn:hover{background:linear-gradient(90deg,#22452F 0%,#316844 55%,#245638 100%)}
+.gv-ocp-btn{display:inline-flex;align-items:center;justify-content:center;align-self:flex-start;min-height:48px;padding:0 20px;border-radius:13px;background:#1B3828;box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4);color:#FFFFFF;font-size:15px;font-weight:700;text-decoration:none}
+.gv-ocp-btn:hover{background:#234733}
 .gv-ocp-btn:focus{outline:none}
 .gv-ocp-btn:focus-visible{box-shadow:0 0 0 2px ${IVORY},0 0 0 4px ${FOREST}}
 .gv-ocp-a{background:none;border:none;padding:0;font:inherit;font-weight:800;color:${FOREST};text-decoration:underline;text-underline-offset:3px;cursor:pointer}

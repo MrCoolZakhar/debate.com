@@ -2,40 +2,43 @@
 
 // The chair's awards for one committee, mounted per committee in the chair's
 // Awards tab (prompt 134, from 7 days before the conference starts). Under the
-// state and the deadline, three sections: Awards Selection (the editor, one
-// row per configured slot, saving every change straight away, "Send Awards"),
-// Committee Scores (the session scoreboard as EVIDENCE, never the verdict;
-// only a line before the conference starts) and the Decision Guide (collapsed
-// by default). Nothing here is visible to
+// state and the deadline: one big card per award (Peter, 23 Dec 2026), pressed
+// to pick a delegation and saved straight away, with the strongest candidates
+// from the record suggested under each open one (never picked by themselves);
+// then Committee Scores and the Decision Guide, both closed. Nothing here is visible to
 // delegates: the RLS on conference_awards only exposes published rows.
 
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { ChevronDown, ChevronUp, Clock, Sparkles, Send, Undo2, Lock, Megaphone, ExternalLink, Check } from 'lucide-react';
+import { ChevronDown, ChevronUp, Clock, Send, Undo2, Lock, Megaphone, ExternalLink, Check } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
+import { notifyErr } from '@/lib/appNotify';
 import { FlagImg } from '@/components/FlagImg';
-import GSelect from '@/components/GSelect';
+import { CircleFlag } from '@/components/CircleFlag';
+import CrispButton from '@/components/CrispButton';
+import PopupCard, { POPUP_INNER_RADIUS } from '@/components/PopupCard';
 import Loader from '@/components/Loader';
 import { getCountryByName } from '@/lib/countries';
 import { supabase as anonSupabase } from '@/lib/supabase';
 import { loadSlotArtIndex, artFromIndex, slotArtKey, type SlotArtIndex } from '@/lib/slotGroups';
 import {
   getAwardsConfig, configForCommittee, awardsOfferedFor, committeeSlots, chairDeadline, slateState, chairCanEdit, slateCompleteness,
-  suggestSlate, rankByHeadline,
-  type AwardTypeConfig, type AwardTier, type ConferenceAwardRow, type PaperEvidence, type SlateState, type SlateStamps,
+  suggestCandidates, rankByHeadline, plainSpeakingTime,
+  type AwardCandidate, type AwardTypeConfig, type ConferenceAwardRow, type PaperEvidence, type SlateState, type SlateStamps,
 } from '@/lib/awards';
 import {
   loadCommitteeAwards, createNomination, updateNomination, deleteNomination, submitSlate, withdrawSlate,
 } from '@/lib/awardsService';
 import { loadConferenceScoreboard, formatSpeakingTime, type ScoreboardDelegateRow } from '@/lib/conferenceScoreboard';
 import { SectionCard, OUTFIT } from './shared';
-import { CARD_TITLE_STYLE } from './dashboardKit';
+import { CARD_TITLE_STYLE, INK, INK_SOFT, committeeShort, useDashStacked } from './dashboardKit';
 
 // ── Props ────────────────────────────────────────────────────────────────────
 
 export interface AwardsCardCommittee {
   id: string;
   name: string;
+  abbreviation?: string | null;
   session_id: string | null;
   awards_submitted_at: string | null;
   awards_approved_at: string | null;
@@ -59,12 +62,10 @@ export interface AwardsCardAllocation {
 
 // ── Small helpers ────────────────────────────────────────────────────────────
 
-const TIER_DOT: Record<AwardTier, string> = {
-  gold: 'linear-gradient(135deg, var(--gv-accent-light), var(--gv-accent))',
-  silver: 'linear-gradient(135deg, #D6DCE4, #8C98A8)',
-  bronze: 'linear-gradient(135deg, #CE9668, #96603A)',
-  special: 'linear-gradient(135deg, #3F7A52, var(--gv-main))',
-};
+const FOCUS = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]';
+const PICK_HEADING: React.CSSProperties = { fontFamily: OUTFIT, fontSize: 14, fontWeight: 800, color: INK };
+/** The page's main button wears the conference's colours. */
+const CONF_BUTTON: React.CSSProperties = { backgroundColor: 'var(--gv-main)', color: 'var(--gv-on-main)' };
 
 const PAPER_STYLES: Record<string, { bg: string; color: string }> = {
   submitted: { bg: 'color-mix(in srgb, var(--gv-accent-light) 20%, transparent)', color: '#B8844A' },
@@ -152,6 +153,7 @@ export default function AwardsCard({ conferenceId, conferenceSlug, committee, co
   conferenceStarted?: boolean;
 }) {
   const { user, session } = useAuth();
+  const stacked = useDashStacked();
   // The conference's awards as THIS committee sees them: its own set when the
   // conference gives awards per committee, else the shared set (11 Oct 2026).
   const conferenceConfig = useMemo(() => getAwardsConfig(conference.awards_config), [conference.awards_config]);
@@ -202,15 +204,16 @@ export default function AwardsCard({ conferenceId, conferenceSlug, committee, co
   const [rows, setRows] = useState<ConferenceAwardRow[]>([]);
   const [rowsLoading, setRowsLoading] = useState(true);
   const [error, setError] = useState('');
-  const [suggestedIds, setSuggestedIds] = useState<Set<string>>(new Set());
+  const [picker, setPicker] = useState<{ slotKey: string; index: number } | null>(null);
   const [busySlots, setBusySlots] = useState<Set<string>>(new Set());
   const [lifecycleBusy, setLifecycleBusy] = useState(false);
   const [justSubmitted, setJustSubmitted] = useState(false);
+  const [confirmEmpty, setConfirmEmpty] = useState(false);
 
   // Evidence: null until the scoreboard answers. A committee with no
   // session has no record at all, so it is never "loading".
   const [evidence, setEvidence] = useState<ScoreboardDelegateRow[] | null>(null);
-  const [evidenceOpen, setEvidenceOpen] = useState(true);
+  const [evidenceOpen, setEvidenceOpen] = useState(false);
   const hasSession = !!committee.session_id;
   const evidenceLoading = hasSession && evidence === null;
 
@@ -257,16 +260,22 @@ export default function AwardsCard({ conferenceId, conferenceSlug, committee, co
   }, [session, committee.id, awardsActive]);
 
   useEffect(() => {
-    if (!session || !awardsActive || !hasSession || !evidenceOpen || evidence !== null) return;
+    if (!session || !awardsActive || !hasSession || evidence !== null) return;
     let cancelled = false;
     (async () => {
       const supabase = getAuthedClient(session.access_token);
-      const board = await loadConferenceScoreboard(supabase, conferenceId, [committee.id]);
-      if (cancelled) return;
-      setEvidence(board.rows.filter(r => !r.isObserver));
+      try {
+        const board = await loadConferenceScoreboard(supabase, conferenceId, [committee.id]);
+        if (cancelled) return;
+        setEvidence(board.rows.filter(r => !r.isObserver));
+      } catch {
+        if (cancelled) return;
+        setEvidence([]);
+        notifyErr('Could not load the committee scores. Refresh to try again.', 'awards-evidence');
+      }
     })();
     return () => { cancelled = true; };
-  }, [session, awardsActive, hasSession, evidenceOpen, evidence, conferenceId, committee.id]);
+  }, [session, awardsActive, hasSession, evidence, conferenceId, committee.id]);
 
   // Country name (session) → allocation code, for paper pills and suggestions
   const codeByName = useMemo(() => {
@@ -282,11 +291,6 @@ export default function AwardsCard({ conferenceId, conferenceSlug, committee, co
     if (loose) return loose.code;
     return getCountryByName(countryName)?.code ?? null;
   }, [codeByName, delegations]);
-  const delegationForName = useCallback((countryName: string): DelegationOption | null => {
-    const code = codeFor(countryName);
-    return code ? delegations.find(d => d.code === code) ?? null : null;
-  }, [codeFor, delegations]);
-
   const sortedEvidence = useMemo(() => {
     if (!evidence) return [];
     return [...evidence].sort((a, b) => b.headline - a.headline || b.speakingSeconds - a.speakingSeconds || a.country.localeCompare(b.country));
@@ -297,6 +301,36 @@ export default function AwardsCard({ conferenceId, conferenceSlug, committee, co
     for (const p of papers) m.set(p.country_code, p.status);
     return m;
   }, [papers]);
+
+  // Each allocation's record, once the conference has started: before that every score is noise.
+  const recordByCode = useMemo(() => {
+    const m = new Map<string, ScoreboardDelegateRow>();
+    if (!conferenceStarted) return m;
+    for (const r of evidence ?? []) {
+      const code = codeFor(r.country);
+      if (code) m.set(code, r);
+    }
+    return m;
+  }, [evidence, codeFor, conferenceStarted]);
+  const heldBy = useMemo(() => {
+    const m = new Map<string, string[]>();
+    for (const r of rows) {
+      if (r.country_code) m.set(r.country_code, [...(m.get(r.country_code) ?? []), r.award_label]);
+    }
+    return m;
+  }, [rows]);
+  /** Shown to the chair only: nothing is saved until one is pressed. */
+  function suggestionsFor(slot: AwardTypeConfig): AwardCandidate[] {
+    if (!conferenceStarted || !evidence) return [];
+    return suggestCandidates({
+      slot, slots, rows: evidence, papers, picked: rows,
+      codeFor: name => {
+        const code = codeFor(name);
+        return code && delegations.some(d => d.code === code) ? code : null;
+      },
+    });
+  }
+  const pickerSlot = picker ? slots.find(x => x.key === picker.slotKey) ?? null : null;
 
   // ── Writes ────────────────────────────────────────────────────────────────
 
@@ -340,7 +374,6 @@ export default function AwardsCard({ conferenceId, conferenceSlug, committee, co
 
     if (existing) {
       setRows(prev => prev.map(r => r.id === existing.id ? { ...r, ...patch } : r));
-      setSuggestedIds(prev => { const n = new Set(prev); n.delete(existing.id); return n; });
       markSlot(slotKey, true);
       const err = await updateNomination(supabase, existing.id, patch);
       markSlot(slotKey, false);
@@ -377,61 +410,18 @@ export default function AwardsCard({ conferenceId, conferenceSlug, committee, co
     if (next === (row.rationale ?? null)) return;
     const previous = rows;
     setRows(prev => prev.map(r => r.id === row.id ? { ...r, rationale: next } : r));
-    setSuggestedIds(prev => { const n = new Set(prev); n.delete(row.id); return n; });
     const supabase = getAuthedClient(session.access_token);
     const err = await updateNomination(supabase, row.id, { rationale: next });
     if (err) { setRows(previous); setError(err); }
-  }
-
-  async function suggest() {
-    if (!user || !session || !evidence || evidence.length === 0) return;
-    setError('');
-    const suggestion = suggestSlate(evidence, config, papers, codeByName);
-    // Invert: award key → ordered list of session country names
-    const byKey = new Map<string, string[]>();
-    for (const [country, keys] of Object.entries(suggestion)) {
-      for (const k of keys) (byKey.get(k) ?? byKey.set(k, []).get(k)!).push(country);
-    }
-    const supabase = getAuthedClient(session.access_token);
-    const created: ConferenceAwardRow[] = [];
-    const newSuggested = new Set<string>();
-    for (const slot of slots) {
-      const have = rowsOfType(slot.key);
-      const takenCodes = new Set(have.map(r => r.country_code));
-      const empty = slot.perCommittee - have.length;
-      if (empty <= 0) continue;
-      const candidates = (byKey.get(slot.key) ?? [])
-        .map(delegationForName)
-        .filter((d): d is DelegationOption => !!d && !takenCodes.has(d.code));
-      let position = have.length + 1;
-      for (const d of candidates.slice(0, empty)) {
-        const { row, error: err } = await createNomination(supabase, user.id, {
-          conferenceId, conferenceCommitteeId: committee.id, awardType: slot.key, awardLabel: slot.label,
-          countryCode: d.code, countryName: d.name, userId: d.userId, allocationId: d.allocationId,
-          recipientName: d.recipientName, rationale: null, position,
-        });
-        if (err || !row) { setError(err ?? 'Could not save a suggestion.'); break; }
-        created.push(row);
-        newSuggested.add(row.id);
-        takenCodes.add(d.code);
-        position += 1;
-      }
-    }
-    if (created.length) {
-      setRows(prev => [...prev, ...created]);
-      setSuggestedIds(prev => new Set([...prev, ...newSuggested]));
-    }
-  }
-
-  async function confirmSuggestion(id: string) {
-    setSuggestedIds(prev => { const n = new Set(prev); n.delete(id); return n; });
   }
 
   async function submit() {
     if (!session || lifecycleBusy) return;
     const completeness = slateCompleteness(rows, config);
     const empty = completeness.total - completeness.filled;
-    if (empty > 0 && !window.confirm(`Submit with ${empty} empty slot${empty === 1 ? '' : 's'}?`)) return;
+    // Empty slots are confirmed in place, beside the button.
+    if (empty > 0 && !confirmEmpty) { setConfirmEmpty(true); return; }
+    setConfirmEmpty(false);
     setError('');
     setLifecycleBusy(true);
     const supabase = getAuthedClient(session.access_token);
@@ -466,218 +456,207 @@ export default function AwardsCard({ conferenceId, conferenceSlug, committee, co
   // ── Render ────────────────────────────────────────────────────────────────
 
   return (
-    <SectionCard id="awards">
-      <div className="flex items-start justify-between gap-3 flex-wrap">
-        <h3 style={CARD_TITLE_STYLE}>Awards</h3>
+    <div id="awards" className="flex flex-col gap-4" style={{ fontFamily: OUTFIT }}>
+      <div className="flex items-baseline justify-between gap-3 flex-wrap">
+        <h3 className={stacked ? 'hidden lg:block' : ''} style={{ ...CARD_TITLE_STYLE, fontSize: 24, letterSpacing: '-0.02em', overflowWrap: 'anywhere' }}>
+          {committeeShort(committee.name, committee.abbreviation ?? null)} Awards
+        </h3>
         <StatePill state={state} />
       </div>
 
       {/* State line */}
-      <div className="mt-3">
-        {state === 'returned' ? (
-          <div className="rounded-xl px-4 py-3" style={{ backgroundColor: 'rgba(139,32,32,0.07)', border: '1px solid rgba(139,32,32,0.25)' }}>
-            <p style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, letterSpacing: '0.08em', color: '#8B2020', margin: 0 }}>RETURNED BY THE SECRETARIAT</p>
-            <p style={{ fontFamily: OUTFIT, fontSize: 13, color: '#1C1410', margin: '6px 0 0 0', lineHeight: 1.55 }}>
-              {stamps.awards_return_note}
-            </p>
-            <p style={{ fontFamily: OUTFIT, fontSize: 12.5, color: '#6B5F52', margin: '8px 0 0 0' }}>Edit and resubmit below.</p>
-          </div>
-        ) : (
-          <p className="text-[13px]" style={{ color: '#6B5F52', fontFamily: OUTFIT, margin: 0, lineHeight: 1.55 }}>
-            {STATE_COPY[state]}
-            {state === 'open' && deadline && (
-              <> Deadline {fmtDeadline(deadline)}.</>
-            )}
+      {state === 'returned' ? (
+        <SectionCard>
+          <p style={{ fontSize: 16, fontWeight: 800, color: '#8B2020', margin: 0 }}>Returned by the secretariat</p>
+          <p style={{ fontSize: 15, color: INK, margin: '6px 0 0 0', lineHeight: 1.55, overflowWrap: 'anywhere' }}>
+            {stamps.awards_return_note}
           </p>
-        )}
-        {state === 'open' && cd && (
-          <p className="mt-1.5" style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', color: cd.past ? '#8B2020' : 'var(--gv-main-mid)', margin: '6px 0 0 0' }}>
-            {cd.past ? 'You are past the deadline. You can still submit, but tell the secretariat.' : cd.label}
-          </p>
-        )}
-      </div>
-
-      {/* Awards Selection (prompt 134: was the slate) */}
-      <div className="mt-5">
-        <div className="flex items-center justify-between gap-3 flex-wrap mb-2">
-          <h3 style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 16, color: '#1C1410', margin: 0 }}>Awards Selection</h3>
-          {editable && evidence && evidence.length > 0 && !completeness.complete && (
-            <button
-              type="button"
-              onClick={suggest}
-              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 focus:outline-none"
-              style={{ border: '1px solid color-mix(in srgb, var(--gv-accent) 45%, transparent)', backgroundColor: 'color-mix(in srgb, var(--gv-accent-light) 18%, transparent)', color: '#7A5A20', fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, cursor: 'pointer' }}
-            >
-              <Sparkles size={12} /> Suggest from the record
-            </button>
+        </SectionCard>
+      ) : (
+        <p style={{ fontSize: 14.5, color: INK_SOFT, margin: 0, lineHeight: 1.55 }}>
+          {STATE_COPY[state]}
+          {state === 'open' && deadline && (
+            <> Deadline {fmtDeadline(deadline)}{cd && !cd.past ? `, ${cd.label}` : ''}.</>
           )}
+        </p>
+      )}
+      {state === 'open' && cd?.past && (
+        <p style={{ fontSize: 14.5, fontWeight: 700, color: '#8B2020', margin: 0 }}>
+          You are past the deadline. You can still submit, but tell the secretariat.
+        </p>
+      )}
+
+      {rowsLoading ? (
+        <div className="flex justify-center py-5"><Loader size={28} /></div>
+      ) : slots.length === 0 ? (
+        <p style={{ fontSize: 14.5, color: INK_SOFT, margin: 0 }}>
+          The secretariat has not configured any committee awards.
+        </p>
+      ) : (
+        <div className="grid gap-4" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 236px), 1fr))' }}>
+          {slots.flatMap(slot => {
+            const have = rowsOfType(slot.key);
+            const count = editable ? Math.max(slot.perCommittee, have.length) : Math.max(1, have.length);
+            const suggestions = editable && have.length < count ? suggestionsFor(slot) : [];
+            return Array.from({ length: count }, (_, i) => {
+              const existing = have[i] ?? null;
+              const slotKey = `${slot.key}:${i}`;
+              const busy = busySlots.has(slotKey) || (existing?.id.startsWith('temp-') ?? false);
+              const label = `${slot.label}${count > 1 ? ` ${i + 1}` : ''}`;
+              // The allocation's CURRENT names (profile first), not the copy saved on the nomination.
+              const who = existing ? delegations.find(d => d.code === existing.country_code)?.recipientName ?? existing.recipient_name : null;
+              const record = existing?.country_code ? recordByCode.get(existing.country_code) : undefined;
+              return (
+                <SectionCard key={slotKey} className="flex flex-col items-center text-center">
+                  <h4 className="[overflow-wrap:anywhere]" style={{ fontSize: 18, fontWeight: 800, color: INK, margin: 0, lineHeight: 1.25 }}>{label}</h4>
+                  <div className="my-4" style={{ opacity: busy ? 0.6 : 1 }}>
+                    {existing
+                      ? <CircleFlag code={existing.country_code} logoUrl={seatLogoFor(existing.country_code)} label={existing.country_name} size={88} decorative />
+                      : <span aria-hidden className="block rounded-full" style={{ width: 88, height: 88, backgroundColor: '#F3EFE6' }} />}
+                  </div>
+
+                  {existing ? (
+                    <>
+                      <p className="[overflow-wrap:anywhere]" style={{ fontSize: 20, fontWeight: 800, color: INK, margin: 0, lineHeight: 1.2 }}>{existing.country_name}</p>
+                      {who && <p className="[overflow-wrap:anywhere]" style={{ fontSize: 14, color: INK_SOFT, margin: '4px 0 0' }}>{who}</p>}
+                      {record && (
+                        <p style={{ fontSize: 14, color: INK_SOFT, margin: '4px 0 0', fontVariantNumeric: 'tabular-nums' }}>score {Math.round(record.headline)}</p>
+                      )}
+                    </>
+                  ) : !editable && (
+                    <p style={{ fontSize: 15, color: INK_SOFT, margin: 0 }}>Not awarded</p>
+                  )}
+
+                  {editable && existing && (
+                    <>
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() => setPicker({ slotKey: slot.key, index: i })}
+                        aria-label={`Change ${label}`}
+                        className={`border-0 bg-transparent cursor-pointer px-3 rounded-lg ${FOCUS}`}
+                        style={{ minHeight: 44, fontFamily: OUTFIT, fontSize: 15, fontWeight: 700, color: INK, textDecoration: 'underline', textUnderlineOffset: 4 }}
+                      >
+                        Change
+                      </button>
+                      <input
+                        type="text"
+                        defaultValue={existing.rationale ?? ''}
+                        key={existing.id}
+                        disabled={busy}
+                        placeholder="Reason (optional)"
+                        aria-label={`Reason for ${label} (optional)`}
+                        onChange={e => { drafts.current[existing.id] = e.target.value; }}
+                        onBlur={() => saveRationale(existing)}
+                        onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                        className={`w-full border-0 px-3 mt-auto ${FOCUS}`}
+                        style={{ height: 44, borderRadius: 10, backgroundColor: '#F3EFE6', fontFamily: OUTFIT, fontSize: 16, color: INK }}
+                      />
+                    </>
+                  )}
+                  {!editable && existing?.rationale && (
+                    <p className="[overflow-wrap:anywhere]" style={{ fontSize: 14, color: INK, margin: '10px 0 0', lineHeight: 1.5 }}>{existing.rationale}</p>
+                  )}
+
+                  {editable && !existing && (
+                    <>
+                      <CrispButton
+                        tone="forest"
+                        disabled={busy}
+                        onClick={() => setPicker({ slotKey: slot.key, index: i })}
+                        ariaLabel={`Pick ${label}`}
+                        className="w-full hover:brightness-110"
+                        style={CONF_BUTTON}
+                      >
+                        Pick
+                      </CrispButton>
+                      {/* On the first open place only: a second card with the same names says nothing new. */}
+                      {i === have.length && suggestions.length > 0 && (
+                        <div className="w-full mt-5 text-left">
+                          <p style={{ ...PICK_HEADING, margin: '0 0 4px 8px' }}>Suggested</p>
+                          {suggestions.map(s => {
+                            const d = delegations.find(x => x.code === s.code);
+                            return d && (
+                              <button
+                                key={s.code}
+                                type="button"
+                                disabled={busy}
+                                onClick={() => chooseDelegation(slot, i, null, s.code)}
+                                aria-label={`Pick ${d.name} for ${label}. ${s.reason}`}
+                                className={`w-full flex items-center gap-2.5 text-left border-0 bg-transparent hover:bg-[#F7F3EA] transition-colors cursor-pointer px-2 py-1.5 ${FOCUS}`}
+                                style={{ borderRadius: 10, minHeight: 48, fontFamily: OUTFIT }}
+                              >
+                                <CircleFlag code={d.code} logoUrl={seatLogoFor(d.code)} label={d.name} size={30} decorative />
+                                <span className="min-w-0 flex-1">
+                                  <span className="block [overflow-wrap:anywhere]" style={{ fontSize: 14.5, fontWeight: 700, color: INK, lineHeight: 1.25 }}>{d.name}</span>
+                                  <span className="block" style={{ fontSize: 13, color: INK_SOFT, lineHeight: 1.35 }}>{s.reason}</span>
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </SectionCard>
+              );
+            });
+          })}
         </div>
+      )}
 
-        {rowsLoading ? (
-          <div className="flex justify-center py-5"><Loader size={28} /></div>
-        ) : slots.length === 0 ? (
-          <p style={{ fontFamily: OUTFIT, fontSize: 12.5, color: '#9A8A78', margin: 0 }}>
-            The secretariat has not configured any committee awards.
-          </p>
-        ) : (
-          <div className="flex flex-col gap-2.5">
-            {slots.map(slot => {
-              const have = rowsOfType(slot.key);
-              const count = editable ? Math.max(slot.perCommittee, have.length) : have.length;
-              if (!editable && count === 0) {
-                return (
-                  <div key={slot.key} className="flex items-center gap-2.5 py-1.5">
-                    <TierDot tier={slot.tier} />
-                    <span style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700, color: '#1C1410' }}>{slot.label}</span>
-                    <span style={{ fontFamily: OUTFIT, fontSize: 12, color: '#9A8A78' }}>not awarded</span>
-                  </div>
-                );
-              }
-              return Array.from({ length: count }, (_, i) => {
-                const existing = have[i] ?? null;
-                const slotKey = `${slot.key}:${i}`;
-                const takenElsewhere = new Set(have.filter((_, j) => j !== i).map(r => r.country_code));
-                const busy = busySlots.has(slotKey) || (existing?.id.startsWith('temp-') ?? false);
-                const suggested = !!existing && suggestedIds.has(existing.id);
-                return (
-                  <div
-                    key={slotKey}
-                    className="rounded-xl px-3.5 py-3"
-                    style={{ border: `1px solid ${suggested ? 'color-mix(in srgb, var(--gv-accent) 45%, transparent)' : 'rgba(221,212,192,0.8)'}`, backgroundColor: suggested ? 'color-mix(in srgb, var(--gv-accent-light) 10%, transparent)' : 'color-mix(in srgb, var(--gv-main) 2.5%, transparent)' }}
-                  >
-                    <div className="flex items-center gap-2.5 flex-wrap">
-                      <TierDot tier={slot.tier} />
-                      <span style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700, color: '#1C1410' }}>
-                        {slot.label}{slot.perCommittee > 1 ? ` ${i + 1}` : ''}
-                      </span>
-                      {suggested && (
-                        <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5" style={{ backgroundColor: 'color-mix(in srgb, var(--gv-accent-light) 35%, transparent)', color: '#7A5A20', fontFamily: OUTFIT, fontSize: 9.5, fontWeight: 700, letterSpacing: '0.08em' }}>
-                          SUGGESTED
-                          <button
-                            type="button"
-                            onClick={() => confirmSuggestion(existing!.id)}
-                            title="Keep this pick"
-                            className="focus:outline-none inline-flex"
-                            style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', color: '#7A5A20' }}
-                            aria-label="Keep this pick"
-                          >
-                            <Check size={11} strokeWidth={3} />
-                          </button>
-                        </span>
-                      )}
-                      {!editable && existing && ranks.get(existing.country_name ?? '') && (
-                        <span style={{ color: 'var(--gv-main)', fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
-                          #{ranks.get(existing.country_name ?? '')} on record
-                        </span>
-                      )}
-                    </div>
-
-                    {editable ? (
-                      <div className="flex flex-col sm:flex-row gap-2 mt-2">
-                        <GSelect
-                          aria-label="Delegation"
-                          value={existing?.country_code ?? ''}
-                          disabled={busy}
-                          onChange={v => chooseDelegation(slot, i, existing, v)}
-                          style={{
-                            flex: '0 0 auto', minWidth: 0, width: '100%', maxWidth: 280,
-                            padding: '8px 10px', borderRadius: 10, border: '1px solid #DDD4C0',
-                            backgroundColor: '#FFFFFF', fontFamily: OUTFIT, fontSize: 12.5, color: existing ? '#1C1410' : '#5B4F42',
-                            opacity: busy ? 0.6 : 1,
-                          }}
-                          searchPlaceholder="Search delegations"
-                          options={[{ value: '', label: 'Choose a delegation' }, ...delegations.map(d => ({
-                            value: d.code,
-                            label: d.name,
-                            hint: d.recipientName || undefined,
-                            disabled: takenElsewhere.has(d.code),
-                          }))]}
-                        />
-                        <input
-                          type="text"
-                          defaultValue={existing?.rationale ?? ''}
-                          key={existing?.id ?? 'empty'}
-                          disabled={!existing || busy}
-                          placeholder="Reason..."
-                          aria-label="Reason (optional)"
-                          onChange={e => { if (existing) drafts.current[existing.id] = e.target.value; }}
-                          onBlur={() => { if (existing) saveRationale(existing); }}
-                          onKeyDown={e => { if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur(); }}
-                          className="focus:outline-none"
-                          style={{
-                            flex: 1, minWidth: 0, padding: '8px 10px', borderRadius: 10, border: '1px solid #DDD4C0',
-                            backgroundColor: existing ? '#FFFFFF' : 'rgba(221,212,192,0.25)', fontFamily: OUTFIT, fontSize: 12.5, color: '#1C1410',
-                          }}
-                        />
-                      </div>
-                    ) : existing ? (
-                      <div className="mt-2 flex items-center gap-2.5 flex-wrap">
-                        <FlagImg code={existing.country_code ?? ''} size={18} logoUrl={seatLogoFor(existing.country_code)} label={existing.country_name ?? undefined} />
-                        <span style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: '#1C1410' }}>{existing.country_name}</span>
-                        {(() => {
-                          // The seat's CURRENT names (profile first), not the copy saved on the nomination.
-                          const who = delegations.find(d => d.code === existing.country_code)?.recipientName ?? existing.recipient_name;
-                          return who ? <span style={{ fontFamily: OUTFIT, fontSize: 12.5, color: '#6B5F52' }}>{who}</span> : null;
-                        })()}
-                        {existing.rationale && (
-                          <span className="w-full" style={{ fontFamily: OUTFIT, fontSize: 12, color: '#9A8A78', fontStyle: 'italic' }}>{existing.rationale}</span>
-                        )}
-                      </div>
-                    ) : null}
-                  </div>
-                );
-              });
-            })}
-          </div>
-        )}
-      </div>
+      {pickerSlot && picker && editable && (
+        <AwardPicker
+          title={`${pickerSlot.label}${pickerSlot.perCommittee > 1 ? ` ${picker.index + 1}` : ''}`}
+          current={rowsOfType(pickerSlot.key)[picker.index] ?? null}
+          delegations={delegations}
+          suggestions={suggestionsFor(pickerSlot)}
+          record={recordByCode}
+          heldBy={heldBy}
+          taken={new Set(rowsOfType(pickerSlot.key).filter((_, j) => j !== picker.index).map(r => r.country_code ?? ''))}
+          logoFor={seatLogoFor}
+          onPick={code => {
+            const existing = rowsOfType(pickerSlot.key)[picker.index] ?? null;
+            setPicker(null);
+            if (code !== (existing?.country_code ?? '')) void chooseDelegation(pickerSlot, picker.index, existing, code);
+          }}
+          onClose={() => setPicker(null)}
+        />
+      )}
 
       {error && (
-        <p style={{ fontFamily: OUTFIT, fontSize: 12, color: '#8B2020', marginTop: 10, marginBottom: 0 }}>{error}</p>
+        <p role="alert" style={{ fontSize: 14.5, fontWeight: 700, color: '#8B2020', margin: 0 }}>{error}</p>
       )}
 
       {/* Footer */}
       {!rowsLoading && slots.length > 0 && (state === 'open' || state === 'returned' || state === 'submitted') && (
-        <div className="mt-5 pt-4 flex items-center justify-between gap-3 flex-wrap" style={{ borderTop: '1px solid rgba(221,212,192,0.55)' }}>
-          <span style={{ fontFamily: OUTFIT, fontSize: 12, color: completeness.complete ? 'var(--gv-main-mid)' : '#6B5F52', fontVariantNumeric: 'tabular-nums' }}>
-            {completeness.filled} of {completeness.total} slots filled
-            {completeness.over.length > 0 && ` (over quota: ${completeness.over.join(', ')})`}
+        <div className="flex items-center justify-between gap-3 flex-wrap">
+          <span style={{ fontSize: 14.5, color: INK_SOFT, fontVariantNumeric: 'tabular-nums' }}>
+            {completeness.filled} of {completeness.total} awards picked
+            {completeness.over.length > 0 && ` (too many: ${completeness.over.join(', ')})`}
           </span>
-          {editable ? (
-            <button
-              type="button"
-              onClick={submit}
-              disabled={lifecycleBusy || rows.length === 0}
-              className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 focus:outline-none transition-colors"
-              style={{
-                backgroundColor: 'var(--gv-main)', color: 'var(--gv-on-main)', fontFamily: OUTFIT, fontWeight: 800, fontSize: 12,
-                border: 'none', cursor: lifecycleBusy || rows.length === 0 ? 'not-allowed' : 'pointer', opacity: lifecycleBusy || rows.length === 0 ? 0.55 : 1,
-              }}
-              onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--gv-main-mid)'; }}
-              onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'var(--gv-main)'; }}
-            >
-              <Send size={13} /> Send Awards
-            </button>
+          {editable && confirmEmpty && completeness.total > completeness.filled ? (
+            <span className="inline-flex items-center gap-2 flex-wrap">
+              <CrispButton tone="line" onClick={() => setConfirmEmpty(false)}>Keep editing</CrispButton>
+              <CrispButton tone="forest" onClick={submit} disabled={lifecycleBusy} className="hover:brightness-110" style={CONF_BUTTON}>
+                Send with {completeness.total - completeness.filled} empty
+              </CrispButton>
+            </span>
+          ) : editable ? (
+            <CrispButton tone="forest" onClick={submit} disabled={lifecycleBusy || rows.length === 0} className="hover:brightness-110" style={CONF_BUTTON}>
+              <Send size={15} aria-hidden /> Send awards
+            </CrispButton>
           ) : (
-            <button
-              type="button"
-              onClick={withdraw}
-              disabled={lifecycleBusy}
-              className="inline-flex items-center gap-2 rounded-xl px-4 py-2.5 focus:outline-none"
-              style={{
-                backgroundColor: 'transparent', color: '#1C1410', fontFamily: OUTFIT, fontWeight: 700, fontSize: 12,
-                border: '1px solid #DDD4C0', cursor: lifecycleBusy ? 'not-allowed' : 'pointer', opacity: lifecycleBusy ? 0.55 : 1,
-              }}
-            >
-              {justSubmitted ? <Check size={13} style={{ color: 'var(--gv-main-light)' }} /> : <Undo2 size={13} />} {justSubmitted ? 'Submitted' : 'Withdraw'}
-            </button>
+            <CrispButton tone="line" onClick={withdraw} disabled={lifecycleBusy}>
+              {justSubmitted ? <Check size={15} aria-hidden /> : <Undo2 size={15} aria-hidden />} {justSubmitted ? 'Submitted' : 'Withdraw'}
+            </CrispButton>
           )}
         </div>
       )}
 
       {/* Committee Scores (prompt 134: was The Record) */}
       {(
-        <div className="mt-6 pt-5" style={{ borderTop: '1px solid rgba(221,212,192,0.55)' }}>
+        <SectionCard>
           <button
             type="button"
             onClick={() => setEvidenceOpen(o => !o)}
@@ -686,7 +665,7 @@ export default function AwardsCard({ conferenceId, conferenceSlug, committee, co
             aria-expanded={evidenceOpen}
           >
             <span style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 16, color: '#1C1410' }}>Committee Scores</span>
-            {evidenceOpen ? <ChevronUp size={14} style={{ color: '#9A8A78' }} /> : <ChevronDown size={14} style={{ color: '#9A8A78' }} />}
+            {evidenceOpen ? <ChevronUp size={14} style={{ color: '#6B5F52' }} /> : <ChevronDown size={14} style={{ color: '#6B5F52' }} />}
           </button>
           {evidenceOpen && (
             <div className="mt-2">
@@ -697,26 +676,23 @@ export default function AwardsCard({ conferenceId, conferenceSlug, committee, co
               ) : evidenceLoading ? (
                 <div className="flex justify-center py-5"><Loader size={28} /></div>
               ) : evidenceEmpty ? (
-                <p style={{ fontFamily: OUTFIT, fontSize: 12.5, color: '#9A8A78', margin: 0 }}>
+                <p style={{ fontFamily: OUTFIT, fontSize: 12.5, color: '#6B5F52', margin: 0 }}>
                   No session record yet. Awards can still be decided by hand.
                 </p>
               ) : (
                 <>
-                  <p style={{ fontFamily: OUTFIT, fontSize: 11.5, color: '#9A8A78', margin: '0 0 8px 0' }}>
-                    The numbers are evidence, not the verdict. Sorted by the session&apos;s blended score.
-                  </p>
                   {/* The table is 640px wide at minimum, so on a phone it is
                       already a horizontal pan. Capping its HEIGHT as well made
                       it a two-axis nested scroller in which every vertical
                       swipe was captured instead of moving the page. Below
                       `sm` the height cap is dropped and the page scrolls it. */}
-                  <div className="rounded-xl max-h-none sm:max-h-[360px] overflow-y-visible sm:overflow-y-auto" style={{ overflowX: 'auto', border: '1px solid rgba(221,212,192,0.8)' }}>
+                  <div className="rounded-xl max-h-none sm:max-h-[360px] overflow-y-visible sm:overflow-y-auto" style={{ overflowX: 'auto' }}>
                     <table style={{ borderCollapse: 'collapse', width: '100%', minWidth: 640, fontFamily: OUTFIT, fontSize: 12 }}>
                       <thead>
                         <tr style={{ position: 'sticky', top: 0, backgroundColor: '#F3EFE6', zIndex: 1 }}>
                           {['#', 'Delegation', 'Score', 'Speeches', 'Time', 'WP/DR', 'Paper', 'Factors', 'Notes'].map((h, i) => (
-                            <th key={h} style={{ textAlign: i < 2 ? 'left' : 'right', padding: '7px 10px', fontSize: 9.5, letterSpacing: '0.1em', fontWeight: 700, color: '#9A8A78', whiteSpace: 'nowrap', borderBottom: '1px solid rgba(221,212,192,0.8)' }}>
-                              {h.toUpperCase()}
+                            <th key={h} style={{ textAlign: i < 2 ? 'left' : 'right', padding: '7px 10px', fontSize: 12, fontWeight: 700, color: '#6B5F52', whiteSpace: 'nowrap' }}>
+                              {h}
                             </th>
                           ))}
                         </tr>
@@ -732,13 +708,13 @@ export default function AwardsCard({ conferenceId, conferenceSlug, committee, co
                           const scaleMax = r.factors[0]?.scaleMax ?? 10;
                           const num: React.CSSProperties = { textAlign: 'right', padding: '6px 10px', fontVariantNumeric: 'tabular-nums', color: '#2E2820', whiteSpace: 'nowrap' };
                           return (
-                            <tr key={r.key} style={{ borderBottom: '1px solid rgba(221,212,192,0.5)' }}>
-                              <td style={{ padding: '6px 10px', color: '#9A8A78', fontVariantNumeric: 'tabular-nums' }}>{ranks.get(r.country) ?? ''}</td>
+                            <tr key={r.key}>
+                              <td style={{ padding: '6px 10px', color: '#6B5F52', fontVariantNumeric: 'tabular-nums' }}>{ranks.get(r.country) ?? ''}</td>
                               <td style={{ padding: '6px 10px', whiteSpace: 'nowrap' }}>
                                 <span className="inline-flex items-center gap-2">
                                   <FlagImg code={code ?? ''} size={16} logoUrl={seatLogoFor(code)} label={r.country} />
                                   <span style={{ fontWeight: 600, color: '#1C1410' }}>{r.country}</span>
-                                  {r.status === 'absent' && <span style={{ fontSize: 10, color: '#8B2020', fontWeight: 700 }}>ABSENT</span>}
+                                  {r.status === 'absent' && <span style={{ fontSize: 12, color: '#8B2020', fontWeight: 700 }}>Absent</span>}
                                 </span>
                               </td>
                               <td style={{ ...num, fontWeight: 700, color: 'var(--gv-main)' }}>{Math.round(r.headline)}</td>
@@ -750,9 +726,9 @@ export default function AwardsCard({ conferenceId, conferenceSlug, committee, co
                                   <span style={{ color: ps.color, fontSize: 12, fontWeight: 700 }}>
                                     {paper.charAt(0).toUpperCase() + paper.slice(1)}
                                   </span>
-                                ) : <span style={{ color: '#C9BFAE' }}>none</span>}
+                                ) : <span style={{ color: '#6B5F52' }}>none</span>}
                               </td>
-                              <td style={num}>{factorAvg === null ? <span style={{ color: '#C9BFAE' }}>none</span> : `${factorAvg.toFixed(1)}/${scaleMax}`}</td>
+                              <td style={num}>{factorAvg === null ? <span style={{ color: '#6B5F52' }}>none</span> : `${factorAvg.toFixed(1)}/${scaleMax}`}</td>
                               <td style={num}>{r.comments.length}</td>
                             </tr>
                           );
@@ -764,24 +740,24 @@ export default function AwardsCard({ conferenceId, conferenceSlug, committee, co
               )}
             </div>
           )}
-        </div>
+        </SectionCard>
       )}
 
       {/* Decision Guide (prompt 134: was How chairs decide), collapsed by default */}
       {(
-        <div className="mt-6 rounded-xl" style={{ border: '1px solid rgba(221,212,192,0.8)', backgroundColor: 'color-mix(in srgb, var(--gv-accent-light) 8%, transparent)' }}>
+        <SectionCard>
           <button
             type="button"
             onClick={toggleGuide}
-            className="w-full flex items-center justify-between px-4 py-3 focus:outline-none"
-            style={{ background: 'none', border: 'none', cursor: 'pointer' }}
+            className="w-full flex items-center justify-between focus:outline-none"
+            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
             aria-expanded={guideOpen}
           >
-            <span style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 12.5, color: '#1C1410' }}>Decision Guide</span>
-            {guideOpen ? <ChevronUp size={15} style={{ color: '#9A8A78' }} /> : <ChevronDown size={15} style={{ color: '#9A8A78' }} />}
+            <span style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 16, color: '#1C1410' }}>Decision Guide</span>
+            {guideOpen ? <ChevronUp size={15} style={{ color: '#6B5F52' }} /> : <ChevronDown size={15} style={{ color: '#6B5F52' }} />}
           </button>
           {guideOpen && (
-            <div className="px-4 pb-4">
+            <div className="mt-3">
               <ul className="m-0 p-0" style={{ listStyle: 'none' }}>
                 {GUIDE_DIMENSIONS.map(d => (
                   <li key={d.name} className="flex items-baseline gap-2 py-0.5">
@@ -804,36 +780,117 @@ export default function AwardsCard({ conferenceId, conferenceSlug, committee, co
               </a>
             </div>
           )}
-        </div>
+        </SectionCard>
       )}
 
       {state === 'published' && (
-        <p className="mt-4" style={{ fontFamily: OUTFIT, fontSize: 12, color: '#6B5F52', margin: '16px 0 0 0' }}>
+        <p style={{ fontSize: 14.5, color: INK_SOFT, margin: 0 }}>
           The honour roll is public at{' '}
           <a href={`/conferences/${conferenceSlug}/awards`} style={{ color: 'var(--gv-main-mid)', fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3 }}>
             /conferences/{conferenceSlug}/awards
           </a>.
         </p>
       )}
-    </SectionCard>
+    </div>
   );
 }
 
 // ── Bits ─────────────────────────────────────────────────────────────────────
 
-function TierDot({ tier }: { tier: AwardTier }) {
+/** Press to pick: the suggested delegations first, then everyone, with their record. */
+function AwardPicker({ title, current, delegations, suggestions, record, heldBy, taken, logoFor, onPick, onClose }: {
+  title: string;
+  current: ConferenceAwardRow | null;
+  delegations: DelegationOption[];
+  suggestions: AwardCandidate[];
+  record: Map<string, ScoreboardDelegateRow>;
+  /** Country code to the awards it already holds in this committee. */
+  heldBy: Map<string, string[]>;
+  /** Codes already holding this same award. */
+  taken: Set<string>;
+  logoFor: (code: string | null | undefined) => string | null;
+  onPick: (code: string) => void;
+  onClose: () => void;
+}) {
+  const [query, setQuery] = useState('');
+  const q = query.trim().toLowerCase();
+  const shown = delegations
+    .filter(d => !q || d.name.toLowerCase().includes(q) || (d.recipientName ?? '').toLowerCase().includes(q))
+    .sort((a, b) => (record.get(b.code)?.headline ?? -1) - (record.get(a.code)?.headline ?? -1) || a.name.localeCompare(b.name));
+  const reasonOf = new Map(suggestions.map(s => [s.code, s.reason]));
+
+  const row = (d: DelegationOption, reason?: string) => {
+    const r = record.get(d.code);
+    const speeches = r ? r.gslSpeeches + r.caucusSpeeches : 0;
+    const facts = [
+      d.recipientName,
+      reason ?? (r && speeches > 0 ? `${plainSpeakingTime(r.speakingSeconds)}, ${speeches} speech${speeches === 1 ? '' : 'es'}` : null),
+      heldBy.get(d.code)?.join(', '),
+    ].filter((x): x is string => !!x);
+    const isCurrent = current?.country_code === d.code;
+    return (
+      <button
+        key={d.code}
+        type="button"
+        disabled={taken.has(d.code)}
+        aria-pressed={isCurrent}
+        onClick={() => onPick(d.code)}
+        className={`w-full flex items-center gap-3 text-left border-0 px-2.5 py-2 transition-colors cursor-pointer disabled:cursor-default disabled:opacity-50 ${isCurrent ? 'bg-[#F1ECE1]' : 'bg-transparent enabled:hover:bg-[#F7F3EA]'} ${FOCUS}`}
+        style={{ borderRadius: POPUP_INNER_RADIUS, fontFamily: OUTFIT, minHeight: 56 }}
+      >
+        <CircleFlag code={d.code} logoUrl={logoFor(d.code)} label={d.name} size={36} decorative />
+        <span className="min-w-0 flex-1">
+          <span className="block [overflow-wrap:anywhere]" style={{ fontSize: 15.5, fontWeight: 700, color: INK, lineHeight: 1.25 }}>{d.name}</span>
+          {facts.map((f, i) => (
+            <span key={i} className="block [overflow-wrap:anywhere]" style={{ fontSize: 13, color: INK_SOFT, lineHeight: 1.4 }}>{f}</span>
+          ))}
+        </span>
+        {r && <span style={{ fontSize: 18, fontWeight: 800, color: INK, fontVariantNumeric: 'tabular-nums' }}>{Math.round(r.headline)}</span>}
+      </button>
+    );
+  };
+
   return (
-    <span
-      aria-hidden
-      className="flex-shrink-0 rounded-full"
-      style={{ width: 10, height: 10, background: TIER_DOT[tier], boxShadow: '0 1px 2px color-mix(in srgb, var(--gv-main) 25%, transparent)' }}
-    />
+    <PopupCard
+      title={title}
+      onClose={onClose}
+      width={520}
+      footer={current ? <CrispButton tone="line" onClick={() => onPick('')}>Remove this pick</CrispButton> : undefined}
+    >
+      <input
+        type="search"
+        value={query}
+        onChange={e => setQuery(e.target.value)}
+        placeholder="Search delegations"
+        aria-label="Search delegations"
+        className={`w-full border-0 px-3.5 ${FOCUS}`}
+        style={{ height: 46, borderRadius: POPUP_INNER_RADIUS, backgroundColor: '#F1ECE1', fontFamily: OUTFIT, fontSize: 16, color: INK }}
+      />
+      {!q && suggestions.length > 0 && (
+        <>
+          <h3 style={{ ...PICK_HEADING, margin: '16px 10px 4px' }}>Suggested</h3>
+          {suggestions.map(s => {
+            const d = delegations.find(x => x.code === s.code);
+            return d ? row(d, s.reason) : null;
+          })}
+          <h3 style={{ ...PICK_HEADING, margin: '16px 10px 4px' }}>All Delegations</h3>
+        </>
+      )}
+      <div className={q || suggestions.length === 0 ? 'mt-3' : ''}>
+        {shown.filter(d => q || !reasonOf.has(d.code)).map(d => row(d))}
+        {shown.length === 0 && (
+          <p style={{ fontFamily: OUTFIT, fontSize: 14, color: INK_SOFT, margin: '8px 10px' }}>
+            {q ? 'No delegation matches that name.' : 'No delegations are allocated in this committee yet.'}
+          </p>
+        )}
+      </div>
+    </PopupCard>
   );
 }
 
 function StatePill({ state }: { state: SlateState }) {
   const style: Record<SlateState, { bg: string; color: string; Icon: typeof Lock | null }> = {
-    off: { bg: 'transparent', color: '#9A8A78', Icon: null },
+    off: { bg: 'transparent', color: '#6B5F52', Icon: null },
     open: { bg: 'color-mix(in srgb, var(--gv-accent-light) 35%, transparent)', color: '#8A6614', Icon: Clock },
     returned: { bg: 'rgba(139,32,32,0.1)', color: '#8B2020', Icon: Undo2 },
     submitted: { bg: 'color-mix(in srgb, var(--gv-main-light) 13%, transparent)', color: 'var(--gv-main-mid)', Icon: Send },

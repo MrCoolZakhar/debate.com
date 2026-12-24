@@ -2,7 +2,7 @@
 
 // Payment tab of the applicant pop-up: this person's invoices and every
 // payment against them, read from the ledger (invoices + payments +
-// payment_batches), never from applications.payment_status (CLAUDE.md §3).
+// payment_batches), never from applications.payment_status (.claude/rules/money.md).
 // Approving or rejecting a proof stays on Financials → Invoices, which owns
 // that review flow; this tab links there. Mark paid / reminder / mark unpaid
 // are the page's own PaymentMenu, rendered here unchanged.
@@ -138,7 +138,7 @@ function InvoiceCard({ inv, appId, accessToken }: { inv: LedgerInvoice; appId: s
   return (
     <li style={{ borderRadius: 18, border: `1.5px solid ${C.parchment}`, background: '#FFFFFF', padding: '14px 16px' }}>
       <div className="flex items-start gap-3 flex-wrap">
-        <span className="inline-flex items-center justify-center flex-shrink-0" style={{ width: 36, height: 36, borderRadius: 12, background: C.ivory }}>
+        <span className="inline-flex items-center justify-center flex-shrink-0" style={{ width: 36, height: 36, borderRadius: 999, background: C.ivory }}>
           {coveredByDelegation ? <Users size={17} style={{ color: C.forest }} aria-hidden /> : <Receipt size={17} style={{ color: C.forest }} aria-hidden />}
         </span>
         <div className="min-w-0" style={{ flex: '1 1 180px' }}>

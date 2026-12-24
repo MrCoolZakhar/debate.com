@@ -89,10 +89,9 @@ export default function BackroomHome() {
     return () => window.clearTimeout(t);
   }, [readDirectives, readResources]);
 
-  useCrisisLive(ref.id, ['crisis_directives', 'crisis_resources', 'crisis_members'], (changed) => {
+  useCrisisLive(ref.id, ['crisis_directives', 'crisis_resources'], (changed) => {
     if (changed === null || changed.has('crisis_directives')) void readDirectives();
     if (changed === null || changed.has('crisis_resources')) void readResources();
-    if (changed === null || changed.has('crisis_members')) void reloadCore();
   });
 
   const openDirective = useMemo(() => (open ? directives?.find((d) => d.id === open) ?? null : null), [open, directives]);

@@ -15,6 +15,7 @@ import type { Character } from '@/lib/crisis/types';
 import { Avatar, Btn, Card, CK, agoLabel } from '../../crisisKit';
 import { crisisBase, useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { useBackroomMessages, type BackroomThread } from './useBackroomMessages';
+import PageActions, { useActionsInBar } from '../PageBar';
 import DelegateChatsViewer from './DelegateChatsViewer';
 import { Composer, Empty, Thread, useNarrowScreen } from './messageParts';
 
@@ -33,15 +34,6 @@ function GoHome() {
   return null;
 }
 
-function Heading({ title, right }: { title: string; right?: React.ReactNode }) {
-  return (
-    <div className="flex items-center justify-between flex-wrap" style={{ gap: '10px 16px', margin: '4px 0 14px' }}>
-      <h1 style={{ margin: 0, fontSize: 22, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere' }}>{title}</h1>
-      {right}
-    </div>
-  );
-}
-
 // ─────────── A chair ───────────
 
 /** Chairs have no thread of their own: they reach the backroom through the note on a directive. */
@@ -49,8 +41,7 @@ function ChairMessages() {
   const { ref } = useCrisis();
   const router = useRouter();
   return (
-    <div style={{ fontFamily: CK.font }}>
-      <Heading title="Messages" />
+    <div style={{ fontFamily: CK.font, paddingTop: 8 }}>
       <Card>
         <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, color: CK.inkSoft }}>
           Chairs reach the backroom through the note on a directive. Open a directive and write your note there.
@@ -97,6 +88,7 @@ function StaffInbox({ onDelegateChats }: { onDelegateChats: () => void }) {
     return core.characters.filter((c) => played.has(c.id)).sort((a, b) => a.name.localeCompare(b.name));
   }, [core.members, core.characters]);
 
+  const inBar = useActionsInBar();
   const unreadOpen = thread?.unread ?? 0;
   const { markLocal } = box;
   useEffect(() => {
@@ -109,12 +101,9 @@ function StaffInbox({ onDelegateChats }: { onDelegateChats: () => void }) {
   const color = (c: Character | null | undefined) => (c?.cabinet_id ? cabById.get(c.cabinet_id)?.color ?? CK.red : CK.red);
 
   return (
-    <div style={{ fontFamily: CK.font }}>
+    <div style={{ fontFamily: CK.font, paddingTop: 8 }}>
       <div className={picked ? 'hidden md:block' : undefined}>
-      <Heading
-        title="Messages"
-        right={(
-          <span className="flex items-center flex-wrap" style={{ gap: 8 }}>
+        <PageActions>
           <Btn tone="ghost" size="sm" onClick={onDelegateChats} icon={<Eye size={14} strokeWidth={1.6} />}>Delegate chats</Btn>
           <GSelect
             value=""
@@ -126,12 +115,10 @@ function StaffInbox({ onDelegateChats }: { onDelegateChats: () => void }) {
             style={{ minWidth: 220 }}
             align="end"
           />
-          </span>
-        )}
-      />
+        </PageActions>
       </div>
       <div className="grid gap-3.5 md:grid-cols-[minmax(260px,340px)_1fr]">
-        <Card className={`h-[calc(100dvh-230px)] md:h-[calc(100dvh-170px)] ${picked ? 'hidden md:block' : ''}`} style={{ padding: 8, minHeight: 320, overflowY: 'auto' }}>
+        <Card className={`h-[calc(100dvh-230px)] ${inBar ? 'md:h-[calc(100dvh-90px)]' : 'md:h-[calc(100dvh-170px)]'} ${picked ? 'hidden md:block' : ''}`} style={{ padding: 8, minHeight: 320, overflowY: 'auto' }}>
           {!box.loaded ? (
             <Skeleton />
           ) : box.threads.length === 0 ? (
@@ -140,7 +127,7 @@ function StaffInbox({ onDelegateChats }: { onDelegateChats: () => void }) {
             <ThreadRow key={t.characterId} t={t} ch={charById.get(t.characterId)} color={color(charById.get(t.characterId))} active={t.characterId === open} onClick={() => select(t.characterId)} />
           ))}
         </Card>
-        <Card className={`h-[calc(100dvh-140px)] md:h-[calc(100dvh-170px)] flex-col ${picked ? 'flex' : 'hidden md:flex'}`} style={{ padding: 0, minHeight: 320, overflow: 'hidden' }}>
+        <Card className={`h-[calc(100dvh-140px)] ${inBar ? 'md:h-[calc(100dvh-90px)]' : 'md:h-[calc(100dvh-170px)]'} flex-col ${picked ? 'flex' : 'hidden md:flex'}`} style={{ padding: 0, minHeight: 320, overflow: 'hidden' }}>
           {!open ? (
             <Empty text="Pick a conversation, or write to a delegate." />
           ) : (

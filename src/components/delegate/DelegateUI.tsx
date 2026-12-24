@@ -68,18 +68,6 @@ export const LIFT = {
   in: 'inset 3px 3px 8px rgba(27,56,40,0.14), inset -3px -3px 8px rgba(255,255,255,0.7)',
 } as const;
 
-/* Escalation ladder. Position 17 and position 1 are different screens. */
-export type Heat = 'floor' | 'next' | 'alert' | 'warm' | 'calm' | 'off';
-
-export function heatFor(queueIndex: number, isSpeaking: boolean): Heat {
-  if (isSpeaking) return 'floor';
-  if (queueIndex < 0) return 'off';
-  if (queueIndex === 0) return 'next';
-  if (queueIndex === 1) return 'alert';
-  if (queueIndex <= 4) return 'warm';
-  return 'calm';
-}
-
 /* ── Global styles (namespaced) ─────────────────────────────────────────── */
 
 export function DelegateStyles() {
@@ -746,158 +734,15 @@ export function useMeasuredSize(min: number, max: number) {
 
 /* ── Queue ordinal ──────────────────────────────────────────────────────── */
 
-export function ordinalSuffixFor(n: number): string {
-  return ordinalSuffix(n);
+/** English only: the other languages show the bare number. */
+export function ordinalSuffixFor(n: number, language: string): string {
+  return language === 'en' ? ordinalSuffix(n) : '';
 }
 
 function ordinalSuffix(n: number): string {
   const v = n % 100;
   if (v >= 11 && v <= 13) return 'th';
   return ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th';
-}
-
-/**
- * The hero number. A count alone leaves users tracking progress in their head;
- * a tracker alone with no dominant number reads as decoration. Both, always.
- */
-export function QueueOrdinal({
-  position,
-  heat,
-  label,
-  aheadLabel,
-  etaLabel,
-  freshLabel,
-}: {
-  position: number;          // 1-based; 0 = has the floor
-  heat: Heat;
-  label: string;
-  aheadLabel?: string;
-  etaLabel?: string;
-  freshLabel?: string;
-}) {
-  const onFloor = heat === 'floor';
-  const isNext = heat === 'next';
-  const big = onFloor || isNext;
-
-  return (
-    <div style={{ minWidth: 0, flex: 1 }}>
-      <div
-        style={{
-          display: 'flex', alignItems: 'baseline', gap: 4,
-          color: DG.forest, fontFamily: OUTFIT, lineHeight: 0.92,
-          letterSpacing: '-0.04em', fontVariantNumeric: 'tabular-nums',
-        }}
-      >
-        {big ? (
-          <span style={{ fontSize: 'clamp(38px, 11vw, 60px)', fontWeight: 900 }}>
-            {onFloor ? 'FLOOR' : 'NEXT'}
-          </span>
-        ) : (
-          <>
-            <span style={{ fontSize: 'clamp(52px, 16vw, 88px)', fontWeight: 900 }}>{position}</span>
-            <span style={{ fontSize: 'clamp(20px, 6vw, 34px)', fontWeight: 900, color: DG.body }}>
-              {ordinalSuffix(position)}
-            </span>
-          </>
-        )}
-      </div>
-
-      <div
-        style={{
-          marginTop: 6, fontFamily: OUTFIT, fontSize: 11, fontWeight: 700,
-          letterSpacing: '0.08em', textTransform: 'uppercase', color: DG.body,
-        }}
-      >
-        {label}
-      </div>
-
-      {aheadLabel && (
-        <div style={{ marginTop: 8, fontFamily: OUTFIT, fontSize: 13, fontWeight: 600, color: DG.body }}>
-          {aheadLabel}
-        </div>
-      )}
-      {etaLabel && (
-        <div
-          style={{
-            marginTop: 3, fontFamily: OUTFIT, fontSize: 13, fontWeight: 700,
-            color: DG.forest, fontVariantNumeric: 'tabular-nums',
-          }}
-        >
-          {etaLabel}
-        </div>
-      )}
-      {freshLabel && (
-        <div
-          aria-live="polite"
-          style={{ marginTop: 6, fontFamily: OUTFIT, fontSize: 11, fontWeight: 500, color: DG.faint }}
-        >
-          {freshLabel}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* ── Stat tiles ─────────────────────────────────────────────────────────── */
-
-/**
- * Each tile is a doorway, not a destination: no sparklines, no charts, tap
- * opens the detail sheet. Tiles are uniform on purpose — see the gold rule.
- */
-export function StatTile({
-  icon,
-  value,
-  label,
-  onClick,
-  ariaLabel,
-}: {
-  icon: React.ReactNode;
-  value: string;
-  label: string;
-  onClick?: () => void;
-  /** Spell the tile out for screen readers — "SPOKEN / 4:12" reads as two
-   *  disconnected fragments otherwise, and the tap opens a detail sheet the
-   *  terse visible label gives no hint of. */
-  ariaLabel?: string;
-}) {
-  const [down, setDown] = useState(false);
-  const Tag = onClick ? 'button' : 'div';
-  return (
-    <Tag
-      {...(onClick ? { onClick, type: 'button' as const } : {})}
-      aria-label={ariaLabel ?? `${label}: ${value}`}
-      onPointerDown={() => setDown(true)}
-      onPointerUp={() => setDown(false)}
-      onPointerLeave={() => setDown(false)}
-      className="dgv-press dgv-focus"
-      style={{
-        display: 'flex', flexDirection: 'column', gap: 4,
-        padding: '12px 10px', borderRadius: 16, border: 'none',
-        background: DG.ivory, textAlign: 'start', width: '100%',
-        minHeight: 76, cursor: onClick ? 'pointer' : 'default',
-        boxShadow: down ? LIFT.inSm : LIFT.sm,
-      }}
-    >
-      <span style={{ color: DG.body, display: 'flex' }} aria-hidden="true">{icon}</span>
-      <span
-        style={{
-          fontFamily: OUTFIT, fontSize: 'clamp(20px, 6vw, 26px)', fontWeight: 900,
-          color: DG.forest, lineHeight: 1, fontVariantNumeric: 'tabular-nums',
-          whiteSpace: 'nowrap',
-        }}
-      >
-        {value}
-      </span>
-      <span
-        style={{
-          fontFamily: OUTFIT, fontSize: 10, fontWeight: 700, letterSpacing: '0.06em',
-          textTransform: 'uppercase', color: DG.body, whiteSpace: 'nowrap',
-        }}
-      >
-        {label}
-      </span>
-    </Tag>
-  );
 }
 
 /* ── Roll-call switch ───────────────────────────────────────────────────── */
@@ -1152,7 +997,7 @@ export function QueueRow({
 }) {
   // Position 1 is next on the floor and gets the loudest badge; 2–3 are warm;
   // everything past that is deliberately quiet, so the top of the queue reads
-  // first. Mirrors `heatFor` without pulling its Heat type into a dumb row.
+  // first.
   const imminence = position <= 1 ? 'next' : position <= 3 ? 'warm' : 'calm';
   const badgeBg =
     imminence === 'next' ? DG.forest

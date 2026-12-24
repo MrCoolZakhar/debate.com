@@ -159,7 +159,7 @@ export default function PledgeInvoicingCard({
       {aidModalOpen && (
         <ModalOverlay onClose={() => { if (!aidSubmitting) setAidModalOpen(false); }}>
           <div
-            className="rounded-2xl p-6 flex flex-col gap-4"
+            className="rounded-[28px] p-6 flex flex-col gap-4"
             style={{ backgroundColor: '#FAF8F3', border: '1px solid #DDD4C0', width: 440, maxWidth: 'calc(100vw - 32px)', maxHeight: MODAL_PANEL_MAX_HEIGHT, overflowY: 'auto' }}
           >
             <p className="font-black text-lg" style={{ color: '#1C1410', fontFamily: OUTFIT }}>

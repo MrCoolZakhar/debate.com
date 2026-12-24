@@ -64,12 +64,13 @@ export async function undoCheckIn(
   revertTo: 'assigned' | 'accepted' = 'assigned',
   actorId?: string | null
 ): Promise<{ error: string | null }> {
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from('applications')
     .update({ status: revertTo, checked_in_at: null, checked_in_by: null, decided_by: actorId ?? null, decided_at: new Date().toISOString() })
-    .eq('id', applicationId);
+    .eq('id', applicationId)
+    .select('id');
 
-  if (error) {
+  if (error || !data?.length) {
     return { error: friendlyError(error, 'Could not undo that check-in.') };
   }
 

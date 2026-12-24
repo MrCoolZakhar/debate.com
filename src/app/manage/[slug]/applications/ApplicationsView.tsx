@@ -3,8 +3,8 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import {
-  ArrowRight, BadgeCheck, Ban, Briefcase, CheckCircle2, MinusCircle, XCircle, Building2, CalendarDays, Check, ChevronDown, ChevronLeft, CircleCheck, Clock,
-  Download, Eye, Filter, Gavel, GraduationCap, HandCoins, Hourglass, Inbox, Info, Landmark, LogOut,
+  ArrowRight, BadgeCheck, Ban, Briefcase, MinusCircle, Building2, CalendarDays, Check, ChevronDown, ChevronLeft, CircleCheck, Clock,
+  Download, Eye, Filter, Gavel, HandCoins, Hourglass, Inbox, Info, Landmark, LogOut,
   Loader2, Mail, MoreHorizontal, PencilLine, Plus, RotateCcw, Search, Send, SlidersHorizontal, Trash2, Undo2, User, UserRoundCheck,
   UserX, Users, Wallet, X, UsersRound, FileSearch, StickyNote, ExternalLink,
 } from 'lucide-react';
@@ -36,6 +36,8 @@ import { FlagImg } from '@/components/FlagImg';
 import { DatePicker } from '@/components/DatePicker';
 import { LogoDisc } from '@/components/LogoDisc';
 import Portal from '@/components/Portal';
+import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT } from '@/components/ModalOverlay';
+import CrispButton from '@/components/CrispButton';
 import ProfileLink from '@/components/ProfileLink';
 import { getCountryByName, UN_COUNTRIES } from '@/lib/countries';
 import { ageAt } from '@/lib/age';
@@ -45,8 +47,9 @@ import {
 } from '@/components/neu';
 import { matchPresetEmblem } from '@/lib/presetNames';
 import {
-  poolForRole, releasePoolSpot, MemberAvatar, markNotAttending, undoNotAttending,
+  poolForRole, releasePoolSpot, markNotAttending, undoNotAttending,
 } from '@/app/manage/[slug]/allocations/delegationShared';
+import PersonFace from '@/components/PersonFace';
 import { LevelInsignia, LEVEL_ACCENT } from '@/app/account/accountUi';
 import { type CustomQuestion, type CustomAnswers, normalizeBlocks, questionsOf, displayAnswer } from '@/lib/customQuestions';
 import { useScrollLock } from '@/hooks/useScrollLock';
@@ -71,7 +74,6 @@ import ApplicationSourceMark, { ApplicationSourceChip } from '@/components/confe
 // Same role-label vocabulary the MUN CV timeline uses (Delegate/Chair/Faculty
 // Advisor/Secretariat/Other), so a chair/secretariat application's listed
 // conferences read consistently with how the applicant's own CV describes them.
-import { ENTRY_TYPE_MAP, type EntryType } from '@/components/CVEntryModal';
 import { friendlyError, UserFacingError } from '@/lib/friendlyError';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -249,15 +251,6 @@ function roleLabel(role: string) {
   return map[role] ?? role;
 }
 
-function RoleIcon({ role, size = 10 }: { role: string; size?: number }) {
-  const Icon = role === 'chair' ? Gavel
-    : role === 'head-delegate' ? Users
-    : role === 'faculty-advisor' ? GraduationCap
-    : role === 'observer' ? Eye
-    : User;
-  return <Icon size={size} strokeWidth={2.5} />;
-}
-
 /** A state shown as an icon plus a plain word: no pill, no capitals. The
  *  colour carries the meaning through the icon and the word. `onDark` swaps to
  *  the light tints used on the forest hero of the applicant pop-up. */
@@ -283,18 +276,6 @@ function StateMark({ icon: Icon, label, tone, onDark = false, size = 'md' }: {
   );
 }
 
-/** Applications with no linked profile (user_id null), imported, unclaimed. */
-function NotRegisteredChip({ onDark = false }: { onDark?: boolean }) {
-  return <StateMark icon={UserX} label="Not registered" tone="neutral" onDark={onDark} size="sm" />;
-}
-
-/** A chair brought in by the organizing team rather than applying, shown
- *  next to the role regardless of whether this conference charges a
- *  chair fee. */
-function InvitedChip({ onDark = false }: { onDark?: boolean }) {
-  return <StateMark icon={Mail} label="Invited" tone="pending" onDark={onDark} size="sm" />;
-}
-
 /** Static stand-in for the payment menu: an invited chair whose role has no
  *  configured fee at all gets no PaymentMenu, so this is the only visible
  *  confirmation of their money. It reads the invoices like the menu does
@@ -305,39 +286,25 @@ function WaivedChip({ label }: { label: string }) {
 
 type LucideGlyph = React.ComponentType<{ size?: number; strokeWidth?: number; style?: React.CSSProperties }>;
 
-/** Application status as an icon plus a plain word. The four
- *  checkmark-family states keep distinct glyphs so they read apart
- *  (accept = plain tick, assigned = badge tick, checked-in = person tick). */
-const STATUS_PILL: Record<string, { tone: MarkTone; label: string; icon: LucideGlyph }> = {
-  submitted:    { tone: 'pending', label: 'Submitted',  icon: Clock },
-  accepted:     { tone: 'done',    label: 'Accepted',   icon: CheckCircle2 },
-  assigned:     { tone: 'done',    label: 'Allocated',  icon: BadgeCheck },
-  'checked-in': { tone: 'done',    label: 'Checked in', icon: UserRoundCheck },
-  rejected:     { tone: 'danger',  label: 'Rejected',   icon: XCircle },
-  withdrawn:    { tone: 'neutral', label: 'Withdrawn',  icon: LogOut },
+/** The database refused without an error: no row was written. */
+const NOT_SAVED = new Error('no row was written');
+
+const STATUS_WORD: Record<string, string> = {
+  submitted: 'submitted', accepted: 'accepted', assigned: 'allocated', 'checked-in': 'checked in', rejected: 'rejected', withdrawn: 'withdrawn',
 };
 
-function StatusPill({ status, size = 'md', awaitingResubmission = false, onDark = false }: { status: string; size?: 'sm' | 'md'; awaitingResubmission?: boolean; onDark?: boolean }) {
-  // A rejected application whose role allows resubmission reads as "Awaiting
-  // resubmission" (amber/pending) instead of the final-sounding "Rejected",
-  // same underlying status, display only.
-  const t = (status === 'rejected' && awaitingResubmission)
-    ? { tone: 'pending' as MarkTone, label: 'Awaiting resubmission', icon: RotateCcw }
-    : STATUS_PILL[status] ?? { tone: 'neutral' as MarkTone, label: status.replace('-', ' '), icon: Clock };
-  return <StateMark icon={t.icon} label={t.label} tone={t.tone} onDark={onDark} size={size} />;
+/** Role and status as one line of plain words, "Delegate, accepted" (Peter, 23 Dec 2026: no
+ *  coloured pills). A rejected application whose role may resubmit is still waiting, so it says that. */
+function stateLine(app: Pick<Application, 'role' | 'status' | 'attending' | 'user_id' | 'fee_waiver_source'>, canResubmit: boolean): string {
+  return [
+    app.role === 'chair' && app.fee_waiver_source === 'chair_invite' ? 'Invited chair' : roleLabel(app.role),
+    app.status === 'rejected' && canResubmit ? 'awaiting resubmission' : STATUS_WORD[app.status] ?? app.status.replace('-', ' '),
+    app.attending ? null : 'not attending',
+    app.user_id ? null : 'no account yet',
+  ].filter(Boolean).join(', ');
 }
 
-/** `attending === false`, layered independently of status (an
- *  accepted/assigned/checked-in applicant can still be marked not
- *  attending). Distinct icon so it never looks like Withdrawn. */
-function NotAttendingBadge({ size = 'md', onDark = false }: { size?: 'sm' | 'md'; onDark?: boolean }) {
-  return <StateMark icon={UserX} label="Not attending" tone="neutral" onDark={onDark} size={size} />;
-}
-
-/** Reserved width of the row's role/level slot (#4). Wide enough for the
- *  longest label the RolePill can render at size="sm" — "FACULTY ADVISOR",
- *  ~143px with its glyph, gap and pill padding — so every value occupies the
- *  same position and the same width, and none of them is ever truncated. */
+/** Reserved width of the row's level slot, so the badge sits at the same place on every row. */
 const LEVEL_SLOT_W = 152;
 
 /** Height of the row's MIDDLE pane content, pinned identically across all
@@ -372,23 +339,6 @@ const ALLOCATE_RAIL_W = 152;
  *  the bar is one sideways-scrolling row of 44px buttons (44 + 20px padding +
  *  its 20px offset = 84px); from 640px it may wrap to two or three lines. */
 const BULK_BAR_CLEARANCE = 140;
-
-/** Role as its icon plus the plain word. Chairs read gold, delegates forest,
- *  staff slate. */
-function RolePill({ role, size = 'md', onDark = false }: { role: string; size?: 'sm' | 'md'; onDark?: boolean }) {
-  const color = onDark
-    ? (role === 'chair' ? '#EED98A' : role === 'delegate' || role === 'head-delegate' ? '#A8D8B5' : '#C9D3EE')
-    : (role === 'chair' ? '#8A6614' : role === 'delegate' || role === 'head-delegate' ? '#2A5A3C' : '#45568A');
-  return (
-    <span
-      className="inline-flex items-center gap-1 flex-shrink-0"
-      style={{ fontFamily: OUTFIT, fontSize: size === 'sm' ? 12 : 13, fontWeight: 700, color, whiteSpace: 'nowrap' }}
-    >
-      <RoleIcon role={role} size={size === 'sm' ? 14 : 15} />
-      {roleLabel(role)}
-    </span>
-  );
-}
 
 /** Experience as a stacked circular badge for the row's top-right corner: a big
  *  level insignia in a tinted disc, the tier name beneath it, and the conference
@@ -859,7 +809,7 @@ function QuickAllocate({
               ) : !picked ? (
                 listed.length === 0 ? (
                   <p className="text-center py-5" style={{ fontFamily: OUTFIT, fontSize: 12, color: NEU.muted }}>
-                    {(committees?.length ?? 0) === 0 ? 'No committees set up yet.' : 'No committees match.'}
+                    {!committees ? 'Committees could not load' : committees.length === 0 ? 'No committees set up yet' : 'No committees match'}
                   </p>
                 ) : (
                   <div className="flex flex-col gap-1">
@@ -1052,7 +1002,7 @@ interface DraftRow {
  *  — never by putting real words below the contrast floor. */
 const DRAFT_DASH = 'rgba(154,138,120,0.55)';
 
-/** Hover-revealed explainer. AGENTS.md UI RULE: informational "i" affordances
+/** Hover-revealed explainer. .claude/rules/ui.md: informational "i" affordances
  *  open on HOVER, never on click — click-to-toggle is reserved for menus and
  *  actions. Focus reveals it too, so it is reachable from the keyboard.
  *
@@ -1098,8 +1048,7 @@ function InfoHint({ label, text }: { label: string; text: string }) {
         ref={ref}
         tabIndex={0}
         role="img"
-        aria-label={label}
-        title={text}
+        aria-label={`${label}. ${text}`}
         onMouseEnter={open}
         onMouseLeave={close}
         onFocus={open}
@@ -1177,7 +1126,7 @@ const STATUS_OPTIONS = [
   { label: 'Submitted', value: 'submitted' },
   { label: 'Accepted', value: 'accepted' },
   { label: 'Allocated', value: 'assigned' },
-  { label: 'Checked In', value: 'checked-in' },
+  { label: 'Checked in', value: 'checked-in' },
   { label: 'Rejected', value: 'rejected' },
   { label: 'Withdrawn', value: 'withdrawn' },
 ];
@@ -1377,7 +1326,7 @@ function FilterHeading({ icon, children }: { icon: LucideGlyph; children: React.
   return (
     <span className="inline-flex items-center gap-1.5">
       <Icon size={13} strokeWidth={2.6} style={{ color: NEU.deepGold }} />
-      <span style={{ fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 900, letterSpacing: '0.09em', color: NEU.ink, textTransform: 'uppercase' }}>
+      <span style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 900, color: NEU.ink }}>
         {children}
       </span>
     </span>
@@ -1444,11 +1393,11 @@ function FilterPanel({
         className="inline-flex items-center gap-2 focus:outline-none"
         style={{
           padding: '9px 16px',
-          borderRadius: 999,
-          fontFamily: OUTFIT, fontSize: 12, fontWeight: 800,
+          borderRadius: 11,
+          fontFamily: OUTFIT, fontSize: 13, fontWeight: 700,
           color: show ? '#FFFFFF' : NEU.ink,
-          background: show ? `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})` : NEU.surface,
-          boxShadow: show ? `0 4px 10px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 27%, transparent), ${NEU.outSm}` : NEU.outSm,
+          background: show ? '#1B3828' : NEU.surface,
+          boxShadow: show ? 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)' : NEU.outSm,
           border: 'none', cursor: 'pointer',
           transition: `box-shadow 200ms ${EASE_LOCAL}`,
         }}
@@ -1510,7 +1459,7 @@ function FilterPanel({
                 chip rather than inside filters.status. */}
             <div className="flex flex-wrap gap-1.5">
               <CheckChip
-                label="Not Attending"
+                label="Not attending"
                 checked={filters.notAttending}
                 onClick={() => setFilters(f => ({ ...f, notAttending: !f.notAttending }))}
               />
@@ -1930,7 +1879,7 @@ function ApplicationsSearchPill({ value, onChange }: { value: string; onChange: 
 // branch on scope === 'team'; the team accepts and rejects run the moved Team
 // decisions (team/useTeamDecisions.tsx).
 
-export default function ApplicationsView({ scope }: { scope: 'participants' | 'team' }) {
+export default function ApplicationsView({ scope, title }: { scope: 'participants' | 'team'; /** Team Applications: its title, with the back button. */ title?: React.ReactNode }) {
   const { conference, financialsReadOnly } = useManage();
   const { session } = useAuth();
   /** The stable half of `session`. AuthProvider replaces the session OBJECT on
@@ -1967,6 +1916,8 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
   // A page of the paged load failed: the list on screen is incomplete, and
   // the organiser must be told so rather than shown a partial list as whole.
   const [loadIncomplete, setLoadIncomplete] = useState(false);
+  /** `conference:scope` once its list has loaded in full. */
+  const loadedFor = useRef('');
   // Empty role set = no constraint, so a fresh page shows every role
   // (including chairs) in both the row list and the stat scope.
   // Seeded from the URL on first render (?status=…, ?payment=…) so a deep link
@@ -2068,7 +2019,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
     return () => clearTimeout(t);
   }, [searchInput]);
   // People | Delegations (docs/delegations-redesign.md). Delegations are their
-  // own list with their own counts and filters (DelegationsBoard.tsx); they
+  // own list with their own counts and filters (delegations/DelegationsTab.tsx); they
   // never share rows with people. Seeded from ?view=delegations and
   // ?delegation=<id> so other pages can deep link. The read-only delegation
   // popup that used to live here is gone: the delegation name on a person row
@@ -2113,7 +2064,6 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
   const [composeError, setComposeError] = useState('');
   // The bulk email allowance stopped this send (src/lib/emailAllowance.ts).
   const [composeEmailsBlocked, setComposeEmailsBlocked] = useState(false);
-  useScrollLock(composeOpen);
 
   function markBusy(id: string, busy: boolean) {
     setBusyIds(prev => {
@@ -2250,7 +2200,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
       if (seq !== loadSeq.current) return;
     }
 
-    const incomplete = !!appRes.error || !!gatingRes.error;
+    const incomplete = !!appRes.error || !!gatingRes.error || !!cfgRes.error;
     setLoadIncomplete(incomplete);
     if (appRes.error && opts?.silent) {
       // A background reconcile that could not read every page must not
@@ -2270,13 +2220,15 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
     // server has now confirmed.
     const apps = reconcileLoaded(raw, pendingPatches.current, startStamp, Date.now());
     setApplications(apps);
+    if (!appRes.error) loadedFor.current = `${conference.id}:${scope}`;
     // Seed once per mount. `opts.silent` reloads (post-accept, post-reject)
     // must not re-seed, or the row just acted on would jump away.
     if (groupAtOpen.current === null && !opts?.silent) {
       groupAtOpen.current = new Map(apps.map(a => [a.id, statusSortGroup(a.status)]));
     }
-    setRoleConfigs((cfgRes.data ?? []) as unknown as RoleConfigLite[]);
-    setGatingInvoices((gatingRes.data ?? []) as { application_id: string | null; society_id: string | null }[]);
+    // A failed read never blanks the role settings or the payment gates already held.
+    if (!cfgRes.error) setRoleConfigs((cfgRes.data ?? []) as unknown as RoleConfigLite[]);
+    if (!gatingRes.error || !opts?.silent) setGatingInvoices((gatingRes.data ?? []) as { application_id: string | null; society_id: string | null }[]);
     setLoading(false);
 
     // Batched MUN-history counts, ONE query for every visible applicant.
@@ -2290,6 +2242,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
         .order('id', { ascending: true })
         .range(from, to))));
       if (seq !== loadSeq.current) return;
+      if (cvPages.some(p => p.error)) return;
       const cvRows = cvPages.flatMap(p => p.data);
       const counts: Record<string, number> = {};
       for (const row of (cvRows ?? []) as { user_id: string }[]) {
@@ -2307,7 +2260,9 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
     // token is what belongs here.
   }, [conference, accessToken, reloadMoney, scope]);
 
-  useEffect(() => { loadApplications(); }, [loadApplications]);
+  useEffect(() => {
+    void loadApplications({ silent: !!conference && loadedFor.current === `${conference.id}:${scope}` });
+  }, [loadApplications, conference, scope]);
 
   /* ── The single, coalesced reconcile ──────────────────────────────────────
      Every mutating handler ends here instead of running its own full load.
@@ -2393,16 +2348,20 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
   const loadDrafts = useCallback(async () => {
     if (!conference || !accessToken) return;
     const supabase = getAuthedClient(accessToken);
-    const { data } = await supabase
+    const { data, error } = await fetchAllRows((from, to) => supabase
       .from('application_draft_status')
       .select('id, user_id, role, updated_at, reminders_sent, last_reminder_at, reminder_opt_out, display_name, email, avatar_url, nationality, society_id, society_name')
       .eq('conference_id', conference.id)
-      .order('updated_at', { ascending: false });
+      .order('updated_at', { ascending: false })
+      .order('id', { ascending: true })
+      .range(from, to));
+    // A failed read keeps the drafts already on screen.
+    if (error) return;
 
     // One draft per person (owner, 19 Oct 2026): someone who started more
     // than one role shows once, with their newest draft (the list is newest first).
     const seen = new Set<string>();
-    const rows = ((data ?? []) as unknown as DraftRow[]).filter((d) => {
+    const rows = (data as unknown as DraftRow[]).filter((d) => {
       // Secretariat and staff are Team's, never this page's; Team Applications keeps only the team roles.
       if (scope === 'team' ? !TEAM_ROLE_SET.has(d.role) : (d.role === 'secretariat' || d.role === 'staff')) return false;
       if (seen.has(d.user_id)) return false;
@@ -2553,7 +2512,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
     allocLoadedRef.current = true;
     setAllocLoading(true);
     const supabase = getAuthedClient(accessToken);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('conference_committees')
       .select(`
         id, name, abbreviation, logo_url, topics,
@@ -2562,6 +2521,13 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
       `)
       .eq('conference_id', conference.id)
       .order('name', { ascending: true });
+    if (error) {
+      // Not "no committees": say so, and read again the next time it is opened.
+      allocLoadedRef.current = false;
+      setAllocLoading(false);
+      notifyErr('The committees could not load. Close the list and open it again.', 'applications');
+      return;
+    }
     const mapped: QuickCommittee[] = ((data ?? []) as unknown as {
       id: string; name: string; abbreviation: string | null; logo_url: string | null; topics: string[] | null;
       committee_country_slots: { country_code: string; country_name: string }[] | null;
@@ -2588,7 +2554,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
     if (busyIds.has(app.id)) { noteBusyClick(); return; }
     const prevRow = applications.find(a => a.id === app.id) ?? app;
     if (!app.user_id) {
-      setActionError('This applicant has not registered yet. Allocate them from the assignment board once they sign up.');
+      setActionError('This applicant has not registered yet. Allocate them on the Allocations page once they sign up.');
       return;
     }
 
@@ -2609,7 +2575,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
     (async () => {
       const supabase = getAuthedClient(session.access_token);
       // Single write path mirrors the assignment board's insertAllocation.
-      const { error: insErr } = await supabase.from('conference_allocations').insert({
+      const { data: placed, error: insErr } = await supabase.from('conference_allocations').insert({
         conference_id: conference.id,
         conference_committee_id: committee.id,
         user_id: app.user_id,
@@ -2618,16 +2584,21 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
         application_id: app.id,
         allocation_sent: false,
         assigned_by: session.user.id,
-      });
+      }).select('id');
       if (insErr) throw insErr;
-      const { error } = await supabase.from('applications').update({
+      if (!placed?.length) throw NOT_SAVED;
+      const { data: marked, error } = await supabase.from('applications').update({
         status: 'assigned',
         assigned_committee_id: committee.id,
         assigned_country_code: slot.country_code,
         assigned_country_name: slot.country_name,
         decided_by: session.user.id, decided_at: new Date().toISOString(),
-      }).eq('id', app.id);
-      if (error) throw error;
+      }).eq('id', app.id).select('id');
+      if (error || !marked?.length) {
+        // Half saved would show them allocated on one page and waiting on another: take the place back.
+        await supabase.from('conference_allocations').delete().eq('id', placed[0].id);
+        throw error ?? NOT_SAVED;
+      }
     })()
       .catch(() => {
         restoreRow(prevRow);
@@ -2685,7 +2656,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
     conferenceId: conference?.id ?? null,
     roleConfigs: roleConfigs as { role: string; payment_timing: string | null; custom_questions: unknown }[],
     pushDraftNotice,
-    onChanged: () => { scheduleReconcile(); void loadApplications({ silent: true }); },
+    onChanged: () => { scheduleReconcile(); },
     optimistic: (appId, status) => {
       const prev = applications.find(a => a.id === appId);
       if (!prev) return () => {};
@@ -2823,7 +2794,6 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
       });
       if (followUpFailed) setActionError('Accepted, but a follow-up step (email / auto-cover) failed. Refresh to verify.');
       scheduleReconcile();
-      void loadApplications({ silent: true });
     } catch (e) {
       setSwapAsk(prev => prev && prev.appId === appId ? { ...prev, busy: false, error: friendlyError(e, 'Could not accept the application. Please try again.') } : prev);
     } finally {
@@ -2890,7 +2860,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
         setActionError(`${held.size} not accepted because they hold another role here. Accept them one by one.`);
       }
       if (clear.length === 0) return;
-      await runBulk(clear, { title: `Accept ${clear.length} application${clear.length === 1 ? '' : 's'}?`, body: 'Each one is accepted on its own. Acceptance emails and delegation spot cover run per person.', confirmLabel: 'Accept all' }, a => handleAccept(a.id, { bulk: true }));
+      await runBulk(clear, { title: `Accept ${clear.length} Application${clear.length === 1 ? '' : 's'}?`, body: 'Each one is accepted on its own. Acceptance emails and delegation spot cover run per person.', confirmLabel: 'Accept all' }, a => handleAccept(a.id, { bulk: true }));
     } finally {
       bulkCheckRef.current = false;
     }
@@ -2914,8 +2884,9 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
     // of it, and holding the button disabled through a couple of round trips of
     // email queueing is what made rapid decisions feel broken.
     const primary = (async () => {
-      const { error } = await supabase.from('applications').update({ status: 'accepted', decided_by: session.user.id, decided_at: new Date().toISOString() }).eq('id', appId);
+      const { data, error } = await supabase.from('applications').update({ status: 'accepted', decided_by: session.user.id, decided_at: new Date().toISOString() }).eq('id', appId).select('id');
       if (error) throw error;
+      if (!data?.length) throw NOT_SAVED;
     })();
 
     primary.catch(() => {}).then(() => markBusy(appId, false));
@@ -2928,7 +2899,8 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
         for (const other of otherLiveApplications(prevRow, applications)) {
           if (other.status === 'submitted' || other.status === 'payment_pending') applyRow(other.id, { status: 'withdrawn' });
         }
-        void loadApplications({ silent: true });
+        // A bulk loop leaves it to the one reconcile at its end.
+        if (!opts?.bulk) void loadApplications({ silent: true });
         // Secondary effects, a failure here must NOT roll back the accept.
         // The same steps the team accept and the role swap run (teamDecisions.ts).
         const followUpFailed = await acceptFollowUps(supabase, {
@@ -2937,11 +2909,9 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
         });
         if (followUpFailed) setActionError('Accepted, but a follow-up step (email / auto-cover) failed. Refresh to verify.');
 
-        // Auto-cover may have promoted OTHER members to paid, reconcile.
+        // Auto-cover may have promoted OTHER members to paid, and the database may
+        // have deleted or withdrawn this person's other applications: reconcile.
         scheduleReconcile();
-        // Several roles per person (9 Nov 2026): the database may have deleted
-        // or withdrawn this person's other applications under review.
-        void loadApplications({ silent: true });
       })
       .catch((err: unknown) => {
         restoreRow(prevRow);
@@ -2986,16 +2956,6 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
 
     return primary
       .then(async () => {
-        // Team Applications: writeReject throws only on an error and a refused
-        // update returns none, so read the row back before calling it done
-        // (moved from team/TeamApplications.tsx).
-        if (scope === 'team') {
-          const { data: check, error: checkError } = await supabase.from('applications').select('status').eq('id', appId).maybeSingle();
-          if (checkError) throw checkError;
-          if (!check || (check as { status: string }).status !== 'rejected') {
-            throw new UserFacingError('Could not reject the application. Please try again.');
-          }
-        }
         const problem = await rejectFollowUps(supabase, conference.id, appId, pushDraftNotice);
         if (problem) setActionError(problem);
         scheduleReconcile();
@@ -3254,8 +3214,9 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
 
     (async () => {
       const supabase = getAuthedClient(session.access_token);
-      const { error } = await supabase.from('applications').update({ status: 'submitted', organizer_note: null, decided_by: session.user.id, decided_at: new Date().toISOString() }).eq('id', appId);
+      const { data, error } = await supabase.from('applications').update({ status: 'submitted', organizer_note: null, decided_by: session.user.id, decided_at: new Date().toISOString() }).eq('id', appId).select('id');
       if (error) throw error;
+      if (!data?.length) throw NOT_SAVED;
     })()
       .then(scheduleReconcile)
       .catch(() => {
@@ -3410,8 +3371,9 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
 
     (async () => {
       const supabase = getAuthedClient(session.access_token);
-      const { error } = await supabase.from('applications').update({ status: 'accepted', decided_by: session.user.id, decided_at: new Date().toISOString() }).eq('id', appId);
+      const { data, error } = await supabase.from('applications').update({ status: 'accepted', decided_by: session.user.id, decided_at: new Date().toISOString() }).eq('id', appId).select('id');
       if (error) throw error;
+      if (!data?.length) throw NOT_SAVED;
     })()
       .then(scheduleReconcile)
       .catch((err: unknown) => {
@@ -3438,7 +3400,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
     const { confirmed } = await confirm({
       title: `Mark ${name} as Not Attending?`,
       body: hasAllocation
-        ? 'Their committee assignment will be removed. Their delegation spot, if any, stays with the delegation.'
+        ? 'Their committee allocation will be removed. Their delegation spot, if any, stays with the delegation.'
         : 'Their delegation spot, if any, stays with the delegation.',
       confirmLabel: 'Mark not attending',
       danger: true,
@@ -3842,7 +3804,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
         : '') + missingNote;
       if (result.queued === 0) {
         setComposeError(result.skippedUnresolved > 0
-          ? `Nothing was queued.${missingNote} Assign them first, or take those placeholders out of the message.`
+          ? `Nothing was queued.${missingNote} Allocate them first, or take those placeholders out of the message.`
           : `Nothing was queued. Everyone selected has opted out of these emails.`);
         return;
       }
@@ -3915,7 +3877,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
         aidQuestions: conference?.aid_questions,
         labels: {
           role: roleLabel,
-          status: (st) => STATUS_PILL[st]?.label ?? st,
+          status: (st) => (w => w.charAt(0).toUpperCase() + w.slice(1))(STATUS_WORD[st] ?? st),
           payment: (row) => moneyLabel(moneyState(row.id ? money.get(row.id) : undefined, row.id ? livePays.get(row.id) : null, (row as { payment_status?: string | null }).payment_status ?? null)),
           date: formatDate,
           age: (dob) => ageAt(dob) ?? null,
@@ -4081,17 +4043,11 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
   // the inline note in the bulk bar rather than silently dropping them.
   const notAttendingSelectedCount = selectedApps.filter(a => !a.attending).length;
   const bulkEligibleApps = selectedApps.filter(a => a.attending);
-  // Chairs are feeless by default, so bulk mark-paid / waive skip them —
-  // unless this conference has actually configured a chair fee, in which
-  // case a chair application owes money exactly like any other role.
-  // When Stripe checkout is live for this conference, manual mark-paid is not
-  // offered at all (bulk or single) — checkout + webhook own that state.
-  // Chairs were only ever the most common feeless role, never the only one: a
-  // conference can charge nothing for observers, or nothing at all. Asking the
-  // role config directly is the same question, asked of every role — so a free
-  // conference stops being offered mark-paid, "Remind to pay" and an Unpaid
-  // tile for money it does not charge. Still "ever charges", not "charges
-  // today", so the controls do not blink out between fee phases.
+  // A role charges only when its own config has a fee: chairs are free by
+  // default, and a conference can charge nothing for observers, or for anyone.
+  // So a free conference gets no Unpaid tile and no "Remind to pay" for money it
+  // does not charge. Still "ever charges", not "charges today", so the controls
+  // do not blink out between fee phases.
   const roleChargesFee = (role: string) => roleHasFee(roleConfigs.find(rc => rc.role === role));
   /** The ONE money state of a row (src/lib/applicationMoney.ts). */
   const stateOf = (a: Application) => moneyState(money.get(a.id), livePays.get(a.id), a.payment_status);
@@ -4164,7 +4120,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
       ? statScope.filter(a => (a.status === 'assigned' || a.status === 'checked-in') && a.role === 'chair' && !!a.assigned_committee_id).length
       : statScope.filter(a =>
       (a.status === 'assigned' || a.status === 'checked-in')
-      // Mirrors the row predicate at :2506 exactly, so the tile can never
+      // Mirrors the row predicate of the status filter, so the tile can never
       // disagree with the list beneath it in either direction. Chairs get
       // status 'assigned' when put on a dais (assignment/page.tsx), which made
       // the tile read 12 over a 9-row list; ticking Chairs in Participants
@@ -4213,7 +4169,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
       hint: 'Everyone who sent an application for these roles. People who withdrew or are not attending are left out.' },
     { label: 'Accepted',   value: stats.accepted,  emoji: 'Check mark button',   icon: Check,          gradient: NEU_GRADIENTS.green,  active: statusGroupTileActive(ACCEPTED_GROUP),  onClick: () => toggleStatusGroupTile(ACCEPTED_GROUP),
       hint: 'People you accepted, including those placed in a committee or checked in.' },
-    { label: scope === 'team' ? 'Allocated' : 'Allocated', value: stats.assigned,  emoji: 'Round pushpin',       icon: BadgeCheck,     gradient: NEU_GRADIENTS.gold,   active: statusGroupTileActive(ALLOCATED_GROUP), onClick: () => toggleStatusGroupTile(ALLOCATED_GROUP),
+    { label: 'Allocated', value: stats.assigned,  emoji: 'Round pushpin',       icon: BadgeCheck,     gradient: NEU_GRADIENTS.gold,   active: statusGroupTileActive(ALLOCATED_GROUP), onClick: () => toggleStatusGroupTile(ALLOCATED_GROUP),
       hint: scope === 'team' ? 'Chairs placed on a committee, including those checked in.' : 'Accepted people who have a committee and a country, including those checked in.' },
     { label: 'Paid',       value: stats.paid,      emoji: 'Money bag',           icon: CircleCheck,    gradient: NEU_GRADIENTS.green,  active: paymentTileActive('paid'),      onClick: () => togglePaymentTile('paid'),
       hint: 'People whose own fee is fully paid.' },
@@ -4229,30 +4185,10 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
   );
 
   return (
-    <div className={scope === 'team' ? '' : 'px-6 md:px-10 py-8'}>
+    <div className={scope === 'team' ? '' : 'gv-page'}>
       {/* Header */}
-      <div className="flex items-start justify-between gap-4 flex-wrap mb-5">
-        {scope === 'team' ? (
-          // Team Applications: the Team page draws the header (24 Nov 2026); this keeps the toolbar on the right.
-          <div />
-        ) : (
-        <div className="flex items-center gap-3.5">
-          {/* Gavel emblem moved off the header (#4) — it now marks chair rows.
-              A neutral applications icon disc anchors the title instead. */}
-          <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={Inbox} emoji="Card index" size={46} />
-          <div>
-            <p className="mb-1" style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', color: NEU.deepGold, textTransform: 'uppercase' }}>
-              {conference.acronym} · Applications
-            </p>
-            <h1 style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 26, color: NEU.ink, letterSpacing: '-0.01em' }}>Applications</h1>
-            {/* Team roles live in Team (owner, 14 Nov 2026). */}
-            <p style={{ fontFamily: OUTFIT, fontSize: 13.5, color: NEU.inkSoft, margin: '4px 0 0', lineHeight: 1.5 }}>
-              Applications is for delegates, head delegates, faculty advisors and observers. Chairs, secretariat and staff are in{' '}
-              <Link href={`/manage/${conference.slug}/team?tab=applications`} style={{ fontWeight: 700, color: NEU.ink, textDecoration: 'underline', textUnderlineOffset: 3 }}>Team Applications</Link>.
-            </p>
-          </div>
-        </div>
-        )}
+      <div className="gv-title">
+        {title ?? <h1>Applications</h1>}
         <div className="flex items-center gap-2.5 flex-wrap">
           {/* Quick-filter search (#2): first in the toolbar, at the top again.
               Debounced, case-insensitive, matches any applicant detail. */}
@@ -4429,8 +4365,8 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
 
       {/* Loading */}
       {loading && (
-        <div className="flex justify-center py-16">
-          <div className="w-6 h-6 rounded-full border-2 animate-spin" style={{ borderColor: NEU.forest, borderTopColor: 'transparent' }} />
+        <div className="flex flex-col gap-3" aria-busy="true">
+          {[0, 1, 2, 3].map(i => <div key={i} className="animate-pulse" style={{ height: 96, borderRadius: 20, backgroundColor: 'rgba(27,56,40,0.08)' }} />)}
         </div>
       )}
 
@@ -4441,11 +4377,11 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
             <div className="flex flex-col items-center text-center">
               <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={Inbox} emoji="Inbox tray" size={48} />
               <p className="mt-4" style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 15, color: NEU.ink }}>
-                {applications.length === 0 ? 'No applications yet' : 'No applications match these filters'}
+                {applications.length > 0 ? 'No applications match these filters' : loadIncomplete ? 'Applications could not load' : 'No applications yet'}
               </p>
               <p className="mt-1" style={{ fontFamily: OUTFIT, fontSize: 12.5, color: NEU.muted }}>
                 {applications.length === 0
-                  ? (scope === 'team' ? 'Applications will appear here once chairs, secretariat or staff apply.' : 'Applications will appear here once delegates apply.')
+                  ? loadIncomplete ? 'Refresh to try again.' : (scope === 'team' ? 'Applications will appear here once chairs, secretariat or staff apply.' : 'Applications will appear here once delegates apply.')
                   : 'Try adjusting your filters.'}
               </p>
             </div>
@@ -4556,10 +4492,10 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
                 disabled={rowBusy || !teamDecisions.canAccept}
                 className="inline-flex items-center justify-center gap-2 w-full focus:outline-none"
                 style={{
-                  minHeight: 44, padding: '13px 10px', borderRadius: 14,
-                  fontFamily: OUTFIT, fontSize: 13, fontWeight: 900,
-                  color: '#FFFFFF', background: `linear-gradient(135deg, ${NEU_GRADIENTS.green[0]}, ${NEU_GRADIENTS.green[1]})`,
-                  boxShadow: `0 4px 12px -2px color-mix(in srgb, ${NEU_GRADIENTS.green[0]} 40%, transparent), inset 0 1px 0 rgba(255,255,255,0.22)`, border: 'none',
+                  minHeight: 44, padding: '13px 10px', borderRadius: 12,
+                  fontFamily: OUTFIT, fontSize: 14, fontWeight: 700,
+                  color: '#FFFFFF', background: '#1B3828',
+                  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)', border: 'none',
                   cursor: teamDecisions.canAccept ? 'pointer' : 'not-allowed', opacity: teamDecisions.canAccept ? 1 : 0.5,
                 }}
               >
@@ -4613,15 +4549,13 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
                       delegation as one pill, slightly indented (RowDelegation,
                       owner 22 Oct 2026). Wider than the middle
                       pane on desktop, since it carries the most text. */}
-                  <div className="flex items-start gap-3 p-4 lg:p-5 flex-[1_1_0] lg:flex-[1.3_1_0]" style={{ minWidth: 0, ...notAttendingFade }}>
+                  <div className="flex items-start gap-3 p-4 lg:p-5 flex-[1_1_0] lg:flex-[1.3_1_0]" style={{ minWidth: 0 }}>
                     <div className="pt-1"><SelectBox checked={selected} onClick={() => toggleSelected(app.id)} title={selected ? 'Deselect' : 'Select'} /></div>
                     {/* Avatar → the applicant's public MUN CV. Unregistered
                         invitees (user_id NULL) render bare — ProfileLink owns
                         that case, hence no conditional here. */}
-                    <ProfileLink userId={app.user_id} name={name} nested style={{ display: 'block', flexShrink: 0 }}>
-                      <div style={{ position: 'relative', flexShrink: 0 }}>
-                        <MemberAvatar name={name} url={app.profiles?.avatar_url ?? null} size={52} />
-                      </div>
+                    <ProfileLink userId={app.user_id} name={name} nested style={{ display: 'block', flexShrink: 0, lineHeight: 0, ...notAttendingFade }}>
+                      <PersonFace name={name} url={app.profiles?.avatar_url} size={52} country={resolveRealCountryCode(nationality)} />
                     </ProfileLink>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -4632,8 +4566,14 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
                             {name}{age !== null ? `, ${age}` : ''}
                           </p>
                         </ProfileLink>
-                        {!app.user_id && <NotRegisteredChip />}
                       </div>
+                      <p
+                        className="[overflow-wrap:anywhere]"
+                        title={app.status === 'checked-in' && app.checked_in_at ? `Checked in ${formatDateTime(app.checked_in_at)}` : undefined}
+                        style={{ fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 600, color: NEU.ink, margin: '2px 0 0', lineHeight: 1.3 }}
+                      >
+                        {stateLine(app, roleConfigs.find(rc => rc.role === app.role)?.allow_resubmission ?? false)}
+                      </p>
                       {/* Prompt 94: this person's other live applications here. */}
                       <AlsoAppliedLine app={app} all={applications} />
                       {/* Team Applications: the first Job Board pick under the name. */}
@@ -4650,14 +4590,11 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
                           (conference_leader_imports returns claimed rows too),
                           never on invited_email, so it stays after the claim. */}
                       {(email || nationality || (noteCounts.get(app.id) ?? 0) > 0 || leaderImports.get(app.id)) && (
-                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0" style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 500, color: NEU.inkSoft, marginTop: 2, lineHeight: 1.35 }}>
+                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0" style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 500, color: NEU.inkSoft, marginTop: 2, lineHeight: 1.35, ...notAttendingFade }}>
                           {[
                             email ? <span key="e" className="[overflow-wrap:anywhere] min-w-0">{email}</span> : null,
                             nationality ? (
-                              <span key="n" className="inline-flex items-center gap-1" title={nationality}>
-                                <CountryFlag name={nationality} size={13} />
-                                <span style={{ fontWeight: 600 }}>{countryShortName(nationality)}</span>
-                              </span>
+                              <span key="n" title={nationality}>{countryShortName(nationality)}</span>
                             ) : null,
                             (noteCounts.get(app.id) ?? 0) > 0 ? (
                               <span key="t" className="inline-flex items-center gap-1" style={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }} title={`${noteCounts.get(app.id)} ${noteCounts.get(app.id) === 1 ? 'note' : 'notes'} from your team`}>
@@ -4723,26 +4660,11 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
                       )}
                     </div>
 
-                    {/* Identity stack: ROLE on top, MUN level beneath it (#5).
-                        The chair gavel now lives inside the CHAIR pill itself
-                        (#1), so no separate emblem sits here.
-
-                        FIXED SLOT (#4): the level pill is laid out inside a
-                        reserved, constant-width column, so "Delegate",
-                        "Head Delegate", "Faculty Advisor" and "Chair" all sit
-                        at the same x on every row and none of them reflows the
-                        rest of the card. The width is sized to the longest
-                        label so nothing is ever truncated; longer combinations
-                        (chair + INVITED) wrap inside the slot rather than
-                        widening it. */}
+                    {/* The level, in a fixed-width slot so it sits at the same x on every row. */}
                     <div
                       className="flex flex-col items-center gap-2 flex-shrink-0"
-                      style={{ width: LEVEL_SLOT_W, minWidth: LEVEL_SLOT_W, maxWidth: LEVEL_SLOT_W }}
+                      style={{ width: LEVEL_SLOT_W, minWidth: LEVEL_SLOT_W, maxWidth: LEVEL_SLOT_W, ...notAttendingFade }}
                     >
-                      <div className="flex items-center justify-center gap-1.5 flex-wrap" style={{ width: '100%' }}>
-                        <RolePill role={app.role} size="sm" />
-                        {isInvitedChair && <InvitedChip />}
-                      </div>
                       <LevelBadge level={expLabel} count={confCount} />
                     </div>
                   </div>
@@ -4811,7 +4733,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
                             alt={prefs[0].conference_committees?.name ?? 'Top preference'}
                           />
                           <div className="min-w-0 flex-1">
-                            <p style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 800, letterSpacing: '0.1em', color: NEU.muted, textTransform: 'uppercase', marginBottom: 4 }}>
+                            <p style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 800, color: NEU.muted, marginBottom: 4 }}>
                               {app.role === 'chair' ? 'Committee preferences' : 'Preferences'}
                             </p>
                             <div className="flex flex-col gap-1">
@@ -4845,7 +4767,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
                       </div>
                     ) : isDelegate ? (
                       <span className="inline-flex items-center gap-2" style={{ minHeight: MID_BLOCK_H }}>
-                        <span style={{ fontFamily: OUTFIT, fontSize: 12.5, fontStyle: 'italic', color: NEU.inkSoft }}>Not yet assigned</span>
+                        <span style={{ fontFamily: OUTFIT, fontSize: 12.5, fontStyle: 'italic', color: NEU.inkSoft }}>Not allocated yet</span>
                         {canAllocate && (
                           <span style={notAttendingLock}>
                             <QuickAllocate committees={allocCommittees} loading={allocLoading} onOpen={loadAllocCommittees} onAllocate={(c, s) => handleQuickAllocate(app, c, s)} />
@@ -4862,7 +4784,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
                     )}
 
                     {app.status === 'rejected' && app.organizer_note && (
-                      <span className="truncate" title={app.organizer_note} style={{ fontFamily: OUTFIT, fontSize: 12, fontStyle: 'italic', color: NEU.muted }}>
+                      <span className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 12, fontStyle: 'italic', color: NEU.muted }}>
                         &ldquo;{app.organizer_note}&rdquo;
                       </span>
                     )}
@@ -4881,29 +4803,14 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
                     className="p-4 lg:p-5 flex flex-col lg:items-end gap-2.5 justify-center border-t lg:border-t-0 lg:border-l lg:flex-[0_0_248px] lg:min-w-[248px]"
                     style={{ borderColor: 'rgba(221,212,192,0.6)' }}
                   >
-                    {/* NOT ATTENDING stays full-strength while everything else
-                        in this column fades, so it never gets lost in the dim. */}
-                    {!app.attending && (
-                      <div className="flex items-center gap-1.5 flex-wrap lg:justify-end">
-                        <NotAttendingBadge />
-                      </div>
-                    )}
                     <div className="flex flex-col lg:items-end gap-2.5" style={{ width: '100%' }}>
-                    <div
-                      className="flex items-center gap-1.5 flex-wrap lg:justify-end"
-                      style={notAttendingFade}
-                      title={app.status === 'checked-in' && app.checked_in_at ? `Checked in ${formatDateTime(app.checked_in_at)}` : undefined}
-                    >
-                      <StatusPill
-                        status={app.status}
-                        awaitingResubmission={app.status === 'rejected' && (roleConfigs.find(rc => rc.role === app.role)?.allow_resubmission ?? false)}
-                      />
+                    {(rowBusy || app.resubmitted_at) && (
+                    <div className="flex items-center gap-1.5 flex-wrap lg:justify-end">
                       {/* The row's controls are hard-locked while a write is in
                           flight, and a lock with no explanation reads as a
                           disabled row rather than a busy one. This says which
                           it is, so a click that lands on nothing is accounted
-                          for. It sits OUTSIDE notAttendingFade's dimming on
-                          purpose, next to the status it is about to change. */}
+                          for. */}
                       {rowBusy && (
                         <span className="inline-flex items-center gap-1" style={chip(NEU.forest)}>
                           <Loader2 size={14} strokeWidth={2.6} style={{ animation: 'gvSpin 900ms linear infinite' }} />
@@ -4921,6 +4828,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
                         </span>
                       )}
                     </div>
+                    )}
 
                     {/* The check-in time is the status line's title and the
                         Undo check-in button's title: one line fewer per row. */}
@@ -5122,11 +5030,11 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
               <PencilLine size={13.5} strokeWidth={2.5} style={{ color: NEU.muted, flexShrink: 0 }} />
               <span
                 style={{
-                  fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 800, letterSpacing: '0.13em',
-                  color: NEU.inkSoft, textTransform: 'uppercase',
+                  fontFamily: OUTFIT, fontSize: 13, fontWeight: 800,
+                  color: NEU.inkSoft,
                 }}
               >
-                In progress
+                In Progress
               </span>
               <span style={{ color: NEU.muted, opacity: 0.6 }}>·</span>
               <span
@@ -5195,19 +5103,9 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
                             The dashed ring stays either way: it is what says
                             "this application is unfinished", and it belongs to
                             the row's state, not to whether we have a face. */}
-                        <div
-                          className="flex-shrink-0 flex items-center justify-center rounded-xl overflow-hidden"
-                          style={{
-                            width: 34, height: 34,
-                            border: `1.5px dashed ${DRAFT_DASH}`,
-                            color: NEU.muted, fontFamily: OUTFIT, fontWeight: 800, fontSize: 14,
-                          }}
-                        >
-                          {d.avatar_url
-                            /* eslint-disable-next-line @next/next/no-img-element */
-                            ? <img src={d.avatar_url} alt="" className="w-full h-full object-cover" />
-                            : (name.trim().charAt(0).toUpperCase() || '?')}
-                        </div>
+                        <span className="flex-shrink-0 rounded-full" style={{ padding: 2, border: `1.5px dashed ${DRAFT_DASH}`, lineHeight: 0 }}>
+                          <PersonFace name={name} url={d.avatar_url} size={34} country={resolveRealCountryCode(d.nationality)} />
+                        </span>
                         <div className="min-w-0 flex-1">
                           <p className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 700, color: NEU.inkSoft }}>
                             {name}
@@ -5219,10 +5117,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
                             {d.nationality && (
                               <>
                                 <span aria-hidden>·</span>
-                                <span className="inline-flex items-center gap-1.5">
-                                  <CountryFlag name={d.nationality} size={13} />
-                                  {d.nationality}
-                                </span>
+                                <span>{d.nationality}</span>
                               </>
                             )}
                             {/* The delegation, when the draft names one. An
@@ -5297,7 +5192,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
                             color: remindDisabled ? NEU.inkSoft : NEU.forest,
                             opacity: remindDisabled ? 0.62 : 1,
                             cursor: remindDisabled ? 'default' : 'pointer',
-                            fontFamily: OUTFIT, fontSize: 13, fontWeight: 800, letterSpacing: '0.08em',
+                            fontFamily: OUTFIT, fontSize: 13, fontWeight: 800,
                             whiteSpace: 'nowrap',
                           }}
                         >
@@ -5400,10 +5295,10 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
                       title={blockedCount > 0 ? `${blockedCount} selected application${blockedCount === 1 ? '' : 's'} excluded. ${ACCEPT_BLOCKED_MESSAGE}` : undefined}
                       className="inline-flex items-center gap-1.5 focus:outline-none"
                       style={{
-                        padding: '8px 15px', borderRadius: 999, border: 'none', cursor: 'pointer',
-                        fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 800, letterSpacing: '0.03em', color: '#FFFFFF',
-                        background: `linear-gradient(135deg, ${NEU_GRADIENTS.green[0]}, ${NEU_GRADIENTS.green[1]})`,
-                        boxShadow: `0 3px 8px color-mix(in srgb, ${NEU_GRADIENTS.green[0]} 33%, transparent), ${NEU.outSm}`,
+                        padding: '8px 15px', borderRadius: 10, border: 'none', cursor: 'pointer',
+                        fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: '#FFFFFF',
+                        background: '#1B3828',
+                        boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)',
                         animation: suggestion === 'accept' ? 'bulkPulse 1.5s ease-in-out infinite' : undefined,
                       }}
                     >
@@ -5416,8 +5311,8 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
                       title={ACCEPT_BLOCKED_MESSAGE}
                       className="inline-flex items-center gap-1.5"
                       style={{
-                        padding: '8px 15px', borderRadius: 999, border: '1px solid rgba(184,132,74,0.4)', cursor: 'not-allowed',
-                        fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 800, letterSpacing: '0.03em', color: '#9A6B2F',
+                        padding: '8px 15px', borderRadius: 10, border: '1px solid rgba(184,132,74,0.4)', cursor: 'not-allowed',
+                        fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: '#9A6B2F',
                         backgroundColor: 'rgba(184,132,74,0.1)',
                       }}
                     >
@@ -5430,13 +5325,13 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
             })()}
             {bulkCheckInable.length > 0 && (
               <button
-                onClick={() => runBulk(bulkCheckInable, { title: `Check in ${bulkCheckInable.length} attendee${bulkCheckInable.length === 1 ? '' : 's'}?`, body: 'They will be marked as physically present on-site.', confirmLabel: 'Check in all' }, a => handleCheckIn(a))}
+                onClick={() => runBulk(bulkCheckInable, { title: `Check In ${bulkCheckInable.length} Attendee${bulkCheckInable.length === 1 ? '' : 's'}?`, body: 'They will be marked as physically present on-site.', confirmLabel: 'Check in all' }, a => handleCheckIn(a))}
                 className="inline-flex items-center gap-1.5 focus:outline-none"
                 style={{
-                  padding: '8px 15px', borderRadius: 999, border: 'none', cursor: 'pointer',
-                  fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 800, letterSpacing: '0.03em', color: '#FFFFFF',
-                  background: `linear-gradient(135deg, ${NEU_GRADIENTS.sage[0]}, ${NEU_GRADIENTS.sage[1]})`,
-                  boxShadow: `0 3px 8px color-mix(in srgb, ${NEU_GRADIENTS.sage[0]} 33%, transparent), ${NEU.outSm}`,
+                  padding: '8px 15px', borderRadius: 10, border: 'none', cursor: 'pointer',
+                  fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: '#FFFFFF',
+                  background: '#1B3828',
+                  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)',
                   animation: suggestion === 'checkin' ? 'bulkPulse 1.5s ease-in-out infinite' : undefined,
                 }}
               >
@@ -5446,11 +5341,11 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
             )}
             {bulkRejectable.length > 0 && (
               <button
-                onClick={() => runBulk(bulkRejectable, { title: `Reject ${bulkRejectable.length} application${bulkRejectable.length === 1 ? '' : 's'}?`, body: 'This rejects the selected applications. You can reinstate them later if needed.', confirmLabel: 'Reject all', danger: true }, a => handleReject(a.id))}
+                onClick={() => runBulk(bulkRejectable, { title: `Reject ${bulkRejectable.length} Application${bulkRejectable.length === 1 ? '' : 's'}?`, body: 'This rejects the selected applications. You can reinstate them later if needed.', confirmLabel: 'Reject all', danger: true }, a => handleReject(a.id))}
                 className="inline-flex items-center gap-1.5 focus:outline-none"
                 style={{
-                  padding: '8px 15px', borderRadius: 999, cursor: 'pointer',
-                  fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 800, letterSpacing: '0.03em',
+                  padding: '8px 15px', borderRadius: 10, cursor: 'pointer',
+                  fontFamily: OUTFIT, fontSize: 13, fontWeight: 700,
                   color: '#8B2020', backgroundColor: 'rgba(139,32,32,0.09)', border: '1px solid rgba(139,32,32,0.22)',
                 }}
               >
@@ -5468,9 +5363,9 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
                 title={`Re-send the payment email to ${bulkRemindable.length} selected. Anyone reminded in the last ${REMIND_PAY_COOLDOWN_HOURS} hours is skipped.`}
                 className="inline-flex items-center gap-1.5 focus:outline-none"
                 style={{
-                  padding: '8px 15px', borderRadius: 999, border: 'none',
+                  padding: '8px 15px', borderRadius: 10, border: 'none',
                   cursor: bulkEmailBusy ? 'default' : 'pointer', opacity: bulkEmailBusy ? 0.5 : 1,
-                  fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 800, letterSpacing: '0.03em', color: NEU.ink,
+                  fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: NEU.ink,
                   backgroundColor: NEU.surface, boxShadow: NEU.outSm,
                 }}
               >
@@ -5488,9 +5383,9 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
               title={`Write a one-off email to the ${selectedApps.length} selected`}
               className="inline-flex items-center gap-1.5 focus:outline-none"
               style={{
-                padding: '8px 15px', borderRadius: 999, border: 'none',
+                padding: '8px 15px', borderRadius: 10, border: 'none',
                 cursor: bulkEmailBusy ? 'default' : 'pointer', opacity: bulkEmailBusy ? 0.5 : 1,
-                fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 800, letterSpacing: '0.03em', color: NEU.ink,
+                fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: NEU.ink,
                 backgroundColor: NEU.surface, boxShadow: NEU.outSm,
               }}
             >
@@ -5501,8 +5396,8 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
               onClick={clearSelection}
               className="inline-flex items-center gap-1.5 focus:outline-none"
               style={{
-                padding: '8px 13px', borderRadius: 999, border: 'none', cursor: 'pointer',
-                fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 800, letterSpacing: '0.03em', color: NEU.inkSoft,
+                padding: '8px 13px', borderRadius: 10, border: 'none', cursor: 'pointer',
+                fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: NEU.inkSoft,
                 backgroundColor: 'transparent',
               }}
             >
@@ -5771,16 +5666,9 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
             accessToken={accessToken ?? null}
             chips={(
               <>
-                {!app.user_id && <NotRegisteredChip onDark />}
-                <RolePill role={app.role} size="sm" onDark />
-                {app.role === 'chair' && app.fee_waiver_source === 'chair_invite' && <InvitedChip onDark />}
-                <StatusPill
-                  status={app.status}
-                  size="sm"
-                  onDark
-                  awaitingResubmission={app.status === 'rejected' && (roleConfig?.allow_resubmission ?? false)}
-                />
-                {!app.attending && <NotAttendingBadge size="sm" onDark />}
+                <span className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 15, fontWeight: 700, color: '#EDE7D8' }}>
+                  {stateLine(app, roleConfig?.allow_resubmission ?? false)}
+                </span>
                 {app.resubmitted_at && (
                   <span
                     className="inline-flex items-center gap-1 font-bold"
@@ -5889,8 +5777,8 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
         const sendableCount = recipients.length - unresolvedCount;
         const close = () => { if (!bulkEmailBusy) setComposeOpen(false); };
         const labelStyle: React.CSSProperties = {
-          fontFamily: OUTFIT, fontSize: 11, fontWeight: 800, letterSpacing: '0.11em',
-          color: NEU.forest, textTransform: 'uppercase',
+          fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 800,
+          color: NEU.forest,
         };
         const fieldStyle: React.CSSProperties = {
           fontFamily: OUTFIT, fontSize: 14, fontWeight: 500, color: NEU.ink,
@@ -5898,18 +5786,10 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
           border: 'none', outline: 'none', width: '100%', padding: '11px 14px',
         };
         return (
-          <Portal><div
-            className="fixed inset-0 z-50 flex items-center justify-center px-4 py-10"
-            style={{ backgroundColor: 'rgba(0,0,0,0.4)' }}
-            onClick={close}
-          >
+          <ModalOverlay onClose={close} closeOnEscape={false} label="Write an email to the selected applicants">
             <div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Write an email to the selected applicants"
-              className="w-full max-w-xl rounded-2xl overflow-y-auto"
-              style={{ maxHeight: '86vh', backgroundColor: NEU.surface, boxShadow: NEU.out, padding: 26 }}
-              onClick={e => e.stopPropagation()}
+              className="overflow-y-auto"
+              style={{ width: 576, maxWidth: 'calc(100vw - 32px)', maxHeight: MODAL_PANEL_MAX_HEIGHT, borderRadius: 28, backgroundColor: NEU.surface, boxShadow: NEU.out, padding: 26 }}
             >
               <div className="flex items-start justify-between gap-4 mb-5">
                 <div className="min-w-0">
@@ -5991,7 +5871,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
                   </p>
                   <p className="mt-1" style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 600, color: NEU.inkSoft, lineHeight: 1.5 }}>
                     Their email would show a marker such as &ldquo;⚠{unresolved.fields[0]?.key}⚠&rdquo;, so they will not be sent it.
-                    {sendableCount > 0 ? ` Sending goes to the ${sendableCount} with complete details only.` : ' Assign them first, or take those placeholders out.'}
+                    {sendableCount > 0 ? ` Sending goes to the ${sendableCount} with complete details only.` : ' Allocate them first, or take those placeholders out.'}
                   </p>
                 </div>
               )}
@@ -6008,33 +5888,11 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
               )}
 
               <div className="flex flex-wrap items-center gap-3">
-                <button
-                  onClick={handleSendCustomEmail}
-                  disabled={bulkEmailBusy || sendableCount === 0}
-                  className="inline-flex items-center justify-center gap-2 focus:outline-none"
-                  style={{
-                    minHeight: 44, padding: '0 24px', borderRadius: 999, border: 'none',
-                    fontFamily: OUTFIT, fontSize: 13, fontWeight: 900,
-                    color: '#FFFFFF', background: `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`,
-                    boxShadow: `0 4px 12px -2px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 40%, transparent), inset 0 1px 0 rgba(255,255,255,0.22)`,
-                    cursor: bulkEmailBusy ? 'default' : 'pointer', opacity: bulkEmailBusy ? 0.6 : 1,
-                  }}
-                >
+                <CrispButton tone="forest" onClick={() => { void handleSendCustomEmail(); }} disabled={bulkEmailBusy || sendableCount === 0}>
                   <Send size={15} strokeWidth={2.7} />
                   {bulkEmailBusy ? 'Sending…' : `Send to ${sendableCount}`}
-                </button>
-                <button
-                  onClick={close}
-                  disabled={bulkEmailBusy}
-                  className="inline-flex items-center focus:outline-none"
-                  style={{
-                    minHeight: 44, padding: '0 18px', borderRadius: 999, border: 'none',
-                    fontFamily: OUTFIT, fontSize: 12, fontWeight: 800,
-                    color: NEU.inkSoft, backgroundColor: NEU.surface, boxShadow: NEU.outSm, cursor: 'pointer',
-                  }}
-                >
-                  Cancel
-                </button>
+                </CrispButton>
+                <CrispButton tone="line" onClick={close} disabled={bulkEmailBusy}>Cancel</CrispButton>
                 {conference && (
                   <Link
                     href={`/manage/${conference.slug}/communications`}
@@ -6046,7 +5904,7 @@ export default function ApplicationsView({ scope }: { scope: 'participants' | 't
                 )}
               </div>
             </div>
-          </div></Portal>
+          </ModalOverlay>
         );
       })()}
 

@@ -142,10 +142,10 @@ function AuthErrorInner() {
         title={copy.title}
         action={
           isReset
-            ? <PrimaryLinkButton href="/auth/forgot">REQUEST A NEW LINK</PrimaryLinkButton>
+            ? <PrimaryLinkButton href="/auth/forgot">Request a new link</PrimaryLinkButton>
             : reason === 'google_declined'
-              ? <PrimaryLinkButton href={signInHref}>TRY AGAIN</PrimaryLinkButton>
-              : <PrimaryLinkButton href={signInHref}>BACK TO SIGN IN</PrimaryLinkButton>
+              ? <PrimaryLinkButton href={signInHref}>Try again</PrimaryLinkButton>
+              : <PrimaryLinkButton href={signInHref}>Back to sign in</PrimaryLinkButton>
         }
       >
         {copy.body}

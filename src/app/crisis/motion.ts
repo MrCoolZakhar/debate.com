@@ -8,7 +8,6 @@
 //   cm-lift      a clickable card: lifts 2px on hover, settles on press
 //   cm-rise      enters from 10px below; `--i` staggers a list (40 ms a step)
 //   cm-fade      a plain fade-in (a pop-up's scrim, content swapped inside a card)
-//   cm-pop-in    a pop-up panel rising in
 //   cm-next      a card arriving from the right ("next of N"), cm-prev from the left
 //   cm-tick      a number that just changed rolls up into place
 //   cm-pop       a small thing that just changed pops once (the speaker's flag)
@@ -17,15 +16,13 @@
 //   cm-drop      a menu or panel dropping in from its trigger
 //   cm-slide-in  a row sliding in from the right, staggered by `--i`
 //   cm-skel      a grey placeholder with a light sweep
-//   cm-chev      a chevron that turns half way round when its parent has aria-expanded
 //   cm-grow      a bar that grows from its start (scaleX)
 
-export const MOTION_EASE = 'cubic-bezier(0.22,1,0.36,1)';
+const MOTION_EASE = 'cubic-bezier(0.22,1,0.36,1)';
 
 export const CRISIS_MOTION_CSS = `
 @keyframes cm-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
 @keyframes cm-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes cm-pop-in { from { opacity: 0; transform: translateY(14px) scale(0.985); } to { opacity: 1; transform: none; } }
 @keyframes cm-next { from { opacity: 0; transform: translateX(26px); } to { opacity: 1; transform: none; } }
 @keyframes cm-prev { from { opacity: 0; transform: translateX(-26px); } to { opacity: 1; transform: none; } }
 @keyframes cm-tick { from { opacity: 0; transform: translateY(55%); } to { opacity: 1; transform: none; } }
@@ -46,7 +43,6 @@ export const CRISIS_MOTION_CSS = `
 
 .cm-rise { animation: cm-rise 240ms ${MOTION_EASE} both; animation-delay: calc(var(--i, 0) * 40ms); }
 .cm-fade { animation: cm-fade 180ms ease-out both; }
-.cm-pop-in { animation: cm-pop-in 220ms ${MOTION_EASE}; }
 .cm-next { animation: cm-next 220ms ${MOTION_EASE} both; }
 .cm-prev { animation: cm-prev 220ms ${MOTION_EASE} both; }
 .cm-tick { display: inline-block; animation: cm-tick 240ms ${MOTION_EASE} both; }
@@ -59,15 +55,12 @@ export const CRISIS_MOTION_CSS = `
 .cm-skel { position: relative; overflow: hidden; }
 .cm-skel::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.55), transparent); animation: cm-sweep 1.4s ease-in-out infinite; }
 
-.cm-chev { transition: transform 180ms ${MOTION_EASE}; }
-[aria-expanded="true"] > .cm-chev { transform: rotate(180deg); }
-
 .cm-grow { transform-origin: left center; transition: transform 700ms linear; }
 
 @media (prefers-reduced-motion: reduce) {
-  .cm-btn, .cm-lift, .cm-chev, .cm-grow { transition: none !important; }
+  .cm-btn, .cm-lift, .cm-grow { transition: none !important; }
   .cm-btn:hover:not(:disabled), .cm-btn:active:not(:disabled), .cm-lift:hover, .cm-lift:active { transform: none !important; }
-  .cm-rise, .cm-fade, .cm-pop-in, .cm-next, .cm-prev, .cm-tick, .cm-pop, .cm-ping, .cm-fresh, .cm-drop, .cm-slide-in, .cm-skel::after { animation: none !important; }
+  .cm-rise, .cm-fade, .cm-next, .cm-prev, .cm-tick, .cm-pop, .cm-ping, .cm-fresh, .cm-drop, .cm-slide-in, .cm-skel::after { animation: none !important; }
   .cm-fresh, .cm-ping { display: none; }
 }
 `;

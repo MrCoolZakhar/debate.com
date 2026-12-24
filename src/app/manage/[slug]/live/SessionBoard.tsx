@@ -365,22 +365,22 @@ export function SessionLoadState({ loading, error, hasSession, children }: {
 }) {
   if (!hasSession) {
     return (
-      <p style={{ fontFamily: OUTFIT, fontSize: 13, color: SOFT, textAlign: 'center', padding: '40px 0' }}>
+      <p style={{ fontFamily: OUTFIT, fontSize: 15, color: SOFT, margin: 0 }}>
         This committee has no live session yet, so there is nothing to show.
       </p>
     );
   }
   if (error) {
     return (
-      <p className="text-xs" style={{ fontFamily: OUTFIT, color: RED, backgroundColor: 'rgba(139,32,32,0.06)', border: '1px solid rgba(139,32,32,0.2)', borderRadius: 10, padding: '8px 12px' }}>
+      <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 15, fontWeight: 600, color: RED }}>
         {error}
       </p>
     );
   }
   if (loading) {
     return (
-      <div className="flex justify-center py-14">
-        <div className="w-6 h-6 rounded-full border-2 animate-spin" style={{ borderColor: NEU.forest, borderTopColor: 'transparent' }} />
+      <div className="flex flex-col gap-3 animate-pulse" aria-busy="true">
+        {[0, 1, 2, 3, 4].map((i) => <div key={i} style={{ height: 44, borderRadius: 12, backgroundColor: '#E8E6E1' }} />)}
       </div>
     );
   }

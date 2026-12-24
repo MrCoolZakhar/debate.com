@@ -13,7 +13,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Portal from '@/components/Portal';
+import { ModalOverlay } from '@/components/ModalOverlay';
 import { NEU, OUTFIT } from '@/components/neu';
 import { FileText, RotateCcw, Trash2 } from 'lucide-react';
 
@@ -86,13 +86,6 @@ export default function ResumeDraftDialog({
     return () => window.removeEventListener('keydown', onKey, true);
   }, [handleContinue]);
 
-  // No page scroll behind the dialog.
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
-  }, []);
-
   async function runConfirmed(kind: 'restart' | 'delete') {
     if (confirming !== kind) { setConfirming(kind); setError(''); return; }
     if (busy) return;
@@ -125,7 +118,7 @@ export default function ResumeDraftDialog({
           border: armed ? '1px solid transparent' : '1px solid color-mix(in srgb, var(--gv-main) 16%, transparent)',
           boxShadow: armed ? 'none' : '0 1px 2px color-mix(in srgb, var(--gv-main) 6%, transparent)',
           color: armed ? '#FFFFFF' : kind === 'delete' ? DANGER : NEU.ink,
-          fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 600,
+          fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 700,
           cursor: busy ? 'default' : 'pointer', opacity: busy && !armed ? 0.6 : 1,
         }}
       >
@@ -136,11 +129,8 @@ export default function ResumeDraftDialog({
   };
 
   return (
-    <Portal>
-      <div
-        className="fixed inset-0 flex items-center justify-center"
-        style={{ zIndex: 1200, background: 'rgba(20, 30, 24, 0.42)', padding: 16 }}
-      >
+    // Blocking: no backdrop close, and Escape (handled above) means Continue.
+    <ModalOverlay onClose={() => {}} closeOnEscape={false} dialogRole={null} paddingClassName="px-4 py-10 z-[1200]!">
         <div
           ref={panelRef}
           role="dialog"
@@ -149,8 +139,8 @@ export default function ResumeDraftDialog({
           aria-describedby="resume-draft-line"
           className="conf-rise"
           style={{
-            width: 400, maxWidth: '100%',
-            background: '#FFFFFF', borderRadius: 24,
+            width: 400, maxWidth: 'calc(100vw - 32px)',
+            background: '#FFFFFF', borderRadius: 28,
             boxShadow: '0 24px 60px -16px color-mix(in srgb, var(--gv-main) 40%, transparent), 0 4px 14px -4px color-mix(in srgb, var(--gv-main) 16%, transparent)',
             padding: 24,
             fontFamily: OUTFIT,
@@ -201,9 +191,9 @@ export default function ResumeDraftDialog({
             disabled={busy}
             className="w-full focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 active:scale-[0.98] transition-transform"
             style={{
-              marginTop: 18, height: 48, borderRadius: 12, border: 'none',
-              background: `linear-gradient(180deg, color-mix(in srgb, ${NEU.forest} 82%, #3E7A57), ${NEU.forest})`,
-              boxShadow: '0 6px 16px -6px color-mix(in srgb, var(--gv-main) 55%, transparent)',
+              marginTop: 18, height: 48, borderRadius: 13, border: 'none',
+              background: NEU.forest,
+              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)',
               color: '#FFFFFF',
               fontFamily: OUTFIT, fontSize: 15, fontWeight: 700,
               cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1,
@@ -216,7 +206,6 @@ export default function ResumeDraftDialog({
             {secondary('delete', Trash2, 'Delete', 'Yes, delete')}
           </div>
         </div>
-      </div>
-    </Portal>
+    </ModalOverlay>
   );
 }

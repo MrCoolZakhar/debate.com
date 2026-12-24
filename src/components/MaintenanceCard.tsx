@@ -65,7 +65,7 @@ export default function MaintenanceCard({
         onClick={onRetry}
         className="focus:outline-none"
         style={{
-          padding: '12px 24px', background: 'linear-gradient(180deg, #24493A 0%, #1B3828 100%)', color: '#FFFFFF',
+          padding: '12px 24px', background: '#1B3828', color: '#FFFFFF', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)',
           fontFamily, fontWeight: 700, fontSize: 14, border: 'none', borderRadius: 12, cursor: 'pointer',
         }}
       >

@@ -16,26 +16,12 @@
 import DelegationCrest from '@/components/DelegationCrest';
 import { CircleFlag } from '@/components/CircleFlag';
 import { getCountryByCode } from '@/lib/countries';
-import { DelegationAvatar, delegationPlace, plural } from './DelegationAvatar';
+import { delegationPlace, plural } from './DelegationAvatar';
 import { countryShortName } from '../allocations/displayNames';
 
 const OUTFIT = "var(--font-brand), sans-serif";
 const INK = '#1C1410';
 const INK_SOFT = '#5E5145';
-
-/** The delegation's disc, small, over the bottom corner of the person's avatar.
- *  Kept for other callers; the People row now carries the crest in its pill. */
-export function RowDelegationBadge({ name, logoUrl, size = 26 }: { name: string; logoUrl?: string | null; size?: number }) {
-  return (
-    <span
-      aria-hidden
-      className="absolute"
-      style={{ right: -Math.round(size * 0.3), bottom: -Math.round(size * 0.2), lineHeight: 0, pointerEvents: 'none', borderRadius: 999, boxShadow: '0 0 0 2px #FFFFFF' }}
-    >
-      <DelegationAvatar name={name} size={size} logoUrl={logoUrl} />
-    </span>
-  );
-}
 
 /** The pill's shape, drawn by whoever wraps <RowDelegation> (the button or a div). */
 export const ROW_DELEGATION_PILL: React.CSSProperties = {

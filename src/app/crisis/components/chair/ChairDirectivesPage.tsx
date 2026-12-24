@@ -6,7 +6,6 @@
 // opens read only. The page itself never decides anything and has no reply box.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollText } from 'lucide-react';
 import { crisisError, DIRECTIVE_PAGE, listClosedDirectivesPage, listDirectives } from '@/lib/crisis/api';
 import { useCrisisLive } from '@/lib/crisis/live';
 import type { Directive } from '@/lib/crisis/types';
@@ -145,21 +144,16 @@ export default function ChairDirectivesPage() {
   return (
     <div style={{ paddingTop: 8 }}>
       <DirectiveDeepLink onId={onDeepId} />
-      <header className="flex items-center justify-between flex-wrap" style={{ gap: '6px 16px', marginBottom: 12 }}>
-        <h1 className="flex items-center gap-2" style={{ margin: 0, fontSize: 24, fontWeight: 800, color: CK.ink }}>
-          <span style={{ color: CK.red, lineHeight: 0 }}><ScrollText size={22} strokeWidth={1.5} aria-hidden /></span>
-          Directives
-        </h1>
+      {error && <p role="status" style={{ margin: '0 0 8px', fontSize: 13, color: CK.danger }}>{error}</p>}
+
+      <div className="flex items-center justify-between flex-wrap" style={{ gap: '8px 16px', marginBottom: 14 }}>
         {rows !== null && (
-          <span className="inline-flex items-baseline" style={{ gap: 6 }}>
+          <span className="inline-flex items-baseline order-last" style={{ gap: 6 }}>
             <b style={{ fontSize: 28, fontWeight: 800, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: urgent ? CK.red : CK.muted }}><Tick value={waitingMine} /></b>
             <span style={{ fontSize: 13, fontWeight: 700, color: urgent ? CK.red : CK.inkSoft }}>waiting for you</span>
           </span>
         )}
-      </header>
-      {error && <p role="status" style={{ margin: '0 0 8px', fontSize: 13, color: CK.danger }}>{error}</p>}
-
-      <div role="tablist" aria-label="Filter directives" className="flex flex-wrap" style={{ gap: 8, marginBottom: 14 }}>
+      <div role="tablist" aria-label="Filter directives" className="flex flex-wrap" style={{ gap: 8 }}>
         {FILTERS.map((f) => {
           const on = f.id === active;
           const n = f.id === 'all' ? readable.length : counts[f.id];
@@ -183,6 +177,7 @@ export default function ChairDirectivesPage() {
             </button>
           );
         })}
+      </div>
       </div>
 
       {rows !== null && !settings.chairReadsPersonal && (

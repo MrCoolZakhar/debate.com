@@ -33,7 +33,6 @@ export const INK = '#1C1410';
 export const INK_SOFT = '#6B5F52';
 export const FOREST = 'var(--gv-main)';
 export const GOLD_DEEP = 'color-mix(in srgb, var(--gv-accent) 72%, #1C1410)';
-export const FOREST_GRADIENT = 'linear-gradient(90deg, var(--gv-main) 0%, var(--gv-main-mid) 100%)';
 
 // The conference's own colours for the tinted icon discs and the primary
 // button class used by the documents cards (CLAUDE.md owner rule: every page
@@ -41,7 +40,7 @@ export const FOREST_GRADIENT = 'linear-gradient(90deg, var(--gv-main) 0%, var(--
 export const TINT_MAIN = 'linear-gradient(150deg, color-mix(in srgb, var(--gv-main-light) 20%, transparent), color-mix(in srgb, var(--gv-main-light) 8%, transparent))';
 export const TINT_ACCENT = 'linear-gradient(150deg, color-mix(in srgb, var(--gv-accent-light) 70%, transparent), color-mix(in srgb, var(--gv-accent-light) 30%, transparent))';
 /** `.gv-cf-main`: the primary button in the conference theme (pairs with `.gv-st-btn`). */
-export const CONF_BUTTON_CSS = `.gv-cf-main{background:linear-gradient(90deg,var(--gv-main) 0%,var(--gv-main-mid) 100%);color:var(--gv-on-main)}.gv-cf-main:hover:not(:disabled){filter:brightness(1.1)}.gv-cf-main:focus-visible{outline-color:var(--gv-main)}`;
+export const CONF_BUTTON_CSS = `.gv-cf-main{background:var(--gv-main);color:var(--gv-on-main);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4)}.gv-cf-main:hover:not(:disabled){filter:brightness(1.1)}.gv-cf-main:focus-visible{outline-color:var(--gv-main)}`;
 
 // ── Cards and headings ───────────────────────────────────────────────────────
 
@@ -94,14 +93,14 @@ export function CardHeading({ label, title, aside, stackedHide = false }: { labe
 // ── Buttons ─────────────────────────────────────────────────────────────────
 
 const BTN_BASE: React.CSSProperties = {
-  minHeight: 44, padding: '0 18px', borderRadius: 10, fontFamily: OUTFIT,
+  minHeight: 44, padding: '0 18px', borderRadius: 12, fontFamily: OUTFIT,
   fontSize: 14, fontWeight: 700, textDecoration: 'none', cursor: 'pointer',
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
 };
 
 /** The light second button (white, a soft line in the conference's main colour). */
 export const SECONDARY_BTN: React.CSSProperties = {
-  ...BTN_BASE, fontWeight: 600, background: '#FFFFFF', color: 'var(--gv-main)',
+  ...BTN_BASE, background: '#FFFFFF', color: 'var(--gv-main)',
   border: '1px solid color-mix(in srgb, var(--gv-main) 18%, transparent)',
 };
 
@@ -109,7 +108,7 @@ export const SECONDARY_BTN: React.CSSProperties = {
 export function ForestLink({ href, children, external, className = '' }: {
   href: string; children: React.ReactNode; external?: boolean; className?: string;
 }) {
-  const style: React.CSSProperties = { ...BTN_BASE, background: FOREST_GRADIENT, color: 'var(--gv-on-main)', border: 'none', boxShadow: '0 6px 16px -8px color-mix(in srgb, var(--gv-main) 55%, transparent)' };
+  const style: React.CSSProperties = { ...BTN_BASE, background: 'var(--gv-main)', color: 'var(--gv-on-main)', border: 'none', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)' };
   const cls = `focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--gv-accent)] ${className}`;
   return external
     ? <a href={href} className={cls} style={style}>{children}</a>
@@ -455,7 +454,7 @@ export function NextStepCard({ step, status }: { step: NextStep; status: string 
         <div className="mt-4">
           {'href' in action && action.lockedSlug ? (
             <LockedPayButton slug={action.lockedSlug} label={<>{action.label}</>} className="w-full sm:w-auto"
-              style={{ ...BTN_BASE, background: FOREST_GRADIENT, color: 'var(--gv-on-main)', border: 'none' }} />
+              style={{ ...BTN_BASE, background: 'var(--gv-main)', color: 'var(--gv-on-main)', border: 'none', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)' }} />
           ) : 'href' in action ? (
             <ForestLink href={action.href} external={action.external} className="w-full sm:w-auto">
               {action.label} <ArrowRight size={16} strokeWidth={2.4} aria-hidden />
@@ -465,7 +464,7 @@ export function NextStepCard({ step, status }: { step: NextStep; status: string 
               type="button"
               onClick={() => scrollToAnchor(action.scrollTo)}
               className="w-full sm:w-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[var(--gv-accent)]"
-              style={{ ...BTN_BASE, background: FOREST_GRADIENT, color: 'var(--gv-on-main)', border: 'none', boxShadow: '0 6px 16px -8px color-mix(in srgb, var(--gv-main) 55%, transparent)' }}
+              style={{ ...BTN_BASE, background: 'var(--gv-main)', color: 'var(--gv-on-main)', border: 'none', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)' }}
             >
               {action.label} <ArrowDown size={16} strokeWidth={2.4} aria-hidden />
             </button>

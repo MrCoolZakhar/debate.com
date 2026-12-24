@@ -18,6 +18,7 @@
 import { cloneElement, isValidElement, useCallback, useEffect, useId, useRef, useState } from 'react';
 import { Info } from 'lucide-react';
 import Portal from '@/components/Portal';
+import { anchorBox } from '@/components/voting/anchorPosition';
 
 const W = 280;
 const GAP = 8;
@@ -30,17 +31,18 @@ function useHint(side: 'top' | 'bottom') {
   const closeTimer = useRef<number | null>(null);
 
   const place = useCallback(() => {
-    const r = anchorRef.current?.getBoundingClientRect();
-    if (!r) return;
-    const w = Math.min(W, window.innerWidth - 16);
-    const left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+    if (!anchorRef.current) return;
+    // In the portal's own space: the chair screen is scaled, so raw screen pixels would miss.
+    const r = anchorBox(anchorRef.current);
+    const w = Math.min(W, r.viewW - 16);
+    const left = Math.max(8, Math.min(r.viewW - w - 8, (r.left + r.right) / 2 - w / 2));
     const h = popRef.current?.offsetHeight ?? 60;
     const above = r.top - h - GAP;
     const below = r.bottom + GAP;
     let top: number;
     if (side === 'top') top = above >= 8 ? above : below;
-    else top = below + h + 8 <= window.innerHeight ? below : Math.max(8, above);
-    top = Math.max(8, Math.min(window.innerHeight - h - 8, top));
+    else top = below + h + 8 <= r.viewH ? below : Math.max(8, above);
+    top = Math.max(8, Math.min(r.viewH - h - 8, top));
     setPos({ top, left });
   }, [side]);
 

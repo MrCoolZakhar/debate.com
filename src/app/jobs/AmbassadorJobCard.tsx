@@ -30,7 +30,7 @@ const CSS = `
 .gv-amb-txt h3{margin:0;font-size:19px;font-weight:800;line-height:1.25}
 .gv-amb-txt p{margin:0;font-size:14px;line-height:1.5;color:#F4D9D2}
 .gv-amb-txt small{font-size:12.5px;font-weight:700;color:#EED98A}
-.gv-amb-btn{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 22px;border-radius:12px;background:#EED98A;color:#2A2205;font-size:15px;font-weight:800;text-decoration:none;box-shadow:0 4px 0 #B9A24B}
+.gv-amb-btn{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 22px;border-radius:13px;background:#EED98A;color:#1C1410;font-size:15px;font-weight:700;text-decoration:none;box-shadow:inset 0 1px 0 rgba(255,255,255,0.6),inset 0 -1px 0 rgba(120,88,10,0.22),0 1px 2px rgba(90,66,10,0.28)}
 .gv-amb-btn:focus{outline:none}
 .gv-amb-btn:focus-visible{outline:2px solid #FFF8EE;outline-offset:3px}
 `;

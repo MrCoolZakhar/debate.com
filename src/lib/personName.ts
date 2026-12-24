@@ -7,7 +7,7 @@
 //
 // ONE rule, used by sign-up ("Finish signing up" in the auth pop-up), the
 // profile page and the "What's Your Name?" gate (src/components/NameGate.tsx).
-// Since 22 Dec 2026 (Peter) a name is a real first AND last name. The database
+// Since 22 Dec 2026 (Peter) a name is a real person's name (one-word names are allowed again: Christian, 23 Dec 2026). The database
 // has the same rule as person_name_problem(text) and refuses a bad name on a
 // person's own change, application and publish; change both together.
 //
@@ -32,15 +32,14 @@
 //
 //   username  one word with a capital after a small letter ("TrickyOtter"),
 //             or with an underscore
-//   one_word  a single word: a first and a last name are both needed
 //
-// Names with Chinese, Japanese or Korean characters are never 'username' or
-// 'one_word': they are written without spaces. All-capitals names are not
+// Names with Chinese, Japanese or Korean characters are never
+// 'username': they are written without spaces. All-capitals names are not
 // refused; they get a "Use Title Case" suggestion (titleCaseSuggestion).
 // Swear words, insults and famous or joke names are the database's list only
 // (nameAllowed below).
 
-export type NameProblem = 'org' | 'role' | 'digits' | 'email' | 'too_short' | 'symbols' | 'username' | 'one_word';
+export type NameProblem = 'org' | 'role' | 'digits' | 'email' | 'too_short' | 'symbols' | 'username';
 
 const CJK = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u;
 
@@ -104,7 +103,8 @@ export function nameProblem(name: string | null | undefined): NameProblem | null
   if (lower.some((w) => ORG_WORDS.has(w))) return 'org';
   if (hasMunWord(words)) return 'org';
   if (CJK.test(clean)) return null;
-  if (!clean.includes(' ')) return /\p{Ll}\p{Lu}|_/u.test(clean) ? 'username' : 'one_word';
+  // One word is a name too: many people only have one (1 in 20 applicants, 23 Dec 2026).
+  if (!clean.includes(' ') && /\p{Ll}\p{Lu}|_/u.test(clean)) return 'username';
   return null;
 }
 
@@ -112,7 +112,7 @@ export function nameProblem(name: string | null | undefined): NameProblem | null
  *  The rules about the whole name (length, one word, username) do not apply. */
 export function namePartProblem(part: string): NameProblem | null {
   const p = nameProblem(part);
-  return p === 'too_short' || p === 'one_word' || p === 'username' ? null : p;
+  return p === 'too_short' || p === 'username' ? null : p;
 }
 
 /** The sentence shown under the field for each problem. */
@@ -127,9 +127,7 @@ export function nameProblemMessage(problem: NameProblem): string {
     case 'symbols':
       return "Use only letters in your name, the way you'd sign a certificate.";
     case 'username':
-      return 'Use your real first and last name, not a username.';
-    case 'one_word':
-      return 'Add your last name too. Gavelling needs your first and last name.';
+      return 'Use your real name, not a username.';
     case 'role':
       return "Use your own name, not your role. The conference shows your role as chair or secretariat on its own.";
     case 'org':

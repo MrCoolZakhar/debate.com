@@ -93,25 +93,6 @@ export function PageBackdrop() {
 }
 
 // ── Small type ───────────────────────────────────────────────────────────────
-export function Eyebrow({ children, tone = 'ink', style }: {
-  children: ReactNode;
-  tone?: 'ink' | 'gold' | 'forest';
-  style?: CSSProperties;
-}) {
-  const color = tone === 'gold' ? 'rgba(238,217,138,0.82)' : tone === 'forest' ? C.forest : C.muted;
-  return (
-    <p
-      className="uppercase"
-      style={{
-        fontFamily: OUTFIT, fontSize: 10.5, fontWeight: 700, letterSpacing: '0.20em',
-        color, margin: 0, ...style,
-      }}
-    >
-      {children}
-    </p>
-  );
-}
-
 export function FieldLabel({ children, htmlFor }: { children: ReactNode; htmlFor?: string }) {
   return (
     <label
@@ -542,11 +523,6 @@ export function JoinCard({ children }: { children: ReactNode }) {
   );
 }
 
-/** A slot that always takes its space, so steps swap without the page moving. */
-export function Slot({ minHeight, children, className = '' }: { minHeight: number; children: ReactNode; className?: string }) {
-  return <div className={className} style={{ minHeight }}>{children}</div>;
-}
-
 // ── Primary action ───────────────────────────────────────────────────────────
 export function PrimaryAction({ children, onClick, disabled, icon }: {
   children: ReactNode;
@@ -559,13 +535,13 @@ export function PrimaryAction({ children, onClick, disabled, icon }: {
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="gv-lift flex w-full items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF8F3] active:scale-[0.96]"
+      className="flex w-full items-center justify-center gap-2 enabled:hover:brightness-125 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FAF8F3] active:scale-[0.96]"
       style={{
-        height: 54, borderRadius: 18, border: 'none',
+        height: 60, borderRadius: 17, border: 'none',
         backgroundColor: disabled ? 'rgba(27,56,40,0.10)' : C.forest,
-        color: disabled ? C.muted : C.gold,
-        fontFamily: OUTFIT, fontSize: 15, fontWeight: 800, letterSpacing: '0.06em',
-        textTransform: 'uppercase',
+        color: disabled ? C.muted : '#FFFFFF',
+        boxShadow: disabled ? 'none' : 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4), 0 14px 28px -10px rgba(16,34,24,0.5)',
+        fontFamily: OUTFIT, fontSize: 18, fontWeight: 700,
         cursor: disabled ? 'not-allowed' : 'pointer',
         transitionProperty: 'background-color, color, box-shadow, transform',
         transitionDuration: '180ms',
@@ -595,8 +571,7 @@ export function GhostAction({ children, onClick, icon, tone = 'forest' }: {
         backgroundColor: gold ? 'rgba(238,217,138,0.16)' : 'rgba(27,56,40,0.06)',
         boxShadow: `inset 0 0 0 1px ${gold ? 'rgba(238,217,138,0.34)' : 'rgba(27,56,40,0.12)'}`,
         color: gold ? C.gold : C.forest,
-        fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700, letterSpacing: '0.06em',
-        textTransform: 'uppercase',
+        fontFamily: OUTFIT, fontSize: 14, fontWeight: 700,
         transitionProperty: 'background-color, box-shadow, transform', transitionDuration: '160ms',
       }}
     >

@@ -85,10 +85,3 @@ export function Brand({
     />
   );
 }
-
-export type BrandConferencesProps = Omit<BrandProps, 'variant'>;
-
-/** Stable conferences-variant shorthand (used by SiteNav and auth surfaces). */
-export function BrandConferences(props: BrandConferencesProps) {
-  return <Brand variant="conferences" {...props} />;
-}

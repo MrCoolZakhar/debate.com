@@ -35,7 +35,8 @@ export default function PressDeskPage() {
   const { user, loading: authLoading } = useAuth();
   const userId = user?.id ?? null;
   const [conference, setConference] = useState<ConferenceHead | null>(null);
-  const [state, setState] = useState<'loading' | 'ok' | 'missing'>('loading');
+  const [state, setState] = useState<'loading' | 'ok' | 'missing' | 'failed'>('loading');
+  const [attempt, setAttempt] = useState(0);
 
   // Keyed on the user id, never the token (CLAUDE.md: no page reloads by itself).
   useEffect(() => {
@@ -43,13 +44,13 @@ export default function PressDeskPage() {
     let alive = true;
     (async () => {
       const supabase = await getFreshAuthedClient();
-      if (!supabase) { if (alive) setState('missing'); return; }
-      const { data } = await supabase.from('conferences').select('id, full_name, acronym, theme, start_date, end_date, dates_tbd, timezone').eq('slug', slug).maybeSingle();
+      if (!supabase) { if (alive) setState('failed'); return; }
+      const { data, error } = await supabase.from('conferences').select('id, full_name, acronym, theme, start_date, end_date, dates_tbd, timezone').eq('slug', slug).maybeSingle();
       if (!alive) return;
-      if (data) { setConference(data as ConferenceHead); setState('ok'); } else setState('missing');
+      if (data) { setConference(data as ConferenceHead); setState('ok'); } else setState(error ? 'failed' : 'missing');
     })();
     return () => { alive = false; };
-  }, [userId, slug]);
+  }, [userId, slug, attempt]);
 
   return (
     <div className="min-h-screen flex flex-col" style={{ ...themeCssVars(conference?.theme ?? {}), backgroundColor: 'var(--gv-bg)' }}>
@@ -78,11 +79,23 @@ export default function PressDeskPage() {
             <p style={{ fontFamily: OUTFIT, fontSize: 17, fontWeight: 800, color: INK, margin: 0 }}>Sign in to open the Press Desk</p>
             <AuthLink
               next={`/conferences/${slug}/press`}
-              className="mt-4 inline-flex items-center justify-center rounded-[10px] px-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gv-accent)]"
-              style={{ minHeight: 44, background: 'linear-gradient(90deg, var(--gv-main) 0%, var(--gv-main-mid) 100%)', color: 'var(--gv-on-main)', fontFamily: OUTFIT, fontSize: 15, fontWeight: 700 }}
+              className="mt-4 inline-flex items-center justify-center rounded-xl px-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gv-accent)]"
+              style={{ minHeight: 44, background: 'var(--gv-main)', color: 'var(--gv-on-main)', fontFamily: OUTFIT, fontSize: 15, fontWeight: 700 }}
             >
               Sign in
             </AuthLink>
+          </div>
+        ) : state === 'failed' ? (
+          <div className="rounded-[20px] p-7 text-center mt-6" style={{ backgroundColor: '#FFFFFF', boxShadow: CARD_SHADOW }}>
+            <p style={{ fontFamily: OUTFIT, fontSize: 17, fontWeight: 800, color: INK, margin: 0 }}>Couldn&apos;t load the Press Desk</p>
+            <button
+              type="button"
+              onClick={() => { setState('loading'); setAttempt((n) => n + 1); }}
+              className="mt-4 inline-flex items-center justify-center rounded-xl px-5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gv-accent)]"
+              style={{ minHeight: 44, background: 'var(--gv-main)', color: 'var(--gv-on-main)', fontFamily: OUTFIT, fontSize: 15, fontWeight: 700 }}
+            >
+              Try again
+            </button>
           </div>
         ) : state === 'missing' || !conference ? (
           <div className="rounded-[20px] p-7 text-center mt-6" style={{ backgroundColor: '#FFFFFF', boxShadow: CARD_SHADOW }}>

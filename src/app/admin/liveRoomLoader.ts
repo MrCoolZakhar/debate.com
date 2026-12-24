@@ -50,11 +50,19 @@ export interface AdminRoom {
   data: LiveCommittee;
   /** Null for a standalone room. */
   conference: AdminRoomConference | null;
+  /** The three reads that grow all day, so a poller can reuse them between full reads. Null after a failed one. */
+  heavy: AdminRoomHeavy | null;
+}
+
+export interface AdminRoomHeavy {
+  messages: Row[];
+  documents: Row[];
+  feedback: Row[];
 }
 
 /** Load one room. Throws a plain Error on a failed spine read (the committee
  *  row); every other slice degrades to empty, like the organiser page. */
-export async function loadAdminRoom(sessionId: string, conferenceId: string | null): Promise<AdminRoom> {
+export async function loadAdminRoom(sessionId: string, conferenceId: string | null, reuse: AdminRoomHeavy | null = null): Promise<AdminRoom> {
   const authed = await getFreshAuthedClient();
 
   const [sRes, csRes, dRes, qRes, docRes, msgRes, fbRes, statusHistory] = await Promise.all([
@@ -72,16 +80,17 @@ export async function loadAdminRoom(sessionId: string, conferenceId: string | nu
       .select('committee_id, country, position, list_type')
       .eq('committee_id', sessionId)
       .order('position', { ascending: true }),
-    anonSupabase.from('documents')
+    reuse ? Promise.resolve({ data: reuse.documents, error: null }) : anonSupabase.from('documents')
       .select('committee_id, type, status, doc_code, title, sponsors, approval, file_url, file_name, content, created_at')
       .eq('committee_id', sessionId),
     // Paged: one request stops at 1,000 rows.
-    fetchAllRows((from, to) => anonSupabase.from('messages')
+    reuse ? Promise.resolve({ data: reuse.messages, error: null }) : fetchAllRows((from, to) => anonSupabase.from('messages')
       .select('id, committee_id, sender, recipient, content, created_at')
       .eq('committee_id', sessionId)
       .order('created_at', { ascending: true }).order('id', { ascending: true })
       .range(from, to)),
-    anonSupabase.from('feedback')
+    // Read with the staff member's own sign-in, like the roll-call history below.
+    reuse ? Promise.resolve({ data: reuse.feedback, error: null }) : (authed ?? anonSupabase).from('feedback')
       .select('committee_id, country, chair_name, content, created_at, level, factor_scores, speech_context, speech_seconds, speech_topic, spoken_at')
       .eq('committee_id', sessionId)
       .order('created_at', { ascending: true }),
@@ -149,7 +158,6 @@ export async function loadAdminRoom(sessionId: string, conferenceId: string | nu
       totalSlots: (confRow.total_slots as number) ?? 0,
       sessionId,
       sessionCode: (confRow.session_code as string | null) ?? null,
-      releasedToChairsAt: (confRow.released_to_chairs_at as string | null) ?? null,
       delegationSize: (confRow.delegation_size as number | null) ?? 1,
       chairUserIds: chairIds,
       chairs,
@@ -179,7 +187,6 @@ export async function loadAdminRoom(sessionId: string, conferenceId: string | nu
       totalSlots: delegates.length,
       sessionId,
       sessionCode: (sRow?.code as string | null) ?? null,
-      releasedToChairsAt: null,
       delegationSize: 1,
       chairUserIds: [],
       chairs: [],
@@ -301,5 +308,6 @@ export async function loadAdminRoom(sessionId: string, conferenceId: string | nu
     })),
   };
 
-  return { data, conference };
+  const heavy = docRes.error || msgRes.error || fbRes.error ? null : { messages, documents, feedback };
+  return { data, conference, heavy };
 }

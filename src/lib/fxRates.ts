@@ -45,11 +45,6 @@ export function loadFxRates(): Promise<Map<string, number>> {
   return loading;
 }
 
-/** The newest source_updated_at among the live rates, or null (not loaded, or the fallback table). */
-export function fxRatesAsOf(): string | null {
-  return loaded ? asOf : null;
-}
-
 /** Re-renders once the live rates land. */
 export function useFxRates(): { ready: boolean; ratesAsOf: string | null } {
   const [ready, setReady] = useState(loaded);

@@ -2,12 +2,12 @@
 
 // What comes up by itself in a crisis cabinet's live room, and NEVER while a delegate is speaking (`hold`; Peter, 22 Dec 2026):
 //   - a new cabinet directive: the backroom's pop-up, 2 seconds after the clock stops, Moderator only (RoomDirectivePopup);
-//   - crisis updates and press releases (session_broadcasts with source 'crisis' or 'press'): small cards at the bottom end corner,
+//   - crisis updates (session_broadcasts with source 'crisis'; never conference press releases): small cards at the bottom end corner,
 //     dismissed per device through the same seen-broadcast storage the top cards use. z 45: under every dialog, over the floor.
 // Also mounts the full-screen reader (CrisisDirectiveStage) that the pop-up and the Documents tab open. Loaded only in a crisis room.
 
 import { useCallback, useMemo, useState } from 'react';
-import { Megaphone, Newspaper, X } from 'lucide-react';
+import { Megaphone, X } from 'lucide-react';
 import { GLASS, glassFallbackCss, glassSurface } from '@/components/notifications/glass';
 import { loadSeenBroadcasts, markBroadcastSeen } from '@/lib/broadcastHistory';
 import { serverNow } from '@/lib/serverClock';
@@ -38,7 +38,7 @@ export default function CrisisRoomCards({ room, code, history, role, hold, deleg
     const seen = loadSeenBroadcasts(code);
     const now = serverNow();
     return history
-      .filter((b) => (b.source === 'crisis' || b.source === 'press') && !seen.has(b.id) && now - new Date(b.createdAt).getTime() < CARD_RECENT_MS)
+      .filter((b) => b.source === 'crisis' && !seen.has(b.id) && now - new Date(b.createdAt).getTime() < CARD_RECENT_MS)
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
       .slice(0, MAX_VISIBLE);
     // seenTick: a dismissal is written to storage, not to React state. hold: one that grew old behind a speech is dropped.
@@ -70,13 +70,11 @@ export default function CrisisRoomCards({ room, code, history, role, hold, deleg
 }
 
 function UpdateCard({ b, onDismiss }: { b: SessionBroadcast; onDismiss: () => void }) {
-  const press = b.source === 'press';
-  const Icon = press ? Newspaper : Megaphone;
-  const label = `${press ? 'Press release' : 'Crisis update'}${b.authorLabel ? `, ${b.authorLabel}` : ''}`;
+  const label = `Crisis update${b.authorLabel ? `, ${b.authorLabel}` : ''}`;
   return (
     <div className={CARD_CLASS} style={{ ...glassSurface, padding: 14, pointerEvents: 'auto', color: GLASS.ink }}>
       <div className="flex items-start gap-2.5">
-        <Icon size={20} strokeWidth={1.5} aria-hidden className="shrink-0 mt-0.5" style={{ color: FOREST }} />
+        <Megaphone size={20} strokeWidth={1.5} aria-hidden className="shrink-0 mt-0.5" style={{ color: FOREST }} />
         <div className="min-w-0 flex-1">
           <div className="font-bold [overflow-wrap:anywhere]" style={{ fontSize: 12, color: FOREST }}>{label}</div>
           <p className="mt-0.5 line-clamp-4 [overflow-wrap:anywhere]" style={{ fontSize: 14, lineHeight: 1.35 }}>{b.message}</p>

@@ -1,35 +1,15 @@
 'use client';
 
-// Shared gating wrapper for participant content. Payment timing + status
-// decide whether children render, or a lock-card / under-review card takes
-// their place, see getGateState in shared.tsx for the three-way logic.
-// Never wraps the payment panel or Q&R, those are always visible.
+// The cards that replace a rejected or withdrawn application's content.
 
 import Link from 'next/link';
-import { Lock, Clock, XCircle, RotateCcw, LogOut } from 'lucide-react';
-import { SectionCard, OUTFIT, type GateState } from './shared';
+import { XCircle, RotateCcw, LogOut } from 'lucide-react';
+import { SectionCard, OUTFIT } from './shared';
 import { BTN_CLASS } from './delegation/leaderKit';
 import { mainBtn } from './delegation/overview/SeatCard';
 
-export function LockedCard() {
-  return (
-    <SectionCard>
-      <div className="flex flex-col items-center text-center py-10">
-        <Lock size={36} strokeWidth={1.5} aria-hidden className="mb-4" style={{ color: 'var(--gv-main)' }} />
-        <p className="text-[19px] font-semibold mb-1.5" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-          Unlocks once your registration is paid
-        </p>
-        <p className="text-[14px] max-w-[380px]" style={{ color: '#6B5F52', fontFamily: OUTFIT, lineHeight: 1.7 }}>
-          Settle your fee under Payment and this section opens up right away.
-        </p>
-      </div>
-    </SectionCard>
-  );
-}
-
 /** Shown in place of the payment panel + role content for a rejected
- *  application (rendered by ParticipantView directly, outside PayGate — a
- *  rejection isn't one of the three pay-gate states, and payment/role
+ *  application (payment and role
  *  content is meaningless once rejected). Links into the apply flow's edit
  *  mode, resubmit_application is the only write path for the edit — but
  *  only when the role's allow_resubmission is on; otherwise the rejection
@@ -119,26 +99,4 @@ export function WithdrawnCard({ conferenceSlug }: { conferenceSlug: string; role
       </div>
     </SectionCard>
   );
-}
-
-export function UnderReviewCard() {
-  return (
-    <SectionCard>
-      <div className="flex flex-col items-center text-center py-10">
-        <Clock size={36} strokeWidth={1.5} aria-hidden className="mb-4" style={{ color: '#B8844A' }} />
-        <p className="text-[19px] font-semibold mb-1.5" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-          Application under review
-        </p>
-        <p className="text-[14px] max-w-[380px]" style={{ color: '#6B5F52', fontFamily: OUTFIT, lineHeight: 1.7 }}>
-          We&apos;ll email you once a decision is made. Payment and this section open up once you&apos;re accepted.
-        </p>
-      </div>
-    </SectionCard>
-  );
-}
-
-export function PayGate({ gateState, children }: { gateState: GateState; children: React.ReactNode }) {
-  if (gateState === 'under_review') return <UnderReviewCard />;
-  if (gateState === 'locked') return <LockedCard />;
-  return <>{children}</>;
 }

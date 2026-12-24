@@ -1,13 +1,11 @@
 import Link from 'next/link';
-import type { ConferenceAboutContent, FaqEntry } from '@/lib/conferenceAbout';
-import { ConferenceHubLinks } from './ConferenceFacts';
+import type { ConferenceAboutContent } from '@/lib/conferenceAbout';
 
-// The server-rendered "About {short name}" section and the FAQ card of a
+// The server-rendered "About {short name}" section of a
 // public conference page. Words come from src/lib/conferenceAbout.ts (facts
 // only, nothing invented). Passed into ConferenceDetailClient as props, so it
 // is in the raw HTML a crawler reads and identical for every visitor (the
-// page is cached, ISR). The FAQ's questions and answers are also the page's
-// FAQPage JSON-LD (page.tsx), so both are drawn from the same strings.
+// page is cached, ISR).
 //
 // Look: the Overview's own white card (the description card's surface,
 // border and radius), plain sans headings in ink, body text in the
@@ -54,11 +52,9 @@ const linkStyle: React.CSSProperties = {
 /** The full About section, for a conference whose own description is thin. */
 export default function ConferenceAbout({
   about,
-  hubLinks,
   embedded = false,
 }: {
   about: ConferenceAboutContent;
-  hubLinks: { href: string; label: string }[];
   /** Owner, 31 Oct 2026: one About, not two. Embedded = no card and no heading of its own,
    *  drawn inside the organiser's "About the Conference" card right under their description. */
   embedded?: boolean;
@@ -139,28 +135,6 @@ export default function ConferenceAbout({
         </>
       )}
 
-      <ConferenceHubLinks
-        links={hubLinks}
-        style={{ margin: '24px 0 0', fontSize: 14, lineHeight: 1.7, color: 'var(--gv-on-surface)' }}
-      />
     </Wrap>
-  );
-}
-
-/** The visible FAQ. Its strings are the FAQPage JSON-LD word for word. */
-export function ConferenceFaq({ items }: { items: readonly FaqEntry[] }) {
-  if (!items.length) return null;
-  return (
-    <section aria-labelledby="conference-faq-heading" className={cardClass} style={cardStyle}>
-      <h2 id="conference-faq-heading" style={h2Style}>Frequently Asked Questions</h2>
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-x-8">
-      {items.map((it) => (
-        <div key={it.question} className="min-w-0">
-          <h3 style={{ ...h3Style, margin: '20px 0 6px', fontSize: 15.5 }}>{it.question}</h3>
-          <p style={textStyle}>{it.answer}</p>
-        </div>
-      ))}
-      </div>
-    </section>
   );
 }

@@ -59,14 +59,10 @@ export async function saveAllocationEmailAuto(
 
 /** What both pages say once the switch is saved. `emailOff`: the Allocation Assigned email is switched off. */
 export function allocationAutoSavedMessage(next: boolean, emailOff: boolean): string {
-  if (emailOff) {
-    return next
-      ? 'Each delegate will now see their allocation on Gavelling as you allocate them. No email is sent, because it is off in Communications.'
-      : 'Allocations are on manual release. Nobody sees their allocation until you show it.';
-  }
-  return next
-    ? 'Allocation emails will now send automatically as you allocate delegates.'
-    : 'Allocation emails are on manual release. Nobody is emailed until you send.';
+  if (!next) return 'You are on Manual. Delegates cannot see their allocation until you press Send.';
+  return emailOff
+    ? 'Each delegate will now see their allocation on Gavelling as you allocate them. No email is sent, because it is off in Communications.'
+    : 'Each delegate now sees their allocation, and is emailed it, as you allocate them.';
 }
 
 /** Delegates who turned application emails off get no email but still see their seat (prompt 122). */
@@ -450,9 +446,9 @@ export function AllocationEmailBar({
             <HoverInfo
               title="How allocation emails go out"
               lines={[
-                ['Automatic', 'Each delegate is emailed their committee and country the moment you allocate them. Nothing to remember, nothing to press.'],
-                ['Manual', 'Nobody is emailed when you allocate them. You choose when, and who, with Send.'],
-                ['Who has been told', 'Every allocated delegate is tracked. "Everyone waiting" covers only those not emailed yet; "Choose who" shows each delegate.'],
+                ['Automatic', 'Each delegate sees their allocation, and is emailed it, the moment you allocate them. Nothing to press. A delegate placed by their delegation leader sees it at once too.'],
+                ['Manual', 'Delegates cannot see their allocation, on Gavelling or by email, until you press Send.'],
+                ['Who has been told', 'Every allocated delegate is tracked. "Everyone waiting" covers only those who cannot see theirs yet; "Choose who" shows each delegate.'],
                 ['The wording', 'Edit the Allocation Assigned email under Communications. Until you write your own, Gavelling sends its default.'],
                 ['Email turned off', 'With the Allocation Assigned email off under Communications, Send and Automatic still show each delegate their allocation on Gavelling, just without an email.'],
               ]}
@@ -469,11 +465,11 @@ export function AllocationEmailBar({
               'Nobody allocated yet'
             ) : (
               <>
-                <span style={{ fontWeight: 600, color: NEU.ink, fontVariantNumeric: 'tabular-nums' }}>{sentCount}</span> emailed
+                <span style={{ fontWeight: 600, color: NEU.ink, fontVariantNumeric: 'tabular-nums' }}>{sentCount}</span> can see it
                 {unsent.length > 0 && (
                   <>
                     {' · '}
-                    <span style={{ fontWeight: 600, color: NEU.ink, fontVariantNumeric: 'tabular-nums' }}>{unsent.length}</span> waiting
+                    <span style={{ fontWeight: 600, color: NEU.ink, fontVariantNumeric: 'tabular-nums' }}>{unsent.length}</span> cannot see it yet
                   </>
                 )}
               </>
@@ -489,7 +485,7 @@ export function AllocationEmailBar({
             style={{ gap: 2, padding: 2.5, borderRadius: 11, background: '#F1ECE1', opacity: templateOff ? 0.6 : 1 }}
           >
             {mode('auto', 'Automatic', templateOff ? 'Each delegate sees their allocation the moment you allocate them' : 'Each delegate is emailed the moment you allocate them')}
-            {mode('manual', 'Manual', templateOff ? 'Nobody sees their allocation until you show it' : 'Nobody is emailed until you send')}
+            {mode('manual', 'Manual', 'Nobody sees their allocation until you press Send')}
           </span>
 
           {templateOff && onTurnOnTemplate && (
@@ -580,7 +576,7 @@ function AllocationPicker({
         className="flex flex-col"
         style={{
           width: 'min(94vw, 560px)', maxHeight: '84dvh',
-          backgroundColor: NEU.surface, borderRadius: 24, padding: 24,
+          backgroundColor: NEU.surface, borderRadius: 28, padding: 24,
           boxShadow: `${NEU.out}, 0 24px 60px rgba(27,56,40,0.28)`,
         }}
       >

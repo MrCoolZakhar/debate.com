@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { fetchListingImage } from '@/lib/listingImageFetch';
-import { isThirdPartyImage } from '@/lib/listingImage';
+import { isThirdPartyImage, listingImagePath, shortHash } from '@/lib/listingImage';
 import sharp from 'sharp';
 
 /**
@@ -31,15 +31,16 @@ async function shrink(bytes: Buffer, contentType: string, kind: 'logo' | 'banner
 
 /**
  * The answer of /api/listing-image (both address shapes: the old `?c=&k=&v=` and the path
- * `/api/listing-image/<slug>/<kind>/<v>` that Vercel's image cache reads, see listingImagePath).
+ * `/api/listing-image/<slug>/<kind>/<v>` that pages draw, see listingImagePath).
  *
  * Not an open proxy: it takes no URL. It reads the conference by slug, requires
  * `listed_by = 'gavelling'`, and fetches only the address in that row's column, through
- * fetchListingImage (https only, public hosts, image/* without SVG, 5 MB). `v` is only a cache key
- * (a hash of the stored address), so a new image gets a new URL.
+ * fetchListingImage (https only, public hosts, image/* without SVG, 5 MB). `v` is a hash of the
+ * stored address, so a new image gets a new URL; any other `v` is sent on to the current
+ * address, so made-up keys cannot go past the CDN to fetch and shrink the original again and again.
  *
  * Cached hard (a week in browsers and in the image cache, 30 days at the edge); a miss answers 404
- * for 5 minutes. The listing's row is read with the anon key: `conferences` is readable by link.
+ * for a day. The listing's row is read with the anon key: `conferences` is readable by link.
  */
 
 const HIT_CACHE = 'public, max-age=604800, s-maxage=2592000, stale-while-revalidate=86400';
@@ -51,7 +52,7 @@ function miss(status = 404): Response {
   return new Response(null, { status, headers: { 'Cache-Control': status === 503 ? 'no-store' : MISS_CACHE } });
 }
 
-export async function serveListingImage(rawSlug: string | null, kind: string | null): Promise<Response> {
+export async function serveListingImage(rawSlug: string | null, kind: string | null, v: string | null): Promise<Response> {
   const slug = (rawSlug ?? '').trim();
   if (!slug || slug.length > 120 || !/^[a-z0-9-]+$/i.test(slug)) return miss(400);
   if (kind !== 'logo' && kind !== 'banner') return miss(400);
@@ -67,6 +68,12 @@ export async function serveListingImage(rawSlug: string | null, kind: string | n
 
   const source = kind === 'logo' ? row.logo_url : row.banner_url;
   if (!source || !isThirdPartyImage(source)) return miss();
+  // Addresses handed out before 19 Dec 2026 carry the hash without the `-s`.
+  // Any other `v` goes to the current address: a cached page keeps an old one for up to a day after
+  // the image changed, and a 404 there would be a broken picture.
+  if (v?.replace(/-s$/, '') !== shortHash(source)) {
+    return new Response(null, { status: 307, headers: { Location: listingImagePath(slug, kind, source), 'Cache-Control': 'public, max-age=300, s-maxage=300' } });
+  }
 
   const fetched = await fetchListingImage(source, { timeoutMs: 8000 });
   if (!fetched) return miss();

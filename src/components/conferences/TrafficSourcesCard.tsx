@@ -15,13 +15,10 @@
 // filed before a conference's first counted visit are left out of conversion.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Info, X, ArrowRight } from 'lucide-react';
-import Portal from '@/components/Portal';
-import { useScrollLock } from '@/hooks/useScrollLock';
+import { Info, X } from 'lucide-react';
+import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT } from '@/components/ModalOverlay';
 import { NeuCard, NEU, OUTFIT } from '@/components/neu';
 import { BENTO_BORDER } from '@/components/conferences/bento';
-import { useAuth } from '@/components/AuthProvider';
-import { getAuthedClient } from '@/lib/supabase-auth';
 import { TRAFFIC_SOURCES, TRAFFIC_SOURCE_LABEL, type TrafficSource } from '@/lib/trafficSource';
 
 export interface TrafficSummary {
@@ -260,7 +257,6 @@ export function last30(summary: TrafficSummary) {
 }
 
 export function TrafficDialog({ summary, onClose }: { summary: TrafficSummary; onClose: () => void }) {
-  useScrollLock(true);
   const closeRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     const back = document.activeElement as HTMLElement | null;
@@ -270,13 +266,9 @@ export function TrafficDialog({ summary, onClose }: { summary: TrafficSummary; o
     return () => { window.removeEventListener('keydown', onKey); back?.focus?.(); };
   }, [onClose]);
   return (
-    <Portal>
-      <div
-        className="fixed inset-0 flex items-center justify-center"
-        style={{ zIndex: 80, background: 'rgba(28,20,16,0.45)', padding: 16 }}
-        onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}
-      >
-        <div role="dialog" aria-modal="true" aria-label="Where applicants come from" className="relative w-full" style={{ maxWidth: 680, maxHeight: '90%', overflowY: 'auto', borderRadius: 22 }}>
+    // Escape is handled above.
+    <ModalOverlay onClose={onClose} closeOnEscape={false} label="Where applicants come from" paddingClassName="px-4 py-10 z-[80]!">
+        <div className="relative" style={{ width: 680, maxWidth: 'calc(100vw - 32px)', maxHeight: MODAL_PANEL_MAX_HEIGHT, overflowY: 'auto', borderRadius: 28, backgroundColor: '#FFFFFF' }}>
           <button
             ref={closeRef}
             type="button"
@@ -289,102 +281,6 @@ export function TrafficDialog({ summary, onClose }: { summary: TrafficSummary; o
           </button>
           <TrafficSourcesView summary={summary} inDialog />
         </div>
-      </div>
-    </Portal>
+    </ModalOverlay>
   );
-}
-
-export function TrafficCompactView({ summary }: { summary: TrafficSummary | null }) {
-  const [open, setOpen] = useState(false);
-  const m = useMemo(() => (summary ? last30(summary) : null), [summary]);
-  const empty = !!summary && !summary.first_day;
-  const label = { fontFamily: OUTFIT, fontSize: 11, color: NEU.inkSoft } as const;
-  return (
-    <NeuCard className="flex flex-col" style={{ padding: '15px 16px', border: BENTO_BORDER, height: '100%' }}>
-      <h2 className="flex items-center gap-1.5" style={{ fontFamily: OUTFIT, fontSize: 15, fontWeight: 900, color: NEU.ink, lineHeight: 1.2 }}>
-        Where Applicants Come From
-      </h2>
-      {!summary && <p style={{ ...label, marginTop: 8 }}>Loading…</p>}
-      {empty && (
-        <div style={{ marginTop: 10 }}>
-          <p style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: NEU.ink }}>Views are counted from today.</p>
-          <p style={{ ...label, marginTop: 3 }}>Share your conference page. Visits and applications will show here by source.</p>
-        </div>
-      )}
-      {m && !empty && summary && (
-        <>
-          <p style={{ ...label, marginTop: 1 }}>Last 30 days</p>
-          <div style={{ marginTop: 10 }}>
-            <div style={{ fontFamily: OUTFIT, fontSize: 34, fontWeight: 800, color: NEU.ink, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
-              {fmtPct(m.submitted, m.visits)}
-            </div>
-            <div style={label}>Conversion</div>
-          </div>
-          <div className="flex" style={{ gap: 18, marginTop: 10 }}>
-            <div>
-              <div style={{ fontFamily: OUTFIT, fontSize: 17, fontWeight: 800, color: NEU.ink, fontVariantNumeric: 'tabular-nums' }}>{fmtInt(m.visits)}</div>
-              <div style={label}>Visits</div>
-            </div>
-            <div>
-              <div style={{ fontFamily: OUTFIT, fontSize: 17, fontWeight: 800, color: NEU.ink, fontVariantNumeric: 'tabular-nums' }}>{fmtInt(m.submitted)}</div>
-              <div style={label}>Submitted</div>
-            </div>
-          </div>
-          <div
-            role="img"
-            aria-label={`Visits by source: ${m.segs.map(([k, n]) => `${TRAFFIC_SOURCE_LABEL[k]} ${n}`).join(', ') || 'none yet'}`}
-            className="flex overflow-hidden"
-            style={{ height: 8, borderRadius: 999, marginTop: 12, gap: 2, background: 'color-mix(in srgb, var(--gv-main) 7%, transparent)' }}
-          >
-            {m.segs.map(([k, n]) => (
-              <span key={k} title={`${TRAFFIC_SOURCE_LABEL[k]}: ${n}`} style={{ flex: n, background: SOURCE_COLOR[k] }} />
-            ))}
-          </div>
-          <div className="flex flex-wrap" style={{ gap: '3px 10px', marginTop: 7 }}>
-            {m.segs.slice(0, 3).map(([k]) => (
-              <span key={k} className="inline-flex items-center gap-1" style={{ fontFamily: OUTFIT, fontSize: 11, color: NEU.ink }}>
-                <span aria-hidden style={{ width: 7, height: 7, borderRadius: 999, background: SOURCE_COLOR[k] }} />
-                {TRAFFIC_SOURCE_LABEL[k]}
-              </span>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => setOpen(true)}
-            className="inline-flex items-center gap-1.5 self-start focus:outline-none focus-visible:ring-2 rounded transition-opacity hover:opacity-70"
-            style={{ marginTop: 'auto', paddingTop: 10, fontFamily: OUTFIT, fontSize: 12, fontWeight: 800, color: NEU.forest, background: 'none', border: 'none', cursor: 'pointer' }}
-          >
-            See every source
-            <ArrowRight size={13} />
-          </button>
-          {open && <TrafficDialog summary={summary} onClose={() => setOpen(false)} />}
-        </>
-      )}
-    </NeuCard>
-  );
-}
-
-/** Fetching wrapper mounted on /manage/[slug]. Renders nothing on a refusal. */
-export default function TrafficSourcesCard({ conferenceId }: { conferenceId: string }) {
-  const { session } = useAuth();
-  const token = session?.access_token ?? null;
-  const [summary, setSummary] = useState<TrafficSummary | null>(null);
-  const [denied, setDenied] = useState(false);
-
-  useEffect(() => {
-    if (!token || !conferenceId) return;
-    let cancelled = false;
-    getAuthedClient(token)
-      .rpc('conference_traffic_summary', { p_conference: conferenceId })
-      .then(({ data, error }) => {
-        if (cancelled) return;
-        const d = data as ({ ok: boolean } & TrafficSummary) | null;
-        if (error || !d?.ok) { setDenied(true); return; }
-        setSummary(d);
-      });
-    return () => { cancelled = true; };
-  }, [token, conferenceId]);
-
-  if (denied) return null;
-  return <TrafficCompactView summary={summary} />;
 }

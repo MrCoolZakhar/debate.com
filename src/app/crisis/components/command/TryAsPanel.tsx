@@ -128,7 +128,7 @@ export default function TryAsPanel({ cref, compact, demo }: { cref: CrisisRef; c
     }
   };
 
-  // One of each (owner, 3 Dec 2026): one director, one assistant director, one backroomer, one press, one chair per cabinet and two
+  // One of each (owner, 3 Dec 2026): one director, one assistant director, one backroomer, one chair per cabinet and two
   // delegates per cabinet. Who is picked: the people tried last on this device first, then you, then whoever was online last.
   const tried = recentTried(cref.id);
   const isYou = (m: Member) => !!data?.selfUserId && m.user_id === data.selfUserId;
@@ -146,7 +146,6 @@ export default function TryAsPanel({ cref, compact, demo }: { cref: CrisisRef; c
   const cabinetName = (id: string | null) => data?.cabinets.find((c) => c.id === id)?.name ?? null;
   const cabinetColor = (id: string | null) => data?.cabinets.find((c) => c.id === id)?.color ?? CK.forest2;
   const chairs = (data?.cabinets ?? []).flatMap((cab) => best(ofRole('chair').filter((m) => m.cabinet_id === cab.id), 1));
-  const press = best(ofRole('press'), 1);
   const delegates = ofRole('delegate');
 
   return (
@@ -185,18 +184,6 @@ export default function TryAsPanel({ cref, compact, demo }: { cref: CrisisRef; c
                     </Chip>
                   );
                 })}
-              </div>
-            </div>
-          )}
-          {false && press.length > 0 && (
-            <div>
-              <p style={{ margin: '0 0 6px', fontSize: 11.5, fontWeight: 800, color: CK.muted }}>Press</p>
-              <div className="flex flex-wrap" style={{ gap: 6 }}>
-                {press.map((m) => (
-                  <Chip key={m.id} busy={busy === m.id} onClick={() => enter(m)} icon={face(m, CK.forest2)}>
-                    Press · {m.display_name}{isYou(m) ? ' (you)' : ''}
-                  </Chip>
-                ))}
               </div>
             </div>
           )}

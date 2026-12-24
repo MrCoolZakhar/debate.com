@@ -38,6 +38,8 @@ import { loadAdminRoom, type AdminRoom } from './liveRoomLoader';
 export const ADMIN_STANDALONE_BROADCAST_DB = true;
 
 const REFRESH_MS = 15_000;
+/** Chat, documents and feedback are re-read about once a minute; the floor every REFRESH_MS. */
+const HEAVY_REUSE_MS = 55_000;
 
 type Mode = 'recap' | 'broadcast' | 'scoreboard';
 
@@ -54,13 +56,17 @@ export default function LiveRoomView({ sessionId, conferenceId, nowPlaying, onCl
   const [failed, setFailed] = useState(false);
   const [mode, setMode] = useState<Mode>('recap');
   const inFlight = useRef(false);
+  const heavy = useRef<{ sessionId: string; at: number; rows: NonNullable<AdminRoom['heavy']> } | null>(null);
 
   const load = useCallback(async () => {
     if (inFlight.current) return;
     if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
     inFlight.current = true;
     try {
-      const next = await loadAdminRoom(sessionId, conferenceId);
+      const kept = heavy.current;
+      const reuse = kept && kept.sessionId === sessionId && Date.now() - kept.at < HEAVY_REUSE_MS ? kept.rows : null;
+      const next = await loadAdminRoom(sessionId, conferenceId, reuse);
+      if (!reuse) heavy.current = next.heavy ? { sessionId, at: Date.now(), rows: next.heavy } : null;
       setRoom(next);
       setFailed(false);
     } catch {

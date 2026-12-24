@@ -18,18 +18,16 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bell, CheckCircle2 } from 'lucide-react';
-import { Emoji3D } from '@/components/neu';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError, plainOrFallback } from '@/lib/friendlyError';
-import { notifyOk } from '@/lib/appNotify';
+import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { reviewDocumentReturn } from '@/lib/conferenceDocuments';
 import { signedPositionPaperUrlOrNull } from '@/lib/positionPapers';
 import { PurchaseShell, PURCHASE_CSS } from '@/components/purchase/purchaseKit';
 import PdfViewer, { type PdfZoom } from '@/components/documents/PdfViewer';
 import { InfoHint } from '../settings/applicationsUi';
 import { STORE_CSS } from '../store/storeKit';
-import { DASH_CSS, DashCard, TINT_GOLD, INK, INK_SOFT, FOREST, DANGER } from '../financials/dashboardKit';
+import { DASH_CSS, DashCard,  INK, INK_SOFT, FOREST, DANGER } from '../financials/dashboardKit';
 import { CD_CSS, EXTRA_CSS } from './docsTabKit';
 import ReturnFileViewer from './ReturnFileViewer';
 
@@ -120,6 +118,8 @@ export default function DocumentsTodo({ conferenceId, extraOn, version, onReview
   }, []);
 
   const count = items?.length ?? 0;
+  // Nothing waiting: the column belongs to the documents, not to an empty card.
+  if (!openId && (items ? count === 0 : !failed)) return null;
 
   return (
     <>
@@ -127,20 +127,9 @@ export default function DocumentsTodo({ conferenceId, extraOn, version, onReview
       <DashCard
         title="Things to Do"
         hint="Position papers and returned documents waiting for your decision. They leave this list once you accept, reject or pass them to the chairs"
-        icon={{ emoji: 'Bell', lucide: Bell, tint: TINT_GOLD }}
-        hang="start"
         className={`gv-docs-dash gv-todo-card${count > 0 ? ' gv-fd-todo' : ''}`}
       >
-        {items === null && !failed && <div className="gv-fd-ph" style={{ height: 64, marginTop: 8 }} aria-hidden />}
         {items === null && failed && <p className="gv-todo-empty">Things to do could not be read. They will show when the page reloads.</p>}
-        {items && items.length === 0 && (
-          <div className="gv-fd-clear">
-            <span className="gv-fd-clear-disc" aria-hidden>
-              <Emoji3D name="Check mark button" size={30} fallback={CheckCircle2} fallbackColor="#1B3828" />
-            </span>
-            <span className="gv-fd-clear-text">You&apos;re all caught up</span>
-          </div>
-        )}
         {items && items.length > 0 && (
           <>
             <div>
@@ -151,7 +140,6 @@ export default function DocumentsTodo({ conferenceId, extraOn, version, onReview
               {items.map(t => (
                 <li key={`${t.kind}:${t.id}`}>
                   <button type="button" className="gv-todo-row" onClick={() => setOpenId(`${t.kind}:${t.id}`)}>
-                    <span className="gv-todo-dot" data-kind={t.kind} aria-hidden />
                     <span className="gv-todo-label">{itemLabel(t)}</span>
                     <span className="gv-todo-when">{ago(t.submitted_at, now)}</span>
                   </button>
@@ -221,9 +209,10 @@ function ReviewPopup({ items: initialItems, startKey, reload, onReviewed, onClos
           // in the paper's thread, which the delegate sees on their paper.
           const { data: auth } = await c.auth.getUser();
           if (auth.user) {
-            await c.from('position_paper_messages').insert({
+            const { error: noteErr } = await c.from('position_paper_messages').insert({
               paper_id: current.id, sender_user_id: auth.user.id, is_reviewer: true, is_system: false, body: cleanNote,
             });
+            if (noteErr) notifyErr('The paper was sent back, but your note did not arrive', 'docs-todo-note');
           }
         }
       } else {
@@ -394,12 +383,9 @@ const TODO_CSS = `
 .gv-todo-row:hover{background:#F3EEE2}
 .gv-todo-row:focus{outline:none}
 .gv-todo-row:focus-visible{outline:2px solid ${FOREST};outline-offset:2px}
-.gv-todo-dot{width:9px;height:9px;border-radius:999px;flex-shrink:0;background:#C9A23A}
-.gv-todo-dot[data-kind="document_return"]{background:#3D7A52}
 .gv-todo-label{flex:1;min-width:0;font-size:14.5px;font-weight:700;color:${INK};overflow-wrap:anywhere}
 .gv-todo-when{flex-shrink:0;font-size:12.5px;color:${INK_SOFT};font-variant-numeric:tabular-nums}
 .gv-todo-empty{margin:4px 0;font-family:${FONT};font-size:14.5px;color:${INK_SOFT}}
-.gv-todo-ph{height:44px;border-radius:12px;background:#F0EBDD;margin-bottom:6px}
 .gv-todo-rev{display:grid;grid-template-columns:minmax(260px,340px) minmax(0,1fr);width:100%;height:100%;min-height:0}
 .gv-todo-rev-left{padding:26px 24px;overflow-y:auto;border-right:1px solid rgba(27,56,40,0.10);display:flex;flex-direction:column;gap:10px}
 .gv-todo-rev-file{min-height:0;display:flex;flex-direction:column;background:#FFFFFF}

@@ -61,14 +61,6 @@ const PILL_TONES: Record<PillTone, { bg: string; border: string; text: string; d
   plum:    { bg: 'rgba(108,74,120,0.14)',   border: 'rgba(108,74,120,0.40)',  text: '#57406A', dot: '#8A6BA0' },
 };
 
-/** Difficulty / experience levels map to a warm tint ramp (beginner→expert). */
-export const LEVEL_TONE: Record<string, PillTone> = {
-  beginner:     'sky',
-  intermediate: 'forest',
-  advanced:     'amber',
-  expert:       'gold',
-};
-
 /**
  * A small, human-feeling tag. Editorial, not a generic status pill: Outfit,
  * normal case, a quiet warm fill, thin border, gentle rounded-corners (not a
@@ -131,7 +123,6 @@ export function Pill({
 // not as a generic coloured dot. Baked into this shared badge so every consumer
 // (CV stat tile + entry, profile rank banner, assignment panel) inherits it.
 
-export const LEVEL_RANK: Record<string, number> = { beginner: 1, intermediate: 2, advanced: 3, expert: 4 };
 export const LEVEL_ACCENT: Record<string, string> = {
   beginner:     '#4A7896',
   intermediate: '#2A5A3C',
@@ -649,10 +640,6 @@ export const DAIS_POSITIONS = ['Chair', 'Vice Chair', 'Co-Chair', 'Rapporteur', 
  *  `presets` defaults to the delegate list; pass CHAIR_AWARD_LIST for a chair. */
 export function isCustomAward(name: string, presets: readonly string[] = AWARD_LIST): boolean {
   return !presets.some((a) => a.toLowerCase() === name.trim().toLowerCase());
-}
-
-export function awardSlug(name: string): string {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 }
 
 // ── Award tiers ──────────────────────────────────────────────────────────────

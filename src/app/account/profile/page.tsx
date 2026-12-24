@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import Link from 'next/link';
-import { Star, Check, Megaphone, MessageSquare, ClipboardCheck, FileText, CreditCard, Camera, Globe2, Sparkles, Cake, Mail, User, Bell, ShieldAlert, MapPin, GraduationCap, School, Layers, Landmark, Trophy, Coins, Infinity as InfinityIcon } from 'lucide-react';
+import { Check, Camera, Globe2, Sparkles, Cake, Mail, User, MapPin, GraduationCap, School, Layers, Infinity as InfinityIcon } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, TOO_BIG_MESSAGE, shrinkImage } from '@/lib/shrinkImage';
 import { getAuthedClient } from '@/lib/supabase-auth';
@@ -13,9 +13,10 @@ import { ageAt } from '@/lib/age';
 import { conferenceAcronymLabel } from '@/lib/conferenceLabels';
 import { useCredits } from '@/hooks/useCredits';
 import { useUnlimitedStatus, isUnlimited } from '@/lib/unlimitedStatus';
-import { GoldWord } from '@/components/BrandHeading';
+import CrispButton from '@/components/CrispButton';
+import PersonFace from '@/components/PersonFace';
 import { PillToggle, ExperienceInfo, LevelInsignia, OUTFIT, T } from '../accountUi';
-import { AccountHero, HeroOverlap, RaisedCard, CardHead, StatBlock, EmojiDisc, RAISED, INSET } from '../accountShell';
+import { AccountHero, RaisedCard, CardHead, StatBlock, RAISED, INSET } from '../accountShell';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { DatePicker } from '@/components/DatePicker';
 import Portal from '@/components/Portal';
@@ -28,13 +29,13 @@ import ConferenceReviewDialog from '@/components/reviews/ConferenceReviewDialog'
 type ReviewableConference = ReviewConference;
 
 const NOTIFICATION_ROWS = [
-  { field: 'notify_email_applications' as const, Icon: ClipboardCheck, label: 'Application & Status Updates', desc: 'Acceptance, rejection, allocation, and committee assignment emails' },
-  { field: 'notify_email_payments'     as const, Icon: CreditCard,     label: 'Payment & Billing',            desc: 'Invoices, receipts, fee waivers, and payment reminders' },
-  { field: 'notify_email_documents'    as const, Icon: FileText,       label: 'Documents & Deadlines',        desc: "Study guide releases, position paper feedback, and submission deadlines" },
-  { field: 'notify_email_marketing'    as const, Icon: Megaphone,      label: 'Conference Announcements',     desc: 'Broadcast announcements and general updates sent by conferences you applied to' },
+  { field: 'notify_email_applications' as const, label: 'Applications and status', desc: 'Acceptance, rejection, allocation, and committee assignment emails' },
+  { field: 'notify_email_payments'     as const, label: 'Payments', desc: 'Invoices, receipts, fee waivers, and payment reminders' },
+  { field: 'notify_email_documents'    as const, label: 'Documents and deadlines', desc: "Study guide releases, position paper feedback, and submission deadlines" },
+  { field: 'notify_email_marketing'    as const, label: 'Conference announcements', desc: 'Broadcast announcements and general updates sent by conferences you applied to' },
   // Organizer-side. Harmless for a delegate who never organizes anything —
   // nothing sends against it unless you're on an organizing team.
-  { field: 'notify_email_reminders'    as const, Icon: MessageSquare,   label: 'Questions & Reminders',        desc: "For conferences you organize: a heads-up when a participant asks your team a question, and a reminder every 3 days while questions are still waiting on a reply" },
+  { field: 'notify_email_reminders'    as const, label: 'Questions and reminders', desc: "For conferences you organise: a heads-up when a participant asks your team a question, and a reminder every 3 days while questions are still waiting on a reply" },
 ];
 
 type NotifFields = {
@@ -88,6 +89,9 @@ export default function ProfilePage() {
   // Awards on the MUN CV, for the stat card (read only, counted the way the
   // CV page counts them: the awards list, else the single legacy award).
   const [awardCount, setAwardCount]   = useState<number | null>(null);
+  const [cvFailed, setCvFailed]       = useState(false);
+  const storedLevelRef = useRef<string | null>(null);
+  const [notifError, setNotifError]   = useState('');
   const { balance: creditBalance }    = useCredits();
   const unlimitedStatus               = useUnlimitedStatus();
   const [dataLoading, setDataLoading] = useState(true);
@@ -165,20 +169,8 @@ export default function ProfilePage() {
         }
         setDataLoading(false);
 
-        // Experience level is derived from the MUN CV. Self-heal the stored
-        // column if it has drifted (application flows read it).
-        supabase
-          .from('mun_cv_entries')
-          .select('id', { count: 'exact', head: true })
-          .eq('user_id', user.id)
-          .then(({ count }) => {
-            const n = count ?? 0;
-            setCvCount(n);
-            const derived = deriveExperienceLevel(n);
-            if (data && data.mun_experience_level !== derived) {
-              supabase.from('profiles').update({ mun_experience_level: derived }).eq('id', user.id).then(() => {});
-            }
-          });
+        storedLevelRef.current = data?.mun_experience_level ?? null;
+        void loadCvCount(!!data);
       });
 
     void loadReviewable(session.access_token);
@@ -187,7 +179,8 @@ export default function ProfilePage() {
       .from('mun_cv_entries')
       .select('award, awards')
       .eq('user_id', user.id)
-      .then(({ data: cvRows }) => {
+      .then(({ data: cvRows, error }) => {
+        if (error) return;
         const rows = (cvRows ?? []) as { award: string | null; awards: string[] | null }[];
         setAwardCount(rows.reduce((n, r) => n + ((r.awards?.length ?? 0) > 0 ? r.awards!.length : (r.award && r.award !== 'None' ? 1 : 0)), 0));
       });
@@ -218,6 +211,24 @@ export default function ProfilePage() {
       window.removeEventListener('scroll', onReflow, true);
     };
   }, [natOpen, placeNat]);
+
+  // Experience level is derived from the MUN CV. Self-heal the stored column if
+  // it has drifted (application flows read it), but never from a failed read.
+  async function loadCvCount(haveProfile: boolean) {
+    if (!user || !session) return;
+    const supabase = getAuthedClient(session.access_token);
+    const { count, error } = await supabase
+      .from('mun_cv_entries')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id);
+    if (error || count === null) { setCvFailed(true); return; }
+    setCvFailed(false);
+    setCvCount(count);
+    const derived = deriveExperienceLevel(count);
+    if (haveProfile && storedLevelRef.current !== derived) {
+      supabase.from('profiles').update({ mun_experience_level: derived }).eq('id', user.id).then(() => {});
+    }
+  }
 
   async function loadReviewable(accessToken: string) {
     if (!user) return;
@@ -354,7 +365,8 @@ export default function ProfilePage() {
       if (upErr) { setAvatarError('Upload failed. Please try again.'); setAvatarUploading(false); return; }
       const { data: urlData } = supabase.storage.from('conference-assets').getPublicUrl(path);
       const publicUrl = urlData.publicUrl;
-      await supabase.from('profiles').update({ avatar_url: publicUrl }).eq('id', user.id);
+      const { data: saved, error: saveErr } = await supabase.from('profiles').update({ avatar_url: publicUrl }).eq('id', user.id).select('id');
+      if (saveErr || !saved?.length) { setAvatarError('Could not save your photo. Please try again.'); setAvatarUploading(false); return; }
       setAvatarUrl(publicUrl);
       setAvatarUploading(false);
       // The sidebar avatar is driven by AuthProvider's profile: re-read it in
@@ -366,11 +378,17 @@ export default function ProfilePage() {
     }
   }
 
-  function handleToggle(field: keyof NotifFields, value: boolean) {
+  async function handleToggle(field: keyof NotifFields, value: boolean) {
     setNotifications((prev) => ({ ...prev, [field]: value }));
-    if (!session) return;
+    setNotifError('');
+    if (!session || !user) return;
     const supabase = getAuthedClient(session.access_token);
-    supabase.from('profiles').update({ [field]: value }).eq('id', user!.id);
+    // The await is what sends the request: supabase-js only runs it when awaited.
+    const { data, error } = await supabase.from('profiles').update({ [field]: value }).eq('id', user.id).select('id');
+    if (error || !data?.length) {
+      setNotifications((prev) => ({ ...prev, [field]: !value }));
+      setNotifError(friendlyError(error, 'Could not save that email setting. Please try again.'));
+    }
   }
 
   // Education level — where the delegate does MUN. Meaningful downstream: it is
@@ -502,206 +520,171 @@ export default function ProfilePage() {
 }
 .gv-acct-input:focus{border-color:#1B3828!important;box-shadow:0 0 0 3px rgba(27,56,40,0.10)}`}</style>
 
-      <AccountHero
-        label="Your profile"
-        title={<>Your <GoldWord>Profile</GoldWord></>}
-        line="The details every conference reads when you apply"
-        emoji="Bust in silhouette"
-        fallback={User}
-      />
+      <AccountHero title="Your Profile" />
 
-      <HeroOverlap>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5">
-          {/* ── Identity card ── */}
-          <RaisedCard className="lg:col-span-5 flex flex-col">
-            <div className="flex flex-col items-center text-center">
-              <div className="relative flex-shrink-0">
-                {displayAvatar ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={displayAvatar}
-                    alt="Profile"
-                    className="rounded-full object-cover"
-                    style={{ width: 128, height: 128, boxShadow: '0 0 0 4px #FFFFFF, 0 0 0 5px rgba(27,56,40,0.10), 0 12px 26px -8px rgba(27,56,40,0.35)' }}
-                  />
-                ) : (
-                  <div
-                    className="rounded-full flex items-center justify-center font-black"
-                    style={{
-                      width: 128, height: 128, fontSize: 50, color: '#1B3828', fontFamily: OUTFIT,
-                      background: 'linear-gradient(150deg, rgba(238,217,138,0.55), rgba(238,217,138,0.22))',
-                      boxShadow: '0 0 0 4px #FFFFFF, 0 0 0 5px rgba(27,56,40,0.10), 0 12px 26px -8px rgba(27,56,40,0.35)',
-                    }}
-                  >
-                    {(displayName?.[0] ?? user?.email?.[0] ?? '?').toUpperCase()}
-                  </div>
-                )}
-                {/* Camera: the soft round rimmed disc */}
-                <button
-                  type="button"
-                  onClick={() => avatarInputRef.current?.click()}
-                  disabled={avatarUploading}
-                  aria-label={displayAvatar ? 'Change photo' : 'Upload photo'}
-                  className="gv-acct-rim absolute"
-                  style={{ right: -2, bottom: 2, width: 42, height: 42 }}
-                >
-                  <Camera size={18} strokeWidth={2.2} aria-hidden />
-                </button>
-                {avatarUploading && (
-                  <div className="absolute inset-0 rounded-full flex items-center justify-center" style={{ backgroundColor: 'rgba(27,56,40,0.45)' }}>
-                    <div className="w-7 h-7 rounded-full border-2 animate-spin" style={{ borderColor: '#EED98A', borderTopColor: 'transparent' }} />
-                  </div>
-                )}
-              </div>
-
-              <h2
-                className="[overflow-wrap:anywhere]"
-                style={{ margin: '18px 0 0', fontFamily: OUTFIT, fontWeight: 800, fontSize: 'clamp(24px, 5vw, 30px)', lineHeight: 1.15, letterSpacing: '-0.02em', color: '#1C1410' }}
-              >
-                {displayName || 'Your name'}
-              </h2>
-              <p className="[overflow-wrap:anywhere]" style={{ margin: '4px 0 0', fontFamily: OUTFIT, fontSize: T.body, color: HINT }}>
-                {profile?.email ?? user?.email ?? ''}
-              </p>
-              <p className="inline-flex items-center gap-1.5" style={{ margin: '10px 0 0', fontFamily: OUTFIT, fontSize: T.body, fontWeight: 700, color: unlimited ? '#1B3828' : HINT }}>
-                {unlimited
-                  ? <InfinityIcon size={16} strokeWidth={2.4} style={{ color: '#B6871F' }} aria-hidden />
-                  : <Sparkles size={15} strokeWidth={2.2} style={{ color: '#B6871F' }} aria-hidden />}
-                {unlimited ? 'Unlimited' : 'Free plan'}
-              </p>
-            </div>
-
-            {/* Facts: icon + plain words, one per row */}
-            <ul className="mt-5 flex flex-col gap-2" style={{ listStyle: 'none', padding: 0, margin: '20px 0 0' }}>
-              <FactRow
-                icon={natCountry ? <CircleFlag code={natCountry.code} size={26} decorative /> : <Globe2 size={18} strokeWidth={2} style={{ color: '#9A8A78' }} aria-hidden />}
-                label="Nationality"
-                value={natCountry?.name ?? 'Not set'}
-              />
-              <FactRow
-                icon={<Cake size={18} strokeWidth={2} style={{ color: '#B6871F' }} aria-hidden />}
-                label="Age"
-                value={headerAge !== null ? String(headerAge) : 'Not set'}
-              />
-              <FactRow
-                icon={<GraduationCap size={18} strokeWidth={2} style={{ color: '#B6871F' }} aria-hidden />}
-                label="Education"
-                value={educationWord ?? 'Not set'}
-              />
-            </ul>
-
-            <div className="mt-5 flex flex-col items-center gap-1.5">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5">
+        {/* ── Identity card ── */}
+        <RaisedCard className="lg:col-span-5 flex flex-col">
+          <div className="flex flex-col items-center text-center">
+            <div className="relative flex-shrink-0">
+              <PersonFace name={displayName || user?.email} url={displayAvatar} size={128} />
+              {/* Camera: the soft round rimmed disc */}
               <button
                 type="button"
                 onClick={() => avatarInputRef.current?.click()}
                 disabled={avatarUploading}
-                className="gv-acct-btn2 w-full"
+                aria-label={displayAvatar ? 'Change photo' : 'Upload photo'}
+                className="gv-acct-rim absolute"
+                style={{ right: -2, bottom: 2, width: 42, height: 42 }}
               >
-                <Camera size={16} strokeWidth={2.2} aria-hidden />
-                {displayAvatar ? 'Change photo' : 'Upload photo'}
+                <Camera size={18} strokeWidth={2.2} aria-hidden />
               </button>
-              <p style={{ margin: 0, fontSize: T.caption, color: avatarError ? '#8B2020' : HINT, fontFamily: OUTFIT }}>
-                {avatarError || 'JPG or PNG, up to 5MB'}
-              </p>
-              <input
-                ref={avatarInputRef}
-                type="file"
-                accept="image/*"
-                className="hidden"
-                onChange={(e) => { const f = e.target.files?.[0]; if (f) handleAvatarUpload(f); e.currentTarget.value = ''; }}
-              />
-            </div>
-          </RaisedCard>
-
-          {/* ── Stats + rank ── */}
-          <div className="lg:col-span-7 flex flex-col gap-4 md:gap-5">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <StatBlock
-                emoji="Classical building"
-                fallback={Landmark}
-                value={cvCount ?? 0}
-                word={(cvCount ?? 0) === 1 ? 'conference' : 'conferences'}
-                note="On your MUN CV"
-                href="/account/cv"
-              />
-              <StatBlock
-                emoji="Trophy"
-                fallback={Trophy}
-                value={awardCount ?? 0}
-                word={(awardCount ?? 0) === 1 ? 'award' : 'awards'}
-                note="Across your conferences"
-                href="/account/cv"
-              />
-              <StatBlock
-                emoji="Coin"
-                fallback={Coins}
-                value={unlimited ? '∞' : (creditBalance ?? '…')}
-                word={unlimited ? 'Unlimited' : creditBalance === 1 ? 'credit' : 'credits'}
-                note={unlimited ? 'Apply as often as you like' : 'One credit, one application'}
-                href="/account/manage/credits"
-              />
-            </div>
-
-            {/* Rank: a white card, the insignia large, a gold progress line */}
-            <Link
-              href="/account/cv"
-              className="gv-acct-card-link block rounded-[22px] p-5 md:p-7 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] focus-visible:ring-offset-2"
-              style={{ textDecoration: 'none', background: 'linear-gradient(180deg, #FFFFFF 0%, #FDFBF7 100%)', boxShadow: RAISED }}
-            >
-              <div className="flex items-center gap-4 min-w-0">
-                <span
-                  className="inline-flex items-center justify-center flex-shrink-0"
-                  style={{
-                    width: 76, height: 76, borderRadius: 9999,
-                    background: 'radial-gradient(circle at 34% 30%, #FFFFFF, rgba(238,217,138,0.42) 70%)',
-                    boxShadow: 'inset 0 1px 0 #FFFFFF, 0 0 0 1px rgba(182,135,31,0.30), 0 0 0 5px rgba(238,217,138,0.25), 0 8px 18px -6px rgba(27,56,40,0.30)',
-                  }}
-                >
-                  <LevelInsignia level={exp.level} size={46} />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <span
-                    className="inline-flex items-center gap-2"
-                    onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
-                  >
-                    <span style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: T.caption, letterSpacing: '0.14em', color: '#B6871F', textTransform: 'uppercase' }}>
-                      Your MUN rank
-                    </span>
-                    <ExperienceInfo tone="light" align="left" currentLevel={exp.level} />
-                  </span>
-                  <p className="break-words" style={{ margin: '4px 0 0', fontFamily: OUTFIT, fontWeight: 800, fontSize: 'clamp(28px, 6vw, 40px)', lineHeight: 1.05, letterSpacing: '-0.02em', color: '#1C1410' }}>
-                    {exp.label}
-                  </p>
+              {avatarUploading && (
+                <div className="absolute inset-0 rounded-full flex items-center justify-center" style={{ backgroundColor: 'rgba(27,56,40,0.45)' }}>
+                  <div className="w-7 h-7 rounded-full border-2 animate-spin" style={{ borderColor: '#EED98A', borderTopColor: 'transparent' }} />
                 </div>
-              </div>
-              <div className="mt-5 w-full rounded-full overflow-hidden" style={{ height: 10, backgroundColor: 'rgba(27,56,40,0.06)', boxShadow: 'inset 1px 1px 3px rgba(27,56,40,0.12)' }}>
-                <div
-                  className="h-full rounded-full"
-                  style={{ width: `${Math.max(4, Math.round(exp.progress * 100))}%`, background: 'linear-gradient(90deg, #EED98A, #B6871F)', transition: 'width 500ms ease' }}
-                />
-              </div>
-              <p className="flex flex-wrap items-center justify-between gap-2" style={{ margin: '12px 0 0', fontFamily: OUTFIT, fontSize: T.body }}>
-                <span style={{ color: HINT }}>
-                  {exp.nextLabel
-                    ? `${exp.remaining} more ${exp.remaining === 1 ? 'conference' : 'conferences'} to ${exp.nextLabel}`
-                    : 'Top tier reached'}
-                </span>
-                <span className="gv-acct-link">
-                  {exp.nextLabel ? 'Add to your MUN CV' : 'View your MUN CV'}
-                </span>
-              </p>
-            </Link>
+              )}
+            </div>
+
+            <h2
+              className="[overflow-wrap:anywhere]"
+              style={{ margin: '18px 0 0', fontFamily: OUTFIT, fontWeight: 800, fontSize: 'clamp(24px, 5vw, 30px)', lineHeight: 1.15, letterSpacing: '-0.02em', color: '#1C1410' }}
+            >
+              {displayName || 'Your name'}
+            </h2>
+            <p className="[overflow-wrap:anywhere]" style={{ margin: '4px 0 0', fontFamily: OUTFIT, fontSize: T.body, color: HINT }}>
+              {profile?.email ?? user?.email ?? ''}
+            </p>
+            <p className="inline-flex items-center gap-1.5" style={{ margin: '10px 0 0', fontFamily: OUTFIT, fontSize: T.body, fontWeight: 700, color: unlimited ? '#1B3828' : HINT }}>
+              {unlimited
+                ? <InfinityIcon size={16} strokeWidth={2.4} style={{ color: '#B6871F' }} aria-hidden />
+                : <Sparkles size={15} strokeWidth={2.2} style={{ color: '#B6871F' }} aria-hidden />}
+              {unlimited ? 'Unlimited' : 'Free plan'}
+            </p>
           </div>
+
+          {/* Facts: icon + plain words, one per row */}
+          <ul className="mt-5 flex flex-col gap-2" style={{ listStyle: 'none', padding: 0, margin: '20px 0 0' }}>
+            <FactRow
+              icon={natCountry ? <CircleFlag code={natCountry.code} size={26} decorative /> : <Globe2 size={18} strokeWidth={2} style={{ color: '#9A8A78' }} aria-hidden />}
+              label="Nationality"
+              value={natCountry?.name ?? 'Not set'}
+            />
+            <FactRow
+              icon={<Cake size={18} strokeWidth={2} style={{ color: '#B6871F' }} aria-hidden />}
+              label="Age"
+              value={headerAge !== null ? String(headerAge) : 'Not set'}
+            />
+            <FactRow
+              icon={<GraduationCap size={18} strokeWidth={2} style={{ color: '#B6871F' }} aria-hidden />}
+              label="Education"
+              value={educationWord ?? 'Not set'}
+            />
+          </ul>
+
+          <div className="mt-5 flex flex-col items-center gap-1.5">
+            <CrispButton tone="line" onClick={() => avatarInputRef.current?.click()} disabled={avatarUploading} className="w-full">
+              <Camera size={16} strokeWidth={2.2} aria-hidden />
+              {displayAvatar ? 'Change photo' : 'Upload photo'}
+            </CrispButton>
+            <p style={{ margin: 0, fontSize: T.caption, color: avatarError ? '#8B2020' : HINT, fontFamily: OUTFIT }}>
+              {avatarError || 'JPG or PNG, up to 5MB'}
+            </p>
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => { const f = e.target.files?.[0]; if (f) handleAvatarUpload(f); e.currentTarget.value = ''; }}
+            />
+          </div>
+        </RaisedCard>
+
+        {/* ── Stats + rank ── */}
+        <div className="lg:col-span-7 flex flex-col gap-4 md:gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <StatBlock
+              value={cvCount ?? '…'}
+              word={(cvCount ?? 0) === 1 ? 'conference' : 'conferences'}
+              href="/account/cv"
+            />
+            <StatBlock
+              value={awardCount ?? '…'}
+              word={(awardCount ?? 0) === 1 ? 'award' : 'awards'}
+              href="/account/cv"
+            />
+            <StatBlock
+              value={unlimited ? '∞' : (creditBalance ?? '…')}
+              word={unlimited ? 'Unlimited' : creditBalance === 1 ? 'credit' : 'credits'}
+              href="/account/manage/credits"
+            />
+          </div>
+
+          {/* Rank: a white card, the insignia large, a gold progress line */}
+          {cvFailed ? (
+            <RaisedCard className="flex flex-wrap items-center justify-between gap-3">
+              <p style={{ margin: 0, fontSize: T.body, color: '#1C1410', fontFamily: OUTFIT }}>Could not load your MUN CV</p>
+              <CrispButton tone="line" onClick={() => void loadCvCount(true)}>Try again</CrispButton>
+            </RaisedCard>
+          ) : (
+          <Link
+            href="/account/cv"
+            className="gv-acct-card-link block rounded-[20px] p-5 md:p-7 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] focus-visible:ring-offset-2"
+            style={{ textDecoration: 'none', background: '#FFFFFF', boxShadow: RAISED }}
+          >
+            <div className="flex items-center gap-4 min-w-0">
+              <span
+                className="inline-flex items-center justify-center flex-shrink-0"
+                style={{
+                  width: 76, height: 76, borderRadius: 9999,
+                  background: 'radial-gradient(circle at 34% 30%, #FFFFFF, rgba(238,217,138,0.42) 70%)',
+                  boxShadow: 'inset 0 1px 0 #FFFFFF, 0 0 0 1px rgba(182,135,31,0.30), 0 0 0 5px rgba(238,217,138,0.25), 0 8px 18px -6px rgba(27,56,40,0.30)',
+                }}
+              >
+                <LevelInsignia level={exp.level} size={46} />
+              </span>
+              <div className="min-w-0 flex-1">
+                <span
+                  className="inline-flex items-center gap-2"
+                  onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
+                >
+                  <span style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: T.body + 1, color: '#5A5046' }}>
+                    Your MUN rank
+                  </span>
+                  <ExperienceInfo tone="light" align="left" currentLevel={exp.level} />
+                </span>
+                <p className="break-words" style={{ margin: '4px 0 0', fontFamily: OUTFIT, fontWeight: 800, fontSize: 'clamp(28px, 6vw, 40px)', lineHeight: 1.05, letterSpacing: '-0.02em', color: '#1C1410' }}>
+                  {exp.label}
+                </p>
+              </div>
+            </div>
+            <div className="mt-5 w-full rounded-full overflow-hidden" style={{ height: 10, backgroundColor: 'rgba(27,56,40,0.06)', boxShadow: 'inset 1px 1px 3px rgba(27,56,40,0.12)' }}>
+              <div
+                className="h-full rounded-full"
+                style={{ width: `${Math.max(4, Math.round(exp.progress * 100))}%`, background: 'linear-gradient(90deg, #EED98A, #B6871F)', transition: 'width 500ms ease' }}
+              />
+            </div>
+            <p className="flex flex-wrap items-center justify-between gap-2" style={{ margin: '12px 0 0', fontFamily: OUTFIT, fontSize: T.body }}>
+              <span style={{ color: HINT }}>
+                {exp.nextLabel
+                  ? `${exp.remaining} more ${exp.remaining === 1 ? 'conference' : 'conferences'} to ${exp.nextLabel}`
+                  : 'Top tier reached'}
+              </span>
+              <span className="gv-acct-link">
+                {exp.nextLabel ? 'Add to your MUN CV' : 'View your MUN CV'}
+              </span>
+            </p>
+          </Link>
+          )}
         </div>
-      </HeroOverlap>
+      </div>
 
       {/* Review prompts: conferences attended, now over, not yet reviewed */}
       {reviewable.length > 0 && (
-        <div className="flex flex-col gap-3 mt-6 px-2 sm:px-4 md:px-6">
+        <div className="flex flex-col gap-3 mt-4 md:mt-5">
           {reviewable.map((conf) => (
             <RaisedCard key={conf.id} className="!p-4 md:!p-5">
               <div className="flex flex-wrap items-center gap-4">
-                <EmojiDisc emoji="Glowing star" fallback={Star} size={42} />
                 <div className="flex-1 min-w-[180px]">
                   <p className="font-bold [overflow-wrap:anywhere]" style={{ fontSize: T.body + 1, color: '#1C1410', fontFamily: OUTFIT, margin: 0 }}>
                     How was {conferenceAcronymLabel(conf) || conf.full_name}?
@@ -713,14 +696,7 @@ export default function ProfilePage() {
                     </Link>
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setReviewDialogFor(conf)}
-                  className="gv-acct-btn flex-shrink-0"
-                  style={{ minHeight: 40, padding: '0 16px', fontSize: T.body }}
-                >
-                  Leave a review
-                </button>
+                <CrispButton tone="forest" onClick={() => setReviewDialogFor(conf)} className="flex-shrink-0">Leave a review</CrispButton>
               </div>
             </RaisedCard>
           ))}
@@ -734,15 +710,15 @@ export default function ProfilePage() {
         />
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5 mt-6 px-2 sm:px-4 md:px-6">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5 mt-4 md:mt-5">
         {/* ── Your details (editable) ── */}
         <RaisedCard className="lg:col-span-7">
-          <CardHead emoji="Pencil" fallback={User} title="Your details" sub="Nationality and date of birth are required to apply" />
+          <CardHead title="Your Details" />
 
           <div className="space-y-5">
             {/* Display name */}
             <label className="block">
-              <span className="block mb-1.5">{label(User, 'First and last name')}</span>
+              <span className="block mb-1.5">{label(User, 'Your name')}</span>
               <input
                 type="text"
                 value={displayName}
@@ -887,7 +863,7 @@ export default function ProfilePage() {
                 <div className="flex items-center justify-between mb-1.5">
                   {label(Cake, 'Date of birth')}
                   {headerAge !== null && (
-                    <span style={{ fontFamily: OUTFIT, fontSize: T.body, fontWeight: 700, color: '#B6871F', fontVariantNumeric: 'tabular-nums' }}>
+                    <span style={{ fontFamily: OUTFIT, fontSize: T.body, fontWeight: 700, color: '#7A5A20', fontVariantNumeric: 'tabular-nums' }}>
                       Age {headerAge}
                     </span>
                   )}
@@ -905,7 +881,7 @@ export default function ProfilePage() {
                   </p>
                 ) : (
                   <p className="mt-1" style={{ fontSize: T.caption, color: HINT, fontFamily: OUTFIT }}>
-                    Your age is calculated automatically
+                    You need your nationality and date of birth to apply
                   </p>
                 )}
               </div>
@@ -995,9 +971,7 @@ export default function ProfilePage() {
           </div>
 
           <div className="mt-7 flex flex-wrap items-center gap-4">
-            <button type="button" onClick={handleSave} disabled={saving} className="gv-acct-btn">
-              {saving ? 'Saving…' : 'Save changes'}
-            </button>
+            <CrispButton tone="forest" onClick={handleSave} disabled={saving}>{saving ? 'Saving…' : 'Save changes'}</CrispButton>
             {saved && !saveError && (
               <span className="inline-flex items-center gap-1 text-sm font-semibold" style={{ color: '#2A5A3C', fontFamily: OUTFIT }}>
                 <Check size={15} strokeWidth={2.6} aria-hidden />
@@ -1015,31 +989,15 @@ export default function ProfilePage() {
         <div className="lg:col-span-5 flex flex-col gap-4 md:gap-5">
           {/* ── Emails ── */}
           <RaisedCard>
-            <CardHead emoji="Bell" fallback={Bell} title="Emails" sub="Choose what Gavelling sends you" />
+            <CardHead title="Emails" />
             <div>
-              {NOTIFICATION_ROWS.map((row, i) => {
+              {NOTIFICATION_ROWS.map((row) => {
                 const on = notifications[row.field];
                 return (
                   <div
                     key={row.field}
                     className="flex items-center gap-3.5 py-3"
-                    style={{ borderTop: i > 0 ? '1px solid rgba(221,212,192,0.55)' : 'none' }}
                   >
-                    <span
-                      className="flex items-center justify-center flex-shrink-0"
-                      style={{
-                        width: 36, height: 36, borderRadius: 12,
-                        background: on ? 'linear-gradient(135deg, rgba(238,217,138,0.45), rgba(238,217,138,0.2))' : 'rgba(154,138,120,0.10)',
-                        transition: 'background-color 200ms ease',
-                      }}
-                    >
-                      <row.Icon
-                        size={17}
-                        strokeWidth={2}
-                        fill={on ? 'rgba(255,255,255,0.7)' : 'none'}
-                        style={{ color: on ? '#1B3828' : '#9A8A78', transition: 'color 200ms ease' }}
-                      />
-                    </span>
                     <div className="flex-1 min-w-0">
                       <p className="font-semibold" style={{ fontSize: T.body, color: '#1C1410', fontFamily: OUTFIT, margin: 0 }} title={row.desc}>
                         {row.label}
@@ -1057,6 +1015,9 @@ export default function ProfilePage() {
                 );
               })}
             </div>
+            {notifError && (
+              <p role="alert" style={{ fontSize: T.caption, color: '#8B2020', fontFamily: OUTFIT, margin: '12px 0 0' }}>{notifError}</p>
+            )}
             {/* Functional emails (chair/import invites, replies to your own
                requests) aren't gated by these toggles, see ALWAYS_SEND_EVENTS
                in src/lib/emailEvents.ts, opting out would break the product. */}
@@ -1067,19 +1028,10 @@ export default function ProfilePage() {
 
           {/* ── Account ── */}
           <RaisedCard>
-            <CardHead emoji="Key" fallback={ShieldAlert} title="Account" />
+            <CardHead title="Account" />
             <div className="flex flex-wrap gap-3">
-              <button type="button" onClick={handleSignOut} className="gv-acct-btn2 flex-1" style={{ minWidth: 150 }}>
-                Sign out
-              </button>
-              <button
-                type="button"
-                onClick={openDeleteAccount}
-                className="gv-acct-btn2 flex-1"
-                style={{ minWidth: 150, color: '#8B2020', borderColor: '#8B2020' }}
-              >
-                Delete account
-              </button>
+              <CrispButton tone="line" onClick={handleSignOut} className="flex-1" style={{ minWidth: 150 }}>Sign out</CrispButton>
+              <CrispButton tone="line" onClick={openDeleteAccount} className="flex-1" style={{ minWidth: 150, color: '#8B2020' }}>Delete account</CrispButton>
             </div>
           </RaisedCard>
         </div>

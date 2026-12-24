@@ -15,10 +15,10 @@
  *
  * What stays exactly as it was on the old steps: the full name and a valid
  * acronym are required (acronymProblem), the dates are optional (or "to be
- * decided") and the last day may not be before the first. Since 22 Nov 2026
- * (owner) the logo is REQUIRED and a banner is always set: the page picks a
- * random bundled one until the organiser chooses another, so the banner can be
- * changed but never taken off.
+ * decided") and the last day may not be before the first. The logo is optional
+ * since 4 Dec 2026. A banner is always set (owner, 22 Nov 2026): the page picks
+ * a random bundled one until the organiser chooses another, so the banner can
+ * be changed but never taken off.
  */
 
 import { useRef, useState } from 'react';
@@ -27,6 +27,8 @@ import {
 } from 'lucide-react';
 import { NEU, OUTFIT, EASE } from '@/components/neu';
 import { DatePicker } from '@/components/DatePicker';
+import { bannerThumb } from './brandMarks';
+import { WIZARD_CARD } from './wizardMotion';
 
 export interface IdentityStepProps {
   fullName: string;
@@ -58,7 +60,7 @@ export interface IdentityStepProps {
   onToggleTbd: () => void;
 }
 
-// A label above a white box, never a pressed-in well (CLAUDE.md §8).
+// A label above a white box, never a pressed-in well.
 const FIELD_BORDER = 'rgba(27,56,40,0.22)';
 
 const inputStyle: React.CSSProperties = {
@@ -113,7 +115,7 @@ function formatDay(iso: string, withYear: boolean): string {
   });
 }
 
-/** "12 – 14 Mar 2027", "30 Mar – 2 Apr 2027", "12 Mar 2027". */
+/** "12 to 14 Mar 2027", "30 Mar to 2 Apr 2027", "12 Mar 2027". */
 function datesLine(start: string, end: string, tbd: boolean): string | null {
   if (tbd) return 'Dates to be decided';
   if (!start) return null;
@@ -172,8 +174,8 @@ export function IdentityStep(p: IdentityStepProps) {
         <section
           aria-label="Preview of your conference"
           style={{
-            backgroundColor: '#FFFFFF', borderRadius: 18,
-            boxShadow: '0 1px 2px rgba(27,56,40,0.06), 0 6px 20px -6px rgba(27,56,40,0.16)',
+            backgroundColor: '#FFFFFF', borderRadius: 20,
+            boxShadow: WIZARD_CARD.boxShadow,
             overflow: 'hidden', position: 'relative',
           }}
         >
@@ -207,7 +209,7 @@ export function IdentityStep(p: IdentityStepProps) {
             <span
               className="absolute flex items-center gap-1.5"
               style={{
-                top: 12, right: 12, padding: '7px 12px 7px 10px', borderRadius: 999,
+                top: 12, right: 12, padding: '7px 12px 7px 10px', borderRadius: 10,
                 backgroundColor: p.bannerUrl ? 'rgba(20,32,24,0.62)' : 'rgba(255,255,255,0.14)',
                 color: '#FFFDF6', fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700,
                 boxShadow: bannerHover ? '0 4px 14px rgba(0,0,0,0.25)' : 'none',
@@ -270,16 +272,16 @@ export function IdentityStep(p: IdentityStepProps) {
                 style={{
                   margin: 0, fontFamily: OUTFIT, fontWeight: 900, fontSize: 'clamp(24px, 3.2vw, 30px)',
                   lineHeight: 1.1, letterSpacing: '-0.01em',
-                  color: acronymShown ? NEU.ink : 'color-mix(in srgb, var(--gv-on-surface) 32%, transparent)',
+                  color: acronymShown ? NEU.ink : '#6E6458',
                   overflowWrap: 'anywhere',
                 }}
               >
-                {acronymShown || 'ACRONYM'}
+                {acronymShown || 'Acronym'}
               </p>
               <p
                 style={{
                   margin: '5px 0 0', fontFamily: OUTFIT, fontSize: 15, fontWeight: 600, lineHeight: 1.35,
-                  color: nameShown ? NEU.inkSoft : 'color-mix(in srgb, var(--gv-on-surface) 32%, transparent)',
+                  color: nameShown ? NEU.inkSoft : '#6E6458',
                   textWrap: 'balance', overflowWrap: 'anywhere',
                 }}
               >
@@ -289,7 +291,7 @@ export function IdentityStep(p: IdentityStepProps) {
                 className="flex items-center gap-1.5"
                 style={{
                   margin: '10px 0 0', fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 700,
-                  color: when ? NEU.forest : 'color-mix(in srgb, var(--gv-on-surface) 38%, transparent)',
+                  color: when ? NEU.forest : '#6E6458',
                   fontVariantNumeric: 'tabular-nums',
                 }}
               >
@@ -303,7 +305,7 @@ export function IdentityStep(p: IdentityStepProps) {
         {p.logoError && <Problem>{p.logoError}</Problem>}
 
         {/* Banner presets, and an upload of your own as the last tile. */}
-        <div>
+        <div style={WIZARD_CARD}>
           {/* A banner is always set (owner, 22 Nov 2026): it can be changed,
               never removed. */}
           <Label>Banner</Label>
@@ -321,8 +323,7 @@ export function IdentityStep(p: IdentityStepProps) {
                   style={{
                     height: 42, borderRadius: 12, padding: 0, cursor: 'pointer',
                     border: on ? `2px solid ${NEU.forest}` : '2px solid transparent',
-                    background: `center / cover no-repeat url(${src})`,
-                    boxShadow: NEU.outSm,
+                    background: `center / cover no-repeat url(${bannerThumb(src)})`,
                   }}
                 >
                   {on && (
@@ -355,7 +356,7 @@ export function IdentityStep(p: IdentityStepProps) {
       </div>
 
       {/* ── The fields ───────────────────────────────────────────────── */}
-      <div className="flex flex-col" style={{ gap: 18 }}>
+      <div className="flex flex-col" style={{ ...WIZARD_CARD, gap: 18 }}>
         <div>
           <Label htmlFor="wiz-conf-name">Full name</Label>
           <input

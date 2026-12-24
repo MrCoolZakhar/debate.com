@@ -7,9 +7,9 @@ import {
   Building2, X, Lock, Copy, Check, Pencil,
   Plus, Crown, Mail as MailIcon, ChevronDown, Info, ArrowLeft,
   Settings2, Globe, Eye, EyeOff, ArrowUp, ArrowDown, Trash2, Briefcase,
-  CreditCard, Star, CheckCircle2, Clock, Users2,
-  ChevronRight as ChevronRightIcon, CalendarDays, Palette, Handshake, History,
-  School, ReceiptText, Gift, Ticket, HandHeart, Coins, type LucideIcon,
+  CreditCard, Star, CheckCircle2, Clock,
+  ChevronRight as ChevronRightIcon, CalendarDays, Palette,  History,
+   ReceiptText, Gift, Ticket, HandHeart, Coins, type LucideIcon,
 } from 'lucide-react';
 import { useManage, type Conference } from '@/app/manage/[slug]/layout';
 
@@ -19,7 +19,7 @@ import { Pill } from '@/app/account/accountUi';
 import { useConfirmModal, ConfirmModal } from '@/components/ConfirmModal';
 import Portal from '@/components/Portal';
 import { NEU, OUTFIT, EASE, Emoji3D } from '@/components/neu';
-import { useScrollLock } from '@/hooks/useScrollLock';
+import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT } from '@/components/ModalOverlay';
 import { LogoDisc } from '@/components/LogoDisc';
 import { LogoCropModal } from '@/components/LogoCropModal';
 import { MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, TOO_BIG_MESSAGE, shrinkImage } from '@/lib/shrinkImage';
@@ -65,10 +65,11 @@ import { PlatformLogo } from '@/components/conferences/ApplicationSourceMark';
 import RichDescriptionEditor from '@/components/RichDescriptionEditor';
 import { descriptionVisibleLength } from '@/lib/richDescription';
 import { SettingsShell, type ShellSection } from './settingsShell';
+import CrispButton from '@/components/CrispButton';
 import { CountryPicker } from './countryPicker';
 import { SettingsMembersOnlyContext } from './settingsMode';
 import {
-  SectionHead, Group, Row, SwitchRow, SwitchGrid, BigCount, Switch as KitSwitch, TINT_GOLD_BG, TINT_GREEN_BG, EmojiDisc, TYPE,
+  SectionHead, Group, Row, SwitchRow, SwitchGrid, Switch as KitSwitch, TINT_GOLD_BG, TINT_GREEN_BG, EmojiDisc, TYPE,
   listedRoles, generalAnswer, inGeneralScope, GENERAL_FIELDS, TYPE_PX,
   rolePlural, shortDate, closedByDate,
 } from './panelKit';
@@ -76,6 +77,7 @@ import {
   planTimeline, linkPhases, copySourcesFor as sharedCopySources, copyConfirmText, copiedQuestionBlocks,
   blocksRefusal, clampSubmission, RoleQuestionsSlot, RoleAfterFields,
 } from './roleSetupShared';
+import PersonFace from '@/components/PersonFace';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -268,8 +270,9 @@ function bgInput(e: React.FocusEvent<HTMLInputElement | HTMLSelectElement>) {
 
 // ── PillToggle ─────────────────────────────────────────────────────────────
 
-function PillToggle({ value, onChange, size = 'md', disabled = false }: {
+function PillToggle({ value, onChange, label, size = 'md', disabled = false }: {
   value: boolean;
+  label: string;
   onChange: (v: boolean) => void;
   size?: 'md' | 'sm';
   disabled?: boolean;
@@ -282,9 +285,12 @@ function PillToggle({ value, onChange, size = 'md', disabled = false }: {
   return (
     <button
       type="button"
+      role="switch"
+      aria-checked={value}
+      aria-label={label}
       onClick={() => { if (!disabled) onChange(!value); }}
       disabled={disabled}
-      className="relative flex-shrink-0 focus:outline-none"
+      className="relative flex-shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2"
       style={{
         width: `${w}px`, height: `${h}px`,
         borderRadius: '9999px',
@@ -350,10 +356,9 @@ export default function SettingsPage() {
   const accessToken = session?.access_token;
   // Deep-links from the dashboard checklist pass ?tab= to land on the right
   // sub-tab (e.g. "Set up your conference page" → conference). Falls back to
-  // applications for any missing/unknown value. 'team' is the alias the
-  // secretariat accept redirect uses (?tab=team&highlight=<organizer id>) —
-  // same tab as 'organizers', named the way a person reading the URL would
-  // expect rather than the internal section key.
+  // General for any missing/unknown value. Team has its own page: ?tab=team,
+  // ?tab=organizers (still in old emails) and ?highlight=<organizer id> are sent
+  // on to Team > Team Members by the effect below.
   // The section shown is read from the URL every render, so the back button,
   // the bookmarks rail and every deep link agree (settingsShell.tsx).
   const tabParam = searchParams.get('tab') ?? searchParams.get('section');
@@ -378,6 +383,14 @@ export default function SettingsPage() {
     // applications"; Applications is one section among equals now).
     return 'conference';
   })();
+  // An old Team link to Settings goes to Team > Team Members, keeping highlight.
+  const teamLinkOnSettings = !membersOnly && activeTab === 'organizers';
+  const teamHighlight = searchParams.get('highlight');
+  useEffect(() => {
+    if (!teamLinkOnSettings) return;
+    const path = window.location.pathname.replace(/\/settings\/?$/, '/team');
+    router.replace(`${path}?tab=members${teamHighlight ? `&highlight=${encodeURIComponent(teamHighlight)}` : ''}`);
+  }, [teamLinkOnSettings, teamHighlight, router]);
   /** A render-time clock for the sentences ("open now", "until 3 Apr"). */
   const nowMs = useNow();
   const showHome = activeTab === 'applications';
@@ -644,10 +657,6 @@ export default function SettingsPage() {
   // toggleOrganizerPublic below.
   const publicWriteChain = useRef<Map<string, Promise<void>>>(new Map());
 
-  // House rule: the page behind a modal must not scroll. The bundle menu and
-  // the tier hint are non-modal floating layers and deliberately do NOT lock.
-  useScrollLock(inviteOpen || memberSheetId !== null);
-
   // Gavelling staff have no conference_organizers row, so nothing in the team
   // list identifies them. Ask the database directly — is_conference_owner()
   // now honours platform admins, so the controls this unlocks really do write.
@@ -909,6 +918,7 @@ export default function SettingsPage() {
     const supabase = getAuthedClient(accessToken);
     const rows = await listPendingOrganizerInvites(supabase, conference.id);
     if (seq !== invitesSeq.current) return;
+    if (!rows) { notifyErr('Could not load pending invites. Refresh before inviting again.', 'settings-team'); return; }
     setPendingInvites(rows);
   }, [conference, accessToken]);
 
@@ -981,18 +991,18 @@ export default function SettingsPage() {
     if (!conference) return;
     if (!accessToken) return;
     const supabase = getAuthedClient(accessToken);
-    const { data: existing } = await supabase
+    const { data: existing, error } = await supabase
       .from('application_role_configs')
       .select('id')
       .eq('conference_id', conference.id);
-    if (existing && existing.length > 0) return;
+    // A failed read is not "no roles yet".
+    if (error || (existing && existing.length > 0)) return;
 
     const defaults = ROLES.map(role => ({
       conference_id: conference.id,
       role,
-      // Applications never wait for payments (owner, 12 Oct 2026): the
-      // trigger lets every role open, with or without payments set up.
-      is_enabled: role === 'delegate' || role === 'chair',
+      // Switched off, as the database makes them: opening applications is the organiser's press.
+      is_enabled: false,
       fee_amount: 0,
       fee_currency: conference.fee_currency,
       auto_accept: false,
@@ -1000,7 +1010,8 @@ export default function SettingsPage() {
       hide_dashboard_until_paid: false,
       custom_questions: [],
     }));
-    await supabase.from('application_role_configs').insert(defaults);
+    const { error: seedError } = await supabase.from('application_role_configs').insert(defaults);
+    if (seedError) { notifyErr(friendlyError(seedError, 'Your application roles could not be made. Refresh to try again.'), 'settings-roles'); return; }
     await loadRoleConfigs();
     // accessToken belongs here even though this WRITES: without it a page that
     // mounts before auth lands seeds nothing and never retries. Re-running it
@@ -1008,15 +1019,27 @@ export default function SettingsPage() {
     // empty, and the select above bails the moment any row already exists.
   }, [conference, accessToken, loadRoleConfigs]);
 
+  // Read once per conference (and again when auth arrives), never after a save: every
+  // autosave hands back a new conference object, and re-running all of this on it
+  // re-read seven lists and put the old value back under somebody still typing.
   useEffect(() => {
     if (!conference) return;
     loadRoleConfigs();
     loadRolesWithApplications();
     loadOrganizers();
     loadPendingInvites();
-    loadLineage();
     loadPartners();
     loadIncomingPartnerClaims();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conference?.id, accessToken]);
+
+  useEffect(() => {
+    if (conference) loadLineage();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conference?.id, conference?.predecessor_conference_id, accessToken]);
+
+  useEffect(() => {
+    if (!conference) return;
     setDescription(conference.description ?? '');
     setInstagramUrl(conference.instagram_url ?? '');
     setFacebookUrl(conference.facebook_url ?? '');
@@ -1064,7 +1087,8 @@ export default function SettingsPage() {
     // Read defensively through the shared contract, which drops any key that
     // is not one of the six — a stored value can never put an unknown option
     // on screen or into the next write.
-  }, [conference?.id, loadRoleConfigs, loadRolesWithApplications, loadOrganizers, loadPendingInvites, loadLineage, loadPartners, loadIncomingPartnerClaims]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [conference?.id]);
 
   // The conference's currency moved (Payments, prompt 126): the database moved
   // every role's price with it, so read the roles again. The first value is
@@ -1104,7 +1128,8 @@ export default function SettingsPage() {
   // excluding this conference and anything already linked.
   useEffect(() => {
     if (!conference || !accessToken) return;
-    const q = partnerQuery.trim();
+    // Commas and brackets are part of the filter's own syntax.
+    const q = partnerQuery.replace(/[%,()]/g, ' ').trim();
     if (q.length < 2) { setPartnerResults([]); return; }
     const timer = setTimeout(async () => {
       const supabase = getAuthedClient(accessToken);
@@ -1426,6 +1451,8 @@ export default function SettingsPage() {
     setInviting(false);
     if (!res.ok) {
       setInviteError(res.error ?? "Couldn't send that invite. Please try again.");
+      // The invite may be saved even though its email did not go.
+      void loadPendingInvites();
       return;
     }
     const sentTo = res.invitedEmail;
@@ -2196,7 +2223,7 @@ export default function SettingsPage() {
   const [feeDeleteAsk, setFeeDeleteAsk] = useState<FeeDeleteAsk | null>(null);
   const [feeReadTick, setFeeReadTick] = useState(0);
   useEffect(() => {
-    if (!conference?.id || !selectedRole) return;
+    if (!conference?.id || !selectedRole || !sheetRole) return; // only the role pop-up shows it
     let cancelled = false;
     void (async () => {
       const map: Record<string, string[]> = {};
@@ -2219,7 +2246,7 @@ export default function SettingsPage() {
       if (!cancelled) setFeeQuestions(map);
     })();
     return () => { cancelled = true; };
-  }, [conference?.id, selectedRole, feeReadTick]);
+  }, [conference?.id, selectedRole, sheetRole, feeReadTick]);
 
   const activeRoleConfig = roleConfigs.find(rc => rc.role === activeRole);
 
@@ -2679,7 +2706,7 @@ export default function SettingsPage() {
 
   async function handleBannerUpload(file: File) {
     if (!session || !conference || bannerUploading) return;
-    if (file.size > 5 * 1024 * 1024) { alert('Banner must be under 5MB.'); return; }
+    if (file.size > 5 * 1024 * 1024) { notifyErr('Your banner must be under 5 MB.', 'settings-banner'); return; }
     setBannerUploading(true);
     clearErr('settings-banner');
     const supabase = await getFreshAuthedClient();
@@ -2745,7 +2772,7 @@ export default function SettingsPage() {
 
   async function handleLogoUpload(file: File) {
     if (!session || !conference || logoUploading) return;
-    if (file.size > 5 * 1024 * 1024) { alert('Logo must be under 5MB.'); return; }
+    if (file.size > 5 * 1024 * 1024) { notifyErr('Your logo must be under 5 MB.', 'settings-logo'); return; }
     setLogoUploading(true);
     clearErr('settings-logo');
     const supabase = await getFreshAuthedClient();
@@ -2894,6 +2921,10 @@ export default function SettingsPage() {
       setAcronymError(acrProblem);
       return;
     }
+    if (!fullName.trim()) {
+      notifyErr('Your conference needs a name.', 'settings-details');
+      return;
+    }
     setAcronymError('');
     setDetailsSaving(true);
     const parsedDelegates = parseInt(expectedDelegates, 10);
@@ -2905,7 +2936,7 @@ export default function SettingsPage() {
       return;
     }
     const { data, error } = await supabase.from('conferences').update({
-      full_name: fullName,
+      full_name: fullName.trim(),
       acronym: trimmedAcr,
       description: description || null,
       student_level: studentLevel || null,
@@ -3114,8 +3145,6 @@ export default function SettingsPage() {
   // Every write is unchanged: handlePublicToggle and saveVisibility.
   // Dates to be decided do not block publishing (owner, 12 Oct 2026).
   const visNoDates = view.dates_tbd || !view.start_date;
-  // Publishing never waits for dates or payments (owners, 12 Oct 2026).
-  const visBlockPublic = false;
   const visibilityCard = (
     <Group
       id="visibility-card"
@@ -3132,14 +3161,10 @@ export default function SettingsPage() {
       }
     >
       <SwitchGrid>
-        {/* Only the private->public direction is gated (mirrors the DB
-            trigger), an organizer must always be able to unpublish. */}
         <SwitchRow
           label="Public on Explore"
-          need={visBlockPublic}
           checked={view.is_public}
           busy={publicToggleSaving}
-          disabled={visBlockPublic}
           onChange={handlePublicToggle}
           desc={view.is_public
             ? (visNoDates ? 'Anyone can find your page on Gavelling. Explore lists it under Dates to be decided.' : 'Anyone can find your page on Gavelling.')
@@ -3191,7 +3216,7 @@ export default function SettingsPage() {
       {/* ── Delete Conference (owner, 12 Oct 2026): at the foot of Visibility, set apart
           from the public-page switches. Same confirm and owner check as before. ── */}
       <div style={{ marginTop: 22, paddingTop: 18, borderTop: '1px solid rgba(139,32,32,0.18)' }}>
-        <p className="mb-2" style={{ color: '#8B2020', fontFamily: "var(--font-brand), sans-serif", fontSize: TYPE_PX.hint, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
+        <p className="mb-2" style={{ color: '#8B2020', fontFamily: "var(--font-brand), sans-serif", fontSize: TYPE_PX.body, fontWeight: 800 }}>
           Delete Conference
         </p>
         <Row label="Delete this conference" desc="Everything about it is removed for good. Only the owner can do this." align="end">
@@ -3212,13 +3237,12 @@ export default function SettingsPage() {
   const extraListed = sheetRole && !addedRoles.includes(sheetRole) ? [...addedRoles, sheetRole] : addedRoles;
   // Things to fix on the roles the Applications tab lists (roleSetupProblems).
   const settingsFixCount = listedRoleConfigs().reduce((n, rc) => n + roleSetupProblems(rc).length, 0);
-  const shellName = <>{conferenceAcronymLabel(view) || view.full_name}{view.acronym && view.full_name ? <> · {view.full_name}</> : null}</>;
   // Every section uses the whole width (13 Oct 2026: the 1040px reading cap on
   // Payments, Delegations and Partners left an empty band on the right).
 
   return (
-    <div className={membersOnly ? undefined : 'px-4 sm:px-6 md:px-10 pt-6 pb-10'} style={membersOnly ? undefined : { maxWidth: activeTab === 'organizers' ? '1500px' : '1380px' }}>
-      <SettingsShell bare={membersOnly} active={SHELL_OF[activeTab]} onOpen={(k) => openSection(TAB_OF[k])} conferenceName={shellName} fixes={{ applications: settingsFixCount, awards: awardsWaiting }}>
+    <div className={membersOnly ? undefined : 'gv-page'} style={membersOnly ? undefined : { maxWidth: activeTab === 'organizers' ? '1500px' : '1380px' }}>
+      <SettingsShell bare={membersOnly} active={SHELL_OF[activeTab]} onOpen={(k) => openSection(TAB_OF[k])} fixes={{ applications: settingsFixCount, awards: awardsWaiting }}>
       <div>
 
       {activeTab === 'applications' && (
@@ -3245,10 +3269,6 @@ export default function SettingsPage() {
 
       {activeTab === 'delegations' && (
         <div className="flex flex-col gap-5">
-          <SectionHead emoji="School" icon={School} tint={TINT_GREEN_BG}
-            title="Delegations"
-            line={`${conference.allow_delegation_import ? 'Leaders bring in their own delegates.' : 'Each delegate applies on their own.'} ${swapMode === 'off' ? 'Only your team moves allocations.' : swapMode === 'self_serve' ? 'Leaders move allocations themselves.' : 'Leaders ask for allocation changes.'}`}
-          />
           <DelegationsSettings
             conferenceId={conference.id}
             allowImport={!!conference.allow_delegation_import}
@@ -3263,11 +3283,6 @@ export default function SettingsPage() {
       {activeTab === 'conference' && (
         <div className="flex items-start" style={{ gap: 28 }}>
         <div className="flex-1 min-w-0 flex flex-col gap-5">
-          <SectionHead emoji="Classical building" icon={Building2} tint={TINT_GOLD_BG} compact
-            title="General"
-            line={<>What your conference is and how people reach you. Changes save by themselves.{' '}
-              <a href={`/conferences/${conference.slug}?preview=1`} target="_blank" rel="noopener noreferrer" style={{ color: '#1B3828', fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3 }}>Open your page</a></>}
-          />
           <style>{GENERAL_CSS}</style>
 
           {/* ── Identity: banner, logo over its edge, name, and the facts in a
@@ -3298,7 +3313,7 @@ export default function SettingsPage() {
                 const f = e.target.files?.[0];
                 e.target.value = '';
                 if (!f) return;
-                if (f.size > 5 * 1024 * 1024) { alert('Logo must be under 5MB.'); return; }
+                if (f.size > 5 * 1024 * 1024) { notifyErr('Your logo must be under 5 MB.', 'settings-logo'); return; }
                 setLogoCropFile(f);
               }}
             />
@@ -3712,7 +3727,7 @@ export default function SettingsPage() {
                 setDeleting(true);
                 const supabase = getAuthedClient(session.access_token);
                 const { error } = await supabase.rpc('delete_conference', { p_conference_id: view.id });
-                if (error) { notifyErr(friendlyError(error, 'Could not delete view.'), 'settings-delete'); setConfirmingDelete(false); setDeleting(false); return; }
+                if (error) { notifyErr(friendlyError(error, 'Could not delete the conference.'), 'settings-delete'); setConfirmingDelete(false); setDeleting(false); return; }
                 window.location.href = '/';
               }}
               onCancel={() => { if (!deleting) setConfirmingDelete(false); }}
@@ -3730,11 +3745,6 @@ export default function SettingsPage() {
 
       {activeTab === 'partners' && (
         <div className="flex flex-col gap-5">
-          <SectionHead emoji="Handshake" icon={Handshake} tint={TINT_GREEN_BG}
-            title="Partners"
-            line="Other conferences you work with, and the companies that sponsor you. They show on your public page."
-            focal={<BigCount n={partners.length} word={partners.length === 1 ? 'partner' : 'partners'} />}
-          />
           {/* ── Partners and sponsors ── */}
           <Group
             title="Partners and Sponsors" emoji="Briefcase" icon={Briefcase} tint={TINT_GOLD_BG}
@@ -4103,7 +4113,7 @@ export default function SettingsPage() {
                   >
                     <PartnerDisc logoUrl={claim.requester_logo_url} acronym={claim.requester_acronym} />
                     <div className="flex-1 min-w-0">
-                      <p style={{ fontSize: TYPE_PX.hint, color: '#B6871F', fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', fontVariantNumeric: 'tabular-nums' }}>
+                      <p style={{ fontSize: TYPE_PX.hint, color: '#8A6614', fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
                         {claim.requester_acronym}{year ? ' · ' + year : ''}
                       </p>
                       <p className="font-semibold text-sm [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>
@@ -4157,15 +4167,6 @@ export default function SettingsPage() {
         </div>
       )}
 
-      {activeTab === 'organizers' && (
-        <div className="mb-5">
-          <SectionHead emoji="Busts in silhouette" icon={Users2} tint={TINT_GREEN_BG}
-            title="Your Team"
-            line={pendingInvites.length > 0 ? `${pendingInvites.length} ${pendingInvites.length === 1 ? 'invite is' : 'invites are'} waiting.` : 'Who runs it with you, and what each person can open.'}
-            focal={<BigCount n={organizers.length} word={organizers.length === 1 ? 'person' : 'people'} />}
-          />
-        </div>
-      )}
       {activeTab === 'organizers' && (() => {
         // ── The team, drawn as a hierarchy ──────────────────────────────────
         // Not a stack of rows: a tree. Rank 1 holds the owner AND the super
@@ -4205,7 +4206,7 @@ export default function SettingsPage() {
             id: 'lead',
             label: 'Owner & super admins',
             note: 'Everything, money and team included',
-            hint: 'The owner holds the conference outright and is the only person who can hand ownership on. A super admin opens every page, moves money and manages this team; the one thing they cannot do is remove the owner. Both are enforced in the database, by is_conference_owner() and can_manage_team().',
+            hint: 'The owner holds the conference outright and is the only person who can hand ownership on. A super admin opens every page, moves money and manages this team; the one thing they cannot do is remove the owner.',
             accent: '#B6871F',
             rows: [...owners, ...others.filter(o => detectBundle(o.permissions) === 'super_admin')],
           },
@@ -4213,7 +4214,7 @@ export default function SettingsPage() {
             id: 'admin',
             label: 'Admins',
             note: 'Every page, financials read-only',
-            hint: 'Opens every section and sees financials in full, but cannot change fees, add-ons, vouchers, payout details, or mark an invoice paid. That restriction is enforced by can_write_financials() in the database, not just hidden in this interface.',
+            hint: 'Opens every section and sees financials in full, but cannot change fees, add-ons, vouchers, payout details, or mark an invoice paid.',
             accent: '#1B3828',
             rows: others.filter(o => detectBundle(o.permissions) === 'admin'),
           },
@@ -4221,7 +4222,7 @@ export default function SettingsPage() {
             id: 'custom',
             label: 'Custom access',
             note: 'Only the pages picked for them',
-            hint: 'Opens exactly the sections lit up on their card. Section access is a navigation gate in this app, not a database rule. Treat it as "what they are meant to use", not as a security boundary.',
+            hint: 'Opens exactly the sections lit up on their card.',
             accent: '#B8844A',
             rows: others.filter(o => detectBundle(o.permissions) === 'custom'),
           },
@@ -4246,9 +4247,8 @@ export default function SettingsPage() {
         const rankHeader = (r: { id: string; label: string; note: string; hint: string; accent: string }, count: number) => (
           <>
             <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 mb-2">
-              <span aria-hidden style={{ width: 7, height: 7, borderRadius: 999, backgroundColor: r.accent, display: 'inline-block' }} />
-              <p className="font-bold text-[12px]" style={{ color: r.accent, fontFamily: OUTFIT, letterSpacing: '0.14em' }}>
-                {r.label.toUpperCase()}
+              <p className="font-bold text-[12px]" style={{ color: r.accent, fontFamily: OUTFIT }}>
+                {r.label}
               </p>
               <span
                 style={{
@@ -4314,7 +4314,6 @@ export default function SettingsPage() {
         // permissions audit.
         const renderMember = (org: Organizer, t: typeof TIERS[number], accent: string) => {
           const name = org.profiles?.display_name ?? 'Unknown';
-          const initials = name.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2);
           const orgIsOwner = org.role === 'owner';
           // Hidden from the public page: the portrait goes quiet — desaturated
           // and dimmed — and wears a struck-through eye. No pill needed; the
@@ -4349,38 +4348,17 @@ export default function SettingsPage() {
                 }}
               >
                 <ProfileLink userId={org.user_id} name={name} className="flex-shrink-0">
-                  {org.profiles?.avatar_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={org.profiles.avatar_url}
-                      alt={name}
-                      className="rounded-full object-cover"
-                      style={{
-                        width: t.avatar, height: t.avatar, display: 'block',
-                        outline: '1px solid rgba(0, 0, 0, 0.1)', outlineOffset: -1,
-                        filter: hidden ? 'grayscale(1)' : 'none',
-                        opacity: hidden ? 0.5 : 1,
-                        transitionProperty: 'filter, opacity',
-                        transitionDuration: '200ms', transitionTimingFunction: EASE,
-                      }}
-                    />
-                  ) : (
-                    <div
-                      className="flex items-center justify-center rounded-full font-bold"
-                      style={{
-                        width: t.avatar, height: t.avatar, fontFamily: OUTFIT,
-                        fontSize: Math.round(t.avatar * 0.32),
-                        background: orgIsOwner
-                          ? 'linear-gradient(150deg, rgba(238,217,138,0.5), rgba(182,135,31,0.28))'
-                          : `linear-gradient(150deg, ${accent}26, ${accent}12)`,
-                        color: orgIsOwner ? '#7A5A10' : '#1B3828',
-                        filter: hidden ? 'grayscale(1)' : 'none',
-                        opacity: hidden ? 0.5 : 1,
-                      }}
-                    >
-                      {initials}
-                    </div>
-                  )}
+                  <PersonFace
+                    name={name}
+                    url={org.profiles?.avatar_url}
+                    size={t.avatar}
+                    style={{
+                      filter: hidden ? 'grayscale(1)' : 'none',
+                      opacity: hidden ? 0.5 : 1,
+                      transitionProperty: 'filter, opacity',
+                      transitionDuration: '200ms', transitionTimingFunction: EASE,
+                    }}
+                  />
                 </ProfileLink>
 
                 {/* Struck-through eye, bottom-left of the portrait. */}
@@ -4471,57 +4449,13 @@ export default function SettingsPage() {
 
         return (
         <div>
-          {/* Header: title, one-line purpose, and the "+" that starts the flow */}
-          <div className="flex items-start gap-3 mb-1">
-            <div className="flex-1 min-w-0">
-              <p className="font-semibold text-base" style={{ color: '#1C1410', fontFamily: OUTFIT, textWrap: 'balance' }}>
-                Organizing Team
-              </p>
-              <p className="text-sm mt-1" style={{ color: NEU.inkSoft, fontFamily: OUTFIT, textWrap: 'pretty' }}>
-                {canManageTeam
-                  ? 'Your team as a hierarchy: who holds the conference, who can do everything, and who has been given a hand-picked set of pages. Hide anyone from your public page from their card.'
-                  : 'Your team as a hierarchy: who holds the conference, who can do everything, and who has been given a hand-picked set of pages.'}
-              </p>
+          {/* The page is already titled Team Members and each level counts itself. From md the
+              button sits on the title's own line (team/page.tsx, 44px + 12px margin). */}
+          {canManageTeam && (
+            <div className="relative flex justify-end mb-3 md:-mt-14">
+              <CrispButton onClick={openInviteFlow}><Plus size={16} strokeWidth={2.6} aria-hidden /> Invite someone</CrispButton>
             </div>
-            {canManageTeam && (
-              <button
-                onClick={openInviteFlow}
-                aria-label="Invite someone to the organizing team"
-                className="flex items-center justify-center rounded-2xl flex-shrink-0 focus:outline-none"
-                style={{
-                  width: 44, height: 44, backgroundColor: '#1B3828', color: '#EED98A', border: 'none',
-                  boxShadow: '0 2px 6px rgba(27,56,40,0.22)', cursor: 'pointer',
-                  transitionProperty: 'background-color, scale, box-shadow',
-                  transitionDuration: '160ms', transitionTimingFunction: EASE,
-                }}
-                onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = '#2A5A3C'; }}
-                onMouseLeave={(e) => { const t = e.currentTarget as HTMLElement; t.style.backgroundColor = '#1B3828'; t.style.scale = '1'; }}
-                onMouseDown={(e) => { (e.currentTarget as HTMLElement).style.scale = '0.96'; }}
-                onMouseUp={(e) => { (e.currentTarget as HTMLElement).style.scale = '1'; }}
-              >
-                <Plus size={20} strokeWidth={2.6} />
-              </button>
-            )}
-          </div>
-
-          {/* Team shape at a glance — tabular so it does not jitter as members
-              move between ranks. */}
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-4 mb-6">
-            {visibleRanks.map(r => (
-              <span key={r.id} className="flex items-center gap-1.5" style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', color: r.accent }}>
-                <span aria-hidden style={{ width: 8, height: 8, borderRadius: 999, backgroundColor: r.accent, display: 'inline-block' }} />
-                <span style={{ fontVariantNumeric: 'tabular-nums' }}>{r.rows.length}</span>
-                {r.label.toUpperCase()}
-              </span>
-            ))}
-            {showInvited && (
-              <span className="flex items-center gap-1.5" style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em', color: NEU.inkSoft }}>
-                <span aria-hidden style={{ width: 8, height: 8, borderRadius: 999, border: '1.5px dashed #B6871F', display: 'inline-block' }} />
-                <span style={{ fontVariantNumeric: 'tabular-nums' }}>{pendingInvites.length}</span>
-                INVITED
-              </span>
-            )}
-          </div>
+          )}
 
           {organizers.length === 0 && !showInvited && (
             <p className="text-sm py-2" style={{ color: NEU.inkSoft, fontFamily: OUTFIT }}>No team members yet.</p>
@@ -4672,14 +4606,6 @@ export default function SettingsPage() {
             </div>
           )}
 
-          {/* Honest footnote. Section access is a navigation gate; the two
-              capabilities below it are real database rules. Saying so here is
-              cheaper than someone assuming otherwise. */}
-          <p className="text-xs mt-5" style={{ color: NEU.inkSoft, fontFamily: OUTFIT, textWrap: 'pretty', lineHeight: 1.55 }}>
-            Section access decides which pages a member can open. The team and money
-            capabilities go further: managing this team and changing financial details
-            are both refused by the database, not merely hidden here.
-          </p>
         </div>
         );
       })()}
@@ -4865,20 +4791,11 @@ export default function SettingsPage() {
 
       {/* ── Invite flow: email → role → privileges ────────────────────────── */}
       {inviteOpen && (
-        <Portal>
-          <div
-            className="fixed inset-0 flex items-center justify-center px-4"
-            style={{ zIndex: 130, backgroundColor: 'rgba(28,20,16,0.42)', backdropFilter: 'blur(3px)' }}
-            onMouseDown={(e) => { if (e.target === e.currentTarget && !inviting) setInviteOpen(false); }}
-          >
+          <ModalOverlay onClose={() => { if (!inviting) setInviteOpen(false); }} closeOnEscape={false} label="Invite a team member" paddingClassName="px-4 py-10 z-[130]!">
             <div
-              role="dialog"
-              aria-modal="true"
-              aria-label="Invite a team member"
-              className="w-full"
               style={{
-                maxWidth: 520, maxHeight: '86vh', overflowY: 'auto',
-                backgroundColor: '#FAF8F3', border: '1.5px solid #D8CDB6', borderRadius: 24,
+                width: 520, maxWidth: 'calc(100vw - 32px)', maxHeight: MODAL_PANEL_MAX_HEIGHT, overflowY: 'auto',
+                backgroundColor: '#FAF8F3', border: '1.5px solid #D8CDB6', borderRadius: 28,
                 boxShadow: '0 26px 70px rgba(27,56,40,0.30)', padding: 24,
               }}
             >
@@ -4898,8 +4815,8 @@ export default function SettingsPage() {
                 ))}
               </div>
 
-              <p className="font-bold text-[12px] mb-1" style={{ color: NEU.inkSoft, fontFamily: OUTFIT, letterSpacing: '0.14em' }}>
-                STEP {inviteStep} OF 3
+              <p className="font-bold text-[12px] mb-1" style={{ color: NEU.inkSoft, fontFamily: OUTFIT }}>
+                Step {inviteStep} of 3
               </p>
 
               {inviteStep === 1 && (
@@ -5146,8 +5063,7 @@ export default function SettingsPage() {
                 )}
               </div>
             </div>
-          </div>
-        </Portal>
+          </ModalOverlay>
       )}
       {/* ── Member sheet ─────────────────────────────────────────────────────
           Everything that would otherwise crowd a node of the tree: the public
@@ -5163,7 +5079,6 @@ export default function SettingsPage() {
         // handleMoveOrganizer expects.
         const idx = organizers.findIndex(o => o.id === org.id);
         const name = org.profiles?.display_name ?? 'Unknown';
-        const initials = name.split(' ').map((n: string) => n[0]).join('').toUpperCase().slice(0, 2);
         const orgIsOwner = org.role === 'owner';
         const perms = org.permissions ?? {};
         const bundle = detectBundle(perms);
@@ -5178,45 +5093,17 @@ export default function SettingsPage() {
         );
 
         return (
-          <Portal>
-            <div
-              className="fixed inset-0 flex items-center justify-center px-4"
-              style={{ zIndex: 130, backgroundColor: 'rgba(28,20,16,0.42)', backdropFilter: 'blur(3px)' }}
-              onMouseDown={(e) => { if (e.target === e.currentTarget) close(); }}
-            >
+          <ModalOverlay onClose={close} closeOnEscape={false} label={`Manage ${name}`} paddingClassName="px-4 py-10 z-[130]!">
               <div
-                role="dialog"
-                aria-modal="true"
-                aria-label={`Manage ${name}`}
-                className="w-full"
                 style={{
-                  maxWidth: 520, maxHeight: '86vh', overflowY: 'auto',
-                  backgroundColor: '#FAF8F3', border: '1.5px solid #D8CDB6', borderRadius: 24,
+                  width: 520, maxWidth: 'calc(100vw - 32px)', maxHeight: MODAL_PANEL_MAX_HEIGHT, overflowY: 'auto',
+                  backgroundColor: '#FAF8F3', border: '1.5px solid #D8CDB6', borderRadius: 28,
                   boxShadow: '0 26px 70px rgba(27,56,40,0.30)', padding: 24,
                 }}
               >
                 {/* Identity */}
                 <div className="flex items-center gap-3.5">
-                  {org.profiles?.avatar_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={org.profiles.avatar_url}
-                      alt={name}
-                      className="rounded-full object-cover flex-shrink-0"
-                      style={{ width: 52, height: 52, outline: '1px solid rgba(0, 0, 0, 0.1)', outlineOffset: -1 }}
-                    />
-                  ) : (
-                    <div
-                      className="flex items-center justify-center rounded-full font-bold flex-shrink-0"
-                      style={{
-                        width: 52, height: 52, fontFamily: OUTFIT, fontSize: TYPE_PX.card,
-                        backgroundColor: orgIsOwner ? 'rgba(182,135,31,0.16)' : 'rgba(27,56,40,0.10)',
-                        color: orgIsOwner ? '#7A5A10' : '#1B3828',
-                      }}
-                    >
-                      {initials}
-                    </div>
-                  )}
+                  <PersonFace name={name} url={org.profiles?.avatar_url} size={52} />
                   <div className="flex-1 min-w-0">
                     <p className="font-black text-lg [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontFamily: OUTFIT, textWrap: 'balance' }}>
                       {name}
@@ -5244,7 +5131,7 @@ export default function SettingsPage() {
 
                 {/* ── Public page ─────────────────────────────────────────── */}
                 <div className="mt-6 pt-5" style={{ borderTop: '1px solid #E4DAC4' }}>
-                  {groupHeading('PUBLIC CONFERENCE PAGE')}
+                  {groupHeading('Public Conference Page')}
                   <div className="flex items-center justify-between gap-3">
                     <div className="min-w-0">
                       <p className="font-semibold text-sm" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
@@ -5257,6 +5144,7 @@ export default function SettingsPage() {
                     <span className="flex-shrink-0">
                       <PillToggle
                         value={org.show_on_public}
+                        label="Show on the public page"
                         onChange={() => toggleOrganizerPublic(org.id)}
                         size="md"
                         disabled={!canManageTeam}
@@ -5331,12 +5219,10 @@ export default function SettingsPage() {
 
                 {/* ── Privileges ──────────────────────────────────────────── */}
                 <div className="mt-6 pt-5" style={{ borderTop: '1px solid #E4DAC4' }}>
-                  {groupHeading('WHAT THEY CAN OPEN')}
+                  {groupHeading('What They Can Open')}
                   {orgIsOwner ? (
                     <p className="text-sm" style={{ color: NEU.inkSoft, fontFamily: OUTFIT, textWrap: 'pretty', lineHeight: 1.55 }}>
-                      The owner opens every page and can do everything, including handing ownership
-                      on. That is enforced by is_conference_owner() in the database and is not a
-                      bundle anyone can pick from a menu.
+                      The owner opens every page and can do everything, including handing ownership on.
                     </p>
                   ) : (
                     <>
@@ -5434,7 +5320,7 @@ export default function SettingsPage() {
                           onClick={editable ? () => toggleFinancialsReadOnly(org.id) : undefined}
                           disabled={!editable}
                           title={readOnlyMoney
-                            ? 'Financials are read-only for this member: they see fees, invoices and payouts but cannot change them. Enforced in the database.'
+                            ? 'Financials are read-only for this member: they see fees, invoices and payouts but cannot change them.'
                             : 'This member can change financial details. Click to make financials read-only for them.'}
                           aria-pressed={readOnlyMoney}
                           className="flex items-center gap-1.5 mt-3 focus:outline-none"
@@ -5485,8 +5371,7 @@ export default function SettingsPage() {
                 )}
 
               </div>
-            </div>
-          </Portal>
+          </ModalOverlay>
         );
       })()}
 

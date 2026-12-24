@@ -1,32 +1,26 @@
 'use client';
 
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { X, Mic, FileText, ScrollText, Users, Gavel, Trophy, History as HistoryIcon, ExternalLink, Clock, Megaphone, Radio, Medal } from 'lucide-react';
+import { X, FileText, Users, Trophy, History as HistoryIcon, ExternalLink, Megaphone, Radio, Medal } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import {
   slateState, SLATE_STATE_LABEL, slateCompleteness, chairDeadline, configForCommittee,
-  type AwardsConfig, type AwardTier, type ConferenceAwardRow, type SlateState,
+  type AwardsConfig, type ConferenceAwardRow, type SlateState,
 } from '@/lib/awards';
 import { loadCommitteeAwards } from '@/lib/awardsService';
-import { CircleFlag } from '@/components/CircleFlag';
+import { CircleFlag, SeatCircleFlag } from '@/components/CircleFlag';
 import { LogoDisc } from '@/components/LogoDisc';
-import { getCountryByName } from '@/lib/countries';
+import { getCountryByName, getCountryDisplayName } from '@/lib/countries';
 import Portal from '@/components/Portal';
 import ProfileLink from '@/components/ProfileLink';
+import PersonFace from '@/components/PersonFace';
+import CrispButton from '@/components/CrispButton';
+import { HoverHint } from '@/components/HoverHint';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { useModalEscape } from '@/components/ModalOverlay';
 import { useDialogFocusTrap } from '@/components/dialogFocus';
-import Avatar from '@/components/Avatar';
-import {
-  NeuInset, NeuIconDisc, NEU, NEU_GRADIENTS, type NeuGradient, OUTFIT, EASE,
-} from '@/components/neu';
-// `NEU.muted` measures 2.81:1 on this surface and no longer appears in this
-// file at all: every label, caption and sentence here is SOFT (5.55:1). The two
-// accent colours that were also carrying text are read through their inks —
-// `NEU.green` is 4.30:1 and drops to 3.86:1 inside the adopted-resolution tint,
-// so GREEN_INK carries the words and `NEU.green` survives on dots and fills
-// only, where the 3:1 non-text bar applies. See ./tokens for the full sweep.
+import { NEU, OUTFIT, EASE } from '@/components/neu';
 import { SessionScoreboardBoard, SessionLoadState } from './SessionBoard';
 import { SessionDocuments } from './SessionDocuments';
 import { SessionAttendance } from './SessionAttendance';
@@ -91,10 +85,7 @@ export interface FeedbackEntry {
   /** WHAT the speech was about: the caucus topic or motion label, or the committee
    *  topic on the GSL. `speechContext` is a three-value enum, so without this every
    *  note in a long session reads the same.
-   *
-   *  OPTIONAL, unlike the fields above, because this wall's loader
-   *  (`live/page.tsx`) does not select `speech_topic` / `spoken_at` yet — adding the
-   *  two column names to that one `.select()` is all it takes to light this up. */
+   *  Optional for older loaders. */
   speechTopic?: string | null;
   /** When the SPEECH happened, which is not `createdAt` — that is when the chair
    *  typed, and can be an hour later for a note written on a past speech. */
@@ -111,9 +102,6 @@ export interface LiveCommittee {
     totalSlots: number;
     sessionId: string | null;
     sessionCode: string | null;
-    /** RETIRED (owner, 23 Oct 2026: no organiser release date any more). The live
-     *  wall no longer reads or shows it; optional so older loaders still type. */
-    releasedToChairsAt?: string | null;
     /** `conference_committees.delegation_size` — 1, 2 or 3 (a shared
      *  country: that many people share one country seat).
      *
@@ -265,11 +253,6 @@ export function cardStatus(lc: LiveCommittee): CardStatus {
   return 'live';
 }
 
-/** The three statuses that mean "a room is actually doing something right now". */
-export function isOnTheFloor(s: CardStatus): boolean {
-  return s === 'live' || s === 'roll-call' || s === 'resumed';
-}
-
 export const PHASE_LABELS: Record<string, string> = {
   'pre-session': 'Pre-session',
   'roll-call': 'Roll Call',
@@ -313,14 +296,94 @@ export function computeScores(lc: LiveCommittee): { country: string; total: numb
 
 // ── Small shared bits ───────────────────────────────────────────────────────
 
-function Eyebrow({ children }: { children: React.ReactNode }) {
+const H3: React.CSSProperties = { margin: 0, fontFamily: OUTFIT, fontSize: 17, fontWeight: 800, letterSpacing: '-0.01em', color: NEU.ink };
+const LINE: React.CSSProperties = { margin: 0, fontFamily: OUTFIT, fontSize: 15, lineHeight: 1.45, color: SOFT };
+const LINK = 'inline-flex items-center min-h-[44px] p-0 border-0 bg-transparent cursor-pointer text-[15px] font-bold text-[#1B3828] underline underline-offset-4 rounded focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B6871F]';
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n.toLocaleString('en-GB')} ${n === 1 ? one : many}`;
+
+/** The top of every pop-up here: the logo or flag, the name, then plain lines under it. */
+export function ModalHead({ mark, title, lines = [] }: { mark: React.ReactNode; title: string; lines?: (string | null | undefined)[] }) {
   return (
-    <p
-      className="text-[11px] font-bold uppercase"
-      style={{ color: SOFT, fontFamily: OUTFIT, letterSpacing: '0.08em' }}
-    >
-      {children}
+    <div className="flex items-center gap-4 mb-6" style={{ paddingInlineEnd: 36, fontFamily: OUTFIT }}>
+      <span className="flex-shrink-0">{mark}</span>
+      <div className="min-w-0">
+        <h2 className="[overflow-wrap:anywhere]" style={{ margin: 0, fontSize: 26, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.12, color: NEU.ink }}>{title}</h2>
+        {lines.filter(Boolean).map((l) => (
+          <p key={l} className="[overflow-wrap:anywhere]" style={{ ...LINE, marginTop: 3 }}>{l}</p>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** One number large, with its words beside it. */
+export function BigFigure({ value, words }: { value: string; words: string }) {
+  return (
+    <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1" style={{ margin: 0, fontFamily: OUTFIT }}>
+      <span style={{ fontSize: 56, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1, color: NEU.forest, fontVariantNumeric: 'tabular-nums' }}>{value}</span>
+      <span style={{ fontSize: 17, fontWeight: 600, color: SOFT }}>{words}</span>
     </p>
+  );
+}
+
+/** What a room has done: the speaking time large, the rest in a sentence. Before anybody
+ *  has spoken, the number is who is in the room. */
+export function RoomHeadline({ data, onOpenDocs }: {
+  data: LiveCommittee;
+  /** Makes the papers in the sentence open the Documents tab. */
+  onOpenDocs?: (type: DocFilter) => void;
+}) {
+  const seconds = data.speechLogs.reduce((sum, l) => sum + (l.seconds || 0), 0);
+  const { present, total } = presence(data);
+  // Counted from the ledger: rows of the `motions` table are deleted on accept and on reject.
+  const motions = data.eventLogs.filter((e) => e.type === 'motion-raised').length;
+  const wps = data.documents.filter((d) => d.type === 'working-paper').length;
+  const drs = data.documents.filter((d) => d.type === 'draft-resolution').length;
+  const paper = (n: number, one: string, type: DocFilter) => (onOpenDocs && n > 0
+    ? <button key={type} type="button" onClick={() => onOpenDocs(type)} className="p-0 border-0 bg-transparent cursor-pointer font-bold text-[#1B3828] underline underline-offset-4 rounded focus:outline-none focus-visible:outline-2 focus-visible:outline-[#B6871F]">{plural(n, one)}</button>
+    : <span key={type}>{plural(n, one)}</span>);
+  return (
+    <div>
+      {seconds > 0
+        ? <BigFigure value={seconds < 3600 ? fmtClock(seconds) : fmtSpeakingTotal(seconds)} words="spoken so far" />
+        : <BigFigure value={String(present)} words={`of ${plural(total, 'delegation')} in the room`} />}
+      <p style={{ margin: '14px 0 0', fontFamily: OUTFIT, fontSize: 16, fontWeight: 600, lineHeight: 1.55, color: NEU.ink }}>
+        {plural(data.speechLogs.length, 'speech', 'speeches')},{' '}
+        <HoverHint text="Motions a chair accepted. A rejected motion leaves no record"><span>{plural(motions, 'motion')}</span></HoverHint>,{' '}
+        {paper(wps, 'working paper', 'working-paper')} and {paper(drs, 'draft resolution', 'draft-resolution')}
+        {seconds > 0 && <>, with {present} of {plural(total, 'delegation')} in the room</>}
+      </p>
+    </div>
+  );
+}
+
+/** A delegation's flag, with the room's own crest or party colour when it has one. */
+function RoomFlag({ data, country, size }: { data: LiveCommittee; country: string; size: number }) {
+  const d = data.delegates.find((x) => x.country === country);
+  return <SeatCircleFlag seat={{ country, logoUrl: d?.logoUrl ?? null, groupColor: d?.groupColor ?? null, groupShort: d?.groupShort ?? null }} size={size} decorative fallback="initials" />;
+}
+
+/** The five delegations that have spoken longest. */
+function TopSpeakers({ data }: { data: LiveCommittee }) {
+  const by = new Map<string, number>();
+  for (const l of data.speechLogs) if (l.country && l.seconds > 0) by.set(l.country, (by.get(l.country) ?? 0) + l.seconds);
+  const rows = [...by.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  if (rows.length === 0) return null;
+  const max = rows[0][1];
+  return (
+    <ul className="flex flex-col gap-3 mt-6" style={{ listStyle: 'none', padding: 0, marginBottom: 0, fontFamily: OUTFIT }} aria-label="Longest speaking time">
+      {rows.map(([country, secs]) => (
+        <li key={country} className="grid items-center gap-3" style={{ gridTemplateColumns: '28px minmax(0,1fr) minmax(56px,1.4fr) 58px' }}>
+          <RoomFlag data={data} country={country} size={28} />
+          <span className="min-w-0 [overflow-wrap:anywhere]" style={{ fontSize: 15.5, fontWeight: 700, color: NEU.ink, lineHeight: 1.25 }}>{getCountryDisplayName(country, 'en')}</span>
+          <span aria-hidden style={{ height: 8, borderRadius: 8, backgroundColor: '#E9E1D1', overflow: 'hidden' }}>
+            <span style={{ display: 'block', height: '100%', borderRadius: 8, width: `${Math.max(3, (secs / max) * 100)}%`, backgroundColor: NEU.forest }} />
+          </span>
+          <span className="text-end" style={{ fontSize: 14.5, fontWeight: 700, color: NEU.ink, fontVariantNumeric: 'tabular-nums' }}>{secs < 3600 ? fmtClock(secs) : fmtSpeakingTotal(secs)}</span>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -456,8 +519,8 @@ export function ModalShell({ children, onClose, maxWidth = 672, rail, label }: {
           means once the tabs are part of the object. */}
       <div
         ref={layerRef}
-        className={`fixed inset-0 z-50 flex items-center justify-center px-3 py-5 sm:px-4 sm:py-8${rail ? ' lg:pe-[156px]' : ''}`}
-        style={{ backgroundColor: 'rgba(27,20,16,0.42)' }}
+        className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center pt-9 sm:px-4 sm:py-8${rail ? ' lg:pe-[156px]' : ''}`}
+        style={{ backgroundColor: 'rgba(40,30,16,0.55)' }}
         onClick={onClose}
       >
         {/* THE POSITIONING SHELL, and the reason the rail cannot be inside the
@@ -499,7 +562,7 @@ export function ModalShell({ children, onClose, maxWidth = 672, rail, label }: {
             <>
               <div
                 ref={topRailRef}
-                className="lg:hidden flex flex-nowrap items-end overflow-x-auto flex-shrink-0"
+                className="lg:hidden flex flex-nowrap items-end overflow-x-auto flex-shrink-0 ps-3 sm:ps-0"
                 style={{
                   // -12 rather than -10: the card must cover the strip's own
                   // 6px horizontal scrollbar (globals.css styles it visibly and
@@ -529,24 +592,23 @@ export function ModalShell({ children, onClose, maxWidth = 672, rail, label }: {
             </>
           )}
         <div
-          className={`w-full rounded-[22px] p-5 sm:p-7 lg:p-8 relative overflow-y-auto${rail ? ' max-h-[calc(100vh-94px)] sm:max-h-[calc(100vh-118px)] lg:max-h-[calc(100vh-64px)]' : ''}`}
+          // A sheet from the bottom edge on a phone, a card from 640px up, like PopupCard.
+          className={`w-full rounded-t-[28px] sm:rounded-[28px] p-5 pb-[max(20px,env(safe-area-inset-bottom))] sm:p-7 relative overflow-y-auto overscroll-contain ${rail ? 'max-h-[calc(100dvh-76px)] sm:max-h-[calc(100dvh-104px)] lg:max-h-[calc(100dvh-64px)]' : 'max-h-[calc(100dvh-44px)] sm:max-h-[calc(100dvh-64px)]'}`}
           style={{
-            backgroundColor: NEU.surface, boxShadow: NEU.out, fontFamily: OUTFIT,
+            backgroundColor: '#FFFFFF', boxShadow: '0 1px 2px rgba(60,44,20,.10), 0 30px 70px -24px rgba(40,28,12,.55)', fontFamily: OUTFIT,
             // The card paints ON TOP of the rail, so the tabs read as bookmarks
             // tucked behind its edge rather than as buttons floating beside it.
             zIndex: 1,
-            ...(rail ? {} : { maxHeight: 'calc(100vh - 64px)' }),
           }}
         >
           <button
+            type="button"
             onClick={onClose}
-            className="absolute top-5 right-5 inline-flex items-center justify-center rounded-full focus:outline-none"
-            style={{ width: 32, height: 32, color: SOFT, backgroundColor: NEU.surface, boxShadow: NEU.outSm, transition: `box-shadow 200ms ${EASE}`, cursor: 'pointer' }}
-            onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSmHover; (e.currentTarget as HTMLElement).style.color = NEU.ink; }}
-            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSm; (e.currentTarget as HTMLElement).style.color = SOFT; }}
+            className="absolute top-3 end-3 z-[2] inline-flex items-center justify-center rounded-full bg-[#F1ECE1] hover:bg-[#E7DFCE] text-[#1C1410] cursor-pointer transition-colors after:absolute after:-inset-2 after:content-[''] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B6871F]"
+            style={{ width: 32, height: 32, border: 'none' }}
             aria-label="Close"
           >
-            <X size={16} />
+            <X size={17} strokeWidth={2.6} aria-hidden />
           </button>
           {children}
         </div>
@@ -596,12 +658,12 @@ export function RailTab({
       aria-disabled={disabled || undefined}
       title={title}
       aria-current={active ? 'page' : undefined}
-      className="inline-flex items-center gap-2 focus:outline-none"
+      className="inline-flex items-center gap-2 focus:outline-none focus-visible:outline-2 focus-visible:outline-[#B6871F]"
       style={{
         border: 'none', cursor: disabled ? 'not-allowed' : 'pointer', fontFamily: OUTFIT,
         opacity: disabled ? 0.55 : 1,
         fontSize: 14.5, fontWeight: 800, letterSpacing: '0.01em', color: ink,
-        backgroundColor: active ? NEU.surface : NEU.base,
+        backgroundColor: active ? '#FFFFFF' : '#F1EAD9',
         boxShadow: active
           ? (side
               ? 'inset 0 0 0 1px rgba(27,56,40,0.12), 4px 3px 12px -4px rgba(27,56,40,0.22)'
@@ -609,7 +671,7 @@ export function RailTab({
           : NEU.outSm,
         ...(side
           ? {
-              borderRadius: '0 12px 12px 0',
+              borderRadius: '0 14px 14px 0',
               padding: '12px 14px 12px 18px', minHeight: 48,
               width: 184, justifyContent: 'flex-start',
               transform: active ? 'translateX(3px)' : 'translateX(0)',
@@ -618,7 +680,7 @@ export function RailTab({
               // Bookmark, not pill: rounded on top, square where it meets the
               // card. 44px tall INCLUDING the 10px that is tucked under the
               // card, so the visible tab is 34px and the touch target is 44.
-              borderRadius: '12px 12px 0 0',
+              borderRadius: '14px 14px 0 0',
               padding: '12px 16px 22px 16px',
               minHeight: 50, flexShrink: 0, whiteSpace: 'nowrap',
               transform: active ? 'translateY(3px)' : 'translateY(0)',
@@ -640,76 +702,6 @@ export function RailTab({
         </span>
       )}
     </button>
-  );
-}
-
-function StatTile({ icon: Icon, emoji, gradient, value, label, onClick, title }: {
-  icon: LucideIcon; emoji: string; gradient: NeuGradient; value: string; label: string;
-  onClick?: () => void;
-  /** The caveat this figure carries, if it carries one.
-   *
-   *  These used to be a paragraph printed under the tile grid — "Speeches counts
-   *  logged speeches only… Motions raised counts motions a chair accepted…" —
-   *  which the owner asked to remove. The caveats are true and are not dropped;
-   *  they moved here, onto the number they qualify, where a reader who wonders
-   *  can get them and a reader who does not is not made to read them. A native
-   *  `title` is the right affordance for a one-line explainer (AGENTS.md, UI
-   *  RULES: informational hints reveal on hover, never on click) and cannot be
-   *  clipped by the modal's own scroll container. */
-  title?: string;
-}) {
-  // THE TILE STACKS BELOW `sm`, AND THAT IS THE FIX, NOT A PREFERENCE.
-  //
-  // Measured at 375px: the grid is two columns, so a tile is 133px wide. Take
-  // its 28px of padding, the 36px disc and the 12px gap and the text column is
-  // left with 55px. "Total speaking time" needs 102px and was `truncate`d to
-  // "Total spea…"; worse, the VALUE was truncated too — `9/11` needs 38px and
-  // had 7, so the headline figure on the Delegates-present tile rendered as a
-  // sliver. That is a large part of "scores seem broken" on a phone.
-  //
-  // Below `sm` the disc sits ABOVE the figure instead of beside it, which hands
-  // the full 105px to both lines, and the label wraps rather than truncating.
-  const body = (
-    <>
-      <span className="flex-shrink-0 hidden sm:inline-flex">
-        <NeuIconDisc gradient={gradient} emoji={emoji} icon={Icon} size={36} />
-      </span>
-      <span className="flex-shrink-0 inline-flex sm:hidden">
-        <NeuIconDisc gradient={gradient} emoji={emoji} icon={Icon} size={26} />
-      </span>
-      <div className="min-w-0 text-left">
-        <p className="font-black text-lg sm:text-xl leading-none" style={{ color: NEU.ink, fontFamily: OUTFIT, fontVariantNumeric: 'tabular-nums' }}>{value}</p>
-        <p className="text-[11px] font-semibold mt-1 leading-tight" style={{ color: SOFT, fontFamily: OUTFIT, textWrap: 'pretty' }}>{label}</p>
-      </div>
-    </>
-  );
-  // A tile that leads somewhere says so by behaving like a control; the rest
-  // stay inert insets.
-  if (onClick) {
-    return (
-      <button
-        onClick={onClick}
-        className="flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-3 w-full focus:outline-none"
-        style={{
-          backgroundColor: NEU.base, borderRadius: 14, padding: '11px 12px',
-          boxShadow: NEU.inSm, border: 'none', cursor: 'pointer',
-          transition: `box-shadow 200ms ${EASE}`,
-        }}
-        onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.boxShadow = `inset 0 0 0 1px rgba(27,56,40,0.22)`; }}
-        onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.boxShadow = NEU.inSm; }}
-        title={title ?? 'Open this section'}
-      >
-        {body}
-      </button>
-    );
-  }
-  return (
-    <NeuInset className="flex items-center gap-3" style={{ padding: '11px 12px', borderRadius: 14 }}>
-      {/* The caveat rides on a wrapper rather than on `NeuInset`, which takes no
-          `title` — and `neu.tsx` is a shared surface another workstream is
-          editing, so it is not widened for this. */}
-      <span title={title} className="flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-3 w-full min-w-0">{body}</span>
-    </NeuInset>
   );
 }
 
@@ -834,38 +826,10 @@ export function RecapModal({
     setTab('history');
   }
 
-  // Speech-only: `speechLogs` no longer carries motions, rights of reply or
-  // manual point adjustments, so this tile stops over-reporting.
-  const speeches = data.speechLogs.length;
-
-  // MOTIONS RAISED, from the ledger — replacing "Motions pending", which the
-  // owner asked to drop.
-  //
-  // It is NOT derivable from the `motions` table: rows there are hard-deleted on
-  // BOTH accept and reject (`committeeService.ts:683, 688, 846, 851, 884`), which
-  // is why that whole table holds about five rows platform-wide. `motion-raised`
-  // ledger events survive — 95 of them in production.
-  const motionsLogged = data.eventLogs.filter((e) => e.type === 'motion-raised').length;
-
-  // TOTAL SPEAKING TIME — fully derivable, no caveat needed. All 333 production
-  // speech rows carry their own `seconds`.
-  const totalSpeakingSeconds = data.speechLogs.reduce((sum, l) => sum + (l.seconds || 0), 0);
-
-  const wps = data.documents.filter((d) => d.type === 'working-paper').length;
-  const drs = data.documents.filter((d) => d.type === 'draft-resolution').length;
-  const { present, total: votingTotal } = presence(data);
-  const observers = data.delegates.filter((d) => d.isObserver).length;
-
+  const { total: votingTotal } = presence(data);
   const scores = computeScores(data).sort((a, b) => b.total - a.total);
   const top = scores[0];
   const quietest = scores.length > 1 ? scores[scores.length - 1] : undefined;
-
-  function joinAsSecretariat() {
-    if (!session) return;
-    // The silent secretariat view (src/lib/secretariatView.ts): a read-only Commenter with
-    // no chair name. `?chairName=Secretariat` could take the gavel of an empty dais.
-    window.open(secretariatRoomHref(session.code), '_blank', 'noopener');
-  }
 
   const rail = (side: boolean) => (
     <>
@@ -920,27 +884,11 @@ export function RecapModal({
 
   return (
     <ModalShell onClose={onClose} maxWidth={760} rail={rail}>
-      {/* Header — same acronym-over-full-name rule the cards follow. */}
-      <div className="flex items-center gap-3.5 mb-1" style={{ paddingInlineEnd: 36 }}>
-        <LogoDisc src={data.conf.logoUrl} size={48} fallbackText={ident.mono} alt={ident.title} />
-        <div className="min-w-0">
-          <Eyebrow>Session recap</Eyebrow>
-          <div className="flex items-center gap-2.5 mt-0.5 flex-wrap">
-            <h2 className="font-black" style={{ color: NEU.ink, fontFamily: OUTFIT, fontSize: 24, lineHeight: 1.1 }}>
-              {ident.title}
-            </h2>
-            <span
-              className="text-[13px] font-bold"
-              style={{ color: NEU.forest, fontFamily: OUTFIT }}
-            >
-              {phaseLabel}
-            </span>
-          </div>
-        </div>
-      </div>
-      {ident.subtitle
-        ? <p className="text-sm mb-5" style={{ color: SOFT, fontFamily: OUTFIT }}>{ident.subtitle}</p>
-        : <div className="mb-5" />}
+      <ModalHead
+        mark={<LogoDisc src={data.conf.logoUrl} size={64} fallbackText={ident.mono} alt={ident.title} />}
+        title={ident.title}
+        lines={[ident.subtitle, phaseLabel]}
+      />
 
       {tab === 'overview' && (
         <>
@@ -951,99 +899,35 @@ export function RecapModal({
               detail, not scanning information, so they moved here. */}
           {floorDetail}
 
-          {/* Stat tiles. The WP and DR tiles open the Documents tab.
-              THE PARAGRAPH THAT SAT UNDER THIS GRID IS GONE, on the owner's
-              instruction: "no need for the description below 'speeches counts
-              logged…'". Both caveats it carried are still told — they moved into
-              the tiles' own hover titles, where they are available to a reader
-              who wonders and invisible to one who does not. Nothing was
-              silently dropped. */}
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-3 mb-6">
-            <StatTile
-              icon={Mic} emoji="Studio microphone" gradient={NEU_GRADIENTS.forest}
-              value={String(speeches)} label="Speeches given"
-              title="Logged speeches only. Motions, rights of reply and manual point adjustments share the same ledger but are not speeches"
-            />
-            <StatTile icon={Clock} emoji="Stopwatch" gradient={NEU_GRADIENTS.sage} value={fmtSpeakingTotal(totalSpeakingSeconds)} label="Total speaking time" />
-            <StatTile
-              icon={Gavel} emoji="Ballot box with ballot" gradient={NEU_GRADIENTS.gold}
-              value={String(motionsLogged)} label="Motions raised"
-              title="Motions a chair ACCEPTED: a rejected motion is deleted from the database outright and leaves no record, so the true total can only be higher than this"
-            />
-            <StatTile
-              icon={Users} emoji="Busts in silhouette" gradient={NEU_GRADIENTS.sage}
-              value={`${present}/${votingTotal}`} label="Delegates present"
-              title={observers > 0
-                ? `Excludes ${observers} observer${observers === 1 ? '' : 's'}, matching the chair's roll`
-                : "The voting body, matching the chair's roll"}
-            />
-            <StatTile icon={FileText} emoji="Page facing up" gradient={NEU_GRADIENTS.green} value={String(wps)} label="Working papers" onClick={wps > 0 ? () => openDocs('working-paper') : undefined} />
-            <StatTile icon={ScrollText} emoji="Scroll" gradient={NEU_GRADIENTS.amber} value={String(drs)} label="Draft resolutions" onClick={drs > 0 ? () => openDocs('draft-resolution') : undefined} />
-          </div>
+          <RoomHeadline data={data} onOpenDocs={openDocs} />
+          <TopSpeakers data={data} />
 
-          {/* Points, in summary. The full table is one tab away. */}
-          <div className="flex items-center justify-between gap-3 mb-2">
-            <Eyebrow>Points</Eyebrow>
-            <button
-              onClick={openScoreboardTab}
-              className="inline-flex items-center gap-1.5 text-[11px] font-bold rounded-full px-2.5 py-1 focus:outline-none"
-              style={{
-                color: NEU.forest, fontFamily: OUTFIT, backgroundColor: NEU.surface,
-                boxShadow: NEU.outSm, border: 'none', cursor: 'pointer',
-                transition: `box-shadow 200ms ${EASE}`,
-              }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSmHover; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSm; }}
-            >
-              <Trophy size={12} />
-              Full delegate performance
-            </button>
-          </div>
-          {scores.length > 0 && (
-            <div className="mb-6 flex flex-col gap-2">
-              {[{ label: 'Top delegate', row: top }, ...(quietest ? [{ label: 'Quietest delegate', row: quietest }] : [])].map((entry) => (
-                <NeuInset
-                  key={entry.label}
-                  className="flex flex-wrap items-center gap-x-3 gap-y-1"
-                  style={{ padding: '11px 14px', borderRadius: 14 }}
-                >
-                  {/* The label was `width: 130` at every width. On a phone that
-                      left 69px for the delegation and truncated "United
-                      Kingdom" to "United Kin…" — so it wraps onto its own line
-                      below `sm` and only becomes a fixed column when there is
-                      room for one. */}
-                  <span className="text-[11px] font-bold uppercase flex-shrink-0 basis-full sm:basis-[130px]" style={{ color: SOFT, fontFamily: OUTFIT, letterSpacing: '0.08em' }}>
-                    {entry.label}
-                  </span>
-                  <CircleFlag code={flagCodeFor(entry.row.country)} label={entry.row.country} size={24} decorative />
-                  <span className="text-sm font-bold flex-1 min-w-0 [overflow-wrap:anywhere]" style={{ color: NEU.ink, fontFamily: OUTFIT }}>{entry.row.country}</span>
-                  <span className="text-sm font-black" style={{ color: NEU.forest, fontFamily: OUTFIT, fontVariantNumeric: 'tabular-nums' }}>
-                    {entry.row.total} pts
-                  </span>
-                </NeuInset>
-              ))}
+          {/* All at zero says nothing about anybody. */}
+          {top && top.total > 0 && (
+            <div className="flex flex-col gap-2.5 mt-7" style={{ fontSize: 15.5, color: NEU.ink }}>
+              <p className="flex items-center gap-2.5" style={{ margin: 0 }}>
+                <RoomFlag data={data} country={top.country} size={28} />
+                <span className="min-w-0 [overflow-wrap:anywhere]"><b>{getCountryDisplayName(top.country, 'en')}</b>{' '}leads with {plural(top.total, 'point')}</span>
+              </p>
+              {quietest && (
+                <p className="flex items-center gap-2.5" style={{ margin: 0 }}>
+                  <RoomFlag data={data} country={quietest.country} size={28} />
+                  <span className="min-w-0 [overflow-wrap:anywhere]"><b>{getCountryDisplayName(quietest.country, 'en')}</b>{' '}has the fewest, {plural(quietest.total, 'point')}</span>
+                </p>
+              )}
             </div>
           )}
 
-          {/* Join as secretariat — the one action that belongs on every tab's
-              floor, kept on Overview so it is not repeated five times. */}
-          {session && showJoin && (
-            <button
-              onClick={joinAsSecretariat}
-              className="w-full inline-flex items-center justify-center gap-2 rounded-full py-3 font-bold text-sm focus:outline-none"
-              style={{
-                background: `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`,
-                color: NEU.gold, fontFamily: OUTFIT, border: 'none', cursor: 'pointer',
-                boxShadow: `0 4px 10px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 30%, transparent), ${NEU.outSm}`,
-                transition: `box-shadow 220ms ${EASE}, transform 220ms ${EASE}`,
-              }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)'; (e.currentTarget as HTMLElement).style.boxShadow = `0 6px 16px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 40%, transparent), ${NEU.outSmHover}`; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'; (e.currentTarget as HTMLElement).style.boxShadow = `0 4px 10px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 30%, transparent), ${NEU.outSm}`; }}
-            >
-              Open chair room
-              <ExternalLink size={14} />
-            </button>
-          )}
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 mt-7">
+            <button type="button" onClick={openScoreboardTab} className={LINK}>See every score</button>
+            {session && showJoin && (
+              // The silent secretariat view (src/lib/secretariatView.ts): read only, no chair name.
+              // `?chairName=Secretariat` could take the gavel of an empty dais.
+              <CrispButton tone="forest" external href={secretariatRoomHref(session.code)} className="max-sm:w-full">
+                Watch the room <ExternalLink size={16} aria-hidden />
+              </CrispButton>
+            )}
+          </div>
         </>
       )}
 
@@ -1055,7 +939,7 @@ export function RecapModal({
 
       {tab === 'scoreboard' && (
         <SessionLoadState loading={live.loading && !live.data} error={live.error} hasSession={!!session}>
-          {live.data && <SessionScoreboardBoard committee={live.data.committee} feedback={live.data.feedback} tabs={['ranking', 'matrix']} />}
+          {live.data && <SessionScoreboardBoard committee={live.data.committee} feedback={live.data.feedback} tabs={['ranking', 'matrix']} showChips={false} />}
         </SessionLoadState>
       )}
 
@@ -1077,18 +961,9 @@ export function RecapModal({
         />
       )}
 
-      {/* The standalone Points modal stays reachable for a reader who wants the
-          table at its own wider width; the card footer opens it directly. */}
+      {/* The same table at its own wider width. */}
       {tab === 'scoreboard' && (
-        <button
-          onClick={() => onOpenScoreboard(data)}
-          className="inline-flex items-center gap-2 mt-3 text-xs font-bold focus:outline-none"
-          style={{
-            color: NEU.forest, fontFamily: OUTFIT, background: 'transparent',
-            border: 'none', cursor: 'pointer', padding: 0,
-          }}
-        >
-          <ExternalLink size={12} />
+        <button type="button" onClick={() => onOpenScoreboard(data)} className={`${LINK} mt-4`}>
           Open this scoreboard on its own
         </button>
       )}
@@ -1097,33 +972,6 @@ export function RecapModal({
 }
 
 // ── Roster / present-delegate detail modal ──────────────────────────────────
-
-
-/** Small forest disc holding a chair's initials — a lightweight avatar. */
-function ChairAvatar({ name, size = 30 }: { name: string; size?: number }) {
-  const initials = name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? '')
-    .join('') || '?';
-  return (
-    <span
-      className="inline-flex items-center justify-center flex-shrink-0"
-      style={{
-        width: size, height: size, borderRadius: Math.round(size * 0.34),
-        background: `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`,
-        color: NEU.gold, fontFamily: OUTFIT, fontWeight: 900, fontSize: size * 0.4,
-        boxShadow: `0 3px 8px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 20%, transparent), ${NEU.outSm}`,
-        letterSpacing: '0.02em',
-      }}
-      title={name}
-    >
-      {initials}
-    </span>
-  );
-}
-
 /** Committee chairs as small labelled avatars — reused inside the roster detail.
  *  Prefers the conference dais (real profile pictures) and falls back to the
  *  names that actually joined the session, which may include a chair with no
@@ -1143,52 +991,28 @@ function ChairStrip({ chairs, chairNames, pending }: {
   const people: ChairPerson[] = chairs.length > 0
     ? chairs
     : chairNames.map((name) => ({ id: null, name, avatarUrl: null }));
+  if (people.length === 0 && pending.length === 0) return <p style={LINE}>No chairs joined yet</p>;
+  const nameStyle: React.CSSProperties = { fontSize: 15, fontWeight: 700, color: NEU.ink, lineHeight: 1.25 };
   return (
     <div>
-      <Eyebrow>Chairs</Eyebrow>
-      <div className="flex items-center gap-2 mt-2 flex-wrap">
-        {people.length === 0 && pending.length === 0 && (
-          <span className="inline-flex items-center gap-2 text-sm" style={{ color: SOFT, fontFamily: OUTFIT }}>
-            <Gavel size={14} /> No chairs joined yet
-          </span>
-        )}
-        {
-          people.map((p, i) => (
-            /* Not `nested`: this strip sits inside the modal body, which has no
-               click target of its own. A chair carried only as a name string
-               (`id: null`) renders bare — ProfileLink handles that itself. */
-            <ProfileLink key={`${p.id ?? p.name}-${i}`} userId={p.id} name={p.name}>
-              <span
-                className="inline-flex items-center gap-2 rounded-full pl-1.5 pr-3 py-1.5"
-                style={{ backgroundColor: NEU.surface, boxShadow: NEU.outSm }}
-              >
-                {p.avatarUrl
-                  ? <Avatar url={p.avatarUrl} name={p.name} size={26} rounded />
-                  : <ChairAvatar name={p.name} size={26} />}
-                <span className="text-xs font-bold [overflow-wrap:anywhere]" style={{ color: NEU.ink, fontFamily: OUTFIT, maxWidth: 180 }}>{p.name}</span>
-              </span>
-            </ProfileLink>
-          ))
-        }
-        {/* No ProfileLink: an invitee has not taken this seat, so nothing here
-            points at a CV as though they had. */}
+      <h3 style={H3}>Chairs</h3>
+      <div className="flex items-center gap-x-5 gap-y-3 mt-2.5 flex-wrap">
+        {people.map((p, i) => (
+          // A chair carried only as a name string (`id: null`) renders bare: ProfileLink handles that.
+          <ProfileLink key={`${p.id ?? p.name}-${i}`} userId={p.id} name={p.name}>
+            <span className="inline-flex items-center gap-2.5 min-w-0">
+              <PersonFace url={p.avatarUrl} name={p.name} size={36} />
+              <span className="min-w-0 [overflow-wrap:anywhere]" style={nameStyle}>{p.name}</span>
+            </span>
+          </ProfileLink>
+        ))}
+        {/* No ProfileLink: an invitee is not on the dais yet, so nothing points at a CV as though they were. */}
         {pending.map((p) => (
-          <span
-            key={p.id}
-            className="inline-flex items-center gap-2 rounded-full pl-1.5 pr-3 py-1.5"
-            style={{ backgroundColor: NEU.surface, boxShadow: NEU.outSm, opacity: 0.72 }}
-            title={`${p.name} has been invited to chair and has not accepted yet`}
-          >
-            {p.avatarUrl
-              ? <Avatar url={p.avatarUrl} name={p.name} size={26} rounded />
-              : <ChairAvatar name={p.name} size={26} />}
-            <span className="text-xs font-bold [overflow-wrap:anywhere]" style={{ color: '#7A5A10', fontFamily: OUTFIT, maxWidth: 180 }}>{p.name}</span>
-            <span
-              className="inline-flex items-center gap-1 flex-shrink-0"
-              style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, lineHeight: 1.4, color: '#7A5A10' }}
-            >
-              <Clock size={11} aria-hidden />
-              Pending
+          <span key={p.id} className="inline-flex items-center gap-2.5 min-w-0">
+            <PersonFace url={p.avatarUrl} name={p.name} size={36} />
+            <span className="min-w-0">
+              <span className="block [overflow-wrap:anywhere]" style={nameStyle}>{p.name}</span>
+              <span className="block" style={{ fontSize: 13, color: AMBER_INK }}>Invited, not accepted yet</span>
             </span>
           </span>
         ))}
@@ -1201,19 +1025,7 @@ export function RosterModal({ data, onClose }: { data: LiveCommittee; onClose: (
   const ident = committeeIdentity(data.conf);
   return (
     <ModalShell onClose={onClose}>
-      {/* Header */}
-      <div className="flex items-center gap-3.5 mb-1">
-        <LogoDisc src={data.conf.logoUrl} size={48} fallbackText={ident.mono} alt={ident.title} />
-        <div className="min-w-0">
-          <Eyebrow>Roll call · present delegates</Eyebrow>
-          <h2 className="font-black mt-0.5" style={{ color: NEU.ink, fontFamily: OUTFIT, fontSize: 24, lineHeight: 1.1 }}>
-            {ident.title}
-          </h2>
-        </div>
-      </div>
-      {data.conf.abbreviation && data.conf.abbreviation !== data.conf.name && (
-        <p className="text-sm" style={{ color: SOFT, fontFamily: OUTFIT }}>{data.conf.name}</p>
-      )}
+      <ModalHead mark={<LogoDisc src={data.conf.logoUrl} size={64} fallbackText={ident.mono} alt={ident.title} />} title={ident.title} lines={[ident.subtitle]} />
       <RosterBody data={data} />
     </ModalShell>
   );
@@ -1252,17 +1064,8 @@ export function RosterBody({ data }: { data: LiveCommittee }) {
 // conference_awards rows) rather than widening the page's polled select, so
 // the polling loop is untouched.
 
-const TIER_COLOR: Record<AwardTier, string> = {
-  gold: NEU.deepGold, silver: '#8C8C94', bronze: '#9C6B3C', special: NEU.forest,
-};
-
-const SLATE_STYLE: Record<SlateState, { bg: string; fg: string }> = {
-  off: { bg: 'rgba(27,56,40,0.08)', fg: SOFT },
-  open: { bg: 'rgba(27,56,40,0.08)', fg: SOFT },
-  submitted: { bg: 'rgba(184,132,74,0.15)', fg: AMBER_INK },
-  returned: { bg: 'rgba(139,32,32,0.08)', fg: RED },
-  approved: { bg: 'rgba(61,122,82,0.12)', fg: GREEN_INK },
-  published: { bg: NEU.forest, fg: NEU.gold },
+const SLATE_INK: Record<SlateState, string> = {
+  off: SOFT, open: SOFT, submitted: AMBER_INK, returned: RED, approved: GREEN_INK, published: GREEN_INK,
 };
 
 interface SlateStampRow {
@@ -1325,8 +1128,8 @@ function AwardsRecap({ committeeId, config: conferenceConfig, publishedAt, confe
   if (error) return <p className="text-sm" style={{ color: RED, fontFamily: OUTFIT }}>{error}</p>;
   if (!rows || !state) {
     return (
-      <div className="flex justify-center py-10">
-        <div className="w-6 h-6 rounded-full border-2 animate-spin" style={{ borderColor: NEU.forest, borderTopColor: 'transparent' }} />
+      <div className="flex flex-col gap-3 animate-pulse" aria-busy="true">
+        {[0, 1, 2].map((i) => <div key={i} style={{ height: 44, borderRadius: 12, backgroundColor: '#E8E6E1' }} />)}
       </div>
     );
   }
@@ -1339,67 +1142,51 @@ function AwardsRecap({ committeeId, config: conferenceConfig, publishedAt, confe
     );
   }
 
-  const pill = SLATE_STYLE[state];
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center gap-3 flex-wrap">
-        <Eyebrow>Award slate</Eyebrow>
-        <span
-          className="text-[11px] font-bold px-2.5 py-1 rounded-full"
-          style={{ backgroundColor: pill.bg, color: pill.fg, fontFamily: OUTFIT }}
-        >
-          {SLATE_STATE_LABEL[state]}
-        </span>
-        {completeness && (
-          <span className="text-[11px] font-bold" style={{ color: completeness.over.length ? RED : SOFT, fontFamily: OUTFIT, fontVariantNumeric: 'tabular-nums' }}>
-            {completeness.filled} of {completeness.total} slots
-            {completeness.over.length > 0 && ` · over quota: ${completeness.over.join(', ')}`}
-          </span>
-        )}
-        {deadline && state !== 'published' && state !== 'approved' && (
-          <span className="text-[11px]" style={{ color: SOFT, fontFamily: OUTFIT, marginInlineStart: 'auto' }}>
-            Chairs&apos; deadline {deadline.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}
-          </span>
-        )}
+    <div className="flex flex-col gap-5">
+      <div>
+        <h3 style={H3}>Awards</h3>
+        <p style={{ ...LINE, marginTop: 4 }}>
+          <b style={{ color: SLATE_INK[state] }}>{SLATE_STATE_LABEL[state]}</b>
+          {completeness && <>, {completeness.filled} of {completeness.total} chosen</>}
+          {completeness && completeness.over.length > 0 && <span style={{ color: RED }}>, too many for {completeness.over.join(', ')}</span>}
+          {deadline && state !== 'published' && state !== 'approved' && (
+            <>, due {deadline.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</>
+          )}
+        </p>
       </div>
 
       {stamps?.awards_return_note && state === 'returned' && (
-        <p className="text-xs rounded-lg px-3 py-2" style={{ color: RED, backgroundColor: 'rgba(139,32,32,0.06)', fontFamily: OUTFIT }}>
-          Return note: {stamps.awards_return_note}
-        </p>
+        <p style={{ ...LINE, color: RED }}>Sent back to the chairs: {stamps.awards_return_note}</p>
       )}
 
       {sorted.length === 0 ? (
-        <p className="text-sm" style={{ color: SOFT, fontFamily: OUTFIT }}>
+        <p style={LINE}>
           Nothing nominated yet. The chairs nominate from their conference page; the slate appears here as they fill it.
         </p>
       ) : (
-        <div className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-4" style={{ listStyle: 'none', margin: 0, padding: 0 }}>
           {sorted.map((r) => {
-            const type = config.types.find((t) => t.key === r.award_type);
             const code = r.country_code || flagCodeFor(r.country_name ?? '');
+            const holder = r.recipient_name && r.country_name ? r.recipient_name : null;
             return (
-              <NeuInset key={r.id} className="flex items-start gap-3 px-4 py-3" style={{ borderRadius: 14 }}>
-                <span aria-hidden style={{ width: 9, height: 9, borderRadius: 999, backgroundColor: TIER_COLOR[type?.tier ?? 'special'], flexShrink: 0, marginTop: 6 }} />
-                <CircleFlag code={code} label={r.country_name ?? undefined} size={24} decorative />
+              <li key={r.id} className="flex items-start gap-3">
+                <CircleFlag code={code} label={r.country_name ?? undefined} size={36} decorative />
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-                    <span className="font-bold">{r.award_label}</span>
-                    <span style={{ color: SOFT }}> · {r.country_name ?? r.recipient_name ?? 'Allocation'}</span>
-                    {r.recipient_name && r.country_name && <span style={{ color: SOFT }}> · {r.recipient_name}</span>}
-                    {r.status === 'published' && <span className="font-bold" style={{ color: GREEN_INK }}> · published</span>}
+                  <p className="[overflow-wrap:anywhere]" style={{ fontSize: 16, fontWeight: 700, color: NEU.ink, lineHeight: 1.3 }}>{r.award_label}</p>
+                  <p className="[overflow-wrap:anywhere]" style={LINE}>
+                    {r.country_name ?? r.recipient_name ?? 'Allocation'}{holder ? `, ${holder}` : ''}
+                    {r.status === 'published' && <b style={{ color: GREEN_INK }}>, published</b>}
                   </p>
-                  {r.rationale && (
-                    <p className="text-xs italic mt-0.5" style={{ color: SOFT, fontFamily: OUTFIT }}>{r.rationale}</p>
-                  )}
+                  {r.rationale && <p className="[overflow-wrap:anywhere]" style={{ ...LINE, marginTop: 2 }}>{r.rationale}</p>}
                 </div>
-              </NeuInset>
+              </li>
             );
           })}
-        </div>
+        </ul>
       )}
 
-      <p className="text-[11px]" style={{ color: SOFT, fontFamily: OUTFIT }}>
+      <p style={LINE}>
         Awards are being rebuilt, so there is nowhere to ratify or publish this slate yet. Everything
         recorded here is saved and nothing is lost.
       </p>

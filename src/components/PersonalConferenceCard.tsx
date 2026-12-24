@@ -351,15 +351,13 @@ export function PersonalConferenceCard({
             className="inline-flex items-center gap-1.5 focus:outline-none transition-colors"
             style={{
               padding: '6px 13px',
-              borderRadius: 999,
+              borderRadius: 10,
               backgroundColor: NEU.surface,
               boxShadow: NEU.outSm,
               color: NEU.forest,
               fontFamily: OUTFIT,
-              fontSize: '12px',
-              fontWeight: 800,
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
+              fontSize: '13px',
+              fontWeight: 700,
               textDecoration: 'none',
             }}
             onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSmHover; }}
@@ -380,16 +378,14 @@ export function PersonalConferenceCard({
             className="inline-flex items-center gap-1.5 focus:outline-none transition-colors"
             style={{
               padding: '6px 13px',
-              borderRadius: 999,
-              // The one gold CTA (src/components/GoldButton.tsx), as a pill.
+              borderRadius: 10,
+              // The one gold button look (src/components/GoldButton.tsx).
               background: GOLD_CTA_BG,
               boxShadow: GOLD_CTA_SHADOW,
               color: GOLD_CTA_INK,
               fontFamily: OUTFIT,
-              fontSize: '12px',
-              fontWeight: 800,
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
+              fontSize: '13px',
+              fontWeight: 700,
               textDecoration: 'none',
             }}
             onMouseEnter={(e) => { const el = e.currentTarget as HTMLElement; el.style.background = GOLD_CTA_BG_HOVER; el.style.boxShadow = GOLD_CTA_SHADOW_HOVER; }}
@@ -410,15 +406,13 @@ export function PersonalConferenceCard({
             className="inline-flex items-center gap-1.5 focus:outline-none transition-colors"
             style={{
               padding: '6px 13px',
-              borderRadius: 999,
+              borderRadius: 10,
               backgroundColor: 'rgba(139,32,32,0.08)',
               border: '1px solid rgba(139,32,32,0.22)',
               color: '#8B2020',
               fontFamily: OUTFIT,
-              fontSize: '12px',
-              fontWeight: 800,
-              letterSpacing: '0.08em',
-              textTransform: 'uppercase',
+              fontSize: '13px',
+              fontWeight: 700,
               textDecoration: 'none',
             }}
             onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(139,32,32,0.14)'; }}

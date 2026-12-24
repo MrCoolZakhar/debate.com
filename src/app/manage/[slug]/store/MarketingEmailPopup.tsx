@@ -20,8 +20,8 @@ import { SalePrice, WINE } from './storeKit';
 import { LIGHT_CHIP_CSS } from './SponsorshipPopup';
 
 const SCOPE_TITLE: Record<EmailScope, string> = { city: 'Your city', country: 'Your country', world: 'The whole world' };
-const PLACE_NAME: Record<string, string> = { homepage: 'Homepage', explore: 'Explore', region: 'Region', country: 'Country' };
-const PLACE_ORDER = ['homepage', 'explore', 'region', 'country'];
+const PLACE_NAME: Record<string, string> = { banner: 'Banner', homepage: 'Homepage', explore: 'Explore', region: 'Region', country: 'Country' };
+const PLACE_ORDER = ['banner', 'homepage', 'explore', 'region', 'country'];
 
 const CSS = `
 .gv-me-rows{display:flex;flex-direction:column;gap:8px}

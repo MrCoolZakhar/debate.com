@@ -3,15 +3,16 @@
 // Manage, Crisis (14 Dec 2026): one card per crisis of the conference, listing its committees (a joint crisis has several), and one
 // card per crisis committee with no crisis yet. That one offers "Set up the crisis" (crisis_enable on the button press only, never
 // on load, always the full package), then goes to the step-by-step flow. A crisis shows how far its set-up is (the same five steps
-// the flow uses, src/app/crisis/components/setup/setupSteps.ts) with "Continue setting up" and "Open Crisis Command". Crises are
+// the flow uses, src/app/crisis/components/setup/setupSteps.ts) with "Keep setting up" and "Open Crisis Command". Crises are
 // read by conference, so one whose committee was deleted still shows. Two crises can be joined into one (crisis_merge).
 
+import PageTitle from '@/app/manage/[slug]/PageTitle';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Check, ShieldAlert } from 'lucide-react';
-import { GoldWord } from '@/components/BrandHeading';
 import { NEU, NeuCard, OUTFIT } from '@/components/neu';
+import CrispButton from '@/components/CrispButton';
 import GSelect from '@/components/GSelect';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { crisisPriceLines, useCrisisPrice } from '@/lib/crisis/price';
@@ -49,14 +50,9 @@ const cardTitle = (c: Card) => (c.committees.length === 1 || !c.crisis ? c.commi
 const noCommitteeText = (c: Card) => (c.hasCabinet ? 'Its committee was deleted' : 'Empty, with no cabinet');
 
 const FOREST = '#1B3828';
+const WHITE = { backgroundColor: '#FFFFFF', borderRadius: 20, boxShadow: '0 1px 2px rgba(60,44,20,.10), 0 8px 22px -10px rgba(60,44,20,.22)' };
 const CSS = `
-.gv-crisis-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); margin-top: 22px; }
-.gv-crisis-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 0 18px; border-radius: 12px; border: 0; font-family: ${OUTFIT}; font-size: 14px; font-weight: 800; cursor: pointer; text-decoration: none; white-space: nowrap; }
-.gv-crisis-btn:focus { outline: none; }
-.gv-crisis-btn:focus-visible { box-shadow: 0 0 0 3px rgba(27,56,40,0.35); }
-.gv-crisis-btn[disabled] { opacity: 0.55; cursor: default; }
-.gv-crisis-primary { background: linear-gradient(180deg, #2C5440, ${FOREST}); color: #FFFFFF; }
-.gv-crisis-outline { background: transparent; color: ${FOREST}; box-shadow: inset 0 0 0 1.5px rgba(27,56,40,0.35); }
+.gv-crisis-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); margin-top: 22px; }
 .gv-crisis-link { background: none; border: 0; padding: 0; cursor: pointer; font-family: ${OUTFIT}; font-size: 14px; font-weight: 700; color: ${FOREST}; text-decoration: underline; }
 .gv-crisis-link:focus { outline: none; }
 .gv-crisis-link:focus-visible { outline: 2px solid ${FOREST}; outline-offset: 2px; }
@@ -97,6 +93,7 @@ export default function ManageCrisisPage() {
       const roleCount = new Map<string, number>();
       if (shown.length) {
         const slots = await client.from('committee_country_slots').select('conference_committee_id').in('conference_committee_id', shown.map((c) => c.id));
+        if (slots.error) throw slots.error;
         for (const s of (slots.data ?? []) as Array<{ conference_committee_id: string }>) roleCount.set(s.conference_committee_id, (roleCount.get(s.conference_committee_id) ?? 0) + 1);
       }
       const [chars, types, dirs] = crisisIds.length
@@ -204,17 +201,12 @@ export default function ManageCrisisPage() {
   const joinable = active.flatMap((c) => (c.crisis ? [{ id: c.crisis.id, name: c.crisis.name, committees: c.committees.map((x) => x.name).join(', ') }] : []));
 
   return (
-    <div className="px-6 md:px-10 py-8">
+    <div className="gv-page">
       <style>{CSS}</style>
-      <header>
-        <h1 style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 'clamp(32px, 3.4vw, 42px)', letterSpacing: '-0.025em', lineHeight: 1.05, color: '#1C1410', margin: 0 }}>
-          Crisis <GoldWord>Set-Up</GoldWord>
-        </h1>
-        <p style={{ fontFamily: OUTFIT, fontSize: 15, color: NEU.inkSoft, margin: '8px 0 0' }}>Get each crisis committee ready, one step at a time.</p>
-      </header>
+      <PageTitle title="Crisis Set-Up" />
 
       {cards === null && !failed && (
-        <div className="flex justify-center py-16"><div className="w-6 h-6 rounded-full border-2 animate-spin" style={{ borderColor: FOREST, borderTopColor: 'transparent' }} /></div>
+        <div className="gv-crisis-grid" aria-hidden>{[0, 1].map((i) => <div key={i} className="animate-pulse" style={{ height: 210, borderRadius: 20, background: '#FFFFFF' }} />)}</div>
       )}
       {failed && <p role="alert" style={{ fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 700, color: '#A3412F', marginTop: 22 }}>Could not load your crisis committees. Refresh the page to try again.</p>}
       {cards !== null && cards.length === 0 && (
@@ -235,7 +227,7 @@ export default function ManageCrisisPage() {
             const from = others.find((o) => o.id === joinFrom) ?? null;
             const asking = ask?.key === card.key ? ask.kind : null;
             return (
-              <NeuCard key={card.key} style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 14, fontFamily: OUTFIT }}>
+              <NeuCard key={card.key} style={{ ...WHITE, padding: 22, display: 'flex', flexDirection: 'column', gap: 14, fontFamily: OUTFIT }}>
                 <div className="flex items-start" style={{ gap: 12 }}>
                   <ShieldAlert size={24} strokeWidth={1.5} aria-hidden style={{ color: FOREST, flex: 'none', marginTop: 2 }} />
                   <div style={{ minWidth: 0 }}>
@@ -283,18 +275,18 @@ export default function ManageCrisisPage() {
                     )}
                     <div className="flex flex-wrap" style={{ gap: 8, marginTop: 'auto' }}>
                       {linked && (
-                        <Link href={setupHref(slug, crisis.slug, p ? p.next : undefined)} className="gv-crisis-btn gv-crisis-primary">
-                          {p?.complete ? 'Review the set-up' : 'Continue setting up'}
-                        </Link>
+                        <CrispButton tone="forest" href={setupHref(slug, crisis.slug, p ? p.next : undefined)}>
+                          {p?.complete ? 'Review the set-up' : 'Keep setting up'}
+                        </CrispButton>
                       )}
-                      <Link href={`/crisis/${slug}/${crisis.slug}`} className={`gv-crisis-btn ${linked ? 'gv-crisis-outline' : 'gv-crisis-primary'}`}>Open Crisis Command</Link>
+                      <CrispButton tone={linked ? 'line' : 'forest'} href={`/crisis/${slug}/${crisis.slug}`}>Open Crisis Command</CrispButton>
                     </div>
                     {asking === 'archive' ? (
                       <div role="group" aria-label="Archive this crisis" style={{ borderTop: '1px solid rgba(27,56,40,0.12)', paddingTop: 12 }}>
                         <p style={{ margin: '0 0 10px', fontSize: 14, color: NEU.ink }}>Archive this crisis? It leaves every list and its delegates can no longer open it. Nothing is deleted and you can restore it.</p>
                         <div className="flex flex-wrap" style={{ gap: 8 }}>
-                          <button type="button" className="gv-crisis-btn gv-crisis-primary" disabled={busyId !== null} onClick={() => { void archive(crisis.id, true); }}>{busyId === crisis.id ? 'Archiving' : 'Yes, archive it'}</button>
-                          <button type="button" className="gv-crisis-btn gv-crisis-outline" disabled={busyId !== null} onClick={() => setAsk(null)}>Keep it</button>
+                          <CrispButton tone="forest" disabled={busyId !== null} onClick={() => { void archive(crisis.id, true); }}>{busyId === crisis.id ? 'Archiving' : 'Yes, archive it'}</CrispButton>
+                          <CrispButton tone="line" disabled={busyId !== null} onClick={() => setAsk(null)}>Keep it</CrispButton>
                         </div>
                       </div>
                     ) : asking === 'join' ? (
@@ -313,8 +305,8 @@ export default function ManageCrisisPage() {
                           </p>
                         )}
                         <div className="flex flex-wrap" style={{ gap: 8, marginTop: 10 }}>
-                          <button type="button" className="gv-crisis-btn gv-crisis-primary" disabled={!from || busyId !== null} onClick={() => { if (from) void join(crisis.id, from.id); }}>{busyId === crisis.id ? 'Joining' : 'Yes, join them'}</button>
-                          <button type="button" className="gv-crisis-btn gv-crisis-outline" disabled={busyId !== null} onClick={() => setAsk(null)}>Keep them apart</button>
+                          <CrispButton tone="forest" disabled={!from || busyId !== null} onClick={() => { if (from) void join(crisis.id, from.id); }}>{busyId === crisis.id ? 'Joining' : 'Yes, join them'}</CrispButton>
+                          <CrispButton tone="line" disabled={busyId !== null} onClick={() => setAsk(null)}>Keep them apart</CrispButton>
                         </div>
                       </div>
                     ) : (
@@ -332,9 +324,9 @@ export default function ManageCrisisPage() {
                   <div style={{ marginTop: 'auto' }}>
                     <p style={{ margin: '0 0 12px', fontSize: 14.5, color: NEU.inkSoft }}>Set up the characters, the map, the resources and your team in a few short steps.</p>
                     {priceLines && <div style={{ margin: '0 0 12px' }}><PriceNote was={priceLines.was} now={priceLines.now} /></div>}
-                    <button type="button" className="gv-crisis-btn gv-crisis-primary" disabled={canCreate === null || busyId !== null} onClick={() => { void setUp(card.committees[0]); }}>
+                    <CrispButton tone="forest" disabled={canCreate === null || busyId !== null} onClick={() => { void setUp(card.committees[0]); }}>
                       {busyId === card.key ? 'Getting ready' : 'Set up the crisis'}
-                    </button>
+                    </CrispButton>
                   </div>
                 )}
               </NeuCard>
@@ -346,13 +338,12 @@ export default function ManageCrisisPage() {
       {archived.length > 0 && (
         <section style={{ marginTop: 40 }}>
           <h2 style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 20, color: '#1C1410', margin: 0 }}>Archived</h2>
-          <p style={{ fontFamily: OUTFIT, fontSize: 14.5, color: NEU.inkSoft, margin: '6px 0 0' }}>Put away crises. They are hidden from everyone but you.</p>
           <div className="gv-crisis-grid">
             {archived.map((card) => {
               const crisis = card.crisis;
               if (!crisis) return null;
               return (
-                <NeuCard key={card.key} style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 14, fontFamily: OUTFIT }}>
+                <NeuCard key={card.key} style={{ ...WHITE, padding: 22, display: 'flex', flexDirection: 'column', gap: 14, fontFamily: OUTFIT }}>
                   <div className="flex items-start" style={{ gap: 12 }}>
                     <ShieldAlert size={24} strokeWidth={1.5} aria-hidden style={{ color: NEU.inkSoft, flex: 'none', marginTop: 2 }} />
                     <div style={{ minWidth: 0 }}>
@@ -363,10 +354,10 @@ export default function ManageCrisisPage() {
                     </div>
                   </div>
                   <div className="flex flex-wrap" style={{ gap: 8, marginTop: 'auto' }}>
-                    <button type="button" className="gv-crisis-btn gv-crisis-primary" disabled={busyId !== null} onClick={() => { void archive(crisis.id, false); }}>
+                    <CrispButton tone="forest" disabled={busyId !== null} onClick={() => { void archive(crisis.id, false); }}>
                       {busyId === crisis.id ? 'Restoring' : 'Restore'}
-                    </button>
-                    <Link href={`/crisis/${slug}/${crisis.slug}`} className="gv-crisis-btn gv-crisis-outline">Open Crisis Command</Link>
+                    </CrispButton>
+                    <CrispButton tone="line" href={`/crisis/${slug}/${crisis.slug}`}>Open Crisis Command</CrispButton>
                   </div>
                 </NeuCard>
               );

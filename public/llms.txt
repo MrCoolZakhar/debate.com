@@ -10,7 +10,7 @@ Gavelling Sessions manages real-time MUN committee sessions: roll call with quor
 
 ## Who Uses It
 
-MUN delegates looking for their next conference; organisers and secretariats running conferences; chairs, co-chairs, and faculty advisors running committee sessions, at high school and university level, active in 18+ countries.
+MUN delegates looking for their next conference; organisers and secretariats running conferences; chairs, co-chairs, and faculty advisors running committee sessions, at high school and university level, worldwide.
 
 ## Key MUN Terms (for context)
 

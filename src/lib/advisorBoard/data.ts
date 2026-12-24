@@ -220,9 +220,11 @@ async function fetchRooms(by: { codes?: string[]; ids?: string[] }, ledgers: Led
 
     const [csRes, slRes, dRes, docRes, ...msgRes] = await Promise.all([
       supabase.from('current_speaker').select('committee_id, country, time_remaining, started_at, time_granted, seated_at').in('committee_id', ids),
-      supabase.from('speakers_list').select('id, committee_id, country, position, list_type, created_at').in('committee_id', ids)
-        .order('position', { ascending: true }).order('created_at', { ascending: true }).order('id', { ascending: true }),
-      supabase.from('delegates').select('id, committee_id, country, is_observer, logo_url, status').in('committee_id', ids),
+      // Both paged: many followed rooms pass 1,000 rows.
+      fetchAllRows<Record<string, unknown>>((from, to) => supabase.from('speakers_list').select('id, committee_id, country, position, list_type, created_at').in('committee_id', ids)
+        .order('position', { ascending: true }).order('created_at', { ascending: true }).order('id', { ascending: true }).range(from, to)),
+      fetchAllRows<Record<string, unknown>>((from, to) => supabase.from('delegates').select('id, committee_id, country, is_observer, logo_url, status').in('committee_id', ids)
+        .order('committee_id').order('country').order('id').range(from, to)),
       supabase.from('documents').select('committee_id, type, status, doc_code, title, sponsors').in('committee_id', ids),
       // The ledger ONLY, one paged read per room (a single request stops at 1,000 rows):
       // only what is newer than the rows held, the whole ledger every LEDGER_FULL_MS.

@@ -4,10 +4,8 @@
  * CVEntryModal — the shared "add / edit a MUN CV entry" modal.
  *
  * Extracted from src/app/account/cv/page.tsx so the SAME add-entry experience
- * (entry-type picker, conference name + logo autocomplete, committee
- * autocomplete over the fuller preset list, country/allocation autocomplete,
- * month+year picker, description, expertise slider, award tiers + special
- * award, photo upload) can be reused verbatim by:
+ * can be reused by (everything on one screen, photos at the side: Peter's pick,
+ * 23 Dec 2026; no description and no level are asked on the CV):
  *   - the profile MUN CV page (src/app/account/cv/page.tsx), and
  *   - the auth onboarding "add past conferences" step (/auth/onboarding).
  *
@@ -17,8 +15,10 @@
  */
 
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import { ImagePlus, Trash2, X, Check, Star, MessageSquareText, User, UserRound, Gavel, Hammer, Briefcase, ClipboardList, Sparkles, Users } from 'lucide-react';
-import { Emoji3D, NEU } from '@/components/neu';
+import { Camera, ImagePlus, X, Check, User, UserRound, Gavel, Hammer, Briefcase, ClipboardList, Sparkles, Users } from 'lucide-react';
+import AwardMedal from '@/components/AwardMedal';
+import CrispButton from '@/components/CrispButton';
+import PopupCard from '@/components/PopupCard';
 import { useAuth } from '@/components/AuthProvider';
 import { MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, TOO_BIG_MESSAGE, shrinkImage } from '@/lib/shrinkImage';
 import { getAuthedClient } from '@/lib/supabase-auth';
@@ -31,10 +31,9 @@ import GSelect from '@/components/GSelect';
 import { friendlyError } from '@/lib/friendlyError';
 import { viewBox, useReposition } from '@/lib/visualViewport';
 import {
-  Eyebrow, Pill, LevelBadge, LEVEL_ACCENT, AwardArtwork, AWARD_LIST, CHAIR_AWARD_LIST, DAIS_POSITIONS, isCustomAward,
+  AWARD_LIST, CHAIR_AWARD_LIST, DAIS_POSITIONS, isCustomAward,
   monogramFor, OUTFIT, MONO,
 } from '@/app/account/accountUi';
-import { useScrollLock } from '@/hooks/useScrollLock';
 
 export type EntryType = 'delegate' | 'chair' | 'faculty-advisor' | 'secretariat' | 'other';
 
@@ -128,19 +127,15 @@ interface ConferenceSuggestion {
   country: string | null;
 }
 
-const EXPERTISE_LEVELS_MODAL = ['beginner', 'intermediate', 'advanced', 'expert'];
 const MAX_PHOTOS = 3;
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
 
-// Soft pressed-in well — borrows the neumorphic NeuInset feel (recessed field,
-// forest-tinted inset shadow) without going full neu. Shared by every input in
-// the modal for consistent field styling.
+// A flat, warm field. Shared by every input in the pop-up.
 const inputStyle: React.CSSProperties = {
-  border: '1px solid #E4DBC6',
-  backgroundColor: '#F4EFE3',
+  border: 'none',
+  backgroundColor: '#F5F0E5',
   color: '#1C1410',
   fontFamily: OUTFIT,
-  boxShadow: 'inset 2px 2px 5px rgba(27,56,40,0.10), inset -2px -2px 5px rgba(255,255,255,0.7)',
 };
 
 // ── Anchored dropdown (portaled, never clipped) ──────────────────────────────
@@ -204,11 +199,11 @@ function useAnchoredDropdown<T extends HTMLElement>(
 
 function Field({ label, optional, children }: { label: string; optional?: boolean; children: React.ReactNode }) {
   return (
-    <div>
-      <label className="block text-[13px] font-semibold mb-1.5" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
+    <div style={{ minWidth: 0 }}>
+      <b className="cve-label" style={{ marginBottom: 7 }}>
         {label}
-        {optional && <span className="ml-2 font-normal" style={{ color: '#9A8A78', fontSize: '11px' }}>optional</span>}
-      </label>
+        {optional && <span style={{ marginLeft: 7, fontWeight: 400, color: '#5C5248' }}>optional</span>}
+      </b>
       {children}
     </div>
   );
@@ -239,10 +234,10 @@ function CommitteeAutocomplete({
         value={value}
         onChange={(e) => { onChange(e.target.value); setOpen(true); }}
         placeholder={placeholder}
-        className="w-full rounded-xl px-4 py-3 text-base sm:text-sm focus:outline-none"
+        className="cve-in"
         style={{ ...inputStyle, opacity: disabled ? 0.55 : 1, cursor: disabled ? 'not-allowed' : 'text' }}
-        onFocus={(e) => { e.currentTarget.style.borderColor = '#1B3828'; setOpen(true); }}
-        onBlur={(e) => { e.currentTarget.style.borderColor = '#DDD4C0'; setTimeout(() => setOpen(false), 150); }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
       />
       {menuOpen && pos && (
         <Portal>
@@ -307,7 +302,7 @@ function AllocationAutocomplete({
           src={allocFlag}
           alt={value}
           className="absolute pointer-events-none z-10"
-          style={{ left: '14px', top: '22px', transform: 'translateY(-50%)', width: '22px', height: '15px', objectFit: 'cover', borderRadius: '2.5px', boxShadow: '0 1px 3px rgba(27,56,40,0.25)' }}
+          style={{ left: '14px', top: '50%', transform: 'translateY(-50%)', width: '22px', height: '15px', objectFit: 'cover', borderRadius: '2.5px', boxShadow: '0 1px 3px rgba(27,56,40,0.25)' }}
         />
       )}
       <input
@@ -318,10 +313,10 @@ function AllocationAutocomplete({
         value={value}
         onChange={(e) => { onChange(e.target.value); setOpen(true); }}
         placeholder="e.g. China, EU Observer"
-        className="w-full rounded-xl py-3 text-base sm:text-sm focus:outline-none"
+        className="cve-in"
         style={{ ...inputStyle, paddingLeft: allocFlag ? '46px' : '16px', paddingRight: '16px', opacity: disabled ? 0.55 : 1, cursor: disabled ? 'not-allowed' : 'text' }}
-        onFocus={(e) => { e.currentTarget.style.borderColor = '#1B3828'; setOpen(true); }}
-        onBlur={(e) => { e.currentTarget.style.borderColor = '#DDD4C0'; setTimeout(() => setOpen(false), 150); }}
+        onFocus={() => setOpen(true)}
+        onBlur={() => setTimeout(() => setOpen(false), 150)}
       />
       {menuOpen && pos && (
         <Portal>
@@ -374,8 +369,11 @@ function MonthYearPicker({ value, onChange }: { value: string; onChange: (isoDat
   const selectStyle: React.CSSProperties = {
     ...inputStyle,
     width: '100%',
+    height: 50,
     borderRadius: 12,
-    padding: '12px 14px 12px 16px',
+    padding: '0 14px',
+    fontSize: 16,
+    fontWeight: 600,
   };
 
   return (
@@ -384,7 +382,7 @@ function MonthYearPicker({ value, onChange }: { value: string; onChange: (isoDat
         aria-label="Month"
         value={String(selMonth)}
         onChange={(v) => emit(Number(v), selYear >= 0 ? selYear : currentYear)}
-        className="text-base sm:text-sm"
+        className="text-base"
         style={selectStyle}
         options={[{ value: '-1', label: 'Month' }, ...MONTHS.map((m, i) => ({ value: String(i), label: m }))]}
       />
@@ -392,7 +390,7 @@ function MonthYearPicker({ value, onChange }: { value: string; onChange: (isoDat
         aria-label="Year"
         value={String(selYear)}
         onChange={(v) => emit(selMonth >= 0 ? selMonth : 0, Number(v))}
-        className="text-base sm:text-sm"
+        className="text-base"
         style={selectStyle}
         searchable={false}
         options={[{ value: '-1', label: 'Year' }, ...years.map((y) => ({ value: String(y), label: String(y) }))]}
@@ -407,136 +405,12 @@ const DESCRIPTION_MAX = 400;
 
 function DescriptionField({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder: string }) {
   return (
-    <div>
-      <div className="flex items-center justify-between mb-1.5">
-        <label className="flex items-center gap-1.5 text-[13px] font-semibold" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-          <MessageSquareText size={13} strokeWidth={2} style={{ color: '#B6871F' }} />
-          Description
-          <span className="font-normal" style={{ color: '#9A8A78', fontSize: '11px' }}>optional</span>
-        </label>
-        <span style={{ fontFamily: MONO, fontSize: '10px', fontVariantNumeric: 'tabular-nums', color: value.length > DESCRIPTION_MAX ? '#8B2020' : '#9A8A78' }}>
-          {value.length}/{DESCRIPTION_MAX}
-        </span>
-      </div>
+    <Field label="Description" optional>
       <textarea
-        value={value}
-        onChange={(e) => onChange(e.target.value.slice(0, DESCRIPTION_MAX))}
-        rows={3}
-        placeholder={placeholder}
-        className="w-full rounded-xl px-4 py-3 text-base sm:text-sm focus:outline-none resize-none"
-        style={{ ...inputStyle, lineHeight: 1.65 }}
-        onFocus={(e) => { e.currentTarget.style.borderColor = '#1B3828'; }}
-        onBlur={(e) => { e.currentTarget.style.borderColor = '#DDD4C0'; }}
+        value={value} onChange={(e) => onChange(e.target.value.slice(0, DESCRIPTION_MAX))} rows={3} placeholder={placeholder}
+        aria-label="Description" className="cve-in resize-none" style={{ ...inputStyle, height: 'auto', padding: '12px 16px', lineHeight: 1.5, fontWeight: 400 }}
       />
-    </div>
-  );
-}
-
-// ── Expertise slider (beginner → intermediate → advanced → expert) ────────────
-// A 4-stop neumorphic slider replacing the old pill buttons. Click a stop, drag
-// the thumb, or use the arrow keys. Always resolves to one of the four levels
-// (defaults to beginner) — the chosen tier renders as a LevelBadge on the card.
-
-function ExpertiseSlider({ value, onChange }: { value: string; onChange: (v: string) => void }) {
-  const trackRef = useRef<HTMLDivElement>(null);
-  const n = EXPERTISE_LEVELS_MODAL.length;
-  const cur = Math.max(0, EXPERTISE_LEVELS_MODAL.indexOf(value)); // unset → 0 (beginner)
-  const accent = LEVEL_ACCENT[EXPERTISE_LEVELS_MODAL[cur]] ?? '#2A5A3C';
-  const pct = (cur / (n - 1)) * 100;
-
-  const setFromClientX = useCallback((clientX: number) => {
-    const el = trackRef.current;
-    if (!el) return;
-    const r = el.getBoundingClientRect();
-    const ratio = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
-    onChange(EXPERTISE_LEVELS_MODAL[Math.round(ratio * (n - 1))]);
-  }, [n, onChange]);
-
-  return (
-    <div>
-      <div
-        ref={trackRef}
-        role="slider"
-        tabIndex={0}
-        aria-label="Expertise level"
-        aria-valuemin={1}
-        aria-valuemax={n}
-        aria-valuenow={cur + 1}
-        aria-valuetext={EXPERTISE_LEVELS_MODAL[cur]}
-        onPointerDown={(e) => { (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); setFromClientX(e.clientX); }}
-        onPointerMove={(e) => { if (e.buttons === 1) setFromClientX(e.clientX); }}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); onChange(EXPERTISE_LEVELS_MODAL[Math.max(0, cur - 1)]); }
-          if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); onChange(EXPERTISE_LEVELS_MODAL[Math.min(n - 1, cur + 1)]); }
-        }}
-        className="relative focus:outline-none"
-        style={{ height: '34px', cursor: 'pointer', touchAction: 'none' }}
-      >
-        {/* Inset neu track */}
-        <div
-          className="absolute left-0 right-0"
-          style={{ top: '50%', transform: 'translateY(-50%)', height: '8px', borderRadius: '9999px', backgroundColor: NEU.base, boxShadow: NEU.inSm }}
-        />
-        {/* Filled portion */}
-        <div
-          className="absolute"
-          style={{ top: '50%', transform: 'translateY(-50%)', left: 0, width: `calc(${pct}% )`, height: '8px', borderRadius: '9999px', background: `linear-gradient(90deg, ${accent}CC, ${accent})`, transition: 'width 180ms cubic-bezier(0.22,1,0.36,1)' }}
-        />
-        {/* Stops */}
-        {EXPERTISE_LEVELS_MODAL.map((lvl, i) => {
-          const on = i <= cur;
-          return (
-            <button
-              key={lvl}
-              type="button"
-              aria-label={lvl}
-              onClick={() => onChange(lvl)}
-              className="absolute focus:outline-none"
-              style={{
-                left: `${(i / (n - 1)) * 100}%`, top: '50%',
-                transform: 'translate(-50%, -50%)',
-                width: '13px', height: '13px', borderRadius: '9999px',
-                background: on ? accent : NEU.surface,
-                border: `2px solid ${on ? '#FAF8F3' : '#DDD4C0'}`,
-                boxShadow: NEU.outSm, cursor: 'pointer', padding: 0,
-              }}
-            />
-          );
-        })}
-        {/* Thumb */}
-        <span
-          aria-hidden
-          className="absolute"
-          style={{
-            left: `${pct}%`, top: '50%', transform: 'translate(-50%, -50%)',
-            width: '22px', height: '22px', borderRadius: '9999px',
-            background: `radial-gradient(120% 120% at 30% 25%, ${accent} 0%, ${accent}CC 70%)`,
-            border: '2.5px solid #FAF8F3', boxShadow: `0 3px 8px ${accent}55, ${NEU.outSm}`,
-            transition: 'left 180ms cubic-bezier(0.22,1,0.36,1)', pointerEvents: 'none',
-          }}
-        />
-      </div>
-      {/* Stop labels */}
-      <div className="flex justify-between mt-1.5">
-        {EXPERTISE_LEVELS_MODAL.map((lvl, i) => (
-          <button
-            key={lvl}
-            type="button"
-            onClick={() => onChange(lvl)}
-            className="focus:outline-none"
-            style={{
-              background: 'none', border: 'none', padding: 0, cursor: 'pointer',
-              fontFamily: OUTFIT, fontSize: '10.5px', textTransform: 'capitalize',
-              fontWeight: i === cur ? 800 : 600,
-              color: i === cur ? accent : '#9A8A78',
-              flex: '1 1 0', textAlign: i === 0 ? 'left' : i === n - 1 ? 'right' : 'center',
-            }}
-          >
-            {lvl}
-          </button>
-        ))}
-      </div>
-    </div>
+    </Field>
   );
 }
 
@@ -559,7 +433,8 @@ export function CVEntryModal({
    * argument. Existing `() => void` callers keep working unchanged.
    */
   onSaved: (added?: CVEntry) => void;
-  onDelete: (id: string) => Promise<void>;
+  /** Resolve false when nothing was deleted: the pop-up stays open and says so. */
+  onDelete: (id: string) => Promise<void | boolean>;
   userId: string;
   /**
    * When supplied, the modal composes a CVEntry from its fields and hands it
@@ -576,8 +451,6 @@ export function CVEntryModal({
   onPersist?: (entry: CVEntry) => void;
 }) {
   const { session } = useAuth();
-  // Modal: the account page behind must not scroll while this is open.
-  useScrollLock(true);
   const isVerified = existing?.source === 'gavelling_verified';
   // Anything Gavelling wrote (the blue seal, or the attended record) certifies
   // its conference, committee, allocation and awards: the database keeps those
@@ -585,18 +458,17 @@ export function CVEntryModal({
   // award entry is undeletable; an attended record can be removed.
   const isLocked = !!existing && existing.source !== 'manual';
   const [deleting, setDeleting] = useState(false);
-  // Enter/exit motion: play a brief reverse animation before really unmounting.
-  const [closing, setClosing] = useState(false);
-  const requestClose = useCallback(() => {
-    if (closing) return;
-    setClosing(true);
-    setTimeout(() => onClose(), 170);
-  }, [closing, onClose]);
-
+  const [confirmingDelete, setConfirmingDelete] = useState(false);
+  const [deleteError, setDeleteError] = useState('');
   async function handleDelete() {
     if (!existing || isVerified || deleting) return;
     setDeleting(true);
-    await onDelete(existing.id);
+    setDeleteError('');
+    if ((await onDelete(existing.id)) === false) {
+      setDeleting(false);
+      setDeleteError('Could not delete this entry. Please try again');
+      return;
+    }
     onClose();
   }
 
@@ -616,7 +488,8 @@ export function CVEntryModal({
   const [daisPosition, setDaisPosition]     = useState(
     existing && existing.entry_type === 'chair' ? existing.allocation : '',
   );
-  const [expertiseLevel, setExpertiseLevel] = useState(existing?.expertise_level ?? '');
+  // Not asked any more; an old entry keeps its level.
+  const expertiseLevel = existing?.expertise_level ?? '';
   const [eventDate, setEventDate]           = useState(existing?.event_date ?? '');
   const [awards, setAwards]                 = useState<string[]>(existing?.awards ?? []);
   const [specialDraft, setSpecialDraft]     = useState('');
@@ -629,7 +502,6 @@ export function CVEntryModal({
   const [uploadingLogo, setUploadingLogo]   = useState(false);
   const [error, setError]                   = useState('');
 
-  const activeType     = ENTRY_TYPE_MAP[entryType] ?? ENTRY_TYPE_MAP.delegate;
   const showCommittee  = entryType === 'delegate' || entryType === 'chair';
   const showAllocation = entryType === 'delegate';
   // Faculty advisors record DELEGATION awards — the awards section shows, but
@@ -778,9 +650,6 @@ export function CVEntryModal({
     setAwards((prev) => (prev.some((a) => a.toLowerCase() === name.toLowerCase()) ? prev : [...prev, name]));
     setSpecialDraft('');
   }
-  function removeAward(name: string) {
-    setAwards((prev) => prev.filter((a) => a !== name));
-  }
 
   async function handlePhotoFiles(files: FileList | null) {
     if (!files || files.length === 0 || !session) return;
@@ -856,8 +725,12 @@ export function CVEntryModal({
 
   function removePhoto(url: string) {
     setPhotos((prev) => prev.filter((p) => p !== url));
+  }
+
+  /** Best-effort storage cleanup, only after a save: until then the entry still points at the file. */
+  function deleteStoredPhoto(url: string) {
     if (!session) return;
-    // Best-effort storage cleanup for files under this user's cv/ prefix.
+    // Only files under this user's cv/ prefix.
     const marker = '/conference-assets/';
     const idx = url.indexOf(marker);
     if (idx !== -1) {
@@ -947,7 +820,14 @@ export function CVEntryModal({
     // it (the ShareAchievementModal). Edits report no added row.
     let addedRow: CVEntry | undefined;
     if (existing) {
-      ({ error: dbErr } = await supabase.from('mun_cv_entries').update(payload).eq('id', existing.id));
+      const updateRes = await supabase.from('mun_cv_entries').update(payload).eq('id', existing.id).select('id');
+      dbErr = updateRes.error;
+      // A refused update answers with no error and no rows.
+      if (!dbErr && !updateRes.data?.length) {
+        setSubmitting(false);
+        setError("Couldn't save this entry. Please try again.");
+        return;
+      }
     } else {
       const insertRes = await supabase
         .from('mun_cv_entries')
@@ -965,108 +845,43 @@ export function CVEntryModal({
       setError(friendlyError(dbErr, "Couldn't save this entry. Please try again."));
       return;
     }
+    (existing?.photos ?? []).filter((p) => !photos.includes(p)).forEach(deleteStoredPhoto);
     onSaved(addedRow);
     onClose();
   }
 
+  const main = !onPersist;
+  const saving = submitting || uploading;
   return (
-    // Through Portal and above the floating site menu (z-50), so the pop-up and its backdrop cover it (prompt 47).
-    <Portal>
-    <div
-      className="fixed inset-0 z-[60] flex items-center justify-center px-4 py-6 overflow-y-auto"
-      style={{ backgroundColor: 'rgba(28,20,16,0.45)', backdropFilter: 'blur(4px)', WebkitBackdropFilter: 'blur(4px)', animation: closing ? 'gvWelcomeFade 160ms ease reverse forwards' : 'gvWelcomeFade 180ms ease' }}
-      onClick={requestClose}
-    >
-      <style>{`@keyframes gvWelcomeFade{from{opacity:0}to{opacity:1}}@keyframes gvWelcomePop{from{opacity:0;transform:translateY(10px) scale(0.97)}to{opacity:1;transform:none}}@keyframes gvWelcomePopOut{from{opacity:1;transform:none}to{opacity:0;transform:translateY(6px)}}`}</style>
-      <div
-        className="relative w-full max-w-lg rounded-[20px] p-6 md:p-7 my-auto"
-        style={{
-          backgroundColor: 'rgba(250,248,243,0.97)',
-          border: '1px solid #DDD4C0',
-          boxShadow: '0 24px 64px rgba(28,20,16,0.24)',
-          maxHeight: 'calc(100dvh - 48px)',
-          overflowY: 'auto',
-          animation: closing ? 'gvWelcomePopOut 160ms cubic-bezier(0.2,0,0,1) forwards' : 'gvWelcomePop 220ms cubic-bezier(0.2,0,0,1)',
-        }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-center gap-3 mb-5">
-          <span
-            className="flex items-center justify-center flex-shrink-0"
-            style={{
-              width: '44px', height: '44px', borderRadius: '13px',
-              background: `linear-gradient(145deg, ${activeType.accent}30, ${activeType.accent}18), #FAF8F3`,
-              boxShadow: `0 3px 9px ${activeType.accent}2E, inset 0 1px 0 rgba(255,255,255,0.6)`,
-            }}
-          >
-            <Emoji3D name={activeType.emoji} size={26} fallback={activeType.Icon} fallbackColor={activeType.accent} />
+    <PopupCard
+      title={existing ? 'Edit This Entry' : 'Add a Conference'}
+      onClose={onClose}
+      width={main ? 1040 : 660}
+      footer={<>
+        {/* Only for entries the person wrote. Never for an application's copy: `onDelete` is a real CV row. */}
+        {existing && !isVerified && main && (
+          <span className="cve-del">
+            {deleteError && <span role="alert" className="cve-err">{deleteError}</span>}
+            <button type="button" className="cve-link" style={{ color: '#8B2020' }} disabled={deleting} onClick={() => (confirmingDelete ? handleDelete() : setConfirmingDelete(true))}>
+              {deleting ? 'Deleting…' : confirmingDelete ? 'Yes, delete it' : 'Delete this entry'}
+            </button>
+            {confirmingDelete && !deleting && (
+              <button type="button" className="cve-link" onClick={() => { setConfirmingDelete(false); setDeleteError(''); }}>Keep it</button>
+            )}
           </span>
-          <div className="min-w-0">
-            <Eyebrow className="mb-1">{existing ? 'Edit Entry' : 'Add Conference'}</Eyebrow>
-            <h2 className="font-black text-lg leading-tight [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-              {existing ? existing.conference_name : 'New CV entry'}
-            </h2>
-          </div>
-        </div>
-
-        {error && (
-          <p
-            className="text-xs mb-3 px-3 py-2 rounded-xl"
-            style={{ backgroundColor: 'rgba(139,32,32,0.08)', border: '1px solid rgba(139,32,32,0.2)', color: '#8B2020', fontFamily: OUTFIT }}
-          >
-            {error}
-          </p>
         )}
+        <CrispButton type="submit" form="cve-form" size={54} disabled={saving}>
+          {submitting ? 'Saving…' : existing ? 'Save changes' : main ? 'Add to my CV' : 'Add it'}
+        </CrispButton>
+      </>}
+    >
+      <style>{CSS}</style>
+      <form id="cve-form" onSubmit={handleSubmit} className={main ? 'cve cve-two' : 'cve'}>
+        <div className="cve-main">
+          {error && <p role="alert" className="cve-err">{error}</p>}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Experience type selector */}
-          <div>
-            <label className="block text-[13px] font-semibold mb-2" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-              Experience Type
-            </label>
-            <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-              {ENTRY_TYPES.map((t) => {
-                const active = entryType === t.key;
-                return (
-                  <button
-                    key={t.key}
-                    type="button"
-                    disabled={isLocked}
-                    onClick={() => setEntryType(t.key)}
-                    className="min-w-0 flex flex-col items-center justify-center gap-2 rounded-2xl py-3 focus:outline-none transition-all"
-                    style={{
-                      border: active ? `1.5px solid ${t.accent}` : '1px solid #E4DBC6',
-                      background: active
-                        ? `linear-gradient(160deg, ${t.accent}1F, ${t.accent}0D)`
-                        : '#F4EFE3',
-                      boxShadow: active
-                        ? `0 4px 12px ${t.accent}2E`
-                        : 'inset 2px 2px 5px rgba(27,56,40,0.08), inset -2px -2px 5px rgba(255,255,255,0.7)',
-                      cursor: isLocked ? 'not-allowed' : 'pointer',
-                      opacity: isLocked && !active ? 0.5 : 1,
-                    }}
-                  >
-                    <Emoji3D
-                      name={t.emoji}
-                      size={26}
-                      fallback={t.Icon}
-                      fallbackColor={active ? t.accent : '#9A8A78'}
-                      style={active ? undefined : { filter: 'grayscale(0.35) opacity(0.85)' }}
-                    />
-                    <span className="px-1 text-center [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: '11.5px', fontWeight: 700, lineHeight: 1.2, color: active ? '#1C1410' : '#9A8A78' }}>
-                      {t.label}
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Conference name + suggestions */}
-          <div className="relative">
-            <label className="block text-[13px] font-semibold mb-1.5" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-              Conference Name
-            </label>
+          <div className="cve-grid">
+            <Field label="Conference">
             <div ref={suggestAnchorRef} className="flex items-center gap-2.5">
               {isLocked ? (
                 logoUrl && <LogoDisc src={logoUrl} size={40} fallbackText={monogramFor(conferenceName)} />
@@ -1107,18 +922,12 @@ export function CVEntryModal({
                   setConferenceName(e.target.value);
                   setConferenceId(null);
                 }}
+                onBlur={() => setTimeout(() => setSuggestOpen(false), 150)}
                 placeholder="e.g. Example MUN 2026"
-                className="w-full rounded-xl px-4 py-3 text-base sm:text-sm focus:outline-none"
-                style={{ ...inputStyle, opacity: isLocked ? 0.55 : 1, cursor: isLocked ? 'not-allowed' : 'text' }}
-                onFocus={(e) => { e.currentTarget.style.borderColor = '#1B3828'; }}
-                onBlur={(e) => { e.currentTarget.style.borderColor = '#DDD4C0'; setTimeout(() => setSuggestOpen(false), 150); }}
+                className="cve-in"
+                style={inputStyle}
               />
             </div>
-            {isLocked && (
-              <p className="mt-1.5 text-[12px]" style={{ color: '#7A6E5E', fontFamily: OUTFIT, margin: '6px 0 0 0', lineHeight: 1.4 }}>
-                Written by Gavelling from a conference you attended. It cannot be edited.
-              </p>
-            )}
             {suggestMenuOpen && suggestPos && (
               <Portal>
                 <div
@@ -1159,381 +968,177 @@ export function CVEntryModal({
                           <span style={{ color: '#9A8A78', fontFamily: MONO, fontSize: '10px', marginLeft: '8px' }}>{s.acronym}</span>
                         )}
                       </span>
-                      <span className="flex-shrink-0">
-                        <Pill tone={s.kind === 'gavelling' ? 'forest' : 'neutral'} size="sm">
-                          {s.kind === 'gavelling' ? 'On Gavelling' : 'Community'}
-                        </Pill>
-                      </span>
+                      <span className="flex-shrink-0 text-[13px]" style={{ color: '#5C5248', fontFamily: OUTFIT }}>{s.kind === 'gavelling' ? 'On Gavelling' : 'Community'}</span>
                     </button>
                   ))}
                 </div>
               </Portal>
             )}
-          </div>
+            </Field>
 
-          {/* Committee — delegate + chair */}
-          {showCommittee && (
-            <Field label={entryType === 'chair' ? 'Committee Chaired' : 'Committee'}>
-              <CommitteeAutocomplete
-                value={committee}
-                onChange={setCommittee}
+            <Field label="I was a">
+              <GSelect
+                aria-label="I was a"
+                value={entryType}
                 disabled={isLocked}
-                placeholder={entryType === 'chair' ? 'e.g. UN Security Council' : 'e.g. UN Security Council'}
+                onChange={(v) => setEntryType(v)}
+                searchable={false}
+                style={{ ...inputStyle, width: '100%', height: 50, borderRadius: 12, padding: '0 14px', fontSize: 16, fontWeight: 600 }}
+                options={ENTRY_TYPES.map((t) => ({ value: t.key, label: t.label }))}
               />
             </Field>
-          )}
 
-          {/* Dais position — chair only, optional */}
-          {entryType === 'chair' && (
-            <Field label="Dais position (optional)">
-              <input
-                type="text"
-                disabled={isLocked}
-                value={daisPosition}
-                maxLength={60}
-                onChange={(e) => setDaisPosition(e.target.value)}
-                placeholder="e.g. Vice Chair"
-                className="w-full rounded-xl px-4 py-3 text-base sm:text-sm focus:outline-none"
-                style={{ ...inputStyle, opacity: isLocked ? 0.55 : 1, cursor: isLocked ? 'not-allowed' : 'text' }}
-                onFocus={(e) => { e.currentTarget.style.borderColor = '#1B3828'; }}
-                onBlur={(e) => { e.currentTarget.style.borderColor = '#DDD4C0'; }}
-              />
-              {!isLocked && (
-                <div className="flex gap-1.5 flex-wrap mt-2">
-                  {DAIS_POSITIONS.map((pos) => {
-                    const on = daisPosition.trim().toLowerCase() === pos.toLowerCase();
+            {showCommittee && (
+              <Field label="Committee">
+                <CommitteeAutocomplete value={committee} onChange={setCommittee} disabled={isLocked} />
+              </Field>
+            )}
+
+            {showAllocation && (
+              <Field label="Country">
+                <AllocationAutocomplete value={allocation} onChange={setAllocation} disabled={isLocked} />
+              </Field>
+            )}
+
+            {entryType === 'chair' && (
+              <Field label="Your place on the dais" optional>
+                <input
+                  type="text" list="cve-dais" disabled={isLocked} value={daisPosition} maxLength={60}
+                  onChange={(e) => setDaisPosition(e.target.value)} placeholder="e.g. Vice Chair" className="cve-in" style={inputStyle}
+                />
+                <datalist id="cve-dais">{DAIS_POSITIONS.map((d) => <option key={d} value={d} />)}</datalist>
+              </Field>
+            )}
+
+            {/* Secretariat, advisor and other: a free-text title, kept in the allocation column. */}
+            {showRoleTitle && (
+              <Field label={entryType === 'secretariat' ? 'Your position' : entryType === 'faculty-advisor' ? 'Your school or delegation' : 'What you did'}>
+                <input
+                  type="text" required disabled={isLocked} value={roleTitle} onChange={(e) => setRoleTitle(e.target.value)}
+                  placeholder={entryType === 'secretariat' ? 'e.g. Secretary-General' : entryType === 'faculty-advisor' ? 'e.g. Springfield High School' : 'e.g. Photographer'}
+                  className="cve-in" style={inputStyle}
+                />
+              </Field>
+            )}
+
+            {/* The month orders the CV. */}
+            <Field label="When" optional><MonthYearPicker value={eventDate} onChange={setEventDate} /></Field>
+          </div>
+
+          {isLocked && <p className="cve-note">Gavelling wrote this from a conference you attended, so it cannot be edited</p>}
+
+          {showAwards && (!isLocked || awards.length > 0) && (
+            <div>
+              <b className="cve-label">{isDelegationAwards ? 'Delegation awards' : 'Awards'}</b>
+              <div className="cve-awards">
+                {(showPresetAwards ? [...presetAwards, ...customAwards] : customAwards)
+                  .filter((name) => !isLocked || awards.includes(name))
+                  .map((name) => {
+                    const on = awards.includes(name);
                     return (
-                      <button
-                        key={pos}
-                        type="button"
-                        aria-pressed={on}
-                        onClick={() => setDaisPosition(on ? '' : pos)}
-                        className="rounded-full px-2.5 py-1 text-[11px] font-semibold focus:outline-none"
-                        style={{
-                          border: on ? '1px solid #1B3828' : '1px solid #DDD4C0',
-                          backgroundColor: on ? '#1B3828' : 'transparent',
-                          color: on ? '#EED98A' : '#6B5F52',
-                          fontFamily: OUTFIT, cursor: 'pointer',
-                        }}
-                      >
-                        {pos}
+                      <button key={name} type="button" className="cve-award" aria-pressed={on} disabled={isLocked} onClick={() => toggleAward(name)}>
+                        <AwardMedal award={name} size={36} />
+                        <span>{name}</span>
+                        {on && !isLocked && <Check size={15} strokeWidth={3.4} aria-hidden className="cve-tick" />}
                       </button>
                     );
                   })}
-                </div>
-              )}
-            </Field>
-          )}
-
-          {/* Allocation — delegate only */}
-          {showAllocation && (
-            <Field label="Country / Portfolio / Allocation">
-              <AllocationAutocomplete value={allocation} onChange={setAllocation} disabled={isLocked} />
-            </Field>
-          )}
-
-          {/* Role title — secretariat + other. For "other", this is the actual
-              name of the role (stored in the allocation column, shown on the card). */}
-          {showRoleTitle && (
-            <Field label={
-              entryType === 'secretariat' ? 'Position / Title' :
-              entryType === 'faculty-advisor' ? 'Delegation / School' :
-              'What was your role?'
-            }>
-              <input
-                type="text"
-                required
-                disabled={isLocked}
-                value={roleTitle}
-                onChange={(e) => setRoleTitle(e.target.value)}
-                placeholder={
-                  entryType === 'secretariat' ? 'e.g. Under-Secretary-General for Committees' :
-                  entryType === 'faculty-advisor' ? 'e.g. Springfield High School, Team Canada' :
-                  'e.g. Press Corps, Photographer, Tech Team, Volunteer'
-                }
-                className="w-full rounded-xl px-4 py-3 text-base sm:text-sm focus:outline-none"
-                style={{ ...inputStyle, opacity: isLocked ? 0.55 : 1, cursor: isLocked ? 'not-allowed' : 'text' }}
-                onFocus={(e) => { e.currentTarget.style.borderColor = '#1B3828'; }}
-                onBlur={(e) => { e.currentTarget.style.borderColor = '#DDD4C0'; }}
-              />
-            </Field>
-          )}
-
-          {/* When was it? — Month + Year */}
-          <div>
-            <label className="block text-[13px] font-semibold mb-1.5" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-              When was it?
-              <span className="ml-2 font-normal" style={{ color: '#9A8A78', fontSize: '11px' }}>optional</span>
-            </label>
-            <MonthYearPicker value={eventDate} onChange={setEventDate} />
-            <p className="text-xs mt-1.5" style={{ color: '#9A8A78', fontFamily: OUTFIT }}>
-              Used to order your CV timeline, most recent first.
-            </p>
-          </div>
-
-          {/* Description — every type */}
-          <DescriptionField
-            value={description}
-            onChange={setDescription}
-            placeholder={
-              entryType === 'chair'   ? 'What did your committee debate? Any standout moments?' :
-              entryType === 'faculty-advisor' ? 'How did your delegation do? Any standout moments?' :
-              entryType === 'secretariat' ? 'What did you organise or oversee?' :
-              entryType === 'other'   ? 'Describe what you did in this role.' :
-              'Describe your role, the topic, and how you did.'
-            }
-          />
-
-          {/* Expertise level — delegate only. 4-stop slider. */}
-          {showExpertise && (
-            <div>
-              <div className="flex items-center justify-between mb-2">
-                <label className="block text-[13px] font-semibold" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-                  Expertise Level
-                </label>
-                <LevelBadge level={expertiseLevel || 'beginner'} size="sm" />
               </div>
-              <ExpertiseSlider value={expertiseLevel || 'beginner'} onChange={setExpertiseLevel} />
-            </div>
-          )}
-
-          {/* Awards — delegate (individual presets + custom), chair (chair
-              presets + custom: Best Chair, Best Dais, ...) OR faculty advisor
-              (custom DELEGATION awards only). Secretariat / other: none. */}
-          {showAwards && (
-            <div>
-              <label className="block text-[13px] font-semibold mb-2" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-                {isDelegationAwards ? 'Delegation Awards' : 'Awards'}
-                <span className="ml-2 font-normal" style={{ color: '#9A8A78', fontSize: '11px' }}>
-                  {isDelegationAwards ? 'the honours your delegation earned' : 'select all that apply'}
-                </span>
-              </label>
-              {showPresetAwards && (
-              <div className="flex gap-2 flex-wrap">
-                {presetAwards.map((name) => {
-                  const active = awards.includes(name);
-                  return (
-                    <button
-                      key={name}
-                      type="button"
-                      onClick={() => toggleAward(name)}
-                      disabled={isLocked}
-                      className="inline-flex items-center gap-1.5 rounded-full pl-1 pr-3 py-1 text-[11px] font-semibold focus:outline-none transition-all"
-                      style={{
-                        border: active ? '1px solid rgba(182,135,31,0.55)' : '1px solid #DDD4C0',
-                        backgroundColor: active ? 'rgba(238,217,138,0.28)' : 'transparent',
-                        color: active ? '#7A5A20' : '#9A8A78',
-                        fontFamily: OUTFIT,
-                        cursor: isLocked ? 'not-allowed' : 'pointer',
-                      }}
-                    >
-                      <AwardArtwork name={name} size={20} />
-                      {name}
-                      {active && <Check size={11} strokeWidth={3} style={{ color: '#B6871F' }} />}
-                    </button>
-                  );
-                })}
-              </div>
-              )}
-
-              {/* Custom honour — free-text, rendered in the green special tier.
-                  For a faculty advisor this IS the award input (delegation
-                  awards are always custom); for a delegate it is the "special"
-                  award beyond the presets above. */}
-              <div className={showPresetAwards ? 'mt-3' : ''}>
-                {showPresetAwards ? (
-                  <label className="flex items-center gap-1.5 text-[12px] font-semibold mb-1.5" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-                    <Star size={12} strokeWidth={2.4} fill="#2A5A3C" style={{ color: '#2A5A3C' }} />
-                    Special award
-                    <span className="font-normal" style={{ color: '#9A8A78', fontSize: '11px' }}>a custom honour not listed above</span>
-                  </label>
-                ) : (
-                  <label className="flex items-center gap-1.5 text-[12px] font-semibold mb-1.5" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-                    <Users size={12} strokeWidth={2.4} style={{ color: '#2A5A3C' }} />
-                    Add a delegation award
-                  </label>
-                )}
-                {!isLocked && (
-                <div className="flex gap-2">
+              {!isLocked && (
+                <div className="flex gap-2.5" style={{ marginTop: customAwards.length || showPresetAwards ? 10 : 0 }}>
                   <input
                     type="text"
                     value={specialDraft}
                     onChange={(e) => setSpecialDraft(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSpecialAward(); } }}
-                    placeholder={isDelegationAwards ? 'e.g. Best Delegation, Outstanding Delegation' : isChairAwards ? 'e.g. Best Crisis Director, Chair of the Year' : 'e.g. Best Speaker, Spirit of the Committee'}
-                    className="flex-1 rounded-xl px-4 py-2.5 text-base sm:text-sm focus:outline-none"
+                    aria-label="Another award"
+                    placeholder={isDelegationAwards ? 'Best Delegation' : 'Another award'}
+                    className="cve-in"
                     style={inputStyle}
-                    onFocus={(e) => { e.currentTarget.style.borderColor = '#2A5A3C'; }}
-                    onBlur={(e) => { e.currentTarget.style.borderColor = '#DDD4C0'; }}
                   />
-                  <button
-                    type="button"
-                    onClick={addSpecialAward}
-                    disabled={!specialDraft.trim()}
-                    className="rounded-xl px-4 text-[12px] font-bold focus:outline-none"
-                    style={{
-                      background: specialDraft.trim() ? `linear-gradient(150deg, #2A5A3C, #1B3828)` : NEU.surface,
-                      color: specialDraft.trim() ? '#EED98A' : '#9A8A78',
-                      border: 'none', boxShadow: NEU.outSm,
-                      fontFamily: OUTFIT, letterSpacing: '0.04em',
-                      cursor: specialDraft.trim() ? 'pointer' : 'default',
-                    }}
-                  >
-                    ADD
-                  </button>
+                  <CrispButton tone="line" size={50} onClick={addSpecialAward} disabled={!specialDraft.trim()}>Add</CrispButton>
                 </div>
-                )}
-                {customAwards.length > 0 && (
-                  <div className="flex gap-2 flex-wrap mt-2.5">
-                    {customAwards.map((a) => (
-                      <span
-                        key={a}
-                        className="inline-flex items-center gap-1.5 rounded-full pl-1 pr-1.5 py-[3px]"
-                        style={{ backgroundColor: 'rgba(27,56,40,0.10)', border: '1px solid rgba(42,90,60,0.4)', color: '#1B3828', fontFamily: OUTFIT, fontSize: '11px', fontWeight: 600 }}
-                      >
-                        <AwardArtwork name={a} size={18} delegation={isDelegationAwards} />
-                        {a}
-                        {!isLocked && <button
-                          type="button"
-                          onClick={() => removeAward(a)}
-                          aria-label={`Remove ${a}`}
-                          className="flex items-center justify-center focus:outline-none"
-                          style={{ width: '15px', height: '15px', borderRadius: '9999px', background: 'rgba(27,56,40,0.12)', border: 'none', color: '#1B3828', cursor: 'pointer', marginLeft: '2px' }}
-                        >
-                          <X size={9} strokeWidth={3} />
-                        </button>}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
+              )}
             </div>
           )}
 
-          {/* Photos — hidden entirely when onPersist is supplied: photos live
-              in storage against a real mun_cv_entries row, and uploading one
-              for an application entry that may never become a CV row would
-              leave orphaned files in the conference-assets bucket. */}
-          {!onPersist && (
-          <div>
-            <label className="block text-[13px] font-semibold mb-2" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-              Conference Photos
-              <span className="ml-2 font-normal" style={{ color: '#9A8A78', fontSize: '11px' }}>up to 3, max 5 MB each</span>
-            </label>
-            <div className="flex gap-2.5 flex-wrap">
+          {/* On an application the organisers read this; on the CV it is gone (Peter, 23 Dec 2026).
+              An old entry keeps the description it has. */}
+          {!main && (
+            <DescriptionField
+              value={description}
+              onChange={setDescription}
+              placeholder={entryType === 'chair' ? 'What did your committee debate?' : entryType === 'secretariat' ? 'What did you organise?' : 'What did you do?'}
+            />
+          )}
+        </div>
+
+        {/* Photos live in storage beside a real CV row, so an application's copy has none. */}
+        {main && (
+          <div className="cve-side">
+            <b className="cve-label" style={{ fontSize: 19, letterSpacing: '-0.015em' }}>Photos</b>
+            <div className="cve-photos" data-n={photos.length}>
               {photos.map((url) => (
-                <div key={url} className="relative" style={{ width: '76px', height: '76px' }}>
+                <div key={url} className="cve-photo">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={url}
-                    alt="Conference photo"
-                    style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '12px', border: '1px solid rgba(0,0,0,0.1)' }}
-                  />
-                  <button
-                    type="button"
-                    onClick={() => removePhoto(url)}
-                    aria-label="Remove photo"
-                    className="absolute flex items-center justify-center focus:outline-none"
-                    style={{
-                      top: '-6px', right: '-6px', width: '20px', height: '20px',
-                      borderRadius: '9999px', backgroundColor: '#8B2020', color: '#FAF8F3',
-                      border: '2px solid #FAF8F3', cursor: 'pointer',
-                    }}
-                  >
-                    <X size={10} strokeWidth={3} />
-                  </button>
+                  <img src={url} alt="A photo from this conference" />
+                  <button type="button" onClick={() => removePhoto(url)} aria-label="Remove photo"><X size={16} strokeWidth={2.8} aria-hidden /></button>
                 </div>
               ))}
               {photos.length < MAX_PHOTOS && (
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={uploading}
-                  className="flex flex-col items-center justify-center gap-1 focus:outline-none transition-colors"
-                  style={{
-                    width: '76px', height: '76px', borderRadius: '12px',
-                    border: '1.5px dashed #DDD4C0', backgroundColor: 'transparent',
-                    color: '#9A8A78', cursor: uploading ? 'default' : 'pointer',
-                  }}
-                  onMouseEnter={(e) => { if (!uploading) { (e.currentTarget as HTMLElement).style.borderColor = '#1B3828'; (e.currentTarget as HTMLElement).style.color = '#1B3828'; } }}
-                  onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.borderColor = '#DDD4C0'; (e.currentTarget as HTMLElement).style.color = '#9A8A78'; }}
-                >
-                  <ImagePlus size={18} strokeWidth={1.8} />
-                  <span style={{ fontFamily: MONO, fontSize: '8.5px', letterSpacing: '0.1em' }}>
-                    {uploading ? 'UPLOADING' : 'ADD'}
-                  </span>
+                <button type="button" className="cve-add" onClick={() => fileInputRef.current?.click()} disabled={uploading}>
+                  <Camera size={30} strokeWidth={1.8} aria-hidden />
+                  {uploading ? 'Adding…' : photos.length ? 'Add more' : 'Add photos'}
                 </button>
               )}
             </div>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              onChange={(e) => handlePhotoFiles(e.target.files)}
-            />
+            <input ref={fileInputRef} type="file" accept="image/*" multiple className="hidden" onChange={(e) => handlePhotoFiles(e.target.files)} />
           </div>
-          )}
-
-          <div className="flex gap-3 pt-2">
-            <button
-              type="button"
-              onClick={requestClose}
-              className="flex-1 rounded-xl py-2.5 font-semibold text-[13px] focus:outline-none"
-              style={{ color: '#6E5F4E', backgroundColor: NEU.surface, border: 'none', boxShadow: NEU.outSm, fontFamily: OUTFIT, cursor: 'pointer' }}
-            >
-              CANCEL
-            </button>
-            <button
-              type="submit"
-              disabled={submitting || uploading}
-              className="flex-1 rounded-xl py-2.5 font-bold text-[13px] focus:outline-none transition-colors"
-              style={{
-                background: submitting || uploading ? '#DDD4C0' : 'linear-gradient(150deg, #2A5A3C, #1B3828)',
-                color: submitting || uploading ? '#9A8A78' : '#EED98A',
-                fontFamily: OUTFIT,
-                letterSpacing: '0.08em',
-                border: 'none',
-                boxShadow: submitting || uploading ? 'none' : `0 4px 10px rgba(27,56,40,0.28), ${NEU.outSm}`,
-                cursor: submitting || uploading ? 'default' : 'pointer',
-              }}
-            >
-              {submitting ? 'SAVING...' : existing ? 'SAVE CHANGES' : 'ADD ENTRY'}
-            </button>
-          </div>
-
-          {/* Delete — only for manual (self-reported) entries. Verified entries
-              are owned by the platform and cannot be removed from here. Also
-              hidden whenever onPersist is supplied: this button calls
-              `onDelete` against a real mun_cv_entries row id, which an
-              application-entry caller must never touch — removal from the
-              application is a separate affordance outside this modal. */}
-          {existing && !isVerified && !onPersist && (
-            <div className="pt-3 mt-1" style={{ borderTop: '1px solid rgba(221,212,192,0.6)' }}>
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={deleting}
-                className="w-full flex items-center justify-center gap-2 rounded-xl py-2.5 font-bold text-[12px] focus:outline-none transition-colors"
-                style={{
-                  color: deleting ? '#C9A0A0' : '#8B2020',
-                  backgroundColor: 'rgba(139,32,32,0.06)',
-                  border: '1px solid rgba(139,32,32,0.28)',
-                  fontFamily: OUTFIT, letterSpacing: '0.06em',
-                  cursor: deleting ? 'default' : 'pointer',
-                }}
-                onMouseEnter={(e) => { if (!deleting) (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(139,32,32,0.12)'; }}
-                onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(139,32,32,0.06)'; }}
-              >
-                <Trash2 size={13} strokeWidth={2.2} />
-                {deleting ? 'DELETING…' : 'DELETE THIS ENTRY'}
-              </button>
-            </div>
-          )}
-        </form>
-      </div>
-    </div>
-    </Portal>
+        )}
+      </form>
+    </PopupCard>
   );
 }
+
+const CSS = `
+.cve{display:block;font-family:${OUTFIT};color:#1C1410}
+.cve-main{display:flex;flex-direction:column;gap:20px;min-width:0;padding:2px 2px 0}
+.cve-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.cve-label{display:block;margin:0 0 9px;font-size:15px;font-weight:700}
+.cve-in{width:100%;min-width:0;height:50px;box-sizing:border-box;border-radius:12px;padding:0 16px;font-size:16px;font-weight:600}
+.cve-in::placeholder{font-weight:400;color:#6B5F52;opacity:1}
+.cve-in:focus{outline:2px solid #1B3828;outline-offset:0}
+.cve-in:disabled{opacity:.6;cursor:not-allowed}
+.cve-err{margin:0;padding:11px 14px;border-radius:12px;background:#F8E9E7;color:#8B2020;font-size:15px;font-weight:600}
+.cve-note{margin:0;font-size:14px;line-height:1.45;color:#5C5248}
+.cve-awards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.cve-award{position:relative;display:flex;align-items:center;gap:6px;min-height:60px;padding:8px;border:0;border-radius:12px;background:#F5F0E5;color:inherit;font:700 14px/1.18 ${OUTFIT};text-align:left;cursor:pointer;transition:background-color 140ms ease}
+.cve-award span{min-width:0;overflow-wrap:anywhere}
+.cve-award:hover:not(:disabled){background:#EFE8D8}
+.cve-award[aria-pressed=true]{background:#FBF3D9;box-shadow:inset 0 0 0 2.5px #1B3828}
+.cve-award:disabled{cursor:default}
+.cve-tick{position:absolute;top:6px;right:7px;color:#1B3828}
+.cve-del{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 20px;margin-right:auto;padding-left:8px}
+.cve-link{min-height:44px;padding:0 4px;border:0;background:none;color:#1C1410;font:700 15px ${OUTFIT};text-decoration:underline;text-underline-offset:4px;cursor:pointer}
+.cve-award:focus,.cve-link:focus,.cve-add:focus,.cve-photo button:focus{outline:none}
+.cve-award:focus-visible,.cve-link:focus-visible,.cve-add:focus-visible,.cve-photo button:focus-visible{outline:2px solid #B6871F;outline-offset:2px}
+.cve-side{margin-top:20px;padding:16px;border-radius:12px;background:#F5F0E5}
+.cve-photos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cve-photo{position:relative;height:128px}
+.cve-photo img{width:100%;height:100%;object-fit:cover;border-radius:10px;display:block}
+.cve-photo button{position:absolute;top:8px;right:8px;width:32px;height:32px;display:grid;place-items:center;border:0;border-radius:99px;background:#fff;color:#1C1410;cursor:pointer;box-shadow:0 2px 8px rgba(28,20,16,.35)}
+.cve-photo button::after{content:"";position:absolute;inset:-7px}
+.cve-add{height:128px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;border:0;border-radius:10px;background:#fff;color:#1C1410;font:700 15px ${OUTFIT};cursor:pointer}
+.cve-photos[data-n="0"] .cve-add{grid-column:1/-1}
+.cve-photos>:first-child{grid-column:1/-1}
+.cve-photos[data-n="3"]>:first-child,.cve-photos[data-n="2"]>:first-child{height:190px}
+.cve-photos[data-n="1"] .cve-add{grid-column:1/-1}
+@media (min-width:640px){.cve-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.cve-awards{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:900px){
+  .cve-two{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:24px}
+  .cve-two .cve-main{padding:2px 0 6px 8px}
+  .cve-side{margin:0;padding:20px}
+  .cve-photos>:first-child{height:214px}
+  .cve-photos[data-n="0"] .cve-add{height:300px}
+}
+`;

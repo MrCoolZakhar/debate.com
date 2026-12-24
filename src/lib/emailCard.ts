@@ -7,12 +7,6 @@
 // public.gavelling_email_html_v2 (every email the database writes), so the two
 // renderers produce the same card.
 //
-// SWITCH: EMAIL_CARD_DESIGN below (or NEXT_PUBLIC_EMAIL_CARD_DESIGN=on). Off,
-// renderEmailHtml renders the classic design exactly as before. The DB side is
-// switched separately (see scratchpad cardv2/99_switch_on.sql in the handover);
-// switch the DB FIRST, because its insert trigger is what turns the footer
-// unsubscribe mark into each recipient's one-click link.
-//
 // Mobile and dark-mode rules this renderer keeps (learned on real phones):
 //  1. No background images anywhere. Gmail's app dark mode inverts colours but
 //     never images, so a gradient hero stayed dark while its gold text turned
@@ -71,14 +65,6 @@ import {
   BUTTON_FALLBACK_LABEL,
 } from './emailHtml';
 
-/** THE switch for app-rendered email. Flip to true (or set the env var) to
- *  send every app email in the card design. */
-export const EMAIL_CARD_DESIGN = true;
-
-export function emailCardDesignEnabled(): boolean {
-  return EMAIL_CARD_DESIGN || process.env.NEXT_PUBLIC_EMAIL_CARD_DESIGN === 'on';
-}
-
 /** A working link on its own (the profile page, where a signed-in reader can
  *  switch email off). The email_outbox insert trigger (v2) replaces this exact
  *  string with the recipient's tokenised one-click unsubscribe link. Keep it
@@ -96,7 +82,6 @@ const LINK = '#1B3828';
 /** Where the email images live (round flags, icon discs, the white logo disc,
  *  banner crops, product shots). Keep in step with gavelling_email_asset_base_v2(). */
 export const EMAIL_ASSET_BASE = 'https://gavelling.com/email/';
-const LEGACY_ASSETS = 'https://luruhkwrgisytejswlas.supabase.co/storage/v1/object/public/session-documents/email-assets/';
 
 /** ISO codes that have round-flag artwork in public/email/flags. */
 const FLAG_CODES = new Set(('ac ad ae af ag ai al am an ao aq ar as at au aw ax az ba bb bd be bf bg bh bi bj bl bm bn bo bq br bs bt bv bw '
@@ -117,7 +102,9 @@ export type EmailIcon = 'page' | 'committees' | 'chairs' | 'email' | 'secretaria
  *  with fictional sample data only. */
 export interface EmailSnapshot { url: string; alt: string; width: number; caption?: string }
 
-const SNAP = 'https://luruhkwrgisytejswlas.supabase.co/storage/v1/object/public/session-documents/email-assets/snapshots/';
+// Served from gavelling.com, the same name the links and the sender carry: a
+// picture on a shared storage domain counts against an email (23 Dec 2026).
+const SNAP = `${EMAIL_ASSET_BASE}snapshots/`;
 
 export const EMAIL_SNAPSHOTS = {
   chairConsole: {
@@ -148,6 +135,7 @@ const EVENT_CARD: Record<string, { pill: string; snapshot?: keyof typeof EMAIL_S
   application_received: { pill: 'Application received', icon: 'applications' },
   draft_reminder: { pill: 'Draft saved', icon: 'paper' },
   application_accepted: { pill: 'Accepted', snapshot: 'conferencePage', icon: 'check' },
+  chair_accepted: { pill: 'Chair', snapshot: 'chairConsole', icon: 'chairs' },
   application_rejected: { pill: 'Application update' },
   payment_available: { pill: 'Payment open', icon: 'payments', seat: true },
   payment_received: { pill: 'Paid', icon: 'receipt', seat: true },
@@ -323,12 +311,10 @@ interface PassRow { label: string; valueHtml: string; icon?: RowIcon | null; fro
 // named secretariat, the conference's own social icons, and a small Gavelling
 // footer line.
 
-/** "[LIMUN 2027] Payment received". Card design only (the classic design keeps
- *  its subjects). Our default subjects end with ": {conference}", " for
+/** "[LIMUN 2027] Payment received". Our default subjects end with ": {conference}", " for
  *  {conference}" or " at {conference}"; with the prefix that tail is noise and
  *  is dropped. Organiser-written subjects are only prefixed, never cut. */
 export function emailCardSubject(subject: string, conference: { acronym: string; full_name: string; start_date?: string | null }, isDefault: boolean): string {
-  if (!emailCardDesignEnabled()) return subject;
   const label = shortName(conference as Parameters<typeof shortName>[0]);
   const s = subject.trim();
   if (!label || s.startsWith('[')) return s;
@@ -344,7 +330,8 @@ export function emailCardSubject(subject: string, conference: { acronym: string;
       body = body.replace(new RegExp(`\\bYour ${esc} `), 'Your ');
     }
   }
-  return `[${label}] ${body || s}`;
+  // A conference name saved with a stray space left "Your  application".
+  return `[${label}] ${body || s}`.replace(/ {2,}/g, ' ');
 }
 
 function hairlineRule(): string {
@@ -686,7 +673,7 @@ ${socialRow}
 </td></tr>
 <tr><td align="center" style="padding:20px 20px 0 20px;">
 <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center"><tr>
-<td valign="middle" style="line-height:0;font-size:0;padding-right:7px;"><img src="${LEGACY_ASSETS}tile-gavelling.png" width="18" height="18" alt="" style="display:block;width:18px;height:18px;border:0;" /></td>
+<td valign="middle" style="line-height:0;font-size:0;padding-right:7px;"><img src="${EMAIL_ASSET_BASE}tile-gavelling.png" width="18" height="18" alt="" style="display:block;width:18px;height:18px;border:0;" /></td>
 <td valign="middle" class="e-muted" style="font-family:${SANS};font-size:12px;line-height:18px;color:${MUTED};">Made with <a href="${escapeHtml(siteUrl)}" target="_blank" style="color:${MUTED};text-decoration:underline;">Gavelling</a> for ${escapeHtml(name)}</td>
 </tr></table>
 <div class="e-muted" style="font-family:${SANS};font-size:11.5px;line-height:1.7;color:${MUTED};padding-top:8px;"><a href="${escapeHtml(siteUrl)}/account/profile" target="_blank" style="color:${MUTED};text-decoration:underline;">Email preferences</a> &middot; <a href="${UNSUBSCRIBE_MARK}" target="_blank" style="color:${MUTED};text-decoration:underline;">Unsubscribe</a></div>

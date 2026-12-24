@@ -123,11 +123,10 @@ export default function CommandPage() {
     return () => window.clearTimeout(t);
   }, [readDirectives, readNews, readResources]);
 
-  useCrisisLive(ref.id, ['crisis_directives', 'crisis_news', 'crisis_resources', 'crisis_members'], (changed) => {
+  useCrisisLive(ref.id, ['crisis_directives', 'crisis_news', 'crisis_resources'], (changed) => {
     if (changed === null || changed.has('crisis_directives')) void readDirectives();
     if (changed === null || changed.has('crisis_news')) void readNews();
     if (changed === null || changed.has('crisis_resources')) void readResources();
-    if (changed === null || changed.has('crisis_members')) void reloadCore();
   });
 
   // The set-up checklist (Get Your Crisis Ready): shown in place of an empty Waiting for a Reply until every step is done or it is hidden.

@@ -12,7 +12,7 @@ import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { useCredits } from '@/hooks/useCredits';
 import { friendlyError } from '@/lib/friendlyError';
 import { OUTFIT, T, W } from '../../accountUi';
-import { CardHead, RaisedCard, DEEP_GOLD, FOREST_MID, INK, INK_SOFT, IVORY, RULE } from '../../accountShell';
+import { CardHead, RaisedCard, FOREST_MID, INK, INK_SOFT, IVORY, RULE } from '../../accountShell';
 import { ManageTabs } from '../manageTabs';
 
 interface ActivityRow { at: string; action: string; delta: number; kind: string }
@@ -96,7 +96,7 @@ export default function ActivityCard() {
     setLimit((l) => l + FETCH);
   }
 
-  const th: React.CSSProperties = { padding: '12px 16px', fontWeight: W.section, fontSize: T.caption, color: DEEP_GOLD, letterSpacing: '0.1em', textTransform: 'uppercase', whiteSpace: 'nowrap' };
+  const th: React.CSSProperties = { padding: '12px 16px', fontWeight: W.section, fontSize: T.caption, color: INK_SOFT, whiteSpace: 'nowrap' };
 
   return (
     <RaisedCard aria-labelledby="gv-activity-title">

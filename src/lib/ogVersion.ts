@@ -56,7 +56,7 @@
  * Bump when the card's DRAWING changes (src/app/api/og/_shared/card.tsx or a
  * route's layout). It is the only thing that moves every card URL at once.
  */
-export const OG_CARD_DESIGN = 'd3'; // d3 (25 Oct 2026): preset banners are drawn (they were left off). d2 (7 Oct 2026): Inter, no longer Outfit.
+export const OG_CARD_DESIGN = 'd4'; // d4 (23 Dec 2026): the photo on top, the logo on its edge, the words on white. d3 (25 Oct 2026): preset banners are drawn (they were left off). d2 (7 Oct 2026): Inter, no longer Outfit.
 
 /** The fields that appear on the card. Structural, so DB rows and hand-built
  *  objects both satisfy it without a cast. */
@@ -140,6 +140,14 @@ export function conferenceOgImageUrl(
   origin = 'https://gavelling.com',
 ): string {
   return `${origin}/api/og/conference/${encodeURIComponent(slug)}/${ogVersion(conf)}.jpg`;
+}
+
+/**
+ * The `og:image` of one Job Board listing: `/api/og/job/<id>/<design>-<hash>.jpg`, the hash over
+ * everything `/api/og/job` draws (src/lib/jobShare.ts).
+ */
+export function jobOgImageUrl(id: string, drawn: object, origin = 'https://gavelling.com'): string {
+  return `${origin}/api/og/job/${encodeURIComponent(id)}/${OG_CARD_DESIGN}-${shortHash(JSON.stringify(drawn))}.jpg`;
 }
 
 /**

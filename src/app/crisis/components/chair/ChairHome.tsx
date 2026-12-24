@@ -253,8 +253,7 @@ export default function ChairHome() {
       <style>{DASH_CSS}</style>
       <DirectiveDeepLink onId={onDeepId} />
       <ParamDeepLink name="resources" onValue={flashResourcesBlock} />
-      <header className="flex items-center justify-between flex-wrap" style={{ gap: '4px 16px' }}>
-        <h1 style={{ margin: 0, fontSize: 24, fontWeight: 800, color: CK.ink }}>Front Room</h1>
+      <header className="flex items-center flex-wrap" style={{ gap: '4px 16px' }}>
         <span className="inline-flex items-center gap-1.5" style={{ fontSize: 14, fontWeight: 700, color: CK.inkSoft }}>
           <CalendarClock size={16} strokeWidth={1.5} aria-hidden style={{ color: CK.red }} />
           {scenarioLabel(crisis.scenario_at)}

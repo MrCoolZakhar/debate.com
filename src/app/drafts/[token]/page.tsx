@@ -125,7 +125,7 @@ function DraftLandingInner() {
 
   const wantsStop = searchParams.get('stop') === '1';
 
-  const [state, setState] = useState<'loading' | 'invalid' | 'open' | 'discarded'>('loading');
+  const [state, setState] = useState<'loading' | 'invalid' | 'failed' | 'open' | 'discarded'>('loading');
   const [draft, setDraft] = useState<DraftPeek | null>(null);
   const [stopState, setStopState] = useState<StopState>('idle');
   const [confirming, setConfirming] = useState(false);
@@ -138,7 +138,9 @@ function DraftLandingInner() {
     if (!token) { setState('invalid'); return; }
     const { data, error } = await supabaseAuthClient.rpc('peek_application_draft', { p_token: token });
     const result = (data ?? null) as DraftPeek | null;
-    if (error || !result || !result.ok) { setState('invalid'); return; }
+    // A failed read says nothing about the link: offer another go rather than calling it dead.
+    if (error) { setState('failed'); return; }
+    if (!result || !result.ok) { setState('invalid'); return; }
     setDraft(result);
     setState('open');
 
@@ -183,6 +185,24 @@ function DraftLandingInner() {
   }
 
   if (state === 'loading') return <Spinner />;
+
+  if (state === 'failed') {
+    return (
+      <CardShell>
+        <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={FileClock} size={52} style={{ marginBottom: 20 }} />
+        <Eyebrow>Unfinished application</Eyebrow>
+        <h1 className="font-black text-xl mt-2 mb-2" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
+          Could Not Open This Draft
+        </h1>
+        <p className="text-sm mb-6" style={{ color: NEU.inkSoft, fontFamily: OUTFIT, lineHeight: 1.55 }}>
+          Check your connection and try again
+        </p>
+        <button type="button" onClick={() => { setState('loading'); void resolve(); }} className="inline-flex items-center gap-2 rounded-full py-2.5 px-5 font-bold text-sm focus:outline-none" style={{ ...primaryPillStyle, border: 'none', cursor: 'pointer' }}>
+          Try again
+        </button>
+      </CardShell>
+    );
+  }
 
   if (state === 'invalid') {
     return (

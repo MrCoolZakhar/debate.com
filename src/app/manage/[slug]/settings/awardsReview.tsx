@@ -20,14 +20,15 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  Award, CheckCircle2, ChevronRight, CircleDashed, ClipboardList, ExternalLink, Inbox,
+  Award, CheckCircle2, ChevronRight, CircleDashed,  ExternalLink, Inbox,
   Loader2, PartyPopper, PenLine, Undo2,
 } from 'lucide-react';
 import { useManage, type Conference } from '@/app/manage/[slug]/layout';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { Emoji3D } from '@/components/neu';
 import { LogoDisc } from '@/components/LogoDisc';
-import { CircleFlag, flagMonogram } from '@/components/CircleFlag';
+import { CircleFlag } from '@/components/CircleFlag';
+import PersonFace from '@/components/PersonFace';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import {
   committeeSlots, configForCommittee, slateCompleteness, slateState, SLATE_STATE_LABEL,
@@ -38,7 +39,6 @@ import { friendlyError } from '@/lib/friendlyError';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { committeeDisplayName } from '@/lib/presetNames';
 import { F, INK, INK_SOFT, FOREST, AMBER, DANGER, INPUT, TINT_GOLD_BG, TINT_GREEN_BG, TYPE_PX } from './panelKit';
-import { HangingDisc, TINT_GREEN } from '../financials/dashboardKit';
 import { AwardsSheet } from './awardsSheet';
 import { notifySettingsFlagsChanged } from '@/lib/roleSetupProblems';
 
@@ -100,7 +100,6 @@ const REVIEW_CSS = `
 .gv-rv-list{display:flex;flex-direction:column;gap:10px;margin-top:16px}
 .gv-rv-row{border-radius:16px;background:#FBF8F0;box-shadow:inset 0 0 0 1px rgba(27,56,40,0.08);transition:box-shadow 160ms ease}
 .gv-rv-row[data-needs="true"]{background:linear-gradient(160deg,rgba(238,217,138,0.22),rgba(238,217,138,0.06)),#FFFFFF;box-shadow:inset 0 0 0 2px rgba(182,135,31,0.75),0 12px 26px -22px rgba(138,102,20,0.6)}
-.gv-rv-row[data-open="true"]{background:#FFFFFF}
 .gv-rv-head{display:flex;align-items:center;gap:12px;width:100%;text-align:start;background:none;border:none;cursor:pointer;padding:12px 14px;border-radius:16px;font-family:${F}}
 .gv-rv-head:focus{outline:none}
 .gv-rv-head:focus-visible{outline:2px solid ${FOREST};outline-offset:2px}
@@ -144,10 +143,7 @@ function RecipientCard({ row, awardLabel }: { row: ConferenceAwardRow; awardLabe
       {row.country_code || place ? (
         <CircleFlag code={row.country_code} country={place || null} size={40} decorative />
       ) : (
-        <span aria-hidden className="inline-flex items-center justify-center shrink-0"
-          style={{ width: 40, height: 40, borderRadius: 999, background: FOREST, color: '#EED98A', fontFamily: F, fontSize: TYPE_PX.body, fontWeight: 800 }}>
-          {flagMonogram(big)}
-        </span>
+        <PersonFace name={person} url={null} size={40} />
       )}
       <div className="min-w-0" style={{ fontFamily: F }}>
         <p style={{ fontSize: TYPE_PX.hint, fontWeight: 700, color: AMBER, overflowWrap: 'anywhere' }}>{awardLabel}</p>
@@ -495,9 +491,8 @@ export function AwardsReviewView({
     <div className="gv-rv-wrap" style={{ display: 'contents' }}>
       <style>{REVIEW_CSS}</style>
 
-      <section className="gv-st-card gv-fd-card gv-fd-hung relative gv-rv-main" aria-labelledby="rv-title"
+      <section className="gv-st-card gv-fd-card relative gv-rv-main" aria-labelledby="rv-title"
         style={{ containerType: 'inline-size', background: 'radial-gradient(120% 90% at 100% 0%, rgba(61,122,82,0.10) 0%, rgba(61,122,82,0) 55%), #FFFFFF' }}>
-        <HangingDisc icon={{ emoji: 'Clipboard', lucide: ClipboardList, tint: TINT_GREEN }} side="start" />
         <h2 id="rv-title" style={{ fontFamily: F, fontSize: 20, fontWeight: 800, color: INK, letterSpacing: '-0.01em' }}>Review and Publish</h2>
         <p className="mt-1" style={{ fontFamily: F, fontSize: TYPE_PX.body, color: INK_SOFT }}>{summary}</p>
 

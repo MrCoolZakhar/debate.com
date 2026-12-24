@@ -24,7 +24,7 @@ import Avatar from '@/components/Avatar';
 import { CircleFlag } from '@/components/CircleFlag';
 import { HoverHint } from '@/components/HoverHint';
 import { useAuth } from '@/components/AuthProvider';
-import { getAuthedClient } from '@/lib/supabase-auth';
+import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { ageAt } from '@/lib/age';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { NEU, NEU_GRADIENTS, OUTFIT } from '@/components/neu';
@@ -282,6 +282,7 @@ function PeopleBody({
   escapeRef: React.MutableRefObject<(() => boolean) | null>;
 }) {
   const { session } = useAuth();
+  const viewerId = session?.user?.id ?? null;
   const [country, setCountry] = useState<string | null>(initialCountry);
   const [qInput, setQInput] = useState('');
   const [q, setQ] = useState('');
@@ -305,10 +306,11 @@ function PeopleBody({
   }, [qInput]);
 
   useEffect(() => {
-    if (!session) return;
+    if (!viewerId) return;
     let alive = true;
-    const supabase = getAuthedClient(session.access_token);
     void (async () => {
+      const supabase = await getFreshAuthedClient();
+      if (!alive || !supabase) return;
       const { data, error } = await supabase.rpc('admin_people_by_country', {
         p_country: country, p_search: q || null, p_sort: sort, p_limit: PAGE, p_offset: 0,
       });
@@ -319,7 +321,7 @@ function PeopleBody({
       setRes({ key, data: data as PeopleResult });
     })();
     return () => { alive = false; };
-  }, [session, country, q, sort, key]);
+  }, [viewerId, country, q, sort, key]);
 
   const loadMore = useCallback(async () => {
     if (!session || !res) return;

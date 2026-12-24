@@ -64,12 +64,14 @@ const CSS = `
 // The six logos a phone has room for, round the flag.
 const PHONE: [number, number][] = [[150, 0], [-150, 0], [-128, -82], [128, -82], [-128, 82], [128, 82]];
 
-export default function CountryBoard({ name, code, sub, orbit, conferences }: {
+export default function CountryBoard({ name, code, sub, orbit, conferences, lead = null }: {
   name: string;
   code: string;
   sub: string;
   orbit: { id: string; short: string; logo: string }[];
   conferences: BoardConference[];
+  /** Drawn between the city buttons and the first month: the booked Spotlights. */
+  lead?: React.ReactNode;
 }) {
   const [city, setCity] = useState<string | null>(null);
 
@@ -129,8 +131,8 @@ export default function CountryBoard({ name, code, sub, orbit, conferences }: {
                   onClick={() => setCity(label)}
                   className="shrink-0 whitespace-nowrap rounded-xl px-4 py-2.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
                   style={{
-                    fontSize: 14, fontWeight: 600, cursor: 'pointer', border: 0,
-                    background: on ? 'linear-gradient(180deg, #2A5240, #1B3828)' : '#fff',
+                    fontSize: 14, fontWeight: 700, cursor: 'pointer', border: 0,
+                    background: on ? '#1B3828' : '#fff',
                     color: on ? '#fff' : INK,
                     boxShadow: '0 1px 2px rgba(27,56,40,0.08), 0 6px 16px -8px rgba(27,56,40,0.2)',
                   }}
@@ -143,6 +145,8 @@ export default function CountryBoard({ name, code, sub, orbit, conferences }: {
           </div>
         )}
       </header>
+
+      {lead}
 
       {[...months.entries()].map(([month, list]) => (
         <section key={month} style={{ marginTop: 44 }}>

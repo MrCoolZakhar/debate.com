@@ -30,7 +30,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
-import { Trophy, Search, Download, Radio } from 'lucide-react';
+import { Search, Download, Radio } from 'lucide-react';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
@@ -203,26 +203,17 @@ export default function ScoreboardPage() {
     : committees.find((c) => c.id === committeeFilter) ?? null;
 
   return (
-    <div className="px-6 md:px-10 py-8">
-      <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 13, color: SOFT, letterSpacing: '0.06em', marginBlockEnd: 6 }}>
-        {conference.acronym} / Scoreboard
-      </p>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', marginBlockEnd: 6 }}>
-        <h1 style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 'clamp(30px, 3.2vw, 40px)', letterSpacing: '-0.025em', lineHeight: 1.08, color: NEU.ink, margin: 0 }}>
-          {scopedCommittee ? committeeDisplayName(scopedCommittee.name, scopedCommittee.abbreviation) : 'Scoreboard'}
-        </h1>
-        <div style={{ display: 'flex', gap: 8, marginInlineStart: 'auto', flexWrap: 'wrap' }}>
-          {/* An AWARDS button linked to /manage/[slug]/awards here. That desk is
-              retired for now (Settings → Awards is a coming-soon screen), so
-              the button would only lead to a holding page. Restore it with the
-              rest of the feature. */}
+    <div className="gv-page">
+      <div className="gv-title">
+        <h1>{scopedCommittee ? committeeDisplayName(scopedCommittee.name, scopedCommittee.abbreviation) : 'Scoreboard'}</h1>
+        <div className="gv-title-side">
           {!loading && allRows.length > 0 && (
             <button
               onClick={exportCsv}
               className="focus:outline-none"
               style={{
-                fontFamily: OUTFIT, fontWeight: 700, fontSize: 15, color: NEU.gold, background: 'linear-gradient(90deg,#1B3828 0%,#2A5A3C 100%)',
-                border: 'none', borderRadius: 12, padding: '0 20px', minHeight: 46, cursor: 'pointer',
+                fontFamily: OUTFIT, fontWeight: 700, fontSize: 15, color: '#FFFFFF', background: '#1B3828', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)',
+                border: 'none', borderRadius: 13, padding: '0 20px', minHeight: 46, cursor: 'pointer',
                 display: 'inline-flex', alignItems: 'center', gap: 7,
               }}
             >
@@ -232,20 +223,6 @@ export default function ScoreboardPage() {
           )}
         </div>
       </div>
-      <p style={{ fontFamily: OUTFIT, fontSize: 15, color: SOFT, marginBlockEnd: 12, marginBlockStart: 8, maxWidth: 680, lineHeight: 1.5 }}>
-        Every delegation across your committees, scored by the chairs in their live sessions. Only chairs can award points.
-      </p>
-      {/* This page is no longer in the sidebar; say where it came from and how
-          to get back, so an organiser who lands here by URL is not stranded. */}
-      <p style={{ fontFamily: OUTFIT, fontSize: 14, color: SOFT, marginBlockEnd: 24, lineHeight: 1.5 }}>
-        <Radio size={14} strokeWidth={2.4} style={{ display: 'inline', verticalAlign: -1, marginInlineEnd: 5 }} />
-        A single committee&apos;s scoreboard opens straight from its card on{' '}
-        <Link href={`/manage/${conference.slug}/live`} style={{ color: NEU.forest, fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 2 }}>
-          Live Status
-        </Link>
-        . This page is the cross-committee view and the CSV export.
-      </p>
-
       {loadError && (
         <p style={{ fontFamily: OUTFIT, fontSize: 14, color: RED, backgroundColor: 'rgba(139,32,32,0.06)', border: '1px solid rgba(139,32,32,0.2)', borderRadius: 10, padding: '8px 12px', marginBlockEnd: 16 }}>
           {loadError}
@@ -253,17 +230,14 @@ export default function ScoreboardPage() {
       )}
 
       {loading && (
-        <div className="flex justify-center py-16">
-          <div className="w-6 h-6 rounded-full border-2 animate-spin" style={{ borderColor: NEU.forest, borderTopColor: 'transparent' }} />
+        <div className="flex flex-col gap-3" aria-busy="true">
+          {[0, 1, 2, 3, 4].map(i => <div key={i} className="gv-skeleton" style={{ height: 64, borderRadius: 18, background: 'rgba(28,20,16,0.07)' }} />)}
         </div>
       )}
 
       {/* Nothing linked to a live session yet */}
-      {!loading && committees.length === 0 && (
+      {!loading && !loadError && committees.length === 0 && (
         <NeuCard style={{ padding: 40, textAlign: 'center' }}>
-          <span className="inline-flex items-center justify-center" style={{ width: 56, height: 56, borderRadius: 16, background: 'linear-gradient(150deg, rgba(27,56,40,0.1), rgba(27,56,40,0.04))', border: `1px solid ${CARD_BORDER_COLOR}`, marginBlockEnd: 16 }}>
-            <Trophy size={26} strokeWidth={1.8} style={{ color: NEU.forest }} />
-          </span>
           <p style={{ fontFamily: OUTFIT, fontSize: 15, fontWeight: 600, color: NEU.ink, marginBlockEnd: 6 }}>
             No scored committees yet
           </p>
@@ -357,9 +331,9 @@ export default function ScoreboardPage() {
           {/* Committees with no live session yet */}
           {(data?.unlinked.length ?? 0) > 0 && (
             <NeuCard style={{ marginBlockStart: 20, padding: '14px 18px' }}>
-              <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 11, letterSpacing: '0.1em', color: SOFT, marginBlockEnd: 6, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 14, color: SOFT, marginBlockEnd: 6, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
                 <Radio size={12} strokeWidth={2.4} />
-                NOT YET SCORED
+                Not yet scored
               </p>
               <p style={{ fontFamily: OUTFIT, fontSize: 12.5, color: SOFT }}>
                 {data!.unlinked.map((u) => committeeDisplayName(u.name, u.abbreviation)).join(', ')}

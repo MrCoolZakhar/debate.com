@@ -11,7 +11,7 @@
 
 import { Suspense, useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
-import { Compass, CalendarDays, Gavel, Briefcase, User, Plus, Landmark } from 'lucide-react';
+import { Compass, CalendarDays, Gavel, Briefcase, User, Plus } from 'lucide-react';
 import { PaymentsDueSection } from '@/app/conferences/[slug]/participant/PayNowCard';
 import Loader from '@/components/Loader';
 import {
@@ -23,8 +23,8 @@ import { CircleFlag } from '@/components/CircleFlag';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { OUTFIT, T } from '../accountUi';
-import { AccountHero, HeroOverlap, RaisedCard, StatBlock, SectionHeading, EmojiDisc, RAISED, FOREST, INK, INK_SOFT, DEEP_GOLD } from '../accountShell';
-import { GoldWord } from '@/components/BrandHeading';
+import { AccountHero, RaisedCard, StatBlock, SectionHeading, RAISED, FOREST, INK, INK_SOFT, DEEP_GOLD } from '../accountShell';
+import CrispButton from '@/components/CrispButton';
 import { LogoDisc } from '@/components/LogoDisc';
 import { conferenceAcronymLabel } from '@/lib/conferenceLabels';
 import {
@@ -99,6 +99,7 @@ function MyConferencesInner() {
   const { user, session, loading: authLoading } = useAuth();
   const [entries, setEntries] = useState<CalendarEntry[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   // Bumped after an invitation is accepted, so the new conference appears.
   const [reloadKey, setReloadKey] = useState(0);
   const actions = useConferenceActions(() => setReloadKey((k) => k + 1));
@@ -166,6 +167,12 @@ function MyConferencesInner() {
           // an unsent one stays hidden everywhere until it is released.
           .eq('allocation_sent', true),
       ]);
+
+      // A failed read looks like having no conferences, so say it failed instead.
+      if (orgRes.error || chairRes.error || appRes.error || allocRes.error) {
+        if (!cancelled) { setFailed(true); setLoading(false); }
+        return;
+      }
 
       // 1) Organiser
       for (const row of (orgRes.data ?? []) as { role: string; conferences: ConferenceRow | ConferenceRow[] | null }[]) {
@@ -299,6 +306,7 @@ function MyConferencesInner() {
       for (const e of byConf.values()) if (e.roles.some((r) => r.key !== 'organiser')) e.participant = true;
       if (cancelled) return;
       setEntries(Array.from(byConf.values()));
+      setFailed(false);
       setLoading(false);
     }
 
@@ -324,6 +332,7 @@ function MyConferencesInner() {
   // Payments Due: a conference with an application not sent yet pays on apply/finish.
   const payHrefFor = (conferenceId: string) => entries.find(e => e.conference.id === conferenceId)?.finishHref ?? null;
   const next = upcoming[0] ?? null;
+  const unread = failed && entries.length === 0;
 
   // The counts. "organising" only for someone who organises (a delegate never
   // sees "organising 0"). On a phone the word steps down to 12px and may
@@ -332,8 +341,8 @@ function MyConferencesInner() {
   // step is not pushed under the fold.
   const counts = (cls: string) => (
     <div className={`${cls} ${organising > 0 ? 'grid-cols-3' : 'grid-cols-2'} lg:grid-cols-1 gap-3 md:gap-4`}>
-      <StatBlock value={loading ? '…' : upcoming.length} word="upcoming" className={STAT_CLS} />
-      <StatBlock value={loading ? '…' : past.length} word="past" className={STAT_CLS} />
+      <StatBlock value={loading || unread ? '…' : upcoming.length} word="upcoming" className={STAT_CLS} />
+      <StatBlock value={loading || unread ? '…' : past.length} word="past" className={STAT_CLS} />
       {organising > 0 && <StatBlock value={organising} word="organising" className={STAT_CLS} />}
     </div>
   );
@@ -341,44 +350,40 @@ function MyConferencesInner() {
   return (
     <div>
       <AccountHero
-        label="Every role, one place"
-        title={<>My <GoldWord>Conferences</GoldWord></>}
-        line="Every conference you are part of: organising, chairing, delegating and more"
-        emoji="Classical building"
-        fallback={Landmark}
+        title="My Conferences"
         aside={
-          <Link href="/conferences/new" className="gv-acct-btn">
+          <CrispButton href="/conferences/new">
             <Plus size={18} strokeWidth={2.6} aria-hidden />
             Organise a conference
-          </Link>
+          </CrispButton>
         }
       />
 
-      <HeroOverlap>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5">
-          <div className="lg:col-span-7">
-            {next ? (
-              <NextUpCard entry={next} />
-            ) : (
-              <RaisedCard className="h-full flex flex-col items-start justify-center">
-                <EmojiDisc emoji="Compass" fallback={Compass} size={48} />
-                <p style={{ margin: '14px 0 16px', fontFamily: OUTFIT, fontSize: T.body + 2, fontWeight: 700, color: INK }}>
-                  {loading ? 'Reading your conferences' : 'Nothing coming up yet'}
-                </p>
-                {!loading && (
-                  <Link href="/conferences/explore" className="gv-acct-btn">
-                    <Compass size={16} strokeWidth={2.2} aria-hidden />
-                    Explore conferences
-                  </Link>
-                )}
-              </RaisedCard>
-            )}
-          </div>
-          {counts('hidden lg:grid lg:col-span-5')}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-5">
+        <div className="lg:col-span-7">
+          {next ? (
+            <NextUpCard entry={next} />
+          ) : (
+            <RaisedCard className="h-full flex flex-col items-start justify-center">
+              <p style={{ margin: '0 0 16px', fontFamily: OUTFIT, fontSize: T.body + 2, fontWeight: 700, color: INK }}>
+                {loading ? 'Reading your conferences' : unread ? 'Could not load your conferences' : 'Nothing coming up yet'}
+              </p>
+              {!loading && unread && (
+                <CrispButton tone="forest" onClick={() => { setLoading(true); setReloadKey((k) => k + 1); }}>Try again</CrispButton>
+              )}
+              {!loading && !unread && (
+                <CrispButton tone="forest" href="/conferences/explore">
+                  <Compass size={16} strokeWidth={2.2} aria-hidden />
+                  Explore conferences
+                </CrispButton>
+              )}
+            </RaisedCard>
+          )}
         </div>
-      </HeroOverlap>
+        {counts('hidden lg:grid lg:col-span-5')}
+      </div>
 
-      <div className="mt-8 px-2 sm:px-4 md:px-6">
+      <div className="mt-8">
         {/* Things to act on first: payments, invitations, drafts */}
         {actions.acceptedToast && <AcceptedNotice />}
         {user && <PaymentsDueSection userId={user.id} payHrefFor={payHrefFor} />}
@@ -521,10 +526,10 @@ function NextUpCard({ entry }: { entry: CalendarEntry }) {
   return (
     <Link
       href={dashboardLinks(entry).href}
-      className="gv-acct-card-link block h-full rounded-[22px] p-5 md:p-7 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] focus-visible:ring-offset-2"
-      style={{ textDecoration: 'none', color: 'inherit', background: 'linear-gradient(180deg, #FFFFFF 0%, #FDFBF7 100%)', boxShadow: RAISED }}
+      className="gv-acct-card-link block h-full rounded-[20px] p-5 md:p-7 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] focus-visible:ring-offset-2"
+      style={{ textDecoration: 'none', color: 'inherit', background: '#FFFFFF', boxShadow: RAISED }}
     >
-      <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: T.caption, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase', color: DEEP_GOLD }}>
+      <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: T.body + 1, fontWeight: 700, color: INK_SOFT }}>
         {running ? 'Happening now' : 'Next up'}
       </p>
       <div className="mt-3 flex items-start gap-4">

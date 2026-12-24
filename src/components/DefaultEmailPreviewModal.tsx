@@ -34,6 +34,7 @@ import { triggerEmailDelivery } from '@/lib/emailDelivery';
 import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT } from '@/components/CommitteeEditorModal';
 import type { PreviewCandidate } from '@/components/EmailComposer';
 import { friendlyError } from '@/lib/friendlyError';
+import { emailReaders, type EmailAudience } from '@/lib/defaultEmails';
 
 const FONT = 'var(--font-brand), sans-serif';
 const INK = '#1C1410';
@@ -69,6 +70,9 @@ export default function DefaultEmailPreviewModal({
 }: DefaultEmailPreviewModalProps) {
   const [search, setSearch] = useState('');
   const [candidateId, setCandidateId] = useState<string | null>(null);
+  // Our own wording has a version for each kind of reader; the organiser's is one text for all.
+  const readers = useMemo(() => emailReaders(eventKey), [eventKey]);
+  const [reader, setReader] = useState<EmailAudience | null>(readers[0].audience);
   const [sendingTest, setSendingTest] = useState(false);
   const [testMessage, setTestMessage] = useState<string | null>(null);
 
@@ -76,8 +80,8 @@ export default function DefaultEmailPreviewModal({
   // invite's words only while that row is on (eventEmailPreview.ts, shared
   // with the Automatic emails thumbnails).
   const src = useMemo(
-    () => eventEmailSource({ eventKey, template, functional, forceDefault }),
-    [eventKey, template, functional, forceDefault]
+    () => eventEmailSource({ eventKey, template, functional, forceDefault, audience: reader }),
+    [eventKey, template, functional, forceDefault, reader]
   );
   const { blocks, own } = src;
 
@@ -88,7 +92,12 @@ export default function DefaultEmailPreviewModal({
   }, [previewCandidates, search]);
   const candidate = candidateId ? previewCandidates.find(c => c.id === candidateId) ?? null : null;
   // A real applicant has no document tokens (the server fills them per email): sample them.
-  const ctx: EmailTokenContext = candidate ? withDocumentSamples(candidate.ctx) : testSendContext;
+  const ctx: EmailTokenContext = useMemo(
+    () => (candidate ? withDocumentSamples(candidate.ctx)
+      : reader === 'chair' || reader === 'chair_waiting' ? { ...testSendContext, role: 'Chair' }
+        : reader === 'team' ? { ...testSendContext, role: 'Secretariat' } : testSendContext),
+    [candidate, reader, testSendContext],
+  );
 
   const html = useMemo(() => eventEmailHtml(src, eventKey, conference, ctx), [src, eventKey, conference, ctx]);
   const subject = eventEmailSubject(src, conference, ctx);
@@ -162,7 +171,7 @@ export default function DefaultEmailPreviewModal({
                   type="button"
                   onClick={onEdit}
                   className="inline-flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-                  style={{ background: 'linear-gradient(90deg,#1B3828 0%,#2A5A3C 55%,#1E4A31 100%)', color: '#FFFFFF', border: 'none', borderRadius: 11, cursor: 'pointer', fontFamily: FONT, fontWeight: 700, fontSize: 14, minHeight: 44, padding: '0 18px' }}
+                  style={{ background: '#1B3828', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)', color: '#FFFFFF', border: 'none', borderRadius: 12, cursor: 'pointer', fontFamily: FONT, fontWeight: 700, fontSize: 14, minHeight: 44, padding: '0 18px' }}
                 >
                   <PenLine size={16} aria-hidden /> Write it
                 </button>
@@ -172,7 +181,30 @@ export default function DefaultEmailPreviewModal({
           </div>
         ) : (
           <>
-            <div className="flex flex-wrap items-center gap-2 mt-4">
+            {!own && readers.length > 1 && (
+              <div role="group" aria-label="Read it as" className="flex flex-wrap gap-1 mt-4 p-1" style={{ backgroundColor: '#F3EEE2', borderRadius: 14 }}>
+                {readers.map(r => {
+                  const on = r.audience === reader;
+                  return (
+                    <button
+                      key={r.label}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => { setReader(r.audience); setCandidateId(null); setSearch(''); }}
+                      className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
+                      style={{
+                        flex: '1 1 auto', minHeight: 40, padding: '6px 12px', borderRadius: 10, border: 'none', cursor: 'pointer',
+                        fontFamily: FONT, fontSize: 14, fontWeight: 700, color: on ? INK : SOFT,
+                        backgroundColor: on ? '#FFFFFF' : 'transparent', boxShadow: on ? '0 1px 3px rgba(60,40,20,0.18)' : 'none',
+                      }}
+                    >
+                      {r.label}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+            <div className="flex flex-wrap items-center gap-2 mt-3">
               <div className="relative flex-1" style={{ minWidth: 200 }}>
                 <input
                   value={search}
@@ -191,7 +223,12 @@ export default function DefaultEmailPreviewModal({
                       <button
                         key={c.id}
                         type="button"
-                        onClick={() => { setCandidateId(c.id); setSearch(c.label); }}
+                        onClick={() => {
+                          setCandidateId(c.id); setSearch(c.label);
+                          // They read the version written for them.
+                          const theirs = c.audience === 'chair' && !readers.some(r => r.audience === 'chair') ? 'chair_waiting' : c.audience ?? null;
+                          if (readers.some(r => r.audience === theirs)) setReader(theirs);
+                        }}
                         className="w-full text-left px-3.5 py-2.5 focus:outline-none hover:bg-[rgba(27,56,40,0.05)] focus-visible:bg-[rgba(27,56,40,0.05)]"
                         style={{ color: INK, fontFamily: FONT, fontSize: 14, overflowWrap: 'anywhere', background: 'none', border: 'none', cursor: 'pointer' }}
                       >
@@ -242,7 +279,7 @@ export default function DefaultEmailPreviewModal({
                   type="button"
                   onClick={onEdit}
                   className="inline-flex items-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-                  style={{ background: 'linear-gradient(90deg,#1B3828 0%,#2A5A3C 55%,#1E4A31 100%)', color: '#FFFFFF', border: 'none', borderRadius: 11, cursor: 'pointer', fontFamily: FONT, fontWeight: 700, fontSize: 14, minHeight: 44, padding: '0 18px' }}
+                  style={{ background: '#1B3828', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)', color: '#FFFFFF', border: 'none', borderRadius: 12, cursor: 'pointer', fontFamily: FONT, fontWeight: 700, fontSize: 14, minHeight: 44, padding: '0 18px' }}
                 >
                   <PenLine size={16} aria-hidden /> {own ? 'Edit your wording' : 'Change the wording'}
                 </button>

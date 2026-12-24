@@ -108,7 +108,7 @@ export function parseLedgerEvents(committee: Committee): LedgerEvent[] {
 // that gets worse the longer a committee runs.
 //
 // A WeakMap keyed on `committee.messages` is safe because the array is REPLACED, never
-// mutated: catchUpMessages goes through mergeMessagesById, which returns a new array. The
+// mutated: new rows go through mergeMessagesById, which returns a new array. The
 // length is stored alongside as a cheap guard so an in-place push cannot serve a stale
 // parse, and the WeakMap lets the entry be collected with the committee object.
 const logEventCache = new WeakMap<object, { len: number; events: LedgerEvent[] }>();

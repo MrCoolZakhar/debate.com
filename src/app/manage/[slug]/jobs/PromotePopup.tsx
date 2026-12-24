@@ -368,7 +368,6 @@ export default function PromotePopup(props: PromoteProps) {
 }
 
 const PROMOTE_CSS = `
-.gv-pr-cta .gv-buy-gold{text-transform:none;letter-spacing:0.01em}
 .gv-pr-listing{padding:14px 16px;border-radius:14px;background:${IVORY};border:1px solid rgba(28,20,16,0.08)}
 .gv-pr-listing .gv-buy-eyebrow{margin-bottom:6px}
 .gv-pr-listing-title{margin:0;font-size:16px;font-weight:700;line-height:1.35;color:${INK};overflow-wrap:anywhere}

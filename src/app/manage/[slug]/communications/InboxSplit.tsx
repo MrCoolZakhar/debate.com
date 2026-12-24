@@ -18,9 +18,10 @@ import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowUp, Search, Trash2, Repeat, Check, X, MessageCircleQuestion, CheckCheck } from 'lucide-react';
 import ProfileLink from '@/components/ProfileLink';
-import { CircleFlag, flagMonogram } from '@/components/CircleFlag';
+import PersonFace from '@/components/PersonFace';
+import CrispButton from '@/components/CrispButton';
 import { waitAgeLabel } from './waitingOnReply';
-import { FONT, INK, SOFT_INK, FOREST, DANGER, PRIMARY, SECONDARY, EASE_OUT } from './commsKit';
+import { FONT, INK, SOFT_INK, FOREST, DANGER, EASE_OUT } from './commsKit';
 
 const WAIT_INK = '#8A5A00';
 const RULE = 'rgba(27,56,40,0.08)';
@@ -62,42 +63,6 @@ export interface SplitDetail {
   /** Swap details, and whether Approve / Decline are offered. */
   /** isChange: a seat change (Request Reshuffling), worded "the change" instead of "the swap". */
   swap: { lines: string[]; canDecide: boolean; isChange?: boolean } | null;
-}
-
-const AVATAR_TONES: { bg: string; fg: string }[] = [
-  { bg: '#C9DCCB', fg: '#1B3828' },
-  { bg: '#F1E2B4', fg: '#5E450E' },
-  { bg: '#D8E3EC', fg: '#2F4F66' },
-  { bg: '#E9D6CF', fg: '#6E3524' },
-  { bg: '#E3DDF0', fg: '#45386B' },
-];
-
-function toneFor(id: string) {
-  let h = 0;
-  for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return AVATAR_TONES[h % AVATAR_TONES.length];
-}
-
-function Avatar({ t, size = 44, muted }: { t: Pick<SplitThread, 'id' | 'name' | 'avatarUrl' | 'country'>; size?: number; muted?: boolean }) {
-  const tone = muted ? { bg: '#EEE9DE', fg: SOFT_INK } : toneFor(t.id);
-  const badge = Math.round(size * 0.42);
-  return (
-    <span className="relative flex-shrink-0" style={{ width: size, height: size }} aria-hidden>
-      {t.avatarUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={t.avatarUrl} alt="" className="rounded-full object-cover" style={{ width: size, height: size, outline: '1px solid rgba(0,0,0,0.08)', outlineOffset: -1 }} />
-      ) : (
-        <span className="flex items-center justify-center rounded-full" style={{ width: size, height: size, backgroundColor: tone.bg, color: tone.fg, fontFamily: FONT, fontWeight: 700, fontSize: Math.round(size * 0.34) }}>
-          {flagMonogram(t.name)}
-        </span>
-      )}
-      {t.country && (
-        <span className="absolute rounded-full" style={{ insetInlineEnd: -2, bottom: -2, width: badge, height: badge, boxShadow: '0 0 0 2px #FFFFFF', borderRadius: 999, backgroundColor: '#FFFFFF' }}>
-          <CircleFlag country={t.country} size={badge} decorative />
-        </span>
-      )}
-    </span>
-  );
 }
 
 function dayKey(iso: string) {
@@ -187,9 +152,7 @@ export default function InboxSplit({
         <p style={{ fontFamily: FONT, fontSize: 16, color: INK, marginBottom: 16, textWrap: 'balance' }}>
           No questions yet. When a participant asks something, it shows up here.
         </p>
-        <button type="button" onClick={onWrite} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-[#1B3828]" style={PRIMARY}>
-          Write an email
-        </button>
+        <CrispButton onClick={onWrite}>Write an email</CrispButton>
       </div>
     );
   }
@@ -225,7 +188,7 @@ export default function InboxSplit({
               ))}
               {answered.length > 0 && (
                 <>
-                  <p style={{ fontFamily: FONT, fontSize: 12, fontWeight: 700, color: SOFT_INK, letterSpacing: '0.06em', textTransform: 'uppercase', padding: '14px 18px 6px', margin: 0 }}>
+                  <p style={{ fontFamily: FONT, fontSize: 12, fontWeight: 700, color: SOFT_INK, padding: '14px 18px 6px', margin: 0 }}>
                     Answered
                   </p>
                   {answered.map(t => (
@@ -256,7 +219,7 @@ export default function InboxSplit({
                   >
                     <ArrowLeft size={20} strokeWidth={2.3} aria-hidden />
                   </button>
-                  <Avatar t={selected} size={40} />
+                  <PersonFace url={selected.avatarUrl} name={selected.name} country={selected.country} size={40} />
                   <div className="min-w-0 flex-1" style={{ minWidth: 150 }}>
                     <p style={{ fontFamily: FONT, fontWeight: 700, fontSize: 17, color: INK, margin: 0, overflowWrap: 'anywhere', lineHeight: 1.25 }}>
                       <ProfileLink userId={selected.userId} name={selected.name}>{selected.name}</ProfileLink>
@@ -283,13 +246,9 @@ export default function InboxSplit({
                       </Link>
                     )}
                     {selected.status === 'open' ? (
-                      <button type="button" onClick={onMarkDone} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={{ ...SECONDARY, minHeight: 38, padding: '0 14px' }}>
-                        Mark as done
-                      </button>
+                      <CrispButton tone="line" size={40} onClick={onMarkDone}>Mark as done</CrispButton>
                     ) : (
-                      <button type="button" onClick={onReopen} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={{ ...SECONDARY, minHeight: 38, padding: '0 14px' }}>
-                        Reopen
-                      </button>
+                      <CrispButton tone="line" size={40} onClick={onReopen}>Reopen</CrispButton>
                     )}
                     <button
                       type="button"
@@ -313,7 +272,7 @@ export default function InboxSplit({
                   </p>
                   {detail.swap && (
                     <div style={{ alignSelf: 'center', width: '100%', maxWidth: 520, backgroundColor: '#FFFFFF', borderRadius: 14, padding: '12px 14px', boxShadow: '0 1px 3px rgba(27,56,40,0.10)' }}>
-                      <p style={{ fontFamily: FONT, fontSize: 12, fontWeight: 700, color: SOFT_INK, letterSpacing: '0.06em', textTransform: 'uppercase', margin: '0 0 6px' }}>The swap</p>
+                      <p style={{ fontFamily: FONT, fontSize: 12, fontWeight: 700, color: SOFT_INK, margin: '0 0 6px' }}>The swap</p>
                       {detail.swap.lines.map((l, i) => (
                         <p key={i} style={{ fontFamily: FONT, fontSize: 14, color: INK, margin: i ? '4px 0 0' : 0, overflowWrap: 'anywhere' }}>{l}</p>
                       ))}
@@ -452,7 +411,7 @@ function ThreadRow({ t, active, onOpen, muted }: { t: SplitThread; active: boole
         boxShadow: active ? `inset 3px 0 0 ${FOREST}` : 'none',
       }}
     >
-      <Avatar t={t} muted={muted && !active} />
+      <PersonFace url={t.avatarUrl} name={t.name} country={t.country} size={44} />
       <span className="flex-1 min-w-0 flex flex-col" style={{ gap: 2 }}>
         <span className="flex items-start justify-between gap-2">
           <span style={{ fontFamily: FONT, fontWeight: 700, fontSize: 15, color: muted ? '#3A2E24' : INK, overflowWrap: 'anywhere', lineHeight: 1.3 }}>

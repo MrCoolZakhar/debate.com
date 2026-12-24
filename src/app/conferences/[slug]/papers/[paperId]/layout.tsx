@@ -6,8 +6,8 @@ import type { Metadata } from 'next';
 // page without converting it. This route is a single position paper visible
 // only to its owner(s), their seatmates, chairs and organizers (access comes
 // entirely from RLS, see the comment atop page.tsx) — there is nothing here
-// for a crawler to index, and robots.ts now disallows /conferences/*/papers
-// too, but that only stops future crawling, not URLs already indexed.
+// for a crawler to index; it is kept out by this noindex and by
+// NOINDEX_ROUTES in next.config.ts.
 export async function generateMetadata(): Promise<Metadata> {
   return { robots: { index: false, follow: false } };
 }

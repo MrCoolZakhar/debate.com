@@ -7,7 +7,7 @@
 // The button opens the advisor board, which already follows every room of the
 // conference for an advisor without a delegation and for an observer.
 // Advisors/observers aren't allocated to a specific committee, so unlike the
-// delegate ENTER SESSION gate (AllocationCard), the committee LIST itself
+// delegate ENTER SESSION gate (the dashboard's join button), the committee LIST itself
 // must come from an anon-readable fetch (the same fields the public
 // conference page already shows) — under row-level RLS a viewer who isn't
 // allocated anywhere may not get session_code back at all. session_code is

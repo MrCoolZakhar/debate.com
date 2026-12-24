@@ -25,6 +25,7 @@ import { isPressSeat, liveEntryHref, useChairPresence, type LiveEntry, type Live
 import {
   ChairRoleCards, ModeratorTakeoverDialog, liveModeratorName, type ChairRoleKey,
 } from '@/components/chairRole/ChairRoleChoice';
+import PersonFace from '@/components/PersonFace';
 
 // ── Palette (CLAUDE.md §8) ────────────────────────────────────────────────────
 export const LR = {
@@ -129,29 +130,6 @@ function ActionIcon({ item, size, presentChairs = [] }: { item: PromptItem; size
 }
 
 // ── Pieces ────────────────────────────────────────────────────────────────────
-
-function Avatar({ url, name, size }: { url: string | null; name: string; size: number }) {
-  const [failed, setFailed] = useState(false);
-  return (
-    <span
-      aria-hidden
-      className="relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full"
-      style={{
-        width: size, height: size,
-        background: LR.forest, color: LR.gold,
-        boxShadow: `0 0 0 2.5px ${LR.surface}, 0 0 0 4.5px ${LR.gold}, 0 6px 16px rgba(27,56,40,0.22)`,
-        fontFamily: LR.font, fontWeight: 800, fontSize: Math.round(size * 0.36),
-      }}
-    >
-      {url && !failed ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={url} alt="" referrerPolicy="no-referrer" onError={() => setFailed(true)} className="h-full w-full object-cover" />
-      ) : (
-        flagMonogram(name || 'G')
-      )}
-    </span>
-  );
-}
 
 /** A committee emblem (or conference logo) on a white disc, padded so a transparent logo never touches the edge. */
 export function Emblem({ src, label, size, style }: { src: string | null; label: string; size: number; style?: React.CSSProperties }) {
@@ -348,7 +326,7 @@ export default function LiveRoomsDialog({ items, displayName, avatarUrl, showAva
 
           {/* Who: the person, and why this is for them. */}
           <div className="flex items-center gap-3.5" style={{ paddingInlineEnd: 40 }}>
-            {showAvatar && <Avatar url={avatarUrl} name={displayName} size={52} />}
+            {showAvatar && <PersonFace url={avatarUrl} name={displayName} size={52} style={{ boxShadow: `0 0 0 2.5px ${LR.surface}, 0 0 0 4.5px ${LR.gold}, 0 6px 16px rgba(27,56,40,0.22)` }} />}
             <div className="min-w-0">
               <p style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: LR.deepGold }}>
                 {eyebrow}

@@ -40,7 +40,7 @@ export async function GET(
   const counts = await loadListingCounts();
 
   const pill = counts
-    ? `${plural(counts.conferences, 'conference', 'conferences')} · ${plural(counts.countries, 'country', 'countries')}`
+    ? plural(counts.conferences, 'upcoming conference', 'upcoming conferences')
     : 'Free to browse';
 
   const res = await renderCard(

@@ -12,19 +12,19 @@
 // store) before this renders; my_store answering can_use:false shows the
 // same sentence as a backstop.
 
+import PageTitle from '@/app/manage/[slug]/PageTitle';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Check, Mail, Megaphone, Store } from 'lucide-react';
+import { Check, Mail, Megaphone } from 'lucide-react';
 import { useManage } from '@/app/manage/[slug]/layout';
-import { NEU, NEU_GRADIENTS, OUTFIT, NeuIconDisc } from '@/components/neu';
-import { GoldWord } from '@/components/BrandHeading';
+import { NEU,  OUTFIT } from '@/components/neu';
 import { InfoHint } from '../settings/applicationsUi';
 import { PURCHASE_CSS } from '@/components/purchase/purchaseKit';
 import { notifyOk } from '@/lib/appNotify';
 import { friendlyError } from '@/lib/friendlyError';
 import { refreshCreditsEverywhere } from '@/hooks/useCredits';
 import {
-  authedClient, bundleFromCatalog, bundleParts, credits as creditsWord, messageOf, PLACEMENTS, priceLine, readStoreState,
+  authedClient, bundleFromCatalog, bundleParts, credits as creditsWord, messageOf, PLACEMENTS, placementsOnSale, priceLine, readStoreState,
   useStoreData, type BundleDef, type Placement, type StoreAnswer, type StoreState,
 } from './storeApi';
 import { Balances, Big, SalePrice, StoreCard, STORE_CSS, TransferDialog, INK_SOFT } from './storeKit';
@@ -53,6 +53,7 @@ import { useOrganiserVisit } from '@/lib/organiserVisits';
 // Pictures from the site's own library for now; public/store/<placement>.jpg
 // would be the owner's replacements (see the report).
 const PHOTOS: Record<Placement, { src: string; position: string }> = {
+  banner: { src: '/onboarding/hall-02.webp', position: '50% 45%' },
   homepage: { src: '/landing/podium-speaker.webp', position: '30% 45%' },
   explore: { src: '/onboarding/globe-01.webp', position: '50% 55%' },
   region: { src: '/onboarding/city-01.webp', position: '50% 50%' },
@@ -135,7 +136,7 @@ function usedOnWords(kind: string | null, catalog: MarketingCatalog | null): str
   }
   if (kind.startsWith('spotlight_')) {
     const pl = kind.slice(10);
-    return pl === 'homepage' ? 'a Homepage spotlight' : pl === 'explore' ? 'an Explore spotlight' : pl === 'region' ? 'a Region spotlight' : pl === 'country' ? 'a Country spotlight' : 'a marketing purchase';
+    return pl === 'banner' ? 'a Banner spotlight' : pl === 'homepage' ? 'a Homepage spotlight' : pl === 'explore' ? 'an Explore spotlight' : pl === 'region' ? 'a Region spotlight' : pl === 'country' ? 'a Country spotlight' : 'a marketing purchase';
   }
   return 'a marketing purchase';
 }
@@ -152,8 +153,9 @@ function readTab(): Tab {
   return t === 'sponsorship' || t === 'emails' || t === 'purchases' ? t : 'marketing';
 }
 const PLACEMENT_HINT: Record<Placement, string> = {
+  banner: 'Your banner across the top of the Explore page, with your logo, your dates and an Apply button. Five conferences a day share it. For being the first thing people see when they look for a conference.',
   homepage: 'Your conference in the featured row on the gavelling.com homepage, the first page every visitor sees. For reaching people who have not started looking yet.',
-  explore: 'Your conference at the top of Explore and in the Conference Spotlight visitors see when they land there. For reaching people at the moment they choose a conference.',
+  explore: 'Your conference first in All Conferences, with a gold edge, and in the pop-up visitors see when they open it. For reaching people at the moment they choose a conference.',
   region: 'First when Explore is filtered to your region. For delegates who already know where they want to go.',
   country: 'First in Explore’s filter for your country. For the delegates most likely to come.',
 };
@@ -292,22 +294,11 @@ export default function StorePage() {
   const emailPct = email && emailCap ? Math.min(100, Math.round((email.used / emailCap) * 100)) : 0;
 
   return (
-    <div className="gv-st px-6 md:px-10 py-8">
+    <div className="gv-st gv-page">
       <style>{STORE_CSS + PAGE_CSS}</style>
       {popup ? <style>{PURCHASE_CSS}</style> : null}
 
-      <div className="flex items-start justify-between gap-4 flex-wrap mb-7">
-        <div className="flex items-center gap-3.5">
-          <NeuIconDisc gradient={NEU_GRADIENTS.gold} icon={Store} emoji="Shopping bags" size={46} />
-          <div>
-            <p className="mb-1" style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', color: NEU.deepGold, textTransform: 'uppercase' }}>
-              {conference.acronym} · Store
-            </p>
-            <h1 style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 30, color: NEU.ink, letterSpacing: '-0.02em', margin: 0 }}>
-              Conference <GoldWord tone="light">Store</GoldWord>
-            </h1>
-          </div>
-        </div>
+      <PageTitle title="Store">
         {shown && shown.can_use && (
           <div className="flex items-center gap-3 flex-wrap">
           <OrderButton count={order.items.length} onOpen={() => setPopup({ kind: 'order', start: { step: 'more' } })} />
@@ -322,7 +313,7 @@ export default function StorePage() {
           />
           </div>
         )}
-      </div>
+      </PageTitle>
 
       {loading && !shown ? (
         <p className="gv-st-quiet" aria-live="polite">Reading your Store</p>
@@ -356,11 +347,11 @@ export default function StorePage() {
           <section aria-labelledby="gv-st-spot">
             <div className="flex items-center gap-2">
               <h2 id="gv-st-spot" className="gv-st-sec">Gavelling Spotlight</h2>
-              <InfoHint label="About Gavelling Spotlight" text="A spotlight puts your conference where people are already looking: the homepage, Explore, your region or your country. Booked by the day or the week, with a report of views and clicks." size={16} />
+              <InfoHint label="About Gavelling Spotlight" text="A spotlight puts your conference where people are already looking: the banner of Explore, the homepage, the list of conferences, your region or your country. Booked by the day or the week, with a report of views and clicks." size={16} />
             </div>
             <p className="gv-st-sec-line">Put your conference in front of people who are choosing one</p>
             <div className="gv-st-products">
-              {PLACEMENTS.map(p => (
+              {placementsOnSale(data.prices).map(p => (
                 <button key={p} type="button" className="gv-st-product" onClick={() => setPopup({ kind: 'order', start: { chip: 'spotlight', select: `spotlight:${p}` } })} aria-label={`${p} spotlight, ${priceLine(data.prices[p])}`}>
                   <div className="gv-st-product-img">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -544,9 +535,6 @@ export default function StorePage() {
                 <YourSocialOrders conferenceId={conference.id} refreshKey={packsKey} />
               </div>
             </StoreCard>
-            <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 12.5, color: INK_SOFT }}>
-              Spotlight prices come from the Store&rsquo;s price list; credits are bought at the site&rsquo;s bundle prices.
-            </p>
           </div>
           )}
         </>

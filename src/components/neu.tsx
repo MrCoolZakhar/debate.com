@@ -305,30 +305,21 @@ export function NeuIconDisc({
   iconColor?: string;
   style?: React.CSSProperties;
 }) {
-  // Emoji discs seat the 3D glyph on a soft ~20-25%-opacity tint of the
-  // gradient, the saturated fill fights the emoji's own colours, so the
-  // emoji reads as the icon and the disc is just a seat. Lucide-only discs
-  // keep the original vibrant gradient + white glyph (used outside the
-  // organiser dashboard).
-  const soft = !!emoji;
+  // An emoji stands on its own, never on a tinted tile (Peter hates icons in
+  // rounded squares; 23 Dec 2026); an icon keeps a plain round disc.
   return (
     <span
       className="inline-flex items-center justify-center flex-shrink-0"
       style={{
         width: size,
         height: size,
-        borderRadius: Math.max(12, Math.round(size * 0.34)),
-        background: soft
-          ? `linear-gradient(135deg, color-mix(in srgb, ${gradient[0]} 25%, transparent), color-mix(in srgb, ${gradient[1]} 20%, transparent)), ${NEU.surface}`
-          : grad(gradient),
-        boxShadow: soft
-          ? `0 3px 8px color-mix(in srgb, ${gradient[0]} 18%, transparent), ${NEU.outSm}`
-          : `0 4px 10px color-mix(in srgb, ${gradient[0]} 27%, transparent), ${NEU.outSm}`,
+        borderRadius: '50%',
+        background: emoji ? undefined : grad(gradient),
         ...style,
       }}
     >
       {emoji ? (
-        <Emoji3D name={emoji} size={Math.round(size * 0.8)} fallback={Icon} fallbackColor={darkStop(gradient)} />
+        <Emoji3D name={emoji} size={Math.round(size * 0.86)} fallback={Icon} fallbackColor={darkStop(gradient)} />
       ) : Icon ? (
         <Icon size={Math.round(size * 0.48)} strokeWidth={2.2} style={{ color: iconColor }} />
       ) : null}
@@ -660,8 +651,6 @@ export function NeuButton({
   ariaLabel?: string;
   title?: string;
 }) {
-  const [hovered, setHovered] = useState(false);
-  const [pressed, setPressed] = useState(false);
   const color = textColor ?? 'var(--gv-on-main)';
   return (
     <button
@@ -669,26 +658,18 @@ export function NeuButton({
       disabled={disabled}
       aria-label={ariaLabel}
       title={title}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => { setHovered(false); setPressed(false); }}
-      onPointerDown={() => setPressed(true)}
-      onPointerUp={() => setPressed(false)}
-      className="inline-flex items-center justify-center gap-2 focus:outline-none"
+      className="inline-flex items-center justify-center gap-2 transition-[filter,transform] duration-150 hover:brightness-[1.06] active:scale-[0.96] disabled:hover:brightness-100 disabled:active:scale-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2"
       style={{
         padding: '11px 22px',
-        borderRadius: 999,
+        borderRadius: 12,
         border: 'none',
-        background: disabled ? 'rgba(27,56,40,0.14)' : grad(gradient),
+        background: disabled ? 'rgba(27,56,40,0.14)' : gradient[0],
         color: disabled ? NEU.muted : color,
         fontFamily: OUTFIT,
-        fontSize: 13,
-        fontWeight: 800,
-        letterSpacing: '0.05em',
+        fontSize: 15,
+        fontWeight: 700,
         cursor: disabled ? 'default' : 'pointer',
-        boxShadow: disabled ? 'none' : hovered ? `0 6px 16px color-mix(in srgb, ${gradient[0]} 40%, transparent), ${NEU.outSmHover}` : `0 4px 10px color-mix(in srgb, ${gradient[0]} 30%, transparent), ${NEU.outSm}`,
-        // Scale-on-press (0.96) for tactile feedback; hover lifts, press depresses.
-        transform: disabled ? 'none' : pressed ? 'scale(0.96)' : hovered ? 'translateY(-2px)' : 'translateY(0)',
-        transition: `box-shadow 260ms ${EASE}, transform 160ms ${EASE}`,
+        boxShadow: disabled ? 'none' : 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(60,44,20,0.3)',
         ...style,
       }}
     >

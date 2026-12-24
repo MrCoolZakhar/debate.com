@@ -7,7 +7,7 @@
 
 ### Chair identity and the gavel
 - A chair's identity is **only** `?chairName=` (`myChairName`). No session, cookie or DB row; the name is appended to `committees.chair_names[]` by `addChairName`.
-- The gavel is `headChair` inside `committees.settings` (NOT a column), written by `updateCommitteeHeadChairInDB` (a key-level patch of `{ headChair, headChairDevice }`, then the `chair_names` append), read as `committee.dbHeadChair`. Claim-at-will from the join page (role Moderator) or the GavelChip's "Take the gavel". Every chair device gets one glass card when the holder's NAME changes (`notifyKey.gavel(holder)`), read-only.
+- The gavel is `headChair` inside `committees.settings` (NOT a column), written by `updateCommitteeHeadChairInDB` (a key-level patch of `{ headChair, headChairDevice }`, then the `chair_names` append), read as `committee.dbHeadChair`. Claim-at-will from the join page (role Moderator) or the chair page's "Take over" switch (`CommenterGavelSwitch`). Every chair device gets one glass card when the holder's NAME changes (`notifyKey.gavel(holder)`), read-only.
 
 ### Role derivation (`deriveGavelRole`, `src/lib/gavelDevice.ts`)
 ```

@@ -35,8 +35,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 'react';
-import { ImagePlus, RotateCcw, Loader2, Lock, X, Users2, Newspaper, Landmark, Zap, Minus, Plus, ChevronDown, Check, Languages } from 'lucide-react';
+import { ImagePlus, RotateCcw, Loader2, Lock, X, Landmark, Minus, Plus, ChevronDown, Check, Languages } from 'lucide-react';
 import Portal from '@/components/Portal';
+import CrispButton from '@/components/CrispButton';
 import { CircleFlag } from '@/components/CircleFlag';
 import { viewBox, useReposition } from '@/lib/visualViewport';
 import { C, OUTFIT, SHADOW } from '@/app/join/joinUi';
@@ -371,8 +372,7 @@ export function EmblemPicker({ value, onPick, onUpload, onReset, uploading, canR
 }
 
 // ── The primary action ───────────────────────────────────────────────────────
-// /create's Start session button: the label centred on a deep forest gradient
-// with a faint gold rim, and a sub line that says what is MISSING. Blocked but
+// The one flat forest button, with a sub line that says what is MISSING. Blocked but
 // still focusable (aria-disabled), so a press can take the organiser to the
 // missing field instead of doing nothing.
 export function SetupPrimaryButton({ label, sub, state, onClick }: {
@@ -391,26 +391,25 @@ export function SetupPrimaryButton({ label, sub, state, onClick }: {
       aria-disabled={!ready || undefined}
       aria-busy={saving || undefined}
       disabled={saving}
-      className={`relative flex w-full flex-col items-center justify-center overflow-hidden px-5 text-center transition-[transform,box-shadow,background-color] duration-150 focus:outline-none focus-visible:shadow-[0_0_0_3px_#FAF8F3,0_0_0_5px_#1B3828] ${ready ? 'hover:-translate-y-px active:scale-[0.97]' : ''}`}
+      className={`relative flex w-full flex-col items-center justify-center overflow-hidden px-5 text-center transition-[transform,box-shadow,background-color] duration-150 focus:outline-none focus-visible:shadow-[0_0_0_3px_#FAF8F3,0_0_0_5px_#1B3828] ${ready ? 'hover:brightness-125 active:scale-[0.96]' : ''}`}
       style={{
-        minHeight: 52, borderRadius: 16,
+        minHeight: 52, borderRadius: 15,
         backgroundColor: blocked ? 'rgba(27,56,40,0.06)' : C.forest,
-        backgroundImage: blocked ? undefined : 'linear-gradient(135deg, #2E6446 0%, #1F4230 42%, #1B3828 62%, #122A1D 100%)',
         boxShadow: blocked
           ? 'inset 0 0 0 1.5px rgba(27,56,40,0.14)'
-          : 'inset 0 1px 0 rgba(238,217,138,0.22), inset 0 0 0 1px rgba(238,217,138,0.14), 0 2px 4px rgba(27,56,40,0.16), 0 10px 24px rgba(27,56,40,0.24)',
+          : 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)',
         cursor: blocked ? 'not-allowed' : saving ? 'progress' : 'pointer',
       }}
     >
       <span className="relative flex max-w-full items-center justify-center gap-2 py-2">
-        {saving && <Loader2 size={16} strokeWidth={2.6} className="shrink-0 animate-spin" style={{ color: C.gold }} aria-hidden />}
+        {saving && <Loader2 size={16} strokeWidth={2.6} className="shrink-0 animate-spin" style={{ color: '#FFFFFF' }} aria-hidden />}
         {blocked && <Lock size={14} strokeWidth={2.4} className="shrink-0" style={{ color: C.muted }} aria-hidden />}
         <span className="flex min-w-0 flex-col items-center">
-          <span className="max-w-full truncate" style={{ fontFamily: OUTFIT, fontSize: 15.5, fontWeight: 800, letterSpacing: '0.01em', lineHeight: 1.2, color: blocked ? C.forest : C.gold }}>
+          <span className="max-w-full [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 16.5, fontWeight: 700, lineHeight: 1.2, color: blocked ? C.forest : '#FFFFFF' }}>
             {label}
           </span>
           {sub && (
-            <span className="max-w-full truncate" style={{ fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 600, lineHeight: 1.3, marginTop: 1, color: blocked ? C.inkSoft : 'rgba(237,231,216,0.72)' }}>
+            <span className="max-w-full [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 600, lineHeight: 1.3, marginTop: 1, color: blocked ? C.inkSoft : 'rgba(255,255,255,0.78)' }}>
               {sub}
             </span>
           )}
@@ -423,18 +422,9 @@ export function SetupPrimaryButton({ label, sub, state, onClick }: {
 /** The quiet companion to SetupPrimaryButton (Cancel). */
 export function SetupGhostButton({ label, onClick }: { label: string; onClick: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="flex items-center justify-center px-5 transition-[background-color,transform] duration-150 hover:bg-[#1B3828]/[0.06] active:scale-[0.97] focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828]"
-      style={{
-        minHeight: 52, borderRadius: 16, backgroundColor: 'transparent',
-        boxShadow: 'inset 0 0 0 1.5px rgba(27,56,40,0.16)',
-        fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 800, color: C.forest,
-      }}
-    >
+    <CrispButton tone="line" size={52} onClick={onClick}>
       {label}
-    </button>
+    </CrispButton>
   );
 }
 
@@ -530,15 +520,6 @@ export interface CommitteeSetupDraft {
   workingLanguage?: string | null;
 }
 
-export function emptyCommitteeSetupDraft(): CommitteeSetupDraft {
-  return {
-    name: '', abbreviation: '', topics: [], difficulty: 'intermediate',
-    roster: [], groups: [], delegationSize: 1,
-    logoUrl: null, emblemManuallySet: false, presetRosterMode: null,
-    workingLanguage: DEFAULT_COMMITTEE_LANGUAGE,
-  };
-}
-
 /** THE emblem a committee ships with, DERIVED, never stored in two places:
  *  the organiser's own choice when they made one, otherwise whatever the name
  *  and acronym resolve to. Both callers write exactly this to `logo_url`.
@@ -563,15 +544,6 @@ export function seatNounsOf(type: CommitteeType, isCharacterRoster: boolean): { 
   return isCharacterRoster ? { noun: 'character', plural: 'characters' } : { noun: 'country', plural: 'countries' };
 }
 
-/** The type as an icon and an ink colour — an icon beside a plain word, never a
- *  status pill (CLAUDE.md §8). Written as four literal elements rather than a
- *  returned component type, so nothing creates a component during render. */
-export function CommitteeTypeGlyph({ type, size = 14 }: { type: CommitteeType; size?: number }) {
-  if (type === 'crisis') return <Zap size={size} strokeWidth={2.2} />;
-  if (type === 'custom' || type === 'specialised') return <Users2 size={size} strokeWidth={2.2} />;
-  if (type === 'press') return <Newspaper size={size} strokeWidth={2.2} />;
-  return <Landmark size={size} strokeWidth={2.2} />;
-}
 export function committeeTypeAccent(type: CommitteeType): string {
   return type === 'crisis' ? '#8B2020' : (type === 'custom' || type === 'specialised') ? '#7A5416' : type === 'press' ? '#2F6076' : '#1B3828';
 }

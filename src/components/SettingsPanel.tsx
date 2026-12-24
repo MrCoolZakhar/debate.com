@@ -152,12 +152,14 @@ export function SettingsPanel({ committee, onClose, myChairName, isViewOnly = fa
     // writes one, so it can never regenerate the write credential.
     if (!isModerator) return;
     if (s.chairJoinSuffix) {
-      updateCommitteeChairSuffixInDB(committee.id, s.chairJoinSuffix, committee.code, s.chairJoinSuffix);
+      void updateCommitteeChairSuffixInDB(committee.id, s.chairJoinSuffix, committee.code, s.chairJoinSuffix)
+        .then((ok) => { if (!ok) setWriteFailed(true); });
       return;
     }
     const newSuffix = Math.floor(1000 + Math.random() * 9000).toString();
     updateSetting(committee.code, 'chairJoinSuffix', newSuffix);
-    updateCommitteeChairSuffixInDB(committee.id, newSuffix, committee.code, newSuffix);
+    void updateCommitteeChairSuffixInDB(committee.id, newSuffix, committee.code, newSuffix)
+      .then((ok) => { if (!ok) setWriteFailed(true); });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [committee.id, dbChairSuffix, s.chairJoinSuffix, isModerator]);
   const displayChairSuffix = dbChairSuffix || s.chairJoinSuffix || '????';

@@ -56,6 +56,8 @@ const PAYABLE = new Set(['unpaid', 'rejected', 'refunded']);
 const QUICK_MS = 2000;
 const QUICK_FOR_MS = 30000;
 const SLOW_MS = 10000;
+const IDLE_AFTER_MS = 10 * 60000;
+const IDLE_MS = 60000;
 const STILL_RECORDING = 'We are still recording your payment. This page updates itself.';
 
 const FINISH_CSS = `
@@ -70,10 +72,11 @@ const FINISH_CSS = `
 .gv-fin .gv-pay-forest:hover:not(:disabled){background:linear-gradient(90deg,var(--gv-main) 0%,var(--gv-main-mid) 100%);filter:brightness(1.08)}
 .gv-fin-later{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
 .gv-fin-bg{position:fixed;inset:0;z-index:1000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(28,20,16,0.45);animation:gv-fin-fade 180ms cubic-bezier(0.22,1,0.36,1)}
-.gv-fin-modal{width:100%;max-width:460px;background:#FFFFFF;border-radius:22px;padding:28px 26px 24px;box-shadow:0 30px 80px -30px rgba(28,20,16,0.55);animation:gv-fin-rise 220ms cubic-bezier(0.22,1,0.36,1)}
+.gv-fin-modal{width:100%;max-width:460px;background:#FFFFFF;border-radius:28px;padding:28px 26px 24px;box-shadow:0 30px 80px -30px rgba(28,20,16,0.55);animation:gv-fin-rise 220ms cubic-bezier(0.22,1,0.36,1)}
 .gv-fin-modal-btns{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
 @keyframes gv-fin-fade{from{opacity:0}to{opacity:1}}
 @keyframes gv-fin-rise{from{opacity:0;transform:translateY(8px) scale(0.98)}to{opacity:1;transform:none}}
+@media (max-width:639px){.gv-fin-bg{align-items:flex-end;padding:0}.gv-fin-modal{max-width:none;border-radius:28px 28px 0 0;padding-bottom:max(24px,env(safe-area-inset-bottom))}}
 @media (prefers-reduced-motion:reduce){.gv-fin-bg,.gv-fin-modal{animation:none}}
 `;
 
@@ -206,11 +209,13 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
     let alive = true;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const startedAt = Date.now();
-    const every = waiting === 'quick' ? QUICK_MS : SLOW_MS;
+    // 2 s at first, then 10 s, and once a minute after ten minutes.
+    const idle = () => waiting === 'slow' && Date.now() - startedAt >= IDLE_AFTER_MS;
+    const every = () => (waiting === 'quick' ? QUICK_MS : idle() ? IDLE_MS : SLOW_MS);
     let round = 0;
     const check = async () => {
       if (!alive) return;
-      if (document.visibilityState === 'hidden') { timer = setTimeout(check, every); return; }
+      if (document.visibilityState === 'hidden') { timer = setTimeout(check, every()); return; }
       try {
         const c = await getFreshAuthedClient();
         const { data } = c
@@ -222,11 +227,11 @@ export default function FinishPayment({ conference }: { conference: FinishConfer
       } catch { /* try again on the next round */ }
       if (!alive) return;
       round += 1;
-      if (refreshItemsRef.current && (waiting === 'slow' || round % 3 === 0)) reload();
+      if (refreshItemsRef.current && (idle() || round % 3 === 0)) reload();
       if (waiting === 'quick' && Date.now() - startedAt >= QUICK_FOR_MS) { setWaiting('slow'); return; }
-      timer = setTimeout(check, every);
+      timer = setTimeout(check, every());
     };
-    timer = setTimeout(check, every);
+    timer = setTimeout(check, every());
     return () => { alive = false; if (timer) clearTimeout(timer); };
   }, [waiting, appId, uid, finish, reload]);
 

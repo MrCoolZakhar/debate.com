@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   ArrowLeftRight, CircleDashed, Flag, GraduationCap, Info, Link2, Minus, Plus, Star, StarHalf, ThumbsUp,
-  TrendingDown, TrendingUp, UserPlus, Users, UsersRound, type LucideIcon,
+  TrendingDown, TrendingUp, UserPlus, UsersRound, type LucideIcon,
 } from 'lucide-react';
 import { NEU } from '@/components/neu';
 import Portal from '@/components/Portal';
@@ -23,10 +23,9 @@ import {
   type ImportanceTier,
 } from '@/lib/assignmentFit';
 import { FitTip, explainReason, missingSignals } from '@/app/manage/[slug]/allocations/fitReasons';
-import { CountryName } from '@/app/manage/[slug]/allocations/displayNames';
 import {
-  type AcceptedApp, type AllocationRow, type CommitteeData, type SlotRow, type Suggestion,
-  CommitteeLogo, CountryFlag, PersonAvatar, ageOf, committeeLabels, FIT_LIGHT_COLORS, fitLightColors, fitPctLabel, reasonContext, slotLogoUrl, OUTFIT,
+  type AcceptedApp, type AllocationRow, type CommitteeData, type Suggestion,
+  CommitteeLogo, PersonAvatar, ageOf, committeeLabels, FIT_LIGHT_COLORS, fitLightColors, fitPctLabel, reasonContext, OUTFIT,
 } from '@/app/manage/[slug]/allocations/assignmentKit';
 
 export const CARD_SHADOW = '0 1px 2px rgba(27,56,40,0.06), 0 8px 24px rgba(27,56,40,0.08)';
@@ -73,22 +72,9 @@ export function AvatarWithFlag({ name, url, size, nationality, userId, nested }:
   userId?: string | null;
   nested?: boolean;
 }) {
-  const f = Math.max(14, Math.round(size * 0.4));
-  const r = size / 2;
-  // The flag's centre on the avatar's edge at 45 degrees, bottom right.
-  const off = Math.round(r + r * Math.SQRT1_2 - f / 2);
   return (
-    <span className="relative inline-flex flex-shrink-0" style={{ width: size, height: size }}>
-      <PersonAvatar name={name} url={url} size={size} userId={userId} nested={nested} />
-      {nationality && (
-        <span
-          className="absolute inline-flex"
-          title={nationality.name}
-          style={{ left: off, top: off, lineHeight: 0, borderRadius: 999, boxShadow: '0 0 0 2px #FFFFFF, 0 1px 3px rgba(27,56,40,0.28)', pointerEvents: 'none' }}
-        >
-          <CountryFlag code={nationality.code} w={f} h={f} alt={nationality.name} />
-        </span>
-      )}
+    <span className="inline-flex flex-shrink-0" title={nationality?.name}>
+      <PersonAvatar name={name} url={url} size={size} country={nationality?.code} userId={userId} nested={nested} />
     </span>
   );
 }
@@ -143,16 +129,14 @@ export function PersonIdentity({ app, avatar = 38, nameSize = 15, lineSize = 12.
 // ── The soft secondary button (owner, 21 Oct 2026) ──────────────────────────
 // "I really don't like the dark green buttons, especially when there are
 // multiple": at most ONE solid forest button per view; every repeated row
-// action (Assign, Give, Cancel) is this white pill with forest text and a thin
-// border, a tint on hover and a press scale.
+// action (Assign, Give, Cancel) is the white line button (CrispButton's line look).
 export const SOFT_BTN_CLASS = [
-  'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]/25',
-  'inline-flex items-center justify-center gap-1.5 flex-shrink-0 whitespace-nowrap rounded-full',
-  'bg-white text-[#1B3828] font-semibold border border-[#1B3828]/20',
-  'shadow-[0_1px_2px_rgba(27,56,40,0.07)]',
-  'transition-[background-color,border-color,box-shadow,transform] duration-150 ease-[cubic-bezier(0.22,1,0.36,1)]',
-  'enabled:hover:bg-[#F4F0E6] enabled:hover:border-[#1B3828]/45 enabled:hover:shadow-[0_2px_8px_rgba(27,56,40,0.12)]',
-  'enabled:active:scale-[0.96] disabled:opacity-55 disabled:cursor-default',
+  'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]',
+  'inline-flex items-center justify-center gap-1.5 flex-shrink-0 whitespace-nowrap border-0',
+  'bg-white text-[#1C1410] font-bold',
+  'shadow-[inset_0_0_0_1px_rgba(28,20,16,0.18),0_1px_1px_rgba(28,20,16,0.06)]',
+  'transition-[background-color,transform] duration-150',
+  'enabled:hover:bg-[#FAF8F3] enabled:active:scale-[0.96] disabled:opacity-55 disabled:cursor-default',
 ].join(' ');
 
 export function SoftButton({ children, onClick, disabled, size = 'md', title, ariaLabel, style }: {
@@ -173,7 +157,7 @@ export function SoftButton({ children, onClick, disabled, size = 'md', title, ar
       title={title}
       aria-label={ariaLabel}
       className={SOFT_BTN_CLASS}
-      style={{ height: sm ? 30 : 34, padding: sm ? '0 13px' : '0 16px', fontFamily: OUTFIT, fontSize: sm ? 12.5 : 13, cursor: disabled ? 'default' : 'pointer', ...style }}
+      style={{ height: sm ? 30 : 34, padding: sm ? '0 13px' : '0 16px', borderRadius: sm ? 8 : 10, fontFamily: OUTFIT, fontSize: sm ? 12.5 : 13, cursor: disabled ? 'default' : 'pointer', ...style }}
     >
       {children}
     </button>
@@ -210,15 +194,6 @@ export function seatCounts(c: CommitteeData): { total: number; filled: number; o
     open += Math.max(0, s.delegation_size - (byCountry.get(s.country_code)?.length ?? 0));
   }
   return { total, filled: total - open, open };
-}
-
-/** The person's first three committee choices: committee id → 1, 2 or 3. */
-export function prefOrderByCommittee(app: Pick<AcceptedApp, 'application_preferences'> | null | undefined): Map<string, number> {
-  const out = new Map<string, number>();
-  if (!app) return out;
-  const prefs = [...(app.application_preferences ?? [])].sort((a, b) => a.preference_order - b.preference_order).slice(0, 3);
-  prefs.forEach((p, i) => { if (!out.has(p.conference_committee_id)) out.set(p.conference_committee_id, i + 1); });
-  return out;
 }
 
 /** Every one of the person's first `max` choices, by committee: committee id →
@@ -417,23 +392,6 @@ export function dashesForDisc(tier: ImportanceTier, size: number): { barHeight: 
   return { barHeight: Math.round(size * 0.46), barWidth: Math.round(w * 4) / 4, gap: Math.round(w * 0.8 * 4) / 4 };
 }
 
-/** A seat's importance as the classic board draws it: the dashes on a small
- *  raised chip. `showWord` is kept for older callers and draws nothing more. */
-export function ImportanceMark({ tier }: { tier: ImportanceTier; showWord?: boolean }) {
-  const t = TIER[tier] ?? TIER.standard;
-  return (
-    <span
-      role="img"
-      aria-label={`Importance: ${t.word}`}
-      title={`Country importance: ${t.word}`}
-      className="inline-flex items-center flex-shrink-0"
-      style={{ padding: '4px 8px', borderRadius: 8, backgroundColor: NEU.surface, boxShadow: NEU.outSm }}
-    >
-      <ImportanceDashes tier={tier} />
-    </span>
-  );
-}
-
 // ── Reason badges ────────────────────────────────────────────────────────────
 // The engine's reasons are stable upper-case keys ("EXP MATCH +20",
 // "1ST CHOICE"). Each reason TYPE is its own badge: its own icon on a solid
@@ -506,14 +464,6 @@ export function reasonBadge(reason: string): BadgeLook & { points: number | null
   const label = key.charAt(0) + key.slice(1).toLowerCase();
   const neg = fromKey != null && fromKey < 0;
   return { label, Icon: neg ? Minus : Plus, tone: neg ? TONE.red : TONE.green, points: fromKey };
-}
-
-/** Kept for older callers: label, points and a three-way tone. */
-export function reasonPill(reason: string): { label: string; points: number | null; tone: 'choice' | 'plus' | 'minus' } {
-  const b = reasonBadge(reason);
-  const key = reason.replace(/\s*[+-]\d+$/, '').trim();
-  const choice = key === '1ST CHOICE' || key === '2ND CHOICE' || key === '3RD CHOICE' || key === 'COUNTRY PICK' || key === SWAP_REASON;
-  return { label: b.label, points: b.points, tone: choice ? 'choice' : b.points != null && b.points < 0 ? 'minus' : 'plus' };
 }
 
 function fmtPoints(n: number): string {
@@ -942,105 +892,6 @@ export function seatHolderName(a: AllocationRow): string {
   return a.profiles?.display_name?.trim() || a.applications?.invited_name?.trim() || a.profiles?.email?.trim() || 'Allocated';
 }
 
-const CHIP_SHADOW = '0 1px 2px rgba(27,56,40,0.10), 0 0 0 1px rgba(27,56,40,0.06)';
-
-export function HolderChip({ alloc }: { alloc: AllocationRow }) {
-  const block = !!alloc.society_id && !alloc.application_id && !alloc.user_id;
-  const name = seatHolderName(alloc);
-  return (
-    <span
-      className="inline-flex items-center gap-1.5"
-      title={block ? `${name}, a delegation place` : name}
-      style={{ minHeight: 30, padding: '3px 11px 3px 4px', borderRadius: 999, background: '#FFFFFF', boxShadow: CHIP_SHADOW, maxWidth: '100%', boxSizing: 'border-box' }}
-    >
-      {block
-        ? <span className="inline-flex items-center justify-center flex-shrink-0" style={{ width: 22, height: 22, borderRadius: 999, background: WELL }}><Users size={13} strokeWidth={1.5} style={{ color: NEU.ink }} /></span>
-        : <PersonAvatar name={name} url={alloc.profiles?.avatar_url ?? null} size={22} />}
-      <span className="[overflow-wrap:anywhere] min-w-0" style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.15, color: NEU.ink }}>{name}</span>
-    </span>
-  );
-}
-
-/** Who holds a seat in the committee pop-ups: the avatar and the bold name,
- *  the delegation on a smaller second line (nothing for an independent
- *  applicant). A delegation seat shows the delegation itself, "Delegation
- *  seat" only on hover. Calm on purpose (owner, 21 Oct 2026: "far too much
- *  information at once"). */
-export function HolderLine({ alloc }: { alloc: AllocationRow }) {
-  const block = !!alloc.society_id && !alloc.application_id && !alloc.user_id;
-  const name = seatHolderName(alloc);
-  const soc = block ? null : alloc.applications?.societies?.name?.trim() || alloc.delegation?.name?.trim() || null;
-  return (
-    <span className="inline-flex items-center gap-2 min-w-0" title={block ? `${name}, a delegation place` : soc ? `${name}, ${soc}` : name}>
-      {block
-        ? <span className="inline-flex items-center justify-center flex-shrink-0" style={{ width: 28, height: 28, borderRadius: 999, background: WELL }}><Users size={15} strokeWidth={1.5} style={{ color: NEU.ink }} /></span>
-        : <PersonAvatar name={name} url={alloc.profiles?.avatar_url ?? null} size={28} />}
-      <span className="flex flex-col min-w-0" style={{ lineHeight: 1.15 }}>
-        <span className="[overflow-wrap:anywhere]" style={{ fontSize: 13.5, fontWeight: 700, color: NEU.ink }}>{name}</span>
-        {soc && <span className="[overflow-wrap:anywhere]" style={{ fontSize: 11.5, color: NEU.inkSoft }}>{soc}</span>}
-      </span>
-    </span>
-  );
-}
-
-/** A committee pop-up row's country (owner, 21 Oct 2026: calmer, fewer rows
- *  per screen is fine): a bigger round flag, the country and the seat's
- *  importance, plus an optional gold choice marker. */
-export function SeatCountry({ committee, slot, marker }: { committee: CommitteeData; slot: SlotRow; marker?: ReactNode }) {
-  return (
-    <span className="flex items-center min-w-0" style={{ gap: 10, flex: '1 1 200px' }}>
-      <CountryFlag code={slot.country_code} w={36} h={36} alt={slot.country_name} logoUrl={slotLogoUrl(committee, slot)} />
-      <CountryName name={slot.country_name} code={slot.country_code} style={{ fontSize: 15, fontWeight: 600, color: NEU.ink, whiteSpace: 'normal', overflowWrap: 'anywhere', lineHeight: 1.15 }} />
-      <ImportanceMark tier={slot.importance} />
-      {marker}
-    </span>
-  );
-}
-
-export function OpenChip({ label = 'Open', compact = false }: { label?: string; compact?: boolean }) {
-  return (
-    <span
-      className="inline-flex items-center flex-shrink-0"
-      style={{
-        minHeight: compact ? 22 : 30, padding: compact ? '0 9px' : '0 12px', borderRadius: 999, boxSizing: 'border-box',
-        border: '1.5px dashed rgba(27,56,40,0.28)', color: NEU.forest,
-        fontFamily: OUTFIT, fontSize: compact ? 11.5 : 12.5, fontWeight: 600,
-      }}
-    >
-      {label}
-    </span>
-  );
-}
-
-export function SeatDoublePill({ committee, slot, holders, trailing }: {
-  committee: CommitteeData;
-  slot: SlotRow;
-  holders: readonly AllocationRow[];
-  /** Drawn inside the pill after the seats (a choice marker, say). */
-  trailing?: ReactNode;
-}) {
-  const bySeat = new Map(holders.map(h => [h.seat, h]));
-  const seats = Array.from({ length: Math.max(1, slot.delegation_size) }, (_, i) => i + 1);
-  // Holders without a matching seat number still show (older rows).
-  const loose = holders.filter(h => !seats.includes(h.seat));
-  return (
-    <span
-      className="flex items-center flex-wrap min-w-0"
-      style={{ gap: 4, padding: 3, borderRadius: 22, background: WELL, boxShadow: 'inset 0 0 0 1px rgba(27,56,40,0.05)' }}
-    >
-      <span className="flex items-center gap-2 min-w-0" style={{ flex: '0 1 200px', padding: '0 8px 0 0' }}>
-        <CountryFlag code={slot.country_code} w={30} h={30} alt={slot.country_name} logoUrl={slotLogoUrl(committee, slot)} />
-        <CountryName name={slot.country_name} code={slot.country_code} style={{ fontSize: 14, fontWeight: 600, color: NEU.ink, whiteSpace: 'normal', overflowWrap: 'anywhere', lineHeight: 1.15 }} />
-      </span>
-      {seats.map(n => {
-        const h = bySeat.get(n) ?? (n === 1 ? loose[0] : undefined);
-        return h ? <HolderChip key={n} alloc={h} /> : <OpenChip key={n} label="Open" />;
-      })}
-      {trailing}
-    </span>
-  );
-}
-
 /** A preference's rank: gold for the first three, stone after. */
 export function RankNumber({ order, size = 20 }: { order: number; size?: number }) {
   if (order <= 3) return <GoldMarker order={order} size={size} />;
@@ -1065,11 +916,10 @@ export function RankNumber({ order, size = 20 }: { order: number; size?: number 
 // relative` and `marginTop: POPUP_RING_RISE`; the header pads its left by
 // POPUP_RING_INSET. The classic committee pop-up and the "choose who" pop-up
 // wear it since the restyle (owner, 22 Oct 2026; LightModalCard in
-// CommitteeDetailModal.tsx). POPUP_WIDTH is the old slim seat board width.
+// CommitteeDetailModal.tsx).
 export const POPUP_RING = 60;
 export const POPUP_RING_RISE = 28;
 export const POPUP_RING_INSET = 18 + POPUP_RING + 8 + 12;
-export const POPUP_WIDTH = 'min(94vw, 600px)';
 
 export function PopupRingBadge({ committee }: { committee: CommitteeData }) {
   return (

@@ -7,13 +7,12 @@ import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError } from '@/lib/friendlyError';
 import Portal from '@/components/Portal';
-import { useModalEscape } from '@/components/ModalOverlay';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { useAuthModalOpen } from '@/lib/authModal';
 import { setNameGateStatus, useBasicsGateStatus, useNameGateStatus } from '@/lib/basicsGateState';
 import { joinName, nameAllowed, NAME_NOT_ALLOWED_MESSAGE, namePartProblem, nameProblem, nameProblemMessage, tidyName, toTitleCase, titleCaseSuggestion } from '@/lib/personName';
 import { clearNameGateRequest, useNameGateRequest, type NameGateReason } from '@/lib/nameGateEvents';
-import { ErrorLine, FloatInput, GreenButton, Hint, KIT_CSS, TextButton } from '@/components/auth/authModalKit';
+import { ErrorLine, FloatInput, GreenButton, Hint, KIT_CSS } from '@/components/auth/authModalKit';
 
 // ── "What's Your Name?" ───────────────────────────────────────────────────────
 //
@@ -24,12 +23,12 @@ import { ErrorLine, FloatInput, GreenButton, Hint, KIT_CSS, TextButton } from '@
 //
 // It asks ONLY when nameProblem(display_name) says so: never for an
 // all-capitals name. An organiser account named after its conference is asked
-// too: the person managing it gives their name. A missing last name
-// ('one_word') has a quiet "Remind me later" that hides it for 7 days; every
-// other problem is forced (Peter, 22 Dec 2026).
+// too: the person managing it gives their name. A one-word name is
+// fine (Christian, 23 Dec 2026); every problem it does ask about is forced
+// (Peter, 22 Dec 2026).
 //
 // On demand (src/lib/nameGateEvents.ts): applying or publishing without a real
-// first and last name opens it forced, with one line saying why, on any page
+// name opens it forced, with one line saying why, on any page
 // but a live session.
 //
 // Order: it waits for CompleteBasicsGate to say 'ok' and the auth modal to be
@@ -66,24 +65,6 @@ function isExcludedPath(pathname: string | null): boolean {
   if (underAny(pathname, EXCLUDED_PREFIXES)) return true;
   const parts = pathname.split('/');
   return EXCLUDED_SEGMENTS.some((s) => parts.includes(s));
-}
-
-const LATER_KEY = (uid: string) => `gavelling-name-gate-later:${uid}`;
-const LATER_MS = 7 * 24 * 60 * 60 * 1000;
-
-function laterActive(uid: string): boolean {
-  try {
-    const raw = window.localStorage.getItem(LATER_KEY(uid));
-    if (!raw) return false;
-    const t = Number(raw);
-    return Number.isFinite(t) && Date.now() - t < LATER_MS;
-  } catch {
-    return false;
-  }
-}
-
-function rememberLater(uid: string): void {
-  try { window.localStorage.setItem(LATER_KEY(uid), String(Date.now())); } catch { /* blocked storage: this visit only */ }
 }
 
 const PANEL_ATTR = 'data-gv-name-gate';
@@ -178,9 +159,7 @@ export default function NameGate() {
         setNameGateStatus('needed');
         return;
       }
-      // "Remind me later" only skips a missing last name, never anything else.
-      const problem = nameProblem(row.display_name);
-      if (problem === null || (problem === 'one_word' && laterActive(uid))) {
+      if (nameProblem(row.display_name) === null) {
         doneForRef.current = uid;
         setNameGateStatus('ok');
         return;
@@ -210,8 +189,7 @@ export default function NameGate() {
     return () => { window.clearInterval(id); setOtherModal(true); };
   }, [wanted, onDemand]);
 
-  const close = useCallback((uid: string, later: boolean) => {
-    if (later) rememberLater(uid);
+  const close = useCallback((uid: string) => {
     doneForRef.current = uid;
     // A read still in flight would reopen the gate with the old name.
     inFlightRef.current = null;
@@ -228,64 +206,57 @@ export default function NameGate() {
       current={shown}
       terms={!request && mode === 'terms'}
       reason={request?.reason ?? null}
-      canLater={!request && mode === 'problem' && nameProblem(shown) === 'one_word'}
       userId={user.id}
       accessToken={session.access_token}
       onSaved={() => {
         void auth.refreshProfile?.();
         const next = request?.onSaved;
         clearNameGateRequest();
-        close(user.id, false);
+        close(user.id);
         next?.();
       }}
-      onLater={() => close(user.id, true)}
-      onEscape={() => close(user.id, false)}
     />
   );
 }
 
 const GATE_CSS = `
 .gv-name-backdrop{position:fixed;inset:0;z-index:9000;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:rgba(0,0,0,0.45);animation:gvAuthFade 200ms ease}
-.gv-name-panel{position:relative;width:100%;max-width:440px;max-height:calc(100dvh - 48px);overflow-y:auto;overscroll-behavior:contain;background:#FFFFFF;border-radius:24px;box-shadow:0 30px 80px -20px rgba(0,0,0,0.5);padding:28px 28px 22px;font-family:var(--font-brand),sans-serif;color:#222222;animation:gvAuthRise 320ms cubic-bezier(0.2,0.8,0.2,1)}
+.gv-name-panel{position:relative;width:100%;max-width:440px;max-height:calc(100dvh - 48px);overflow-y:auto;overscroll-behavior:contain;background:#FFFFFF;border-radius:28px;box-shadow:0 30px 80px -20px rgba(0,0,0,0.5);padding:28px 28px 22px;font-family:var(--font-brand),sans-serif;color:#222222;animation:gvAuthRise 320ms cubic-bezier(0.2,0.8,0.2,1)}
 .gv-name-disc{width:52px;height:52px;border-radius:999px;display:flex;align-items:center;justify-content:center;background:rgba(238,217,138,0.32);box-shadow:inset 0 1px 0 rgba(255,255,255,0.8),0 0 0 1px rgba(182,135,31,0.18);margin-bottom:14px}
 .gv-name-title{margin:0 0 8px;font-size:26px;font-weight:700;letter-spacing:-0.02em;line-height:1.15;color:#222222;text-wrap:balance}
 .gv-name-now{margin:0 0 4px;font-size:15px;line-height:1.5;color:#222222;overflow-wrap:anywhere}
 .gv-name-now strong{font-weight:600}
 .gv-name-why{margin:0 0 18px;font-size:14.5px;line-height:1.5;color:#6A6A6A;text-wrap:pretty}
-.gv-name-later{display:flex;justify-content:center;margin-top:6px}
 @media (max-width:743px){
   .gv-name-backdrop{align-items:flex-end;padding:0}
-  .gv-name-panel{max-width:none;border-radius:22px 22px 0 0;max-height:calc(100dvh - 24px);padding:22px calc(20px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));animation:gvNameSheet 320ms cubic-bezier(0.2,0.8,0.2,1)}
+  .gv-name-panel{max-width:none;border-radius:28px 28px 0 0;max-height:calc(100dvh - 24px);padding:22px calc(20px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(20px + env(safe-area-inset-left));animation:gvNameSheet 320ms cubic-bezier(0.2,0.8,0.2,1)}
   .gv-name-title{font-size:24px}
 }
 @keyframes gvNameSheet{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
 `;
 
 const REASON_LINES: Record<NameGateReason, string> = {
-  apply: 'Add your first and last name to apply.',
-  publish: 'Add your first and last name to publish your conference.',
+  apply: 'Add your name to apply.',
+  publish: 'Add your name to publish your conference.',
 };
 
 /** The line under "Your account shows" when nothing asked for the gate. */
 function whyLine(current: string): string {
   const problem = nameProblem(current);
-  return problem === 'one_word' || problem === 'username' || problem === 'symbols'
+  return problem === 'username' || problem === 'symbols'
     ? nameProblemMessage(problem)
     : 'Organisers, chairs and certificates use it, so it should be you, not your society or role.';
 }
 
 function NameModal({
-  current, terms, reason, canLater, userId, accessToken, onSaved, onLater, onEscape,
+  current, terms, reason, userId, accessToken, onSaved,
 }: {
   current: string;
   terms: boolean;
   reason: NameGateReason | null;
-  canLater: boolean;
   userId: string;
   accessToken: string;
   onSaved: () => void;
-  onLater: () => void;
-  onEscape: () => void;
 }) {
   const [first, setFirst] = useState('');
   const [last, setLast] = useState('');
@@ -296,9 +267,6 @@ function NameModal({
   const suggestion = !error && nameProblem(full) === null ? titleCaseSuggestion(full) : null;
 
   useScrollLock(true);
-  // Escape closes for this visit only; "Remind me later" is the 7-day choice.
-  // A forced gate has no dismiss: Escape does nothing there.
-  useModalEscape(onEscape, canLater);
 
   useEffect(() => {
     const t = window.setTimeout(() => panelRef.current?.querySelector<HTMLInputElement>('input')?.focus(), 60);
@@ -321,7 +289,6 @@ function NameModal({
     if (saving) return;
     setError(null);
     if (!tidyName(first)) { setError({ text: 'Enter your first name.', first: true, last: false }); return; }
-    if (!tidyName(last)) { setError({ text: 'Enter your last name.', first: false, last: true }); return; }
     const problem = nameProblem(full);
     if (problem) {
       const inFirst = problem !== 'too_short' && namePartProblem(first) !== null;
@@ -420,7 +387,7 @@ function NameModal({
               <ErrorLine id="gv-name-note">{error.text}</ErrorLine>
             ) : (
               <Hint id="gv-name-note">
-                The way you&apos;d sign a certificate.
+                The way you&apos;d sign a certificate. Leave the last name empty if you only have one name.
                 {suggestion && (
                   <>
                     {' '}
@@ -440,11 +407,6 @@ function NameModal({
               <GreenButton busy={saving} busyText="Saving…">Save</GreenButton>
             </div>
           </div>
-          {canLater && (
-            <div className="gv-name-later">
-              <TextButton quiet onClick={onLater}>Remind me later</TextButton>
-            </div>
-          )}
         </form>
       </div>
     </Portal>

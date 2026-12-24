@@ -76,6 +76,7 @@ import { deriveCommitteeAcronym } from '@/lib/presetNames';
 import { useUnlimitedStatus, isUnlimited } from '@/lib/unlimitedStatus';
 import { useClaimImportedOnLoad } from '@/lib/importClaim';
 import { myConferenceDrafts, conferenceDraftHref, readLocalDraft, readLocalDraftToken } from '@/lib/conferenceDrafts';
+import PersonFace from '@/components/PersonFace';
 
 /** One row in the dropdown's "YOUR CONFERENCES" section. */
 interface NavConference {
@@ -124,12 +125,11 @@ function wizardDraftLabel(acronym: unknown, fullName: unknown): string {
  *  rather than running the room. */
 const STANDING_ROLES = new Set(['delegate', 'head-delegate', 'faculty-advisor', 'observer']);
 
-/** Type of the plain menu rows (MY PROFILE, MANAGE ACCOUNT, PRICING). */
+/** Type of the plain menu rows (My profile, Manage account, Pricing). */
 const ROW_TEXT: React.CSSProperties = {
   color: '#1C1410',
   fontFamily: "var(--font-brand), sans-serif",
-  letterSpacing: '0.05em',
-  fontSize: '12px',
+  fontSize: '14px',
 };
 
 /** Attention, most urgent first: money the conference is waiting for, then work
@@ -326,6 +326,11 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
             .select(CONF)
             .eq('organizer_id', userId),
         ]);
+        // A failed read is not "no conferences": read again next time the menu opens.
+        if (appsRes.error || orgRes.error || ownedRes.error) {
+          confsFetched.current = false;
+          return;
+        }
 
         type ConfRow = { id: string; slug: string; acronym: string; logo_url: string | null; start_date: string; end_date: string | null; is_public?: boolean | null };
         const privateIds = new Set<string>();
@@ -472,7 +477,7 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
         }
         setMyConfs(list);
       } catch {
-        setMyConfs([]);
+        confsFetched.current = false;
       } finally {
         setConfsLoading(false);
       }
@@ -522,12 +527,6 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
     const picked = [...all.filter(c => c.attention), ...all.filter(c => !c.attention)].slice(0, 3);
     return picked.sort((a, b) => compareStartDate(a.start_date, b.start_date));
   }, [myConfs]);
-
-  const avatarInitial = profile?.display_name
-    ? profile.display_name[0].toUpperCase()
-    : user?.email
-    ? user.email[0].toUpperCase()
-    : '?';
 
   async function handleSignOut() {
     await signOut();
@@ -581,21 +580,7 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
 
           {/* Header, avatar + name + email */}
           <div className="flex items-center gap-3 px-4 py-3.5">
-            {profile?.avatar_url ? (
-              <img
-                src={profile.avatar_url}
-                alt="Avatar"
-                className="rounded-full object-cover shrink-0"
-                style={{ width: '40px', height: '40px' }}
-              />
-            ) : (
-              <div
-                className="rounded-full flex items-center justify-center font-black shrink-0"
-                style={{ width: '40px', height: '40px', backgroundColor: '#EED98A', color: '#1B3828', fontSize: '16px', fontFamily: "var(--font-brand), sans-serif" }}
-              >
-                {avatarInitial}
-              </div>
-            )}
+            <PersonFace name={profile?.display_name ?? user.email?.split('@')[0]} url={profile?.avatar_url} size={40} />
             <div className="min-w-0">
               <p className="text-sm font-bold [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>
                 {profile?.display_name ?? user.email?.split('@')[0]}
@@ -637,7 +622,7 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
               onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
             >
               <User size={15} strokeWidth={2.1} style={{ color: '#9A8A78', flexShrink: 0 }} />
-              <span className="flex-1">MY PROFILE</span>
+              <span className="flex-1">My profile</span>
             </Link>
 
             {/* MANAGE ACCOUNT, with the credit count and a + to buy more */}
@@ -649,7 +634,7 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
                 style={{ ...ROW_TEXT, textDecoration: 'none' }}
               >
                 <Settings2 size={15} strokeWidth={2.1} style={{ color: '#9A8A78', flexShrink: 0 }} />
-                <span className="flex-1">MANAGE ACCOUNT</span>
+                <span className="flex-1">Manage account</span>
                 <span
                   className="shrink-0"
                   style={{ color: '#5A4E46', fontSize: '11px', fontWeight: 600, letterSpacing: '0.02em', fontVariantNumeric: 'tabular-nums' }}
@@ -698,7 +683,7 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
                 }}
               >
                 <Tag size={15} strokeWidth={2.1} style={{ color: '#9A8A78', flexShrink: 0 }} />
-                <span className="flex-1">PRICING</span>
+                <span className="flex-1">Pricing</span>
                 {/* No badge while the status is not known yet. */}
                 {unlimitedStatus !== null && (
                   isUnlimited(unlimitedStatus) ? (
@@ -752,9 +737,9 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
                 <div className="px-4 pb-1.5 flex items-center gap-2">
                   <p
                     className="font-bold flex-1"
-                    style={{ color: '#9A8A78', fontSize: '10px', letterSpacing: '0.08em', fontFamily: "var(--font-brand), sans-serif" }}
+                    style={{ color: '#6B5F52', fontSize: '13px', fontFamily: "var(--font-brand), sans-serif" }}
                   >
-                    YOUR CONFERENCES
+                    Your conferences
                   </p>
                   {/* Start a conference. Last in the row so the two counts stay
                       where they were, and the only create affordance in this menu.
@@ -930,7 +915,7 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
                         href="/conferences/new"
                         onClick={() => setOpen(false)}
                         className="flex items-center gap-2.5 px-4 py-2 font-bold transition-colors"
-                        style={{ color: '#1B3828', fontSize: '11px', letterSpacing: '0.05em', fontFamily: "var(--font-brand), sans-serif", textDecoration: 'none' }}
+                        style={{ color: '#1B3828', fontSize: '13px', fontFamily: "var(--font-brand), sans-serif", textDecoration: 'none' }}
                         onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(27, 56, 40, 0.05)'; }}
                         onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
                       >
@@ -942,7 +927,7 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
                         href="/account/conferences"
                         onClick={() => setOpen(false)}
                         className="flex items-center gap-2.5 px-4 py-2 font-bold transition-colors"
-                        style={{ color: '#1B3828', fontSize: '11px', letterSpacing: '0.05em', fontFamily: "var(--font-brand), sans-serif", textDecoration: 'none' }}
+                        style={{ color: '#1B3828', fontSize: '13px', fontFamily: "var(--font-brand), sans-serif", textDecoration: 'none' }}
                         onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(27, 56, 40, 0.05)'; }}
                         onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
                       >
@@ -968,7 +953,7 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
             onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
           >
             <Info size={15} strokeWidth={2.1} style={{ color: '#9A8A78', flexShrink: 0 }} />
-            <span className="flex-1">ABOUT GAVELLING</span>
+            <span className="flex-1">About Gavelling</span>
           </Link>
 
           {/* Sign out */}
@@ -978,8 +963,7 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
             style={{
               color: '#8B2020',
               fontFamily: "var(--font-brand), sans-serif",
-              letterSpacing: '0.05em',
-              fontSize: '12px',
+              fontSize: '14px',
               backgroundColor: 'transparent',
               border: 'none',
               cursor: 'pointer',
@@ -988,7 +972,7 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
             onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
           >
             <LogOut size={15} strokeWidth={2.1} style={{ color: '#8B2020', flexShrink: 0 }} />
-            SIGN OUT
+            Sign out
           </button>
         </div>
         , document.body)}

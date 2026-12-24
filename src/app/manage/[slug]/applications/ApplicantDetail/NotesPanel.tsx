@@ -14,6 +14,7 @@
 // server's sentence under the box, and the list is read again after it.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import PersonFace from '@/components/PersonFace';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError, UserFacingError } from '@/lib/friendlyError';
 
@@ -179,7 +180,7 @@ export default function NotesPanel({ applicationId, onCount }: {
             const isEditing = editing?.id === n.id;
             return (
               <li key={n.id} className="gv-nt-item">
-                <Avatar name={n.author_name ?? 'Organizer'} src={n.author_avatar} />
+                <PersonFace name={n.author_name ?? 'Organiser'} url={n.author_avatar} size={34} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <p className="gv-nt-head">
                     <span className="gv-nt-author">{n.mine ? (n.author_name ?? 'You') : (n.author_name ?? 'Organizer')}</span>
@@ -251,19 +252,6 @@ export default function NotesPanel({ applicationId, onCount }: {
   );
 }
 
-function Avatar({ name, src }: { name: string; src: string | null }) {
-  const [broken, setBroken] = useState(false);
-  const initials = name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase() || '?';
-  return src && !broken ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" width={34} height={34} onError={() => setBroken(true)} style={{ width: 34, height: 34, borderRadius: 9999, objectFit: 'cover', flexShrink: 0 }} />
-  ) : (
-    <span aria-hidden style={{ width: 34, height: 34, borderRadius: 9999, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(238,217,138,0.55)', color: '#4A3410', fontSize: 12.5, fontWeight: 800 }}>
-      {initials}
-    </span>
-  );
-}
-
 const CSS = `
 .gv-nt-list{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:10px}
 .gv-nt-item{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:#FFFFFF;box-shadow:0 1px 2px rgba(27,56,40,0.05),0 4px 12px rgba(27,56,40,0.06)}
@@ -276,7 +264,7 @@ const CSS = `
 @media (max-width:640px){.gv-nt-box{font-size:16px}}
 @media (max-width:640px){.apdCard:has(.gv-nt-box:focus) .apdActions{display:none}}
 .gv-nt-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:8px}
-.gv-nt-btn{min-height:38px;padding:0 16px;border:none;border-radius:10px;cursor:pointer;font-family:${FONT};font-size:13.5px;font-weight:700;color:#FFFFFF;background:linear-gradient(90deg,#1B3828 0%,#2A5A3C 100%)}
+.gv-nt-btn{min-height:38px;padding:0 16px;border:none;border-radius:11px;cursor:pointer;font-family:${FONT};font-size:13.5px;font-weight:700;color:#FFFFFF;background:#1B3828;box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4)}
 .gv-nt-btn:disabled{opacity:0.5;cursor:default}
 .gv-nt-danger{min-height:34px;padding:0 14px;border:none;border-radius:10px;cursor:pointer;font-family:${FONT};font-size:13px;font-weight:700;color:#FFFFFF;background:${DANGER}}
 .gv-nt-danger:disabled{opacity:0.6;cursor:default}

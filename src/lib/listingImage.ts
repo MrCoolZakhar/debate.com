@@ -6,7 +6,7 @@
  * visitor's IP and browser to a third party (CLAUDE.md §3: no third parties). So every surface that
  * draws a conference logo or banner passes it through `conferenceImageSrc`, which answers:
  *   - organiser conferences, our own storage and the /banners/ presets: the URL unchanged;
- *   - a listing's third-party image: `/_next/image?url=/api/listing-image/<slug>/<logo|banner>/<hash>`.
+ *   - a listing's third-party image: `/api/listing-image/<slug>/<logo|banner>/<hash>`.
  *
  * The route (src/lib/listingImageServe.ts) is NOT an open proxy: it takes no URL. It looks the
  * conference up by slug, requires `listed_by = 'gavelling'`, and fetches only the address stored in
@@ -33,7 +33,7 @@ export function isThirdPartyImage(url: string | null | undefined): boolean {
 }
 
 /** FNV-1a, base 36: a short cache key for the stored address. Not a security measure. */
-function shortHash(s: string): string {
+export function shortHash(s: string): string {
   let h = 0x811c9dc5;
   for (let i = 0; i < s.length; i++) {
     h ^= s.charCodeAt(i);
@@ -42,24 +42,15 @@ function shortHash(s: string): string {
   return (h >>> 0).toString(36);
 }
 
-/** Width the image cache resizes to: a logo is drawn at most about 120 px, a banner up to full width. */
-const IMAGE_CACHE_WIDTH: Record<ListingImageKind, number> = { logo: 256, banner: 1920 };
-
 /**
- * Our address for a listing's image: Vercel's image cache (/_next/image) in front of the proxy path
- * /api/listing-image/<slug>/<kind>/<v>. The cache keeps a resized WebP for a week (the proxy's
- * max-age) across deploys, so the proxy runs about once a week per image instead of streaming the
- * full-size original on every edge miss (Vercel cost, 3 Dec 2026: the proxy was most of the daily
- * Fast Origin Transfer). Widths and the quality are ones next.config allows (Next defaults).
+ * Our address for a listing's image: the proxy path /api/listing-image/<slug>/<kind>/<v>, whose
+ * answer the CDN keeps for 30 days. No /_next/image in front of it (Vercel cost, 8 Dec 2026), so
+ * it costs one CDN request and no transformation.
  */
 export function listingImagePath(slug: string, kind: ListingImageKind, sourceUrl: string): string {
   // `-s` (19 Dec 2026): the shrunk WebP lives at a new address, so the CDN's 30-day copies of the
   // full-size originals are never served again.
-  const origin = `/api/listing-image/${encodeURIComponent(slug)}/${kind}/${shortHash(sourceUrl)}-s`;
-  // Vercel cost (8 Dec 2026): straight to the proxy, no /_next/image. The proxy's answer is
-  // CDN-cached 30 days (s-maxage), so it costs one CDN request and no transformation.
-  void IMAGE_CACHE_WIDTH;
-  return origin;
+  return `/api/listing-image/${encodeURIComponent(slug)}/${kind}/${shortHash(sourceUrl)}-s`;
 }
 
 /**

@@ -10,6 +10,9 @@ export const metadata: Metadata = pageMetadata({
   description:
     'In-depth Model UN playbooks for delegates, chairs and organisers: chairing, paid chairing, sponsorship, partnerships, growth, clauses and committee design.',
   path: '/guides',
+  image: `${SITE_URL}/og/guides.jpg?v=1`,
+  imageAlt: 'Premium MUN guides on Gavelling',
+  imageSize: { width: 1200, height: 630 },
   ogTitle: 'Premium MUN Guides: Gavelling',
 });
 

@@ -2,23 +2,17 @@
  * The share card itself: palette, layout primitives and the render pipeline
  * every `/api/og/*` route ends in.
  *
- * THE DESIGN BRIEF, IN ONE LINE: the banner is a BACKDROP, never the card.
- *
- * The previous behaviour pointed `og:image` at the organiser's raw banner, so
- * the card was whatever they happened to upload — usually a poster with its own
- * baked-in text at its own scale, cropped to 1.91:1 by the scraper, frequently
- * illegible and occasionally just a texture. Here the banner is pushed behind a
- * forest scrim heavy enough that OUR type is readable over ANY image, including
- * a white one, and the conference is identified by text we control.
+ * Conferences and job listings are drawn by `photoCard.tsx` (the photo on top, the words under it)
+ * since 23 Dec 2026. `CardShell` below draws the cards that have no photo of their own: the old
+ * homepage card and the fallback for a link we cannot find.
  *
  * SATORI CONSTRAINTS THAT SHAPE THIS FILE
  *
  *  • Every element with more than one child needs an explicit `display`.
  *    Satori throws rather than guessing, so `display: 'flex'` is on everything.
  *  • There is no text measurement API and no `text-wrap: balance`. Font sizes
- *    are chosen from string length (`acronymFontSize`) and the full name is
- *    truncated by an estimated character budget (`clampToTwoLines`) rather than
- *    by a CSS line clamp, whose support varies across satori versions.
+ *    are chosen from string length (`acronymFontSize`; `photoCard.tsx` estimates
+ *    a line's width instead).
  *  • Images must be data URIs of a format satori decodes. See `remoteImage.ts`.
  */
 /* eslint-disable @next/next/no-img-element --
@@ -105,29 +99,6 @@ export function acronymFontSize(label: string): number {
   if (n <= 18) return 66;
   if (n <= 24) return 54;
   return 44;
-}
-
-/**
- * Truncate to roughly two rendered lines, breaking on a word boundary.
- *
- * Inter's average advance is a little over half its em (0.50 regular, 0.52
- * extra bold on real conference names; measured 7 Oct 2026), so at `fontSize`
- * the text block fits about `width / (fontSize * 0.55)` characters per line. That
- * approximation is generous enough to never overflow into a third line and
- * tight enough not to cut names that would have fitted.
- */
-export function clampToTwoLines(text: string, fontSize: number, width: number): string {
-  const perLine = Math.floor(width / (fontSize * 0.55));
-  const budget = perLine * 2;
-  const clean = text.replace(/\s+/g, ' ').trim();
-  if (clean.length <= budget) return clean;
-
-  const cut = clean.slice(0, budget - 1);
-  const lastSpace = cut.lastIndexOf(' ');
-  // Only honour the word boundary if it does not throw away most of the line;
-  // one very long word should be hard-cut rather than collapse the whole block.
-  const stem = lastSpace > budget * 0.6 ? cut.slice(0, lastSpace) : cut;
-  return `${stem.trimEnd()}…`;
 }
 
 /** The conference logo disc. 25% larger than it began: at thumbnail size in a

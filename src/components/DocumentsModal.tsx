@@ -15,6 +15,7 @@ import StageTimerDevice from '@/components/documents/StageTimerDevice';
 import StageSwitcher from '@/components/documents/StageSwitcher';
 import ProceedingsSetup from '@/components/documents/ProceedingsSetup';
 import SponsorNotesView from '@/components/documents/SponsorNotesView';
+import PaperText from '@/components/documents/PaperText';
 import { ADD_TIME_MAX_SECONDS } from '@/components/documents/StageAddTime';
 import { Committee, CommitteeDocument, DocIntroState, DocumentType, DocumentStatus } from '@/lib/types';
 import { requireDocApproval as readRequireDocApproval, updateDocumentFlow, deleteDocumentChecked, introRemainingNow } from '@/lib/documentFlow';
@@ -29,6 +30,7 @@ import SeatName from '@/components/SeatName';
 import CrisisDocumentsTabs, { CrisisTabButtons, type CrisisDocsTab, type CrisisRoomDocs } from '@/components/crisisRoom/CrisisDocumentsTabs';
 import { SeatCircleFlag } from '@/components/CircleFlag';
 import Loader from '@/components/Loader';
+import { notifyErr } from '@/lib/appNotify';
 import { supabase } from '@/lib/supabase';
 import { safeStorageKey } from '@/lib/storageKey';
 import {
@@ -90,16 +92,6 @@ function getStatusLabel(status: DocumentStatus, t: (key: TranslationKey) => stri
 function StatusBadge({ status }: { status: DocumentStatus }) {
   const t = useT();
   return <Pill tone={STATUS_PILL[status] ?? STATUS_PILL.submitted} label={getStatusLabel(status, t)} />;
-}
-
-function CountryChip({ country, onRemove }: { country: string; onRemove: () => void }) {
-  const { language } = useLanguage();
-  return (
-    <span className="inline-flex items-center gap-1 px-2 py-0.5 bg-[#DDD4C0] border border-[#DDD4C0] rounded-full text-xs text-[#1C1410]">
-      <SeatCircleFlag country={country} size={16} decorative className="me-1" />{getCountryDisplayName(country, language)}
-      <button onClick={onRemove} className="text-[#9A8A78] hover:text-red-500 ms-0.5 leading-none inline-flex focus:outline-none"><X size={12} strokeWidth={1.5} aria-hidden /></button>
-    </span>
-  );
 }
 
 const SPONSOR_LIST_MAX_H = 144;
@@ -208,7 +200,7 @@ function SponsorSelect({ candidates, selected, onChange, committee }: {
           {selected.map((c) => {
             return (
               <button key={c} onClick={() => onChange(selected.filter((s) => s !== c))}
-                title={t('documents_sponsor_remove', { country: c })}
+                title={t('documents_sponsor_remove', { country: getCountryDisplayName(c, language) })}
                 className="relative group focus:outline-none">
                 <SeatCircleFlag country={c} size={32} decorative style={{ boxShadow: '0 1px 3px rgba(28,20,16,0.18)' }} />
                 <span className="absolute inset-0 flex items-center justify-center rounded-full opacity-0 group-hover:opacity-100 transition-opacity text-white"
@@ -270,7 +262,7 @@ function IntroDocument({ doc, zoom, onZoomChange }: { doc: CommitteeDocument; zo
             style={{ maxWidth: 820 * z, boxShadow: '0 0 0 1px rgba(0,0,0,0.06), 0 1px 2px rgba(27,56,40,0.10), 0 10px 28px rgba(27,56,40,0.14)' }}>
             <p className="text-xs font-bold mb-3 tabular-nums" style={{ color: '#1B3828', fontSize: 12 * z }}>{doc.docCode}</p>
             <h2 className="font-black mb-5" style={{ color: '#1C1410', fontSize: 20 * z, textWrap: 'balance' }}>{doc.title}</h2>
-            <pre className="whitespace-pre-wrap font-sans leading-relaxed" style={{ color: '#1C1410', fontSize: 15 * z, textWrap: 'pretty' }}>{doc.content}</pre>
+            <pre className="whitespace-pre-wrap font-sans leading-relaxed" style={{ color: '#1C1410', fontSize: 15 * z, textWrap: 'pretty' }}><PaperText text={doc.content} /></pre>
           </div>
         </div>
       ) : (
@@ -627,7 +619,7 @@ function DocCard({ doc, committee, onRemove, onStartPresentation, requireApprova
               </button>
               {expanded && (
                 <pre className="mt-2 text-xs text-[#1C1410] bg-[#FAF8F3] border border-[#DDD4C0] rounded-lg px-3 py-2 whitespace-pre-wrap font-sans leading-relaxed max-h-48 overflow-y-auto">
-                  {doc.content}
+                  <PaperText text={doc.content} />
                 </pre>
               )}
             </div>
@@ -753,6 +745,12 @@ export default function DocumentsModal({ committee, onClose, onCommitteeUpdate, 
   useEffect(() => { onIntroChangeRef.current?.(introActive); }, [introActive]);
   useEffect(() => () => onIntroChangeRef.current?.(false), []);
   const [flowError, setFlowError] = useState(false);
+  /** An Approve or Reject that did not reach the database. Cleared by the next press. */
+  const [approvalError, setApprovalError] = useState(false);
+  /** The banners below live in this window: a write that fails after it closed is said by the
+   *  chair page's notification instead. */
+  const openRef = useRef(true);
+  useEffect(() => { openRef.current = true; return () => { openRef.current = false; }; }, []);
   /** Write order for this modal, and the failures still standing (doc id -> seq of the
    *  failed write). A success clears ONLY failures of the same document issued before it:
    *  a later success on another paper (or an older write landing late) used to hide the
@@ -766,6 +764,7 @@ export default function DocumentsModal({ committee, onClose, onCommitteeUpdate, 
       if (failedAt !== undefined && failedAt < seq) failures.delete(docId);
     } else {
       failures.set(docId, Math.max(failures.get(docId) ?? 0, seq));
+      if (!openRef.current) notifyErr(t('session_save_failed'), 'documents');
     }
     setFlowError(failures.size > 0);
   };
@@ -800,8 +799,16 @@ export default function DocumentsModal({ committee, onClose, onCommitteeUpdate, 
   };
 
   const handleApprovalChange = (docId: string, approval: 'approved' | 'rejected') => {
+    const before = (committee.documents ?? []).find((d) => d.id === docId)?.approval;
+    setApprovalError(false);
     patchDocLocal(docId, { approval });
-    updateDocumentApprovalInDB(docId, approval, committee.code, suffix);
+    void updateDocumentApprovalInDB(docId, approval, committee.code, suffix).then((ok) => {
+      if (ok) return;
+      // Put the decision back, so the buttons return, rather than pretend it was saved.
+      update((c) => ({ ...c, documents: (c.documents ?? []).map((d) => d.id === docId && d.approval === approval ? { ...d, approval: before } : d) }));
+      if (openRef.current) setApprovalError(true);
+      else notifyErr(t('session_save_failed'), 'documents');
+    });
   };
 
   const handleRemove = (docId: string) => {
@@ -1007,9 +1014,9 @@ export default function DocumentsModal({ committee, onClose, onCommitteeUpdate, 
     enterStage(s);
   };
 
-  const flowErrorBanner = flowError ? (
+  const flowErrorBanner = flowError || approvalError ? (
     <p role="alert" className="text-xs text-center px-6 py-2" style={{ color: '#8B2020', backgroundColor: 'rgba(139,32,32,0.08)' }}>
-      {t('documents_intro_save_failed')}
+      {flowError ? t('documents_intro_save_failed') : t('session_save_failed')}
     </p>
   ) : null;
 

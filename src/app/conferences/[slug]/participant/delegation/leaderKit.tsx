@@ -7,6 +7,7 @@
 import { matchPresetEmblem } from '@/lib/presetNames';
 import { NEU, OUTFIT } from '@/components/neu';
 import ProfileLink from '@/components/ProfileLink';
+import PersonFace from '@/components/PersonFace';
 
 export const FONT = OUTFIT;
 export const INK = NEU.ink;
@@ -28,10 +29,11 @@ export const cardStyle: React.CSSProperties = {
 
 const BTN_BASE: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8, minHeight: 44, padding: '0 16px',
-  borderRadius: 10, fontFamily: FONT, fontSize: 14, fontWeight: 600, cursor: 'pointer', textDecoration: 'none',
+  borderRadius: 12, fontFamily: FONT, fontSize: 14, fontWeight: 700, cursor: 'pointer', textDecoration: 'none',
 };
 export const primaryBtn: React.CSSProperties = {
-  ...BTN_BASE, border: 'none', color: 'var(--gv-on-main)', background: 'linear-gradient(180deg, var(--gv-main-mid), var(--gv-main))',
+  ...BTN_BASE, border: 'none', color: 'var(--gv-on-main)', background: 'var(--gv-main)',
+  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)',
 };
 export const secondaryBtn: React.CSSProperties = {
   ...BTN_BASE, border: '1px solid color-mix(in srgb, var(--gv-main) 16%, transparent)', color: 'var(--gv-main)', background: '#FFFFFF',
@@ -60,45 +62,15 @@ export function CommitteeDisc({ src, size = 18 }: { src: string; size?: number }
   );
 }
 
-const AVATAR_TINTS = ['#E3EDE6', '#F3E9C9', '#E8E1F0', '#F6E2D8', '#DCE8F0'];
-
-function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return '?';
-  const first = words[0].charAt(0);
-  const last = words.length > 1 ? words[words.length - 1].charAt(0) : '';
-  return (first + last).toUpperCase();
-}
-
-function tintFor(seed: string): string {
-  let h = 0;
-  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
-  return AVATAR_TINTS[h % AVATAR_TINTS.length];
-}
-
-/** A person, or a delegation's crest: the picture in a circle, else initials on a soft tint. */
-export function RoundAvatar({ name, url, size = 54, seed }: { name: string; url: string | null; size?: number; seed?: string }) {
-  if (url) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img src={url} alt="" aria-hidden style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.06)' }} />
-    );
-  }
-  return (
-    <span
-      aria-hidden
-      className="inline-flex items-center justify-center flex-shrink-0"
-      style={{ width: size, height: size, borderRadius: '50%', background: tintFor(seed ?? name), color: 'var(--gv-main)', fontFamily: FONT, fontWeight: 600, fontSize: Math.round(size * 0.32) }}
-    >
-      {initialsOf(name)}
-    </span>
-  );
+/** A person in a delegation. `seed` is still accepted: the colour comes from the name. */
+export function RoundAvatar({ name, url, size = 54 }: { name: string; url: string | null; size?: number; seed?: string }) {
+  return <PersonFace name={name} url={url} size={size} />;
 }
 
 /** A person's avatar that opens their public MUN CV (/cv/<id>) wherever we
  *  know who they are (CLAUDE.md §8). No user id, no link: the bare avatar.
  *  `nested` stops the click reaching a clickable row underneath. */
-export function CvAvatar({ userId, name, url, size = 40, seed, nested = true }: {
+export function CvAvatar({ userId, name, url, size = 40, nested = true }: {
   userId: string | null | undefined;
   name: string;
   url: string | null;
@@ -106,7 +78,7 @@ export function CvAvatar({ userId, name, url, size = 40, seed, nested = true }: 
   seed?: string;
   nested?: boolean;
 }) {
-  const avatar = <RoundAvatar name={name} url={url} size={size} seed={seed} />;
+  const avatar = <RoundAvatar name={name} url={url} size={size} />;
   if (!userId) return avatar;
   return (
     <ProfileLink

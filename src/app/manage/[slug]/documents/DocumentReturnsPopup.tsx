@@ -122,7 +122,7 @@ export default function DocumentReturnsPopup({ documentId, title, onClose, onBac
             <p style={{ margin: '6px 0 0', fontSize: 15, fontWeight: 700, color: INK, overflowWrap: 'anywhere' }}>{title}</p>
             {counts && (
               <p style={{ margin: '8px 0 0', fontSize: 14, color: INK_SOFT, fontVariantNumeric: 'tabular-nums' }}>
-                <b style={{ color: INK }}>{counts.returned}</b> of {counts.audience} returned · <b style={{ color: '#8A6410' }}>{counts.to_review}</b> to review · {counts.sent_back} sent back · {counts.not_yet} not yet
+                <b style={{ color: INK }}>{counts.returned}</b> of {counts.audience} returned
               </p>
             )}
             {data && (

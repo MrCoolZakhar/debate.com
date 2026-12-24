@@ -97,7 +97,7 @@ const CSS = `
 .gv-cdx-actions .gv-st-btn{min-height:40px;padding:0 16px;font-size:14px}
 .gv-buy-panel.gv-cdx-pop{max-width:520px;min-height:0}
 .gv-buy-panel.gv-cdx-pop .gv-buy-body{flex-direction:column;min-height:0}
-@media (max-width:743px){.gv-buy-panel.gv-cdx-pop{height:auto;max-height:92dvh;margin-top:auto;border-radius:22px 22px 0 0}}
+@media (max-width:743px){.gv-buy-panel.gv-cdx-pop{height:auto;max-height:92dvh;margin-top:auto;border-radius:28px 28px 0 0}}
 .gv-cdx-drop{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;width:100%;min-height:132px;padding:18px;border-radius:14px;border:2px dashed color-mix(in srgb, var(--gv-main) 28%, transparent);background:#FAF8F3;color:${INK};font-family:inherit;cursor:pointer;text-align:center}
 .gv-cdx-drop:hover,.gv-cdx-drop[data-over="true"]{border-color:${FOREST};background:#F6F3EC}
 .gv-cdx-drop:focus{outline:none}

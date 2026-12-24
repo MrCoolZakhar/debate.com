@@ -24,8 +24,10 @@ import type { MarketingBundle } from '@/lib/marketing';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
-export type Placement = 'homepage' | 'explore' | 'region' | 'country';
-export const PLACEMENTS: Placement[] = ['homepage', 'explore', 'region', 'country'];
+export type Placement = 'banner' | 'homepage' | 'explore' | 'region' | 'country';
+/** Every place a Spotlight can be booked. The Banner shows only once the database has its price. */
+export const PLACEMENTS: Placement[] = ['banner', 'homepage', 'explore', 'region', 'country'];
+export const placementsOnSale = (prices: Partial<Record<Placement, unknown>>) => PLACEMENTS.filter((p) => p !== 'banner' || !!prices.banner);
 
 export interface PlacementPrice {
   placement: Placement;

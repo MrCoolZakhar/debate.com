@@ -20,7 +20,7 @@
 //   document_returns  "Organizers read returned copies"; private bucket
 //                     `document-returns`; titles from conference_documents
 // A new tab is opened INSIDE the click, before any await, then pointed at the
-// signed link (CLAUDE.md §4, the Documents page).
+// signed link (.claude/rules/committees-press-documents.md).
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -136,7 +136,9 @@ export default function DocumentsTab<M extends DelegationMemberLite>({ conferenc
       ]);
       if (cancelled) return;
       if (pRes.error) { friendlyError(pRes.error, 'The papers could not be read.'); setFailed(true); return; }
-      // Copies sent back failing to read must not hide the papers.
+      // Copies sent back failing to read must not hide the papers, and with no
+      // papers it must not read as "no documents".
+      if (rRes.error && (pRes.data ?? []).length === 0) { friendlyError(rRes.error, 'The documents sent back could not be read.'); setFailed(true); return; }
       const returns = rRes.error ? [] : ((rRes.data ?? []) as ReturnRow[]);
       if (rRes.error) friendlyError(rRes.error, 'The documents sent back could not be read.');
       const titles = new Map<string, string>();

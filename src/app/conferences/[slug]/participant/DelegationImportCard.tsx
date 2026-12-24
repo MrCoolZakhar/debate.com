@@ -668,7 +668,7 @@ export default function DelegationImportCard({
           className={`flex items-center justify-center rounded-xl px-5 font-bold text-sm transition-colors ${FOCUS}`}
           style={{
             minWidth: 220, height: 48,
-            background: busy ? 'var(--gv-main-mid)' : 'linear-gradient(90deg, var(--gv-main) 0%, var(--gv-main-mid) 100%)',
+            background: busy ? 'var(--gv-main-mid)' : 'var(--gv-main)',
             color: 'var(--gv-on-main)',
             fontFamily: OUTFIT, letterSpacing: '0.01em', border: 'none',
             cursor: busy ? 'wait' : count === 0 ? 'not-allowed' : 'pointer',

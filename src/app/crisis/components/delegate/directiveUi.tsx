@@ -82,18 +82,6 @@ export function verdictOf(d: Pick<Directive, 'status' | 'reply' | 'outcome'>, si
   return { word: STATUS_WORDS[d.status], color: statusColor(d.status), icon: statusIcon(d.status, size) };
 }
 
-/** "Approved" etc., or nothing while there is no outcome. */
-export function OutcomeLine({ d }: { d: Pick<Directive, 'status' | 'reply' | 'outcome'> }) {
-  if (!d.outcome) return null;
-  const v = verdictOf(d);
-  return (
-    <span className="inline-flex items-center gap-1.5" style={{ fontSize: 13, fontWeight: 800, color: v.color }}>
-      {v.icon}
-      {v.word}
-    </span>
-  );
-}
-
 export function StatusLine({ s }: { s: DirectiveStatus }) {
   return (
     <span className="inline-flex items-center gap-1.5" style={{ fontSize: 13, fontWeight: 700, color: statusColor(s) }}>

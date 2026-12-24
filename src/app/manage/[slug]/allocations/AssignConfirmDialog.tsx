@@ -106,8 +106,8 @@ export function AssignConfirmDialog({
           disabled={switching}
           className="focus:outline-none"
           style={{
-            minHeight: 46, borderRadius: 12, border: 'none', fontFamily: OUTFIT, fontSize: 14, fontWeight: 700,
-            color: NEU.gold, background: 'linear-gradient(135deg, #1B3828, #2A5039)', cursor: switching ? 'wait' : 'pointer',
+            minHeight: 46, borderRadius: 13, border: 'none', fontFamily: OUTFIT, fontSize: 14, fontWeight: 700,
+            color: '#FFFFFF', background: '#1B3828', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)', cursor: switching ? 'wait' : 'pointer',
             opacity: switching ? 0.6 : 1,
           }}
         >
@@ -134,7 +134,7 @@ export function AssignConfirmDialog({
               color: NEU.ink, textDecoration: 'underline', textUnderlineOffset: 3, cursor: switching ? 'wait' : 'pointer',
             }}
           >
-            {switching ? 'Switching…' : 'Send allocation emails manually instead'}
+            {switching ? 'Switching…' : 'Use Manual: nobody sees it until I press Send'}
           </button>
         </div>
       </div>

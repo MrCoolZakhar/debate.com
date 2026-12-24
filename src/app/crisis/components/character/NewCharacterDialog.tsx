@@ -11,7 +11,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, ImagePlus, MapPin, Sparkles, UserRoundPlus } from 'lucide-react';
 import GSelect, { type GSelectOption } from '@/components/GSelect';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
-import { crisisError, saveCharacter, uploadCrisisFile } from '@/lib/crisis/api';
+import { crisisError, saveCharacter, uploadCrisisPicture } from '@/lib/crisis/api';
 import type { Character, CharacterStatus } from '@/lib/crisis/types';
 import { Btn, CK, FieldLabel, OverhangCard, Segmented, cabinetTint, fieldStyle } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
@@ -95,7 +95,7 @@ export default function NewCharacterDialog({ cabinetId, onClose, onCreated }: {
     setBusy(true);
     try {
       let picture_url: string | null = null;
-      if (file) picture_url = (await uploadCrisisFile(ref, file)).url;
+      if (file) picture_url = await uploadCrisisPicture(ref, file, 'avatar');
       const siblings = core.characters.filter((c) => c.cabinet_id === d.cabinet);
       const row: Partial<Character> = {
         name, title: nul(d.title), powers: nul(d.powers), cabinet_id: d.cabinet, status, picture_url,

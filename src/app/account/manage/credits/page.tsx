@@ -1,18 +1,17 @@
 'use client';
 
 // Manage account: Plan and Credits (prompt 16, owner Christian, 2 Dec 2026: the
-// old Credits and Subscription pages merged). The hero, a gift banner while a
+// old Credits and Subscription pages merged). The title, a gift banner while a
 // gift waits to be opened, Your Plan (id "plan", PlanCard.tsx) beside Your
 // Credits (CreditsCard.tsx), then Activity (ActivityCard.tsx) full width. Every
 // card is the account pages' own RaisedCard and CardHead.
 
-import Link from 'next/link';
 import { Gift } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
-import { GoldWord } from '@/components/BrandHeading';
+import CrispButton from '@/components/CrispButton';
 import { giftLabel, useReceivedGifts, useReloadOnGiftClose } from '@/lib/giftVouchers';
 import { OUTFIT, T } from '../../accountUi';
-import { AccountHero, HeroOverlap, RaisedCard, DEEP_GOLD, INK } from '../../accountShell';
+import { AccountHero, RaisedCard, DEEP_GOLD, INK } from '../../accountShell';
 import PlanCard from './PlanCard';
 import CreditsCard from './CreditsCard';
 import ActivityCard from './ActivityCard';
@@ -37,7 +36,7 @@ function GiftBanner() {
         <b>{newest.sender_name} sent you a gift.</b>{' '}
         {label.charAt(0).toUpperCase() + label.slice(1)} is waiting for you{more > 0 ? `, and ${more} more` : ''}
       </p>
-      <Link href="/account/manage/gifts" className="gv-acct-btn" style={{ alignSelf: 'flex-start' }}>Open it</Link>
+      <CrispButton tone="forest" href="/account/manage/gifts" className="self-start sm:self-center">Open it</CrispButton>
     </RaisedCard>
   );
 }
@@ -47,21 +46,15 @@ export default function PlanAndCreditsPage() {
   return (
     <div>
       <style>{CSS}</style>
-      <AccountHero
-        label="Manage account"
-        title={<>Plan and <GoldWord>Credits</GoldWord></>}
-        line="Your plan, your credits and everything that happened to them"
-      />
-      <HeroOverlap>
-        <GiftBanner />
-        <div className="gv-pc-grid">
-          <PlanCard />
-          <CreditsCard />
-        </div>
-        <div className="mt-6">
-          <ActivityCard />
-        </div>
-      </HeroOverlap>
+      <AccountHero title="Plan and Credits" />
+      <GiftBanner />
+      <div className="gv-pc-grid">
+        <PlanCard />
+        <CreditsCard />
+      </div>
+      <div className="mt-6">
+        <ActivityCard />
+      </div>
     </div>
   );
 }

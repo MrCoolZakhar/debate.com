@@ -62,18 +62,6 @@ export function roleIsFreeToday(config: RoleFeeConfig | null | undefined, today?
 }
 
 /**
- * Whether this role EVER charges — a flat fee, or any priced phase, past or
- * future. The right question for an organiser-facing affordance that should
- * stay put between phases (payment controls, the Unpaid tile) rather than
- * appearing and disappearing with the calendar.
- */
-export function roleChargesFeeEver(config: RoleFeeConfig | null | undefined): boolean {
-  if (!config) return false;
-  if ((config.fee_amount ?? 0) > 0) return true;
-  return (config.fee_phases ?? []).some(p => (Number(p?.amount) || 0) > 0);
-}
-
-/**
  * The participant-side answer: this person has nothing to pay.
  *
  * Both halves are required. `roleFeeToday` alone misses a surcharge or a

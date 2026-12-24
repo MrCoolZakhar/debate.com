@@ -1,6 +1,6 @@
 'use client';
 
-// ── The seat board (owner, 21 Oct 2026) ──────────────────────────────────────
+// ── The allocations board (owner, 21 Oct 2026; the only one since 23 Dec 2026) ──────────────────────────────────────
 // The Assignment page's main view for delegates, in three columns:
 //   LEFT    the people still waiting (oldest accepted first) under the search
 //           bar, scrolling inside itself. There is no Delegations tab (owner,
@@ -16,13 +16,13 @@
 //           they are from and their preferences, then their best three
 //           allocations beneath (no tabs);
 //   RIGHT   the committees as fill rings; a click (or a person dropped on one)
-//           opens that committee's pop-up: the classic board's own pop-up
+//           opens that committee's pop-up: the committee pop-up
 //           (CommitteeDetailModal.tsx, owned by the page; owner, 22 Oct
 //           2026), whose open seats read "Seat <First name>" while a person
 //           is open here or was dropped on the ring.
 // Every Assign goes through the page's own assign path (`onAssign` is
 // requestQuickAssign), so the writes, the optimistic board, the first-assign
-// pop-up and the allocation email rules are exactly the classic board's.
+// pop-up and the allocation email rules are the page's own.
 // Scores come from src/lib/assignmentFit.ts. Nothing here reads or writes the
 // database.
 // ?person=<application id> (the Applications pop-up's link) opens that person
@@ -39,6 +39,9 @@ import { CountryName, committeeShortName } from '@/app/manage/[slug]/allocations
 import { NotRegisteredChip } from '@/app/manage/[slug]/allocations/delegationShared';
 import DelegationPopupLink from '@/app/manage/[slug]/DelegationPopupLink';
 import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
+import { moneyState, type MoneyRow } from '@/lib/applicationMoney';
+import { matchesRailPay, type RailPay } from '@/app/manage/[slug]/allocations/railPay';
+import { RailPreferenceFilter, matchesRailFilter, type RailFilter } from '@/app/manage/[slug]/allocations/RailPreferenceFilter';
 import {
   type AcceptedApp, type CommitteeData, type Suggestion, type UserHistory,
   CountryFlag, CommitteeLogo, committeeLabels, committeeSeatLogo, effectiveLevel,
@@ -66,7 +69,7 @@ function byName(a: string, b: string) {
 }
 
 export default function SeatBoard({
-  accepted, committees, history, seated, spread, needy,
+  accepted, committees, history, seated, spread, needy, money, pay, onPay,
   busyKey, locked, onAssign, onOpenCommittee,
 }: {
   /** The waiting pool (accepted delegates without a seat). */
@@ -77,6 +80,10 @@ export default function SeatBoard({
   seated: SeatedIdentities;
   spread: ReadonlySet<string>;
   needy: ReadonlySet<string>;
+  /** What each person owes, from the invoices, and the payment filter (kept in the URL by the page). */
+  money: Map<string, MoneyRow>;
+  pay: RailPay;
+  onPay: (v: RailPay) => void;
   /** `${appId}-${slotId}` of the assignment saving now. */
   busyKey: string | null;
   /** The first-assign pop-up is waiting on an answer. */
@@ -90,6 +97,7 @@ export default function SeatBoard({
   const [sort, setSort] = useState<SortKey>('accepted');
   const [fSchool, setFSchool] = useState<SchoolFilter>('all');
   const [fLevel, setFLevel] = useState<LevelFilter>('all');
+  const [fWants, setFWants] = useState<RailFilter>('all');
   // The Applications pop-up links here with ?person=<application id>: that
   // person opens in the middle on the first load when they are waiting. The
   // board mounts only after the page has loaded, on the client.
@@ -208,6 +216,8 @@ export default function SeatBoard({
       if (fSchool === 'independent' && a.society_id != null) return false;
       if (fSchool.startsWith('s:') && a.society_id !== fSchool.slice(2)) return false;
       if (fLevel !== 'all' && effectiveLevel(a).toLowerCase() !== fLevel) return false;
+      if (!matchesRailFilter(a.application_preferences, fWants)) return false;
+      if (!matchesRailPay(moneyState(money.get(a.id)), pay)) return false;
       return true;
     });
     return list.sort((a, b) => {
@@ -218,7 +228,7 @@ export default function SeatBoard({
       if (ta !== tb) return !ta ? 1 : !tb ? -1 : ta.localeCompare(tb);
       return byName(personName(a), personName(b));
     });
-  }, [waiting, search, fSchool, fLevel, sort]);
+  }, [waiting, search, fSchool, fLevel, fWants, money, pay, sort]);
 
   // ── The opened person's best three seats (best seat in each committee) ──────
   const bestThree = useMemo(() => {
@@ -412,6 +422,20 @@ export default function SeatBoard({
           )}
         />
       </div>
+      <div className="flex items-start gap-1.5">
+        <GSelect<RailPay>
+          value={pay}
+          onChange={onPay}
+          options={[{ value: 'all', label: 'Payment' }, { value: 'paid', label: 'Paid' }, { value: 'unpaid', label: 'Not paid' }]}
+          size="sm"
+          aria-label="Filter by payment"
+          panelMinWidth={160}
+          className="flex-1 min-w-0"
+        />
+        <div className="flex-1 min-w-0">
+          <RailPreferenceFilter value={fWants} onChange={setFWants} committees={committees.map(c => ({ id: c.id, label: committeeLabels(c).big, full: c.name }))} />
+        </div>
+      </div>
     </div>
   );
 
@@ -505,6 +529,13 @@ export default function SeatBoard({
           <BigCount n={totalOpen} word="open" size={17} />
         </div>
 
+        <div className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto" style={{ padding: 4, margin: -4, overscrollBehavior: 'contain' }}>
+          {committees.length === 0
+            ? <p className="text-center py-6" style={{ fontSize: 13.5, color: NEU.inkSoft }}>No committees yet</p>
+            : ringGrid(false)}
+        </div>
+
+        {/* Beneath the tiles: above them it pushed the committees down as a drag began (Christian, 22 Dec 2026). */}
         {(draggedApp || openPerson) && (
           <div className="flex items-center gap-2.5 flex-none" style={{ padding: '10px 12px', borderRadius: 14, background: WELL }}>
             <AvatarWithFlag name={personName((draggedApp ?? openPerson)!)} url={(draggedApp ?? openPerson)!.profiles?.avatar_url ?? null} size={30} nationality={nationalityOf((draggedApp ?? openPerson)!)} />
@@ -518,12 +549,6 @@ export default function SeatBoard({
             </span>
           </div>
         )}
-
-        <div className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto" style={{ padding: 4, margin: -4, overscrollBehavior: 'contain' }}>
-          {committees.length === 0
-            ? <p className="text-center py-6" style={{ fontSize: 13.5, color: NEU.inkSoft }}>No committees yet</p>
-            : ringGrid(false)}
-        </div>
 
         <div className="flex items-center gap-2.5 flex-none" style={{ padding: 12, borderRadius: 14, background: WELL }}>
           <Hand size={18} strokeWidth={1.5} style={{ color: NEU.forest, flexShrink: 0 }} />

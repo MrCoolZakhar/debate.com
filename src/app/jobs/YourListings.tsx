@@ -195,12 +195,8 @@ const YL_CSS = `
 .gv-yl-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:9999px;font-size:12px;font-weight:700;color:#4A3410;background:linear-gradient(145deg,#F3E3A1 0%,#EED98A 55%,#D9B44A 100%);box-shadow:0 1px 4px rgba(182,135,31,0.3)}
 .gv-yl-chip-soft{background:rgba(238,217,138,0.4);box-shadow:none}
 .gv-yl-hidden{margin:10px 0 0;padding:8px 12px;border-radius:10px;background:rgba(158,42,18,0.07);font-size:13.5px;line-height:1.45;color:${DANGER};overflow-wrap:anywhere}
-.gv-yl-stats{display:flex;flex-wrap:wrap;gap:8px 26px;margin:12px 0 0}
-.gv-yl-stats div{display:flex;flex-direction:row-reverse;justify-content:flex-end;align-items:baseline;gap:6px}
-.gv-yl-stats dd{margin:0;font-size:22px;font-weight:800;letter-spacing:-0.02em;color:${INK};font-variant-numeric:tabular-nums}
-.gv-yl-stats dt{font-size:13px;font-weight:600;color:${INK_SOFT}}
 .gv-yl-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
-.gv-yl-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:10px;border:1.5px solid rgba(28,20,16,0.16);background:#FFFFFF;cursor:pointer;font-family:${FONT};font-size:14px;font-weight:700;color:${INK}}
+.gv-yl-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:0 14px;border-radius:11px;border:1.5px solid rgba(28,20,16,0.16);background:#FFFFFF;cursor:pointer;font-family:${FONT};font-size:14px;font-weight:700;color:${INK}}
 .gv-yl-btn:hover:not(:disabled){border-color:rgba(27,56,40,0.45)}
 .gv-yl-btn:disabled{opacity:0.6;cursor:default}
 .gv-yl-btn-danger{color:${DANGER}}

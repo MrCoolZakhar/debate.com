@@ -7,7 +7,7 @@ import { tl } from '@/lib/inlineLocale';
 import { SESSION_LANGUAGES } from '@/lib/sessionLanguages';
 import React, { use, useEffect, useState, useRef, useCallback, useMemo, Suspense } from 'react';
 import SessionsHeaderLogo from '@/components/SessionsHeaderLogo';
-import { Mic, FileText, MessageCircle, MessageSquare, Clock, Mic2, Languages, LogOut, Check, FolderOpen, Hand, Link as LinkIcon, Paperclip } from 'lucide-react';
+import { FileText, MessageCircle, MessageSquare, Clock, Mic2, Languages, LogOut, Check, FolderOpen, Hand, Link as LinkIcon, Paperclip } from 'lucide-react';
 import { OUTFIT, Emoji3D } from '@/components/neu';
 import {
   DelegateStyles, DG, LIFT, Panel, SectionLabel, FlagDisc, FlagOrdinalDisc, StatRow,
@@ -19,7 +19,6 @@ import { useT, useLanguage } from '@/contexts/LanguageContext';
 import LanguageRequestDialog from '@/components/LanguageRequestDialog';
 import { Committee, CaucusState, Delegate, DocumentType, SpeakingLogEntry, DelegateStatus } from '@/lib/types';
 import ChatPanel from '@/components/ChatPanel';
-import { getScoringConfig } from '@/lib/scoring';
 import { selectDelegateTips } from '@/lib/delegateTips';
 import { getCountryByName, getCountryDisplayName, matchesCountryQuery } from '@/lib/countries';
 import { SeatArtProvider } from '@/components/SeatFlag';
@@ -706,7 +705,6 @@ function DelegateDocumentsTab({ committee, country }: { committee: Committee; co
 function StatisticsTab({ committee, country }: { committee: Committee; country: string }) {
   const { language } = useLanguage();
   const t = useT();
-  const cfg = getScoringConfig(committee);
   // Guidance never states a number or a rank, so it survives the removal of the score UI.
   // The one key that would surface a scoring-config label a delegate cannot otherwise see
   // (`delegate_tip_custom_source`) is suppressed inside the selector.
@@ -870,17 +868,6 @@ function LiveCaucusClock({ caucus, moderated, speakerBase, speakerStartedAt }: {
 function DelegateSessionInner({ params }: { params: Promise<{ code: string }> }) {
   const t = useT();
   const { language, setLanguage } = useLanguage();
-  // Every phase label is translated. The caucus rows are the FALLBACK only: `phaseDisplay`
-  // below still prefers `caucus.motionLabel` and the chair's `motionNames` rename.
-  const PHASE_LABEL: Record<string, string> = {
-    'pre-session': t('delegate_phase_pre_session'),
-    'roll-call': t('delegate_phase_roll_call'),
-    'speakers-list': t('delegate_phase_gsl'),
-    'moderated-caucus': t('delegate_phase_moderated'),
-    'unmoderated-caucus': t('delegate_phase_unmoderated'),
-    'voting': t('delegate_phase_voting'),
-    'adjourned': t('delegate_phase_adjourned'),
-  };
   const { code } = use(params);
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -899,7 +886,7 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
   const [accessState, setAccessState] = useState<'checking' | 'allowed' | 'denied' | 'signin' | 'taken' | 'elsewhere' | 'kicked' | 'error'>('checking');
   const [seatRetry, setSeatRetry] = useState(0);
   // The last claim answered 'no_seat' (this country is not on the roster yet). When the
-  // chair adds it, the re-verify effect claims it at once instead of up to 30 s later.
+  // chair adds it, the re-verify effect claims it at once instead of up to 90 s later.
   const [seatNoSeat, setSeatNoSeat] = useState(false);
   // The re-verify reads the CURRENT token through this ref, so an hourly token refresh
   // neither restarts its interval nor leaves it sending a stale token.
@@ -998,6 +985,8 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
 
   // GSL denial state
   const [gslDenied, setGslDenied] = useState(false);
+  /** The request to speak on its way to the chair, or the one that never got there. */
+  const [gslSend, setGslSend] = useState<'idle' | 'sending' | 'failed'>('idle');
   const prevPendingRef = useRef<Committee['pendingMotions']>([]);
   // Persisted request/denial clocks (see GSL_RETRY_MS / GSL_DENIED_MS above) plus
   // the coarse clock that drives the countdown on the button. The clock only runs
@@ -1270,7 +1259,7 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
 
   // Seat re-verify. A claim checked only on load let the wrong device keep a working page
   // after its claim expired and the right person took the seat. So while the page is in,
-  // ask claim_delegate_seat again every 30 s and whenever the tab becomes visible: one
+  // ask claim_delegate_seat again every 90 s and whenever the tab becomes visible: one
   // RPC, idempotent for your own seat, and it re-takes a seat that was freed and is still
   // free. Only the server's explicit answer that the seat is someone else's ('taken') or
   // reserved ('reserved', or 'signin' when nobody is signed in) stops the page. A network
@@ -1292,7 +1281,7 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
     let alive = true;
     // 0 = nothing in flight. Timestamped, not a boolean: a check that never answers must
     // not wedge every later one (claimDelegateSeat has its own timeout; this is the belt
-    // beside that brace). A stuck flag used to mean the 30 s tick, the tab-visible check
+    // beside that brace). A stuck flag used to mean the timed tick, the tab-visible check
     // AND the chair's kick were dropped for the rest of the page's life.
     let busyAt = 0;
     // `force` skips the idle guard: a chair's removal is not a routine heartbeat and must
@@ -1639,6 +1628,8 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
   // (one read ~400 ms after a burst of events), never per second.
   const myStatusNow = committee?.delegates.find((d) => sameSeat(d.country, country))?.status ?? null;
   const myGslPendingNow = !!committee && (committee.pendingMotions ?? []).some((m) => (m.type as string) === 'gsl-request' && sameSeat(m.proposedBy, country));
+  // A request that landed after all (its answer was lost on the way back) clears the message.
+  useEffect(() => { if (myGslPendingNow) setGslSend((s) => (s === 'failed' ? 'idle' : s)); }, [myGslPendingNow]);
   const myOnListNow = !!committee && (committee.speakersList.some((s) => sameSeat(s.country, country)) || sameSeat(committee.currentSpeaker?.country, country));
   useEffect(() => {
     if (!committee?.id || !country) return;
@@ -1867,17 +1858,6 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
   // device whether or not a caucus is running (AGENTS.md rule 14 — never getSettings here).
   const mn = motionNames(committee, language);
 
-  const phaseDisplay = (() => {
-    // `caucus.motionLabel` still wins where it is set: it records WHICH motion opened
-    // the caucus, and a Tour de Table is stored as a moderated caucus, so the caucus
-    // type alone would mislabel it. `mn` is the fallback and covers every other surface.
-    if (committee.phase === 'moderated-caucus') return committee.caucus?.motionLabel || mn.moderated || PHASE_LABEL['moderated-caucus'];
-    if (committee.phase === 'unmoderated-caucus') return committee.caucus?.motionLabel || mn.unmoderated || PHASE_LABEL['unmoderated-caucus'];
-    // The main floor reads the chair's own name for it when renamed (Settings -> Motions).
-    if (committee.phase === 'speakers-list') return floorName(committee, PHASE_LABEL['speakers-list']);
-    return PHASE_LABEL[committee.phase] ?? committee.phase;
-  })();
-
   // ── Status change handler — optimistic update to avoid visible lag
   const handleStatusChange = async (newStatus: DelegateStatus) => {
     if (!myDelegate) return;
@@ -1999,12 +1979,19 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
     // strictly worse here — deleting a motion row needs the chair suffix under
     // RLS, and it would yank the request out of the chair's queue and re-add it
     // at the bottom, punishing the delegate for the chair's silence.
-    const next: GslCooldown = { requestedAt: Date.now() };
-    setGslCooldown(next);
-    writeGslCooldown(committee.id, country, next);
-    requestGslSpot(committee.id, myDelegate.id, myDelegate.country, committee.code);
-    // Shared with every phone of this delegation: the other one shows the same wait.
-    void countAllowance('gsl_request');
+    if (gslSend === 'sending') return;
+    setGslSend('sending');
+    const { id } = committee;
+    void requestGslSpot(id, myDelegate.id, myDelegate.country, committee.code).catch(() => false).then((sent) => {
+      setGslSend(sent ? 'idle' : 'failed');
+      // The wait starts only for a request the chair has: one that never left costs nothing.
+      if (!sent) return;
+      const next: GslCooldown = { requestedAt: Date.now() };
+      setGslCooldown(next);
+      writeGslCooldown(id, country, next);
+      // Shared with every phone of this delegation: the other one shows the same wait.
+      void countAllowance('gsl_request');
+    });
   };
 
   // ── Derived presentation data ─────────────────────────────────────────────
@@ -2069,6 +2056,7 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
     if (deniedLeft > 0) {
       return { label: t('delegate_request_retry_in', { t: formatCooldown(deniedLeft, t) }), disabled: true, onClick: undefined as (() => void) | undefined };
     }
+    if (gslSend === 'sending') return { label: t('lang_request_sending'), disabled: true, onClick: undefined as (() => void) | undefined };
     if (isGslRequestPending) {
       // Still pending and inside the no-response window → wait. Past it, the
       // chair has not acted, so the delegate may nudge again (same motion).
@@ -2751,7 +2739,7 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
                   live={heroLive}
                   primary={
                     heroLive ? t('delegate_floor_now')
-                      : heroInQueue ? `${heroIndex + 1}${ordinalSuffixFor(heroIndex + 1)}`
+                      : heroInQueue ? `${heroIndex + 1}${ordinalSuffixFor(heroIndex + 1, language)}`
                         : ''
                   }
                   caption={heroInQueue || heroLive ? t('delegate_in_the_queue') : t('delegate_not_in_queue')}
@@ -2896,7 +2884,21 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
             <section className="dgv-bottom">
               {bottomLeft}
 
-              <div className="dgv-actions">
+              <div className="dgv-actions relative">
+                {/* Laid over the board, not in it: the board never scrolls or reflows. */}
+                {gslSend === 'failed' && !speakCta.disabled && (
+                  <p
+                    role="alert"
+                    className="text-start"
+                    style={{
+                      position: 'absolute', insetInlineStart: 0, insetInlineEnd: 0, bottom: 'calc(100% + 8px)', zIndex: 20, margin: 0,
+                      padding: '10px 12px', borderRadius: 14, background: '#FFFFFF', boxShadow: LIFT.sm,
+                      fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, lineHeight: 1.3, color: DG.danger, pointerEvents: 'none',
+                    }}
+                  >
+                    {t('delegate_admit_failed')}
+                  </p>
+                )}
                 {/* Flat monochrome glyphs, and the three silhouettes are
                     deliberately distinct at a squint — tall/pointed, blocky,
                     round — so a delegate watching the speakers list can hit

@@ -31,3 +31,5 @@ Two products in one Next.js codebase, one Supabase project (`luruhkwrgisytejswla
 - Read as the caller by `user_id` (`src/lib/allocationReveal.ts`, the same rule as the role page); seen is `mark_items_seen` under `allocation-reveal:<allocation id>` (and `allocation:<id>`, the attention row), compared with `allocation_sent_at`, so a re-sent seat shows again.
 - Every way of closing marks it seen; visiting that conference's role page marks it seen.
 - Never on the `isLiveRoomsExcludedPath` paths, never over another gate or modal, and a live room wins (the reveal waits for a later visit).
+- Live Status shows the session code (press to copy) and "Watch the room" on every room card, opened or not (Christian, 22 Dec 2026: he joins rooms from there).
+- **Live Status reads one function**, `live_wall_state(p_conf, p_log_after)` (23 Dec 2026): it returns everything the page and its pop-ups draw, and after the first read only the new speaking-log lines. The numbers beside the organiser menu come from `manage_menu_counts(p_conf)`. Record: `scratch-manage-summaries.sql`.

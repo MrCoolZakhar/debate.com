@@ -3,14 +3,13 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // SpeakerControls: the speaker buttons on the floor (GSL, moderated caucus, Tour de Table).
 //
-//   Row under the floor:     Restart (icon), Start / Pause, Next (or Finish), Add time
-//                            (icon only). There is no "Call first speaker" label any more
-//                            (owner, 16 Sep 2026): on the GSL the delegation at the head of
-//                            the list is already on deck and Start calls them.
-//   Beside the progress bar: Right of Reply (`RtrButton`: icon with "RTR" beneath), placed
-//                            to the inline-end of the bar by `FloorProgress`. With nobody on
-//                            the floor there is no bar, so the row carries it at its end.
-//   The countdown itself:    `SpeakerClock` toggles start / pause for the Moderator.
+//   Above the row:          the floor's progress bar.
+//   Row under the floor:    Restart (icon), Start / Pause, Next (or Finish), Add time
+//                           (icon only). There is no "Call first speaker" label any more
+//                           (owner, 16 Sep 2026): on the GSL the delegation at the head of
+//                           the list is already on deck and Start calls them.
+//   Under the row:          Yield and Right of Reply, as smaller labelled pills.
+//   The countdown itself:   `SpeakerClock` toggles start / pause for the Moderator.
 //
 // The row is ALWAYS rendered for the Moderator, speaker or not. A control that cannot act
 // right now stays in place and says why in its tooltip, instead of the row vanishing and
@@ -78,7 +77,7 @@ export const POPOVER_TONES = {
 } as const;
 
 /**
- * A Commenter's view of a Moderator-only control (the RTR button, the clock): drawn disabled
+ * A Commenter's view of a Moderator-only control (Right of Reply, the clock): drawn disabled
  * with `reason` as its tooltip, and a press calls `onAttempt` (the "only the Moderator"
  * notice, src/lib/commenterNotice.ts) instead of the handler. UI only (rule 15).
  */
@@ -120,7 +119,7 @@ function ControlButton({
   /** `data-floor-anchor`: a popover this button opens places itself above it. */
   anchor?: string;
   className?: string;
-  /** Short caption rendered under the icon (RTR). The full name is the aria-label. */
+  /** Short caption rendered under the icon. The full name is the aria-label. */
   stacked?: string;
 }) {
   const blocked = !!blockedReason;
@@ -164,49 +163,6 @@ function ControlButton({
       {stacked && size !== 'pill' && <span aria-hidden className={`leading-none ${variant === 'tile' ? 'whitespace-nowrap' : ''}`} style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.04em' }}>{stacked}</span>}
       {!iconOnly && <span className={size === 'pill' ? 'whitespace-nowrap' : 'min-w-0 truncate'}>{label}</span>}
     </button>
-  );
-}
-
-/** Right of Reply: the icon with a short "RTR" caption beneath it. */
-export function RtrButton({ onClick, active = false, tutorial, locked }: { onClick: () => void; active?: boolean; tutorial?: string; locked?: ControlLock | null }) {
-  const t = useT();
-  return (
-    <ControlButton
-      tone={TONES.reply}
-      label={t('gsl_right_to_reply')}
-      title={t('speaker_ctl_rtr_title')}
-      blockedReason={locked?.reason ?? null}
-      onBlockedClick={locked?.onAttempt}
-      onClick={onClick}
-      active={active}
-      tutorial={tutorial}
-      anchor="rtr"
-      stacked={t('speaker_ctl_rtr_short')}
-    >
-      <MessageSquareReply size={18} strokeWidth={2.4} aria-hidden />
-    </ControlButton>
-  );
-}
-
-/**
- * The floor's progress bar with Right of Reply to its inline-end. `rtr` omitted (Tour de
- * Table, a Commenter) = the bar alone, full width, exactly as before.
- */
-export function FloorProgress({ percent, barClassName, rtr }: {
-  percent: number;
-  barClassName: string;
-  rtr?: { onClick: () => void; active: boolean; tutorial?: string; locked?: ControlLock | null } | null;
-}) {
-  return (
-    // The button row below is max-w-3xl with 1rem gutters, and this bar already sits inside
-    // the floor's 1rem padding: 46rem makes their content edges line up, so RTR sits
-    // directly above Add time.
-    <div className="w-full max-w-[46rem] flex items-center gap-3" style={{ marginBottom: 6 }}>
-      <div className="flex-1 min-w-0 h-2 bg-[#DDD4C0] rounded-full overflow-hidden">
-        <div className={`h-full rounded-full transition-[width] duration-300 ${barClassName}`} style={{ width: `${Math.max(0, Math.min(100, percent))}%` }} />
-      </div>
-      {rtr && <RtrButton onClick={rtr.onClick} active={rtr.active} tutorial={rtr.tutorial} locked={rtr.locked} />}
-    </div>
   );
 }
 
@@ -287,8 +243,6 @@ export default function SpeakerControls({
   next,
   onAddTime,
   addTimeActive = false,
-  onRightOfReply,
-  rightOfReplyActive = false,
   yieldControl,
   tutorialTargets = false,
   progress,
@@ -299,10 +253,7 @@ export default function SpeakerControls({
    * R5, Nov 2026: the controls sit together just above the bottom bar). Omitted = no bar.
    */
   progress?: { percent: number; barClassName: string } | null;
-  /**
-   * Right of Reply as a labelled pill under the row, beside Yield (R5). Takes precedence over
-   * `onRightOfReply`; either one draws the pill.
-   */
+  /** Right of Reply as a labelled pill under the row, beside Yield (R5). Omitted = not drawn. */
   rtr?: { onClick: () => void; active: boolean; tutorial?: string; locked?: ControlLock | null } | null;
   /** Somebody holds the floor. Restart and Add time need one (they write `current_speaker`). */
   hasSpeaker: boolean;
@@ -330,12 +281,6 @@ export default function SpeakerControls({
   onAddTime: () => void;
   addTimeActive?: boolean;
   /**
-   * Right of Reply IN THE ROW. Only passed while nobody holds the floor: with a speaker it
-   * sits beside the progress bar instead (`FloorProgress`). Omitted = not in the row.
-   */
-  onRightOfReply?: () => void;
-  rightOfReplyActive?: boolean;
-  /**
    * Yield (GSL only, Oct 2026): opens the Yield panel. `blockedReason` non-null = drawn in
    * place, unavailable, saying why (nobody seated, no time left). Omitted = not drawn.
    */
@@ -347,7 +292,6 @@ export default function SpeakerControls({
   const needSpeaker = hasSpeaker ? null : t('speaker_ctl_need_speaker');
   const startReason = ((floorReady ?? hasSpeaker) ? null : needSpeaker) ?? startBlockedReason;
   const addTimeLabel = t('gsl_add_time').replace(/\s*\n\s*/g, ' ');
-  const rtrPill = rtr ?? (onRightOfReply ? { onClick: onRightOfReply, active: rightOfReplyActive, tutorial: tutorialTargets ? 'rtr-button' : undefined, locked: null } : null);
   return (
     // R5 (Nov 2026): one block just above the bottom bar. The progress bar, then the four
     // main controls at the SAME width as the bar (Restart and Add time squares, Start / Pause
@@ -406,7 +350,7 @@ export default function SpeakerControls({
         <ClockPlus size={23} strokeWidth={2.1} aria-hidden />
       </ControlButton>
       </div>
-      {(yieldControl || rtrPill) && (
+      {(yieldControl || rtr) && (
         <div className="flex flex-wrap items-center justify-center gap-2.5" style={{ marginTop: 10 }}>
           {yieldControl && (
             <ControlButton
@@ -422,16 +366,16 @@ export default function SpeakerControls({
               <Forward size={18} strokeWidth={2.1} aria-hidden className="shrink-0 rtl:-scale-x-100" />
             </ControlButton>
           )}
-          {rtrPill && (
+          {rtr && (
             <ControlButton
               tone={TONES.reply}
               label={t('gsl_right_to_reply')}
               title={t('speaker_ctl_rtr_title')}
-              blockedReason={rtrPill.locked?.reason ?? null}
-              onBlockedClick={rtrPill.locked?.onAttempt}
-              onClick={rtrPill.onClick}
-              active={rtrPill.active}
-              tutorial={rtrPill.tutorial}
+              blockedReason={rtr.locked?.reason ?? null}
+              onBlockedClick={rtr.locked?.onAttempt}
+              onClick={rtr.onClick}
+              active={rtr.active}
+              tutorial={rtr.tutorial}
               anchor="rtr"
               size="pill"
             >

@@ -15,9 +15,9 @@ import type { PickConference } from '@/lib/conferencePicks';
 import { forgetReminder, readReminder, rememberReminder, reminderIsPending, setReminder } from '@/lib/remindMe';
 
 const FONT = 'var(--font-brand), sans-serif';
-const SOFT = 'color-mix(in srgb, var(--gv-on-main) 78%, transparent)';
+const SOFT = '#5C5248';
 const linkStyle: React.CSSProperties = {
-  color: 'var(--gv-on-main)', fontFamily: FONT, fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3,
+  color: '#1C1410', fontFamily: FONT, fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3,
 };
 
 export default function RemindMeBell({ conference, listing = false, disabled = false }: {
@@ -96,7 +96,7 @@ export default function RemindMeBell({ conference, listing = false, disabled = f
 
   if (on) {
     return (
-      <div role="status" className="flex items-start gap-3" style={{ color: 'var(--gv-on-main)', fontFamily: FONT }}>
+      <div role="status" className="flex items-start gap-3" style={{ color: '#1C1410', fontFamily: FONT }}>
         <BellRing size={24} strokeWidth={1.5} aria-hidden className="shrink-0" style={{ marginTop: 1 }} />
         <div className="min-w-0">
           <p style={{ margin: 0, fontSize: 15, fontWeight: 700, lineHeight: 1.35 }}>
@@ -133,8 +133,8 @@ export default function RemindMeBell({ conference, listing = false, disabled = f
         disabled={busy}
         className="flex items-center justify-center gap-2 w-full rounded-xl py-3.5 font-bold text-[15px] transition-[filter,transform] hover:brightness-105 active:scale-[0.98] focus:outline-none focus-visible:ring-2"
         style={{
-          backgroundColor: 'var(--gv-accent)', color: 'var(--gv-on-accent)', fontFamily: FONT, border: 'none',
-          boxShadow: '0 4px 16px rgba(0,0,0,0.2)', cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.7 : 1,
+          backgroundColor: 'var(--gv-accent-light)', color: '#1C1410', fontFamily: FONT, border: 'none',
+          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.6), 0 1px 2px rgba(60,44,10,0.25)', cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.7 : 1,
         }}
       >
         <Bell size={18} strokeWidth={1.5} aria-hidden />

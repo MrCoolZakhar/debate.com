@@ -27,27 +27,42 @@ const supabase = createClient(
   'sb_publishable_k7NdduzaXK358z8ew18ZKA_vBSieDlV'
 );
 
+const COULD_NOT_SEND = 'Could not send your message. Try again in a moment.';
+const EMAIL_SHAPE = /^[^\s@<>,;]+@[^\s@<>,;]+\.[^\s@<>,;]+$/;
+
+/** One line of plain text. Name, email and subject reach an email's header fields,
+ *  so line breaks never pass (22 Dec 2026: someone tried to add a Bcc through them). */
+function oneLine(value: unknown, max: number): string {
+  return typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]+/g, ' ').trim().slice(0, max) : '';
+}
+
 export async function POST(req: NextRequest) {
   try {
-    const { name, email, message, subject } = await req.json();
+    const body = (await req.json().catch(() => null)) as Record<string, unknown> | null;
+    const name = oneLine(body?.name, 120);
+    const email = oneLine(body?.email, 254);
+    const finalSubject = oneLine(body?.subject, 200) || 'General Enquiry';
+    const message = typeof body?.message === 'string' ? body.message.trim().slice(0, 10000) : '';
     if (!name || !email || !message) {
-      return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
+      return NextResponse.json({ error: 'Add your name, your email and a message.' }, { status: 400 });
     }
-
-    const finalSubject = subject ?? 'General Enquiry';
+    if (!EMAIL_SHAPE.test(email)) {
+      return NextResponse.json({ error: 'Check your email address.' }, { status: 400 });
+    }
 
     const { error } = await supabase
       .from('contact_submissions')
       .insert({ name, email, subject: finalSubject, message });
 
     if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
+      console.error('contact form insert failed', error.message);
+      return NextResponse.json({ error: COULD_NOT_SEND }, { status: 500 });
     }
 
     // The insert above is the whole job — the trigger queues the team alert.
     return NextResponse.json({ ok: true });
   } catch (err) {
-    const msg = err instanceof Error ? err.message : String(err);
-    return NextResponse.json({ error: msg }, { status: 500 });
+    console.error('contact form failed', err);
+    return NextResponse.json({ error: COULD_NOT_SEND }, { status: 500 });
   }
 }

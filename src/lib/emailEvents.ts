@@ -2,6 +2,8 @@
 // template (if any) against each recipient application. Pure DB helper, no
 // delivery happens here, just email_outbox rows with status 'pending'.
 
+import { chunk } from '@/lib/fetchAllRows';
+import { insertOutboxInParts, readInParts } from '@/lib/outboxBatches';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { resolveTokens, UNRESOLVED_MARKER_PATTERN, EMAIL_TOKEN_LABELS, type EmailTokenContext } from '@/lib/emailTokens';
 import { normalizeBlocks, flattenBlocksToPlainText, blocksHaveContent, getSiteUrl, type EmailBlock } from '@/lib/emailBlocks';
@@ -9,8 +11,9 @@ import { renderEmailHtml, type EmailRenderConference, type EmailTheme } from '@/
 import { emailCardSubject } from '@/lib/emailCard';
 import { conferenceAcronymLabel } from '@/lib/conferenceLabels';
 import { readFeeTokens } from '@/lib/feeToken';
+import { loadChairDaises } from '@/lib/chairDaises';
 import { triggerEmailDelivery } from '@/lib/emailDelivery';
-import { getDefaultEventEmail } from '@/lib/defaultEmails';
+import { getDefaultEventEmail, emailAudience, type EmailAudience } from '@/lib/defaultEmails';
 import { loadSlotArtIndex, artFromIndex, slotArtKey, type SlotArtIndex } from '@/lib/slotGroups';
 import { friendlyError } from '@/lib/friendlyError';
 import { reportCrash } from '@/lib/reportCrash';
@@ -49,6 +52,7 @@ export const EVENT_REGISTRY = [
   { key: 'application_received', label: 'Application Received', description: 'Sent to a delegate when their application is submitted.', defaultDelivery: 'immediate' },
   { key: 'draft_reminder', label: 'Unfinished application reminder', description: "Sent to someone who started an application and never submitted it, nudging them back to their saved answers. Repeats on the cadence you set below, and stops on its own as soon as they submit, when the conference's first day arrives, or when the cap is reached. Organizers can also send one by hand. It follows the same superset rule as Question received: with no template row our default still sends, and only a row you have explicitly turned off skips it.", defaultDelivery: 'immediate', recurring: true },
   { key: 'application_accepted', label: 'Application Accepted', description: 'Sent when an application is accepted.', defaultDelivery: 'immediate' },
+  { key: 'chair_accepted', label: 'Chair Accepted', description: 'Sent to a chair instead of Application Accepted. It names their committee, or says it is still being decided.', defaultDelivery: 'immediate' },
   { key: 'application_rejected', label: 'Application Rejected', description: 'Sent when an application is rejected.', defaultDelivery: 'immediate' },
   { key: 'payment_available', label: 'Payment Available', description: "Sent when payment opens up for a delegate. Companion to Application Accepted: on acceptance, this is suppressed for anyone who was actually emailed Application Accepted for the same action. It only sends alone when that email resolved to nothing (off or unconfigured) for them.", defaultDelivery: 'immediate', recurring: true },
   { key: 'payment_received', label: 'Payments Fully Received', description: "Sent once, when everything this person owes is paid: their own ticket and, for a head delegate or faculty advisor, every ticket they bought. Never sent again if more items are added later. People covered by their delegation get the 'Your spot is covered' email instead. The payment receipt is separate and goes out with every payment, partial ones included.", defaultDelivery: 'immediate' },
@@ -65,7 +69,7 @@ export const EVENT_REGISTRY = [
   // minutes, listing every seat. Nothing on the client queues it; the row exists
   // so Communications lists it (DELEGATION_ALLOCATION_EMAIL_DB). Opt-in: off
   // until the organiser switches it on.
-  { key: 'delegation_allocations', label: 'Delegation allocations', description: "Sent to a delegation's head delegates and faculty advisors 15 minutes after its allocations stop changing, listing every committee and country the delegation holds. Any change in those 15 minutes restarts the wait, so one email covers a whole round of seat giving.", defaultDelivery: 'immediate' },
+  { key: 'delegation_allocations', label: 'Delegation allocations', description: "Sent to a delegation's head delegates and faculty advisors 15 minutes after its allocations stop changing, listing every committee and country the delegation holds. Any change in those 15 minutes restarts the wait, so one email covers a whole round of allocating.", defaultDelivery: 'immediate' },
   { key: 'co_delegate_assigned', label: 'Co-delegate assigned', description: "Double delegations only. Sent to a delegate who was already told their allocation when their co-delegate's allocation is announced later, naming the co-delegate and their email address so the two can prepare together. Once per pair. If both are announced together, each allocation email already names the other and this does not send.", defaultDelivery: 'immediate' },
   { key: 'allocation_changed', label: 'Allocation Changed', description: "Sent when a delegate's allocation changes.", defaultDelivery: 'immediate' },
   { key: 'allocation_removed', label: 'Allocation Removed', description: "Sent when a delegate's allocation is removed.", defaultDelivery: 'manual' },
@@ -73,8 +77,8 @@ export const EVENT_REGISTRY = [
   { key: 'added_to_delegation', label: 'Added to Delegation', description: 'Sent when a delegate joins a delegation.', defaultDelivery: 'immediate' },
   { key: 'removed_from_delegation', label: 'Removed from Delegation', description: 'Sent when a delegate leaves a delegation.', defaultDelivery: 'manual' },
   // Fee Covered (owner, 6 Nov 2026): sent ONLY by the database when a member becomes
-  // paid by their delegation; a pledge sends nothing. Spot Lost is retired (never
-  // listed; kept for old rows).
+  // paid by their delegation; a pledge sends nothing. Spot Lost is sent by
+  // the database again since 9 Dec 2026 (Christian), two hours after the cover stops.
   { key: 'spot_received', label: 'Fee Covered', description: 'Sent to a delegate when their delegation pays the ticket that covers them.', defaultDelivery: 'immediate' },
   { key: 'spot_lost', label: 'Fee No Longer Covered', description: 'Sent to a delegate two hours after their delegation stops paying for their ticket, unless they are covered again by then.', defaultDelivery: 'immediate' },
   { key: 'not_attending', label: 'Marked Not Attending', description: 'Sent when a delegate is marked not attending.', defaultDelivery: 'manual' },
@@ -154,6 +158,7 @@ export const NOTIFICATION_CATEGORY: Record<EventKey, NotificationCategory> = {
   // unfinished-application nudge is a participant application email.
   draft_reminder: 'applications',
   application_accepted: 'applications',
+  chair_accepted: 'applications',
   application_rejected: 'applications',
   payment_available: 'payments',
   payment_received: 'payments',
@@ -315,6 +320,9 @@ export const DEFAULT_ENABLED_EVENTS = new Set<string>(['session_join_invite', 's
 export const ESSENTIAL_DEFAULT_ON_EVENTS = new Set<string>([
   'application_received', 'application_accepted', 'application_rejected',
   'allocation_assigned', 'payment_received',
+  // A chair accepted first and given a committee later was never told which one
+  // (Peter, 23 Dec 2026): only 27 conferences had this on. An explicit OFF stays off.
+  'chair_assigned',
   // The press seat's allocation email stands in for allocation_assigned, so it is on the same way.
   'press_allocation_assigned',
   // The double-delegation partner notice (see queueCoDelegateAssigned).
@@ -335,6 +343,15 @@ export const ESSENTIAL_DEFAULT_ON_EVENTS = new Set<string>([
 export function eventOnWhenMissing(eventKey: string | null | undefined): boolean {
   return !!eventKey && ESSENTIAL_DEFAULT_ON_EVENTS.has(eventKey);
 }
+
+// ── The chair's own Accepted email ──────────────────────────────────────────
+// Owner, 23 Dec 2026: chairs are told they are chairing, never about an
+// allocation. 'chair_accepted' is the row an organiser can switch or write for
+// chairs only. With NO chair_accepted row, chairs follow application_accepted:
+// off when it is off, the organiser's own words when they wrote some (their
+// saved copy is never replaced), else our chair version. So a missing row is
+// deliberately not in ESSENTIAL_DEFAULT_ON_EVENTS and is never self-healed.
+export const CHAIR_ACCEPTED_KEY = 'chair_accepted';
 
 /** Whether a NEWLY CREATED template row for this event should start enabled.
  *  Ad-hoc templates (no event key) always start off, as before. An essential
@@ -506,6 +523,7 @@ function roleLabel(role: string): string {
   const map: Record<string, string> = {
     delegate: 'Delegate', chair: 'Chair', 'head-delegate': 'Head Delegate',
     'faculty-advisor': 'Faculty Advisor', observer: 'Observer',
+    secretariat: 'Secretariat', staff: 'Staff',
   };
   return map[role] ?? role;
 }
@@ -528,13 +546,16 @@ interface TemplateRow {
   enabled: boolean;
 }
 
+interface RecipientCommittee { abbreviation: string | null; name: string; logo_url: string | null; topics?: string[] | null }
+
 interface RecipientRow {
   id: string;
+  user_id: string | null;
   role: string;
   society_id: string | null;
   payment_status: string | null;
   societies: { name: string } | null;
-  assigned_committee: { abbreviation: string | null; name: string; logo_url: string | null; topics?: string[] | null } | null;
+  assigned_committee: RecipientCommittee | null;
   assigned_committee_id: string | null;
   assigned_country_name: string | null;
   assigned_country_code: string | null;
@@ -589,8 +610,14 @@ export async function queueEventEmail(
   eventKey: string,
   applicationIds: string[],
   extraCtx?: EmailTokenContext,
-  opts?: { suppressIds?: Set<string> | string[]; sendAfter?: string }
+  opts?: {
+    suppressIds?: Set<string> | string[]; sendAfter?: string;
+    /** chair_assigned: the committee they were just given (a chair can sit on two). */
+    committeeId?: string | null;
+  }
 ): Promise<QueueEventEmailResult> {
+  const split = eventKey === 'application_accepted' ? await splitChairAccepted(supabase, conferenceId, applicationIds, extraCtx, opts) : null;
+  if (split) return split;
   const eventLabel = getEventLabel(eventKey);
   const suppress = opts?.suppressIds instanceof Set ? opts.suppressIds : new Set(opts?.suppressIds ?? []);
   const ids = applicationIds.filter(id => !suppress.has(id));
@@ -622,7 +649,6 @@ export async function queueEventEmail(
   if (!template.enabled) return { outcome: 'off', drafted: false, eventKey, eventLabel };
 
   const useDraft = hasDraftContent(template);
-  const fallback = useDraft ? null : getDefaultEventEmail(eventKey);
   const outcome: QueueOutcome = useDraft ? 'sent-custom' : 'sent-default';
 
   // Keep both answers whole (as adHocEmail.ts does): a refused read is a
@@ -633,11 +659,11 @@ export async function queueEventEmail(
       .select('slug, acronym, full_name, start_date, end_date, dates_tbd, city, country, fee_amount, fee_currency, banner_url, logo_url, contact_email, email_theme, instagram_url, facebook_url, tiktok_url, whatsapp_url, website_url, display_secretariat')
       .eq('id', conferenceId)
       .single();
-  const readRecipients = () =>
+  const readRecipients = () => readInParts(ids, part =>
     supabase
       .from('applications')
       .select(`
-        id, role, society_id, payment_status,
+        id, user_id, role, society_id, payment_status,
         societies (name),
         assigned_committee:conference_committees!assigned_committee_id (abbreviation, name, logo_url, topics),
         assigned_committee_id,
@@ -646,7 +672,7 @@ export async function queueEventEmail(
         profiles (display_name, email, notify_email_applications, notify_email_payments, notify_email_documents, notify_email_marketing),
         invited_email, invited_name
       `)
-      .in('id', ids);
+      .in('id', part));
   let [confRes, recipientsRes] = await Promise.all([readConf(), readRecipients()]);
   if (confRes.error || recipientsRes.error) {
     await new Promise(resolve => setTimeout(resolve, 1500));
@@ -670,6 +696,23 @@ export async function queueEventEmail(
   const recipientIds = new Set(recipients.map(app => app.id));
   const optedOutApplicationIds = allRecipients.filter(app => !recipientIds.has(app.id)).map(app => app.id);
   if (recipients.length === 0) return { outcome, drafted: useDraft, queued: 0, queuedApplicationIds: [], optedOutApplicationIds, eventKey, eventLabel };
+
+  // A chair's committee is the dais they sit on, which most chair applications
+  // never carry themselves (572 of 870 seated chairs, 23 Dec 2026).
+  const chairs = recipients.filter(app => app.role === 'chair');
+  if (chairs.length > 0) {
+    let daises: Awaited<ReturnType<typeof loadChairDaises>>;
+    try {
+      daises = await loadChairDaises(supabase, conferenceId, chairs.map(app => app.user_id));
+    } catch (e) {
+      return { outcome: 'no-recipients', drafted: false, eventKey, eventLabel, error: friendlyError(e, 'This email could not be queued. Try again in a moment.') };
+    }
+    for (const app of chairs) {
+      const mine = app.user_id ? daises.get(app.user_id) ?? [] : [];
+      const picked = mine.find(c => c.id === opts?.committeeId) ?? (app.assigned_committee ? null : mine[0]);
+      if (picked) app.assigned_committee = picked;
+    }
+  }
 
   // A seat's own crest or its group's crest (parliamentary committees) stands
   // in for the flag in the facts panel. One batched read for every committee
@@ -714,8 +757,8 @@ export async function queueEventEmail(
     display_secretariat: conference?.display_secretariat ?? null,
     email_theme: conference?.email_theme ?? null,
   };
-  const blocks = useDraft ? normalizeBlocks(template.body_blocks, template.body) : (fallback?.blocks ?? []);
-  const subjectSource = useDraft ? template.subject : (fallback?.subject ?? '');
+  const blocks = useDraft ? normalizeBlocks(template.body_blocks, template.body) : [];
+  const subjectSource = useDraft ? template.subject : '';
   const flatBody = flattenBlocksToPlainText(blocks, renderConf);
 
   // THE DEFAULT COPY IS ALWAYS IN HAND, even on the draft path. `hasDraftContent`
@@ -723,10 +766,16 @@ export async function queueEventEmail(
   // belt to that braces: copy can still come out empty per recipient, because a
   // merge field can resolve to nothing (a template that is only "{{committee}}"
   // for someone with no allocation), and no reader is ever served a blank email.
-  const defaultEmail = getDefaultEventEmail(eventKey);
-  const defaultBlocks = defaultEmail?.blocks ?? [];
-  const defaultSubject = defaultEmail?.subject ?? '';
-  const defaultFlat = flattenBlocksToPlainText(defaultBlocks, renderConf);
+  // Chairs and the team have their own version of it (defaultEmails.ts), so it
+  // is picked per person; at most four versions, each flattened once.
+  const defaults = new Map<EmailAudience | null, { blocks: EmailBlock[]; subject: string; flat: string } | null>();
+  const defaultFor = (audience: EmailAudience | null) => {
+    if (!defaults.has(audience)) {
+      const def = getDefaultEventEmail(eventKey, audience);
+      defaults.set(audience, def ? { blocks: def.blocks, subject: def.subject, flat: flattenBlocksToPlainText(def.blocks, renderConf) } : null);
+    }
+    return defaults.get(audience) ?? null;
+  };
 
   let heldEmpty = 0;
   const fallbackNames: string[] = [];
@@ -743,11 +792,16 @@ export async function queueEventEmail(
       committee: app.assigned_committee?.abbreviation ?? app.assigned_committee?.name ?? null,
       country: app.assigned_country_name ?? null,
       payment_status: paymentStatusLabel(app.payment_status),
-      conference_name: conference?.full_name ?? null,
+      conference_name: conference?.full_name?.trim() || null,
       conference_dates: conference ? formatDateRange(conference.start_date, conference.end_date) : null,
       fee: feeTokens.get(app.id) ?? null,
       ...extraCtx,
     };
+    const audience = emailAudience(app.role, !!ctx.committee);
+    const defaultEmail = defaultFor(audience);
+    const defaultBlocks = defaultEmail?.blocks ?? [];
+    const defaultSubject = defaultEmail?.subject ?? '';
+    const defaultFlat = defaultEmail?.flat ?? '';
     const coDelegate = coDelegates.get(app.id);
     if (coDelegate?.partnerName || coDelegate?.partnerEmail) {
       ctx.co_delegate = coDelegate.partnerName ?? coDelegate.partnerEmail;
@@ -784,7 +838,8 @@ export async function queueEventEmail(
         subject,
         body,
         body_html: renderEmailHtml({
-          blocks: bodyBlocks, conference: renderConf, ctx, variant: 'transactional', event: eventKey, isDefault,
+          blocks: bodyBlocks, conference: renderConf, ctx, variant: 'transactional', isDefault,
+          event: isDefault && eventKey === 'application_accepted' && app.role === 'chair' ? CHAIR_ACCEPTED_KEY : eventKey,
           // Per-recipient, so a `facts` row asking for 'country' or 'committee'
           // draws THIS delegate's flag and THIS committee's emblem.
           media: {
@@ -803,7 +858,9 @@ export async function queueEventEmail(
       };
     };
 
-    const row = build(blocks, flatBody, subjectSource, !useDraft);
+    const row = useDraft
+      ? build(blocks, flatBody, subjectSource, false)
+      : build(defaultBlocks, defaultFlat, defaultSubject, true);
     // Nothing to say, in their words or ours: an event with no default copy
     // (the SQL-queued reminders) and an empty template. Never queued, always
     // counted, and reported beside the merge-field holds below.
@@ -867,8 +924,10 @@ export async function queueEventEmail(
     return { outcome, drafted: useDraft, queued: 0, queuedApplicationIds: [], optedOutApplicationIds, eventKey, eventLabel, heldUnresolved, unresolvedFields, heldEmpty, ...fallbackOf(sendable) };
   }
 
-  const { error } = await supabase.from('email_outbox').insert(sendable);
-  if (error) {
+  // A part can be refused after others were saved: only the saved people count as emailed.
+  const { saved, error } = await insertOutboxInParts(supabase, sendable, opts?.sendAfter);
+  if (error) reportCrash(new Error(`queueEventEmail ${eventKey}: ${saved.length} of ${sendable.length} queued: ${error.message}`), 'route');
+  if (error && saved.length === 0) {
     console.error(`[queueEventEmail] email_outbox insert failed for "${eventKey}" (${sendable.length} row${sendable.length === 1 ? '' : 's'}):`, error.message);
     return { outcome, drafted: useDraft, queued: 0, queuedApplicationIds: [], eventKey, eventLabel, heldUnresolved, unresolvedFields, heldEmpty, fallbackDefault: 0 };
   }
@@ -883,15 +942,15 @@ export async function queueEventEmail(
   return {
     outcome,
     drafted: useDraft,
-    queued: sendable.length,
-    queuedApplicationIds: sendable.map(r => r.recipient_application_id),
+    queued: saved.length,
+    queuedApplicationIds: saved.map(r => r.recipient_application_id),
     optedOutApplicationIds,
     eventKey,
     eventLabel,
     heldUnresolved,
     unresolvedFields,
     heldEmpty,
-    ...fallbackOf(sendable),
+    ...fallbackOf(saved),
   };
 }
 
@@ -901,6 +960,46 @@ export async function queueEventEmail(
 // with their co-delegate is exactly what was asked for; it goes only to the
 // other holder of the same seat. Read through allocation_co_delegates (SECURITY
 // DEFINER, organisers of the conference and the service role only).
+
+/** application_accepted, when the conference has its own chair version
+ *  (a chair_accepted row): chairs get that email, everyone else the general
+ *  one, answered as one result. Null when there is nothing to split. */
+async function splitChairAccepted(
+  supabase: ReturnType<typeof getAuthedClient>,
+  conferenceId: string,
+  applicationIds: string[],
+  extraCtx?: EmailTokenContext,
+  opts?: Parameters<typeof queueEventEmail>[5],
+): Promise<QueueEventEmailResult | null> {
+  if (applicationIds.length === 0) return null;
+  const { data: row } = await supabase
+    .from('email_templates').select('id')
+    .eq('conference_id', conferenceId).eq('event_key', CHAIR_ACCEPTED_KEY).maybeSingle();
+  if (!row) return null;
+  const { data: chairRows, error } = await supabase
+    .from('applications').select('id').in('id', applicationIds).eq('role', 'chair');
+  if (error || !chairRows?.length) return null;
+  const chairIds = new Set((chairRows as { id: string }[]).map(r => r.id));
+  const rest = applicationIds.filter(id => !chairIds.has(id));
+  const forChairs = await queueEventEmail(supabase, conferenceId, CHAIR_ACCEPTED_KEY, [...chairIds], extraCtx, opts);
+  if (rest.length === 0) return forChairs;
+  // The remaining ids hold no chair, so this never splits again.
+  const others = await queueEventEmail(supabase, conferenceId, 'application_accepted', rest, extraCtx, opts);
+  const join = (a?: string[], b?: string[]) => [...(a ?? []), ...(b ?? [])];
+  return {
+    ...others,
+    error: others.error ?? forChairs.error,
+    queued: (others.queued ?? 0) + (forChairs.queued ?? 0),
+    queuedApplicationIds: join(others.queuedApplicationIds, forChairs.queuedApplicationIds),
+    optedOutApplicationIds: join(others.optedOutApplicationIds, forChairs.optedOutApplicationIds),
+    heldUnresolved: (others.heldUnresolved ?? 0) + (forChairs.heldUnresolved ?? 0),
+    unresolvedFields: [...new Set(join(others.unresolvedFields, forChairs.unresolvedFields))],
+    heldEmpty: (others.heldEmpty ?? 0) + (forChairs.heldEmpty ?? 0),
+    fallbackDefault: (others.fallbackDefault ?? 0) + (forChairs.fallbackDefault ?? 0),
+    fallbackFields: [...new Set(join(others.fallbackFields, forChairs.fallbackFields))],
+    fallbackNames: join(others.fallbackNames, forChairs.fallbackNames),
+  };
+}
 
 export interface CoDelegateInfo {
   capacity: number;
@@ -1028,7 +1127,8 @@ export async function turnOffDefaultEmail(
     .eq('event_key', eventKey)
     .maybeSingle();
   if (existing) {
-    const { error } = await supabase.from('email_templates').update({ enabled: false }).eq('id', (existing as { id: string }).id);
+    const { data: changed, error } = await supabase.from('email_templates').update({ enabled: false }).eq('id', (existing as { id: string }).id).select('id');
+    if (!error && !changed?.length) return { ok: false, error: 'That switch was not saved. Refresh and try again.' };
     return { ok: !error, error: error ? friendlyError(error, 'Could not turn this off.') : undefined };
   }
   const { error } = await supabase.from('email_templates').insert({
@@ -1065,7 +1165,7 @@ export interface QueueChairInviteEmailArgs {
 export async function queueChairInviteEmail(
   supabase: ReturnType<typeof getAuthedClient>,
   args: QueueChairInviteEmailArgs
-): Promise<void> {
+): Promise<{ queued: boolean }> {
   const { conferenceId, committeeName, token, invitedEmail, invitedName } = args;
 
   const [{ data: confData }, { data: templateData }] = await Promise.all([
@@ -1122,7 +1222,7 @@ export async function queueChairInviteEmail(
 
   const subject = emailCardSubject(resolveTokens(subjectSource, ctx), renderConf, !useTemplate);
   const body = resolveTokens(flatBody, ctx);
-  if (!outboxContentOk('committee_chair_invite', subject, body)) return;
+  if (!outboxContentOk('committee_chair_invite', subject, body)) return { queued: false };
 
   const { error } = await supabase.from('email_outbox').insert({
     conference_id: conferenceId,
@@ -1134,9 +1234,10 @@ export async function queueChairInviteEmail(
     body_html: renderEmailHtml({ blocks, conference: renderConf, ctx, chairInviteToken: token, variant: 'transactional', event: 'committee_chair_invite', isDefault: !useTemplate }),
     status: 'pending',
   });
-  if (error) return;
+  if (error) return { queued: false };
 
   triggerEmailDelivery(supabase);
+  return { queued: true };
 }
 
 // ── Organizer invite email ──────────────────────────────────────────────────
@@ -1165,7 +1266,7 @@ export interface QueueOrganizerInviteEmailArgs {
 export async function queueOrganizerInviteEmail(
   supabase: ReturnType<typeof getAuthedClient>,
   args: QueueOrganizerInviteEmailArgs
-): Promise<void> {
+): Promise<{ queued: boolean }> {
   const { conferenceId, token, invitedEmail, invitedName, accountExists, inviterName } = args;
 
   const [{ data: confData }, { data: templateData }] = await Promise.all([
@@ -1269,7 +1370,7 @@ export async function queueOrganizerInviteEmail(
 
   const subject = emailCardSubject(resolveTokens(subjectSource, ctx), renderConf, !useTemplate);
   const body = resolveTokens(flatBody, ctx);
-  if (!outboxContentOk('organizer_invite', subject, body)) return;
+  if (!outboxContentOk('organizer_invite', subject, body)) return { queued: false };
 
   const { error } = await supabase.from('email_outbox').insert({
     conference_id: conferenceId,
@@ -1281,9 +1382,10 @@ export async function queueOrganizerInviteEmail(
     body_html: renderEmailHtml({ blocks, conference: renderConf, ctx, organizerInviteToken: token, variant: 'transactional', event: 'organizer_invite', isDefault: !useTemplate }),
     status: 'pending',
   });
-  if (error) return;
+  if (error) return { queued: false };
 
   triggerEmailDelivery(supabase);
+  return { queued: true };
 }
 
 // ── Import "join Gavelling" invite emails ───────────────────────────────────
@@ -1300,9 +1402,22 @@ export interface ImportJoinInviteRecipient {
 export async function queueImportJoinInviteEmails(
   supabase: ReturnType<typeof getAuthedClient>,
   conferenceId: string,
-  recipients: ImportJoinInviteRecipient[]
+  recipients: ImportJoinInviteRecipient[],
+  opts?: { sendAfter?: string | null },
 ): Promise<{ queued: number }> {
   if (recipients.length === 0) return { queued: 0 };
+  // Long lists go in parts: one request carrying hundreds of ids is refused. Each part leaves 10
+  // minutes after the one before: over 600 emails due at once stop ALL of Gavelling's email
+  // (email_burst_check), and a big conference imports more than a thousand people.
+  if (recipients.length > 100) {
+    let queued = 0;
+    const start = Date.now();
+    for (const [i, part] of chunk(recipients, 100).entries()) {
+      const sendAfter = i === 0 ? null : new Date(start + i * 10 * 60_000).toISOString();
+      queued += (await queueImportJoinInviteEmails(supabase, conferenceId, part, { sendAfter })).queued;
+    }
+    return { queued };
+  }
 
   const recipientIds = recipients.map(r => r.applicationId);
 
@@ -1416,12 +1531,12 @@ export async function queueImportJoinInviteEmails(
       blocks = sharedBlocks.flatMap((b): EmailBlock[] => {
         if (b.type !== 'paragraph' || b.variant === 'heading' || b.variant === 'small') return [b];
         return [
-          { ...b, content: 'Hi {{delegate_name}},\n\n{{conference_name}} runs on Gavelling, and your seat is already there under this email address.' },
+          { ...b, content: 'Hi {{delegate_name}},\n\n{{conference_name}} runs on Gavelling, and your place is already there under this email address.' },
           { type: 'facts', items: [
             { label: 'Committee', value: '{{committee}}', iconFrom: 'committee' },
             { label: 'Representing', value: '{{country}}', iconFrom: 'country' },
           ] },
-          { type: 'paragraph', content: 'Open your invitation to confirm your seat and activate your account. Everything attaches itself; you do not need to register again.' },
+          { type: 'paragraph', content: 'Open your invitation to confirm your place and activate your account. Everything attaches itself; you do not need to register again.' },
         ];
       });
     }
@@ -1455,6 +1570,7 @@ export async function queueImportJoinInviteEmails(
         } : undefined,
       }),
       status: 'pending' as const,
+      ...(opts?.sendAfter ? { send_after: opts.sendAfter } : {}),
     }];
   });
 
@@ -1659,14 +1775,13 @@ export async function queueParticipantEventEmail(
   conferenceId: string,
   eventKey: string,
   applicationIds: string[],
-  extraCtx?: EmailTokenContext
 ): Promise<QueueEventEmailResult> {
   const eventLabel = getEventLabel(eventKey);
   try {
     const res = await fetch('/api/emails/queue-participant', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${accessToken}` },
-      body: JSON.stringify({ conferenceId, eventKey, applicationIds, extraCtx }),
+      body: JSON.stringify({ conferenceId, eventKey, applicationIds }),
     });
     if (!res.ok) {
       const body = await res.json().catch(() => null) as { error?: string } | null;

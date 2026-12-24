@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { NEU } from '@/components/neu';
 import type { ChatMessage, ChatBroadcastInfo } from '@/lib/types';
 import type { OutboxMsg } from '@/lib/chatOutbox';
 import type { TranslationKey } from '@/lib/translations';
@@ -321,9 +320,3 @@ export function portalFrame(): {
     maxY: toLocalY(typeof window !== 'undefined' ? window.innerHeight : 0),
   };
 }
-
-/** Shared muted-label style used by list rows, separators and empty states. */
-export const mutedLabel = {
-  color: NEU.muted,
-  fontVariantNumeric: 'tabular-nums' as const,
-};

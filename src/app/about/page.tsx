@@ -8,6 +8,9 @@ export const metadata: Metadata = pageMetadata({
     'Meet the team behind Gavelling: MUN practitioners building the modern infrastructure for Model UN sessions and conferences worldwide.',
   path: '/about',
   ogTitle: 'About Gavelling: Built for the MUN Community',
+  image: 'https://gavelling.com/og/about.jpg?v=1',
+  imageAlt: 'Gavelling, made by those who love MUN',
+  imageSize: { width: 1200, height: 630 },
 });
 
 const aboutSchema = {

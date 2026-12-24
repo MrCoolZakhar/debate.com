@@ -9,7 +9,7 @@
 // 3d icons were better"), and Running Committees shows the product instead: the chair console
 // laptop with the delegate phone over its side (public/sessions/hero-*.webp), from 720 px; a phone
 // card is too narrow for it and keeps the 3D icon. Interactive: the cards rise in one after
-// another, lift on hover, press in, and a picked card fills, its picture pops and a check lands.
+// another, lift on hover, press in, and a picked card takes the forest outline, its picture pops and a check lands.
 // Real marks where they say more (owner, 22 Nov 2026): Applications keeps its 3D ballot box with a
 // small Google Forms disc crossed out at its top right,
 // Payments carries the payment apps of Gavelling's biggest countries along its foot (India first:
@@ -41,16 +41,16 @@ const CSS = `
 .gv-int-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(8px,1.8vh,18px);width:100%}
 @media (min-width:720px){.gv-int-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .gv-int-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:clamp(4px,1.1vh,10px);text-align:left;
-  padding:clamp(12px,2.6vh,30px) clamp(12px,1.7vw,24px);border-radius:20px;border:1.5px solid transparent;cursor:pointer;
+  padding:clamp(12px,2.6vh,30px) clamp(12px,1.7vw,24px);border-radius:20px;border:3px solid transparent;cursor:pointer;
   background:#FFFFFF;color:#1C1410;font-family:inherit;
-  box-shadow:0 1px 2px rgba(27,56,40,0.06),0 8px 22px rgba(27,56,40,0.08);
+  box-shadow:0 1px 2px rgba(60,44,20,.10),0 8px 22px -10px rgba(60,44,20,.22);
   transition:transform 200ms cubic-bezier(.2,.8,.2,1),box-shadow 200ms ease,background-color 200ms ease,border-color 200ms ease;
   animation:gv-int-rise 420ms cubic-bezier(.2,.8,.2,1) both}
 .gv-int-card:focus{outline:none}
-.gv-int-card:focus-visible{box-shadow:0 0 0 3px #EED98A,0 8px 22px rgba(27,56,40,0.10)}
-@media (hover:hover){.gv-int-card:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(27,56,40,0.07),0 14px 30px rgba(27,56,40,0.13)}}
+.gv-int-card:focus-visible{box-shadow:0 0 0 2px #E9E1D1,0 0 0 4px #B6871F}
+@media (hover:hover){.gv-int-card:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(60,44,20,.12),0 18px 34px -14px rgba(60,44,20,.4)}}
 .gv-int-card:active{transform:scale(0.97)}
-.gv-int-card[aria-checked="true"]{background:#F7F1DF;border-color:#1B3828;box-shadow:0 2px 4px rgba(27,56,40,0.08),0 12px 28px rgba(27,56,40,0.14)}
+.gv-int-card[aria-checked="true"]{border-color:#1B3828}
 .gv-int-ico{position:relative;flex-shrink:0;display:flex;align-items:center;justify-content:center;width:clamp(38px,7vh,64px);height:clamp(38px,7vh,64px);color:#1B3828;transition:transform 260ms cubic-bezier(.3,1.6,.5,1)}
 .gv-int-ico img,.gv-int-ico svg{width:100%;height:100%}
 .gv-int-card[aria-checked="true"] .gv-int-ico{transform:scale(1.1) rotate(-5deg)}
@@ -64,14 +64,12 @@ const CSS = `
 /* Applications: a Google Form, crossed out. */
 .gv-int-forms{position:absolute;top:-10%;right:-26%;width:52%;height:52%;border-radius:999px;background:#FFFFFF;display:flex;align-items:center;justify-content:center;
   box-shadow:0 0 0 2px #FFFFFF,0 2px 6px rgba(27,56,40,0.22)}
-.gv-int-card[aria-checked="true"] .gv-int-forms{box-shadow:0 0 0 2px #F7F1DF,0 2px 6px rgba(27,56,40,0.22)}
 .gv-int-forms svg.gv-int-formglyph{width:62%;height:62%}
 .gv-int-forms svg.gv-int-cross{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 /* Stacks of brand discs: Marketing's socials up top, Payments' apps along the foot. */
 .gv-int-stack{display:flex;align-items:center}
 .gv-int-disc{display:flex;align-items:center;justify-content:center;flex-shrink:0;border-radius:999px;background:#FFFFFF;
   box-shadow:0 0 0 2px #FFFFFF,0 2px 6px rgba(27,56,40,0.18);transition:margin 260ms cubic-bezier(.2,.8,.2,1),transform 260ms cubic-bezier(.3,1.6,.5,1)}
-.gv-int-card[aria-checked="true"] .gv-int-disc{box-shadow:0 0 0 2px #F7F1DF,0 2px 6px rgba(27,56,40,0.18)}
 .gv-int-disc svg{width:58%;height:58%}
 .gv-int-socials{height:clamp(38px,7vh,64px)}
 .gv-int-socials .gv-int-disc{width:clamp(26px,4.4vh,40px);height:clamp(26px,4.4vh,40px)}
@@ -98,16 +96,16 @@ const CSS = `
 /* Phones: icon beside the name, two across, so six cards, Select all and Continue fit above the
    tab bar; the one-liners fold away on every phone. */
 @media (max-width:719px){
-  .gv-int-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:9px;row-gap:4px;padding:9px 10px;border-radius:16px}
+  .gv-int-card{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:9px;row-gap:4px;padding:9px 10px;border-radius:20px}
   .gv-int-ico{width:34px;height:34px}
   /* Too narrow for the devices, the socials and the payment row: the 3D icon instead. */
-  .gv-int-rich,.gv-int-logos{display:none}
+  .gv-int-rich,.gv-int-logos,.gv-int-forms{display:none}
   .gv-int-rich + .gv-int-ico{display:flex}
   .gv-int-label{font-size:13.5px}
   .gv-int-sub{grid-column:1 / -1}
   /* No corner check on a phone (it ate the name's width): a small one sits on the icon. */
   .gv-int-check{display:none}
-  .gv-int-badge{display:flex;position:absolute;right:-4px;bottom:-3px;width:16px;height:16px;border-radius:999px;align-items:center;justify-content:center;
+  .gv-int-badge{display:flex;position:absolute;right:0;bottom:-3px;width:16px;height:16px;border-radius:999px;align-items:center;justify-content:center;
     background:#1B3828;color:#EED98A;transform:scale(0);transition:transform 260ms cubic-bezier(.3,1.6,.5,1)}
   .gv-int-card[aria-checked="true"] .gv-int-badge{transform:scale(1)}
 }

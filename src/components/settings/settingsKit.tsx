@@ -12,7 +12,7 @@
  *   NotchDial     role=slider track of notches, a pebble thumb, drag and arrow keys
  *   TimeChooser   a typed m:ss clock with - / + steps (the gavel knock), like the Add time panel
  *   TallyStepper  compact +/- counter for points
- *   Section, SettingRow, RowGrid, SectionPair, HoverHint, InfoHint, InlineRename, ConfirmSheet
+ *   Section, SettingRow, HoverHint, InfoHint, InlineRename, ConfirmSheet
  *
  * TEXT. Every size is a step of the T scale below (ratio 1.6) and every weight a W. A
  * setting shows a 1-4 word label; what it does lives in an InfoHint (hover or focus), never
@@ -208,17 +208,6 @@ export function Section({ icon: Icon, title, hint, lead = false, children, delay
       )}
     </section>
   );
-}
-
-/** Two groups side by side on a wide dialog, stacked below ~330px each. */
-export function SectionPair({ children }: { children: React.ReactNode }) {
-  return <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', columnGap: 20 }}>{children}</div>;
-}
-
-/** Settings in two columns inside one group, so a tab of switches is half as tall. Rows
- *  inside keep their own hairline (never pass `first`), which reads as a small table. */
-export function RowGrid({ children, min = 300 }: { children: React.ReactNode; min?: number }) {
-  return <div className="grid" style={{ gridTemplateColumns: `repeat(auto-fit, minmax(${min}px, 1fr))`, columnGap: 24 }}>{children}</div>;
 }
 
 /** One setting: a short label (and its InfoHint) on the inline-start side, the control on

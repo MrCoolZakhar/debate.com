@@ -12,8 +12,8 @@ import { resolveTokens, type EmailTokenContext } from '@/lib/emailTokens';
 import { normalizeBlocks, type EmailBlock } from '@/lib/emailBlocks';
 import { renderEmailHtml, type EmailRenderConference } from '@/lib/emailHtml';
 import { emailCardSubject } from '@/lib/emailCard';
-import { getDefaultEventEmail } from '@/lib/defaultEmails';
-import { hasDraftContent } from '@/lib/emailEvents';
+import { getDefaultEventEmail, type EmailAudience } from '@/lib/defaultEmails';
+import { CHAIR_ACCEPTED_KEY, hasDraftContent } from '@/lib/emailEvents';
 
 export interface PreviewTemplate {
   subject: string;
@@ -29,25 +29,29 @@ export interface EventEmailPreview {
   own: boolean;
   /** The subject as written, before tokens (for a test send). */
   subjectSource: string;
+  /** Set for a chair reading our Accepted email: it is drawn as the chair card, like the real send. */
+  chair?: boolean;
 }
 
-export function eventEmailSource({ eventKey, template, functional, forceDefault }: {
+export function eventEmailSource({ eventKey, template, functional, forceDefault, audience }: {
   eventKey: string;
   template?: PreviewTemplate | null;
   functional?: boolean;
   forceDefault?: boolean;
+  /** Who is reading: our default copy has a version for chairs and for the team. */
+  audience?: EmailAudience | null;
 }): EventEmailPreview {
-  const def = getDefaultEventEmail(eventKey);
+  const def = getDefaultEventEmail(eventKey, audience);
   const own = !forceDefault && !!template && hasDraftContent(template) && (!functional || template.enabled);
   const blocks: EmailBlock[] | null = own
     ? normalizeBlocks(template!.body_blocks, template!.body ?? '')
     : def?.blocks ?? null;
-  return { blocks, own, subjectSource: own ? template!.subject : def?.subject ?? '' };
+  return { blocks, own, subjectSource: own ? template!.subject : def?.subject ?? '', chair: !own && (audience === 'chair' || audience === 'chair_waiting') };
 }
 
 export function eventEmailHtml(src: EventEmailPreview, eventKey: string, conference: EmailRenderConference, ctx: EmailTokenContext): string {
   if (!src.blocks) return '';
-  return renderEmailHtml({ blocks: src.blocks, conference, ctx, variant: 'transactional', event: eventKey, isDefault: !src.own });
+  return renderEmailHtml({ blocks: src.blocks, conference, ctx, variant: 'transactional', event: src.chair && eventKey === 'application_accepted' ? CHAIR_ACCEPTED_KEY : eventKey, isDefault: !src.own });
 }
 
 export function eventEmailSubject(src: EventEmailPreview, conference: EmailRenderConference, ctx: EmailTokenContext): string {

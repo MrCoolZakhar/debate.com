@@ -140,10 +140,6 @@ export function useBoardState(): BoardState {
   return useSyncExternalStore(subscribe, read, () => serverSnapshot);
 }
 
-export function getBoardState(): BoardState {
-  return read();
-}
-
 export function saveRoom(code: string, follows: BoardFollow[]) {
   const s = read();
   const c = normaliseCode(code);

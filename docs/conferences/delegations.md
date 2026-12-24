@@ -58,12 +58,12 @@ Owner: Peter, 19 Oct 2026. The decisions below came out of a Q&A before the rebu
 ## What exists today (mapped 19 Oct 2026, read only)
 
 - A delegation is a `societies` row; membership is `applications.society_id`. Leaders are `is_society_leader` (accepted head delegate or advisor). "Pledge" is `applications.spots_pledged` / `advisors_pledged` / `pledge_type`, plus `societies.spots_purchased`.
-- **Block seats already exist**: a `conference_allocations` row with `society_id` and no person. They are the "Open seat" of this rebuild. Today they are reachable only from the Assignment rail toggle (`SocietyDropAllocateModal`), never show on the leader card (`my_delegation_roster` joins on `application_id`), and nothing calls `delegation_assign_seat`, so leaders cannot fill them. That, not a cap, is the WorldMUN blocker; the delegation screens also count accepted members (`delegationRows.ts`, `DelegationsBoard.tsx`).
+- **Block seats already exist**: a `conference_allocations` row with `society_id` and no person. They are the "Open seat" of this rebuild. Today they are reachable only from the Assignment rail toggle (`SocietyDropAllocateModal`), never show on the leader card (`my_delegation_roster` joins on `application_id`), and nothing calls `delegation_assign_seat`, so leaders cannot fill them. That, not a cap, is the WorldMUN blocker; the delegation screens also count accepted members (`delegationRows.ts`).
 - Unused RPCs: `delegation_portal_overview`, `delegation_transfer_head`, `delegation_promote_to_advisor` (head delegate only today), `delegation_assign_seat`.
 - `perform_delegation_swap` already honours `conferences.allocation_swap_mode` (`self_serve` lets leaders swap): the reshuffle setting builds on it, plus a deadline.
-- Delegates see their delegation's names and roles (`my_delegation_roster`) and only their double-delegation partner in the committee (`CoDelegateCard`). A committee list is new.
-- Leader card: `participant/DelegationPanel.tsx`. Organiser: `applications/DelegationsBoard.tsx` (in Applications), `allocations/DelegationsView.tsx`.
-- "Pledge" copy: `pay/payPanels.tsx`, `DelegationPanel.tsx`, `DelegationsBoard.tsx`, `DelegationsView.tsx`, `applications/page.tsx:4311`, `settings/delegationsUi.tsx`, `financials/shared.tsx`, `ApplicantsDial.tsx`, the emails (`defaultEmails.ts`, `emailEvents.ts`, `emailCard.ts`) and two database error strings.
+- Delegates see their delegation's names and roles (`my_delegation_roster`) and only their double-delegation partner in the committee. A committee list is new.
+- Leader card: `participant/DelegationPanel.tsx`. Organiser: `applications/delegations/DelegationsTab.tsx` (in Applications), `allocations/DelegationsView.tsx`.
+- "Pledge" copy: `pay/payPanels.tsx`, `DelegationPanel.tsx`, `DelegationsView.tsx`, `applications/page.tsx:4311`, `settings/delegationsUi.tsx`, `financials/shared.tsx`, the emails (`defaultEmails.ts`, `emailEvents.ts`, `emailCard.ts`) and two database error strings.
 
 ## The database side (20 Oct 2026, after Christian's answers)
 
@@ -125,7 +125,7 @@ Taste board: https://claude.ai/artifact/CAVUg2YLKyTj5Y6yuVmLup
 ## Round 7: the new seat board (Peter, 21 Oct 2026)
 
 - Delegates mode of /manage/<slug>/allocations opens on the seat board (`SeatBoard.tsx`, design on the Assignment Taste Board, "Final Direction"): left, waiting people oldest accepted first (`decided_at`, else submitted) with filters and People / Delegations tabs; middle (the only scrolling column), the suggested seats feed, or the opened person with preferences and best three seats ("Back to suggestions"; after an assignment it returns to suggestions); right, committees as ring tiles whose pop-up (`SeatBoardPopup.tsx`) lists every country A to Z with the best waiting people per open seat, or, with a person open, "Seat <Name> in <Committee>" ranked by fit. Drag a person onto a ring to open that pop-up. "Classic view" keeps the old board. The fit engine is `src/lib/assignmentFit.ts` (pure, shared).
-- Delegations tab (`SeatBoardDelegations.tsx`, `SeatBoardGivePopup.tsx`): One country (every committee where it is free), Best seat in each room (`rankSeatsForSociety`), and Custom (default: a committee pop-up where each tap gives a country and stays open, with Undo and a tally). Writes through `giveExactSeats` / `takeBackOneSeat`. Known limit: undoing a double whose first seat was already held takes back both seats.
+- The seat board's Delegations tab (`SeatBoardDelegations.tsx`, `SeatBoardGivePopup.tsx`) is gone (22 Oct 2026): delegation allocations are done in Applications > Delegations.
 - The Applications applicant pop-up shows Best Seats (`applications/ApplicantBestSeats.tsx`): preferences and the best three seats; Assign opens the seat board with that person (`?person=<id>`).
 
 ## Round 8: the delegate and leader view (Peter, 21 Oct 2026)
@@ -161,7 +161,7 @@ Taste board: https://claude.ai/artifact/CAVUg2YLKyTj5Y6yuVmLup
 
 ## Round 12: seat board (Peter, 22 Oct 2026)
 
-- The assignment page opens on the Classic view by default for about two weeks (`CLASSIC_BY_DEFAULT` in allocations/page.tsx: flip to false then), with an introduction card beside the switch (`SeatBoardIntro.tsx`, "Try it" / "Not now" per browser); a browser's own choice and `?person=` links still open the seat board.
+- **One allocations board since 23 Dec 2026 (Peter: "the old allocation board can also go").** The Classic view, its switch, its introduction card and `CLASSIC_BY_DEFAULT` are deleted; `/manage/<slug>/allocations` always opens `SeatBoard.tsx`, and `?committee=<id>` opens that committee's pop-up. What only the old board had moved in: Payment and Committee filters above the people, and "Move to" in the assign panel. Still there and linked from nowhere but Applications: `?mode=delegation-seats`; and three hidden views (`chairs`, `delegations`, `independents`) waiting on a decision.
 - Committee pop-up rows are one height; a double held by one delegation reads "<Delegation> ×2"; an open seat opens an anchored dropdown of best-fit people, the other seat's delegation first on a gold tint (or a line saying nobody from it is waiting).
 - Allocation emails read "Automatic | Manual" with "Send N waiting". The 1st choice sort is gone. The opened delegation card shows "N delegate spots paid · M given".
 - Give pop-up: tapping a given row takes it back; give and take back share one queue and late results never overwrite a newer tap.

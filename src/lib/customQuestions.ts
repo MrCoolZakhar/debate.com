@@ -69,10 +69,6 @@ export function normalizeQuestion(raw: unknown): CustomQuestion {
   };
 }
 
-export function normalizeQuestions(raw: unknown[] | null | undefined): CustomQuestion[] {
-  return (raw ?? []).map(normalizeQuestion);
-}
-
 // ── Form blocks ──────────────────────────────────────────────────────────────
 // A Google-Forms-style block list: questions, plus non-input Title and
 // Section blocks. Section blocks additionally mark a page break (see

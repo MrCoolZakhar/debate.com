@@ -6,7 +6,6 @@ import { getCountryDisplayName, compareCountryNames } from '@/lib/countries';
 import { SeatCircleFlag, SIDEBAR_MONOGRAM } from '@/components/CircleFlag';
 import SeatGroupTag from '@/components/SeatGroupTag';
 import SeatName from '@/components/SeatName';
-import { getCommitteeDisplayName } from '@/lib/presetNames';
 import {
   beginSessionAfterRollCall,
   setDelegateObserver as setDelegateObserverInDB,
@@ -133,31 +132,6 @@ export function StatusPicker({ status, onPick, country, isObserver = false, larg
 // its picker were replaced by a small type box beside the quorum tabs (SeatAddField, mounted
 // by the chair page in CommitteeIdentityBadge), in the sidebar and the pre-session roll call.
 
-// ── MajorityPie ───────────────────────────────────────────────────────────────
-// arcFill: fixed fraction 0–1 for the arc shape (never changes per chart).
-// label:   live-computed number shown next to the arc.
-// color:   always active, these are informational thresholds, not pass/fail.
-export function MajorityPie({ arcFill, color, label }: {
-  arcFill: number; color: string; label: string;
-}) {
-  const r = 13; const circ = 2 * Math.PI * r;
-  return (
-    <div className="flex items-center gap-1">
-      <svg width="32" height="32" viewBox="0 0 32 32">
-        <circle cx="16" cy="16" r={r} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth="5" />
-        <circle cx="16" cy="16" r={r} fill="none" stroke={color} strokeWidth="5"
-          strokeDasharray={circ}
-          strokeDashoffset={circ * (1 - Math.min(arcFill, 1))}
-          strokeLinecap="round"
-          transform="rotate(-90 16 16)"
-          style={{ transition: 'stroke-dashoffset 0.3s' }}
-        />
-      </svg>
-      <span className="text-xs font-bold" style={{ color: '#EDE7D8' }}>{label}</span>
-    </div>
-  );
-}
-
 // How long an optimistic status override survives without the committee row
 // confirming it. Long enough to cover a slow write, short enough that a failed
 // write cannot mask another chair's change for the rest of the session.
@@ -185,20 +159,16 @@ function RollCallPanelInner({
   onAddToList,
   onListIds,
   onRemoveFromList,
-  onCycleStatus,
   onStatusChange,
   onBulkStatusChange,
   onPhaseChange,
   onReorderList,
   isRollCallPhase = false,
-  showStatusSliders = false,
   showBulkActions = false,
   isReadOnly = false,
   isViewOnly = false,
   onCommenterAttempt,
-  isTdT = false,
   isRoomOrderTdT = false,
-  hideIdentity = false,
   speechRunning = false,
   readyDelegateId = null,
   onJoinRequestResolved,
@@ -217,14 +187,6 @@ function RollCallPanelInner({
   onAddToList?: (delegateId: string) => void;
   onListIds?: Set<string>;
   onRemoveFromList?: (delegateId: string) => void;
-  /**
-   * @deprecated Never called. Rapid-click safety now lives in this panel
-   * (pendingStatusRef), which is also the only place that knows an observer
-   * cycles absent → present → absent with no PV step — the parent's cycle
-   * handler does not, so wiring this up would break observer placards.
-   * The parent should drop the prop and its handler.
-   */
-  onCycleStatus?: (delegateId: string) => void;
   onStatusChange?: (delegateId: string, status: DelegateStatus) => void;
   /**
    * Bulk roll call (All present / All P+V / Clear) as ONE parent write. When given, the
@@ -235,7 +197,6 @@ function RollCallPanelInner({
   onPhaseChange?: (phase: string) => void;
   onReorderList?: (newList: { delegateId: string; country: string }[]) => void;
   isRollCallPhase?: boolean;
-  showStatusSliders?: boolean;
   showBulkActions?: boolean;
   isReadOnly?: boolean;
   isViewOnly?: boolean;
@@ -245,17 +206,7 @@ function RollCallPanelInner({
    * Must be STABLE (it is in the memo comparator). UI only (rule 15): nothing is written.
    */
   onCommenterAttempt?: () => void;
-  isTdT?: boolean;
   isRoomOrderTdT?: boolean;
-  /**
-   * Drop this panel's own committee name + topic heading, because the surface
-   * around it already states the committee's identity. The chair sidebar sets
-   * it: CommitteeIdentityBadge sits directly above and owns that identity, so
-   * leaving the heading in printed the committee twice, one line apart, with a
-   * border between the two. The full-screen pre-session roll call has no badge
-   * above it and keeps the heading (the default).
-   */
-  hideIdentity?: boolean;
   /**
    * The chair's speaker clock is running (`timerRunning`). A state flip on press, never a
    * per-second value. Together with the speaker at the top of the queue it is the signal
@@ -530,8 +481,8 @@ function RollCallPanelInner({
 
   // ONE ordering, no toggle. The A-Z / QUEUE switch was removed: chairs left the A-Z
   // roll-call sort on for whole sessions and the queue was unreadable.
-  // - Roll call (isRollCallPhase: pre-session and the resume roll call) and the
-  //   mid-session Roll Call tab (showStatusSliders): plain A-Z.
+  // - Roll call (isRollCallPhase: pre-session, the resume roll call and the mid-session
+  //   Roll Call pop-up): plain A-Z.
   // - Everywhere else: the speaker holding the floor (#1), then the list in order, then
   //   every PRESENT delegate not on the list, A-Z, then every ABSENT one, A-Z (16 Sep 2026,
   //   owner: absent delegations sink to the bottom so the room in front of the chair reads
@@ -558,10 +509,7 @@ function RollCallPanelInner({
     ? [speakerAtTop, ...queueOrdered.filter((d) => d.id !== speakerAtTop.id)]
     : queueOrdered;
 
-  // The mid-session Roll Call tab (showStatusSliders) is taking roll too, so it reads A-Z
-  // exactly like pre-session. Any speech start closes that tab on the chair page, which
-  // switches this back to the queue and the effect below scrolls to the top.
-  const isQueueView = !isRollCallPhase && !showStatusSliders;
+  const isQueueView = !isRollCallPhase;
   // The whole room, always: nothing filters or dims this list any more (the filter field is
   // gone, 16 Sep 2026).
   const filtered = isQueueView ? finalQueueOrdered : alphabetical;
@@ -578,8 +526,8 @@ function RollCallPanelInner({
     const prev = prevSpeechSignalRef.current;
     prevSpeechSignalRef.current = speechSignal;
     if (speechSignal === null || prev === speechSignal) return;
-    // Coming back from the A-Z Roll Call tab: the order just changed wholesale, so start
-    // at the top (the speaker, if any, is #1 there).
+    // Coming back from the A-Z roll call: the order just changed wholesale, so start at
+    // the top (the speaker, if any, is #1 there).
     if (prev === null) { listRef.current?.scrollTo({ top: 0, behavior: 'smooth' }); return; }
     const [id, running] = speechSignal.split('|');
     const [prevId, prevRunning] = (prev ?? '|0').split('|');
@@ -809,12 +757,11 @@ function RollCallPanelInner({
         }
       }}
     >
-      {/* hideIdentity: the surface above already states the committee AND owns the quorum
-          rings (CommitteeIdentityBadge, in the chair sidebar and the pre-session card), so
-          this block keeps only the roll-call bulk actions. No divider: the masthead's own
-          tone ends where the list begins. */}
-      {(!hideIdentity || showBulkActions || showResumeLine) && (
-      <div className={`${isRollCallPhase ? 'px-5' : 'px-4'} ${hideIdentity ? 'pt-2.5' : 'pt-4'} pb-2.5 shrink-0 relative z-10`}>
+      {/* Only the roll-call bulk actions and the resume line: the surface around the panel
+          states the committee and owns the quorum (CommitteeIdentityBadge, the pop-up's
+          header). No divider: the masthead's own tone ends where the list begins. */}
+      {(showBulkActions || showResumeLine) && (
+      <div className={`${isRollCallPhase ? 'px-5' : 'px-4'} pt-2.5 pb-2.5 shrink-0 relative z-10`}>
         {/* The roll call after a suspension: the statuses are the ones kept from the last
             session. One plain line; Begin Session stays one press and nothing is written. */}
         {showResumeLine && (
@@ -822,23 +769,8 @@ function RollCallPanelInner({
             {t('rollcall_resume_kept')}
           </p>
         )}
-        {!hideIdentity && (
-          <>
-            <p className="text-lg font-black leading-tight [overflow-wrap:anywhere] mb-0.5" style={{ color: '#EED98A' }}>{getCommitteeDisplayName(committee.name, language)}</p>
-            {committee.topic && (
-              <p className="text-xs leading-snug line-clamp-2 mb-2" title={committee.topic} style={{ color: 'rgba(238,217,138,0.85)' }}>
-                <span className="font-semibold">{t('rollcall_topic')} </span>{committee.topic}
-              </p>
-            )}
-            <div className="flex gap-1.5">
-              <MajorityPie arcFill={1} color="#2A5A3C" label={`${present}`} />
-              <MajorityPie arcFill={2 / 3} color="#B6871F" label={`${Math.ceil(present * 2 / 3)}`} />
-              <MajorityPie arcFill={0.5} color="#8A7A6A" label={`${Math.floor(present / 2) + 1}`} />
-            </div>
-          </>
-        )}
         {showBulkActions && (
-          <div className={`grid grid-cols-3 ${isRollCallPhase ? 'gap-2.5' : 'gap-2'} ${hideIdentity ? '' : 'mt-2'}`}>
+          <div className={`grid grid-cols-3 ${isRollCallPhase ? 'gap-2.5' : 'gap-2'}`}>
             <button onClick={handleClear} className={bulkBtnCls} style={{ backgroundColor: 'rgba(139,32,32,0.30)', color: '#F6B4B4' }}>{t('rollcall_clear_all')}</button>
             <button onClick={handleAllPresent} className={bulkBtnCls} style={{ backgroundColor: 'rgba(61,122,82,0.40)', color: '#EDE7D8' }}>{t('rollcall_all_present')}</button>
             <button onClick={handleAllPresentVoting} className={bulkBtnCls} style={{ backgroundColor: 'rgba(182,135,31,0.30)', color: '#EED98A' }}>{t('rollcall_all_pv')}</button>
@@ -897,14 +829,13 @@ function RollCallPanelInner({
           // speaking treatment: no gold rim, no microphone, just a quiet caption at #1.
           const isReadyRow = isQueueView && !speakerAtTop && !!readyDelegateId && readyDelegateId === d.id && queuePos === 1;
           // Removable from the floor from this row (chair page, onRemoveCurrentSpeaker).
-          const holdsFloor = !isRollCallPhase && !showStatusSliders && !isReadOnly && !isViewOnly && !committee.endedAt
+          const holdsFloor = !isRollCallPhase && !isReadOnly && !isViewOnly && !committee.endedAt
             && (isCurrentSpeaker || (!!caucus?.currentSpeaker && caucus.currentSpeaker === d.country));
           // An ABSENT row is never added to a list and its attendance never changes here
           // (owner, 13 Oct 2026): attendance changes only through Roll Call. A tap answers
-          // with the "This delegation is Absent" notice instead. Not in roll call and not in
-          // the mid-session Roll Call tab (showStatusSliders), where the slider owns status
-          // and the row is a status row only. Not when read-only or ended.
-          const canNoticeAbsent = !!onAddToList && !isRollCallPhase && !showStatusSliders && !isReadOnly && !committee.endedAt;
+          // with the "This delegation is Absent" notice instead. Not in roll call, where the
+          // picker owns status and the row is a status row only. Not when read-only or ended.
+          const canNoticeAbsent = !!onAddToList && !isRollCallPhase && !isReadOnly && !committee.endedAt;
 
           const handleRowClick = () => {
             // A Commenter's press on a ROW does nothing and says nothing (Oct 2026, owner: the
@@ -930,16 +861,11 @@ function RollCallPanelInner({
           // The row is the button: keyboard users get the same add / remove / absent notice
           // action as a click. Only when the click would do something for this chair.
           const rowActionable = !!onAddToList && !isViewOnly && (!isAbsent || canNoticeAbsent);
-          // The speaker holding the floor, in the queue view (#1) or the A-Z views.
+          // The speaker holding the floor, in the queue view (#1) or the A-Z roll call.
           const isSpeakingRow = isUpNext || isCurrentSpeaker;
-          // The status picker (roll call, Roll Call tab) takes ~120px of the row, so that mode
-          // runs a size down to keep names readable at the sidebar's minimum width.
-          const sliderMode = isRollCallPhase || showStatusSliders;
-          // The full-screen roll call (pre-session and the resume roll call) is the one people
-          // read off a projector: bigger flags, names, slider and observer toggle. The
-          // mid-session Roll Call tab (sidebar) stays compact.
-          const bigRoll = !!isRollCallPhase;
-          // Present vs Present-and-Voting is colour-coded ONLY while taking roll (sliderMode).
+          // The roll call (pre-session, the resume roll call and the Roll Call pop-up) is read
+          // off a projector: bigger flags, names, status picker and observer toggle.
+          // Present vs Present-and-Voting is colour-coded ONLY while taking roll.
           // Outside it both read the same neutral tint.
           // ABSENT IS THE CLEAR STATE (16 Sep 2026): no tint, no dimmed flag, no dimmed name.
           // The backdrop is what marks a delegation as answered (P or PV), so an unanswered
@@ -948,21 +874,21 @@ function RollCallPanelInner({
           const rowBg = isLifted ? '#24503A'
             : isSpeakingRow ? 'rgba(238,217,138,0.14)'
             : isAbsent ? 'transparent'
-            : !sliderMode ? 'rgba(237,231,216,0.07)'
+            : !isRollCallPhase ? 'rgba(237,231,216,0.07)'
             : effectiveStatus === 'present' ? 'rgba(61,122,82,0.26)'
             : 'rgba(182,135,31,0.20)';
           const rowBgHover = isLifted ? '#24503A'
             : isSpeakingRow ? 'rgba(238,217,138,0.20)'
             : isAbsent ? 'rgba(237,231,216,0.06)'
-            : !sliderMode ? 'rgba(237,231,216,0.12)'
+            : !isRollCallPhase ? 'rgba(237,231,216,0.12)'
             : effectiveStatus === 'present' ? 'rgba(61,122,82,0.40)'
             : 'rgba(182,135,31,0.32)';
-          // Queue rows (not roll call, not the Roll Call tab) scale by `q`: 1.1, or 1.155 on a
-          // short screen (useQueueRowScale). Roll call sizes are unchanged.
-          const q = sliderMode ? 1 : queueRowScale;
+          // Queue rows (not roll call) scale by `q`: 1.1, or 1.155 on a short screen
+          // (useQueueRowScale). Roll call sizes are unchanged.
+          const q = isRollCallPhase ? 1 : queueRowScale;
           const qr = (n: number) => Math.round(n * q * 10) / 10;
           // Round flags, 5% up from 48 / 34 / 40 (15 Sep 2026), queue x q (17 Sep 2026).
-          const flagPx = isUpNext ? qr(50) : bigRoll ? 54 : sliderMode ? 34 : qr(42);
+          const flagPx = isUpNext ? qr(50) : isRollCallPhase ? 54 : qr(42);
 
           return (
             <div
@@ -991,20 +917,20 @@ function RollCallPanelInner({
                   if (e.target !== e.currentTarget) return;
                   if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleRowClick(); }
                 } : undefined}
-                className={`group/seat flex items-center ${bigRoll ? 'gap-3.5 px-3 rounded-2xl' : sliderMode ? 'gap-2 px-2.5 rounded-xl' : 'rounded-xl'} focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]/80 transition-[background-color,box-shadow] duration-150 motion-reduce:transition-none bg-[var(--row-bg)] hover:bg-[var(--row-bg-hover)] ${
+                className={`group/seat flex items-center ${isRollCallPhase ? 'gap-3.5 px-3 rounded-2xl' : 'rounded-xl'} focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]/80 transition-[background-color,box-shadow] duration-150 motion-reduce:transition-none bg-[var(--row-bg)] hover:bg-[var(--row-bg-hover)] ${
                   isViewOnly ? ''
-                  : (!isRollCallPhase && !showStatusSliders && onAddToList && (!isAbsent || canNoticeAbsent)) || isRollCallPhase || showStatusSliders
+                  : (onAddToList && (!isAbsent || canNoticeAbsent)) || isRollCallPhase
                     ? 'cursor-pointer'
-                    : isAbsent && !isRollCallPhase && !showStatusSliders
+                    : isAbsent
                     ? 'cursor-not-allowed'
                     : ''
                 }`}
                 style={{
                   ['--row-bg' as string]: rowBg,
                   ['--row-bg-hover' as string]: rowBgHover,
-                  minHeight: isUpNext ? qr(64) : bigRoll ? 70 : sliderMode ? 48 : qr(54),
-                  paddingBlock: bigRoll ? 8 : qr(6),
-                  ...(sliderMode ? null : { gap: qr(12), paddingInline: qr(10) }),
+                  minHeight: isUpNext ? qr(64) : isRollCallPhase ? 70 : qr(54),
+                  paddingBlock: isRollCallPhase ? 8 : qr(6),
+                  ...(isRollCallPhase ? null : { gap: qr(12), paddingInline: qr(10) }),
                   // A lit edge, not a border: the speaker's row reads at a distance.
                   boxShadow: isLifted
                     ? '0 10px 28px rgba(0,0,0,0.38), 0 2px 6px rgba(0,0,0,0.25), inset 0 0 0 1.5px rgba(238,217,138,0.55)'
@@ -1039,7 +965,7 @@ function RollCallPanelInner({
                   )}
                   {/* Remove the seat (roll call only): an X on the flag's top inline-start corner,
                       shown on hover or keyboard focus (always faintly on touch screens). */}
-                  {sliderMode && onRemoveDelegate && !isViewOnly && !isReadOnly && !committee.endedAt
+                  {isRollCallPhase && onRemoveDelegate && !isViewOnly && !isReadOnly && !committee.endedAt
                     && committee.currentSpeaker?.delegateId !== d.id && caucus?.currentSpeaker !== d.country && (
                     <button
                       type="button"
@@ -1048,16 +974,16 @@ function RollCallPanelInner({
                       onClick={(e) => { e.stopPropagation(); onRemoveDelegate(d.id, d.country); }}
                       onKeyDown={(e) => e.stopPropagation()}
                       className="absolute -top-1.5 -start-1.5 z-[2] rounded-full flex items-center justify-center opacity-0 group-hover/flag:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-70 transition-opacity duration-150 hover:bg-[#8B2020] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]"
-                      style={{ width: bigRoll ? 24 : 20, height: bigRoll ? 24 : 20, backgroundColor: '#FAF8F3', color: '#1C1410', boxShadow: '0 1px 4px rgba(0,0,0,0.35)' }}
+                      style={{ width: 24, height: 24, backgroundColor: '#FAF8F3', color: '#1C1410', boxShadow: '0 1px 4px rgba(0,0,0,0.35)' }}
                     >
-                      <X size={bigRoll ? 14 : 12} strokeWidth={2.8} aria-hidden />
+                      <X size={14} strokeWidth={2.8} aria-hidden />
                     </button>
                   )}
                   {/* Observer indicator OUTSIDE roll call (16 Sep 2026, owner): a small gold
                       megaphone on the flag's bottom inline-end edge, on observer rows only, never
                       a control (observer status is set while taking roll, beside the slider).
                       A non-observer row shows nothing. */}
-                  {!sliderMode && isObserver && (
+                  {!isRollCallPhase && isObserver && (
                     <div
                       role="img"
                       aria-label={t('rollcall_observer')}
@@ -1088,10 +1014,10 @@ function RollCallPanelInner({
                       this column is the container); never cut (src/components/SeatName.tsx). */}
                   <SeatName
                     name={getCountryDisplayName(d.country, language)}
-                    max={bigRoll ? 30 : sliderMode ? 14 : 18}
+                    max={isRollCallPhase ? 30 : 18}
                     block
                     subScale={0.72}
-                    fit={{ basePx: isUpNext ? qr(20) : bigRoll ? 21 : sliderMode ? 15.5 : qr(17.7), lines: 2 }}
+                    fit={{ basePx: isUpNext ? qr(20) : isRollCallPhase ? 21 : qr(17.7), lines: 2 }}
                     style={{
                       fontWeight: isUpNext ? 800 : 600,
                       lineHeight: 1.2,
@@ -1102,14 +1028,14 @@ function RollCallPanelInner({
                   />
                   {/* The seat's party (custom committees), under the name. */}
                   {d.groupShort && (
-                    <SeatGroupTag short={d.groupShort} color={d.groupColor} onDark size={sliderMode ? 11.5 : qr(11.5)} />
+                    <SeatGroupTag short={d.groupShort} color={d.groupColor} onDark size={isRollCallPhase ? 11.5 : qr(11.5)} />
                   )}
-                  {isSpeakingRow && !sliderMode && (
+                  {isSpeakingRow && !isRollCallPhase && (
                     <span className="[overflow-wrap:anywhere]" style={{ fontSize: qr(12), fontWeight: 700, lineHeight: 1.3, color: '#EED98A' }}>
                       {t('rollcall_speaking')}
                     </span>
                   )}
-                  {isReadyRow && !sliderMode && (
+                  {isReadyRow && !isRollCallPhase && (
                     <span className="[overflow-wrap:anywhere]" style={{ fontSize: qr(11.5), fontWeight: 600, lineHeight: 1.3, color: 'rgba(238,217,138,0.72)' }}>
                       {t('gsl_on_deck')}
                     </span>
@@ -1121,7 +1047,7 @@ function RollCallPanelInner({
                     Absent says so in words. Present and Present-and-Voting are deliberately NOT
                     told apart here (no PV tag, no tint): the slider carries that distinction
                     while taking roll. */}
-                {!sliderMode && isAbsent && (
+                {!isRollCallPhase && isAbsent && (
                   <span className="shrink-0 font-bold uppercase tracking-wider" style={{ fontSize: qr(11), color: 'rgba(237,231,216,0.72)' }}>{t('rollcall_absent')}</span>
                 )}
                 {/* Reorder grip: drag with a mouse, finger or pen, or ArrowUp / ArrowDown. Faint
@@ -1142,23 +1068,23 @@ function RollCallPanelInner({
                     <GripVertical size={qr(17)} aria-hidden />
                   </button>
                 )}
-                {sliderMode && (
+                {isRollCallPhase && (
                   <div
                     // A Commenter: the picker and the megaphone are inert (their own pointer events
                     // are off), and a press on them raises the "only the Moderator" notice here. It
                     // never falls through to the row, which says nothing for a Commenter.
                     onClick={(e) => { e.stopPropagation(); if (isViewOnly && !isReadOnly && !committee.endedAt) onCommenterAttempt?.(); }}
                     title={isViewOnly && !isReadOnly && onCommenterAttempt ? t('commenter_only_hint') : undefined}
-                    className={`shrink-0 flex items-center ${bigRoll ? 'gap-2.5' : 'gap-1'} ${isReadOnly ? 'pointer-events-none opacity-50' : isViewOnly ? 'opacity-50 cursor-not-allowed [&_*]:pointer-events-none' : ''}`}
+                    className={`shrink-0 flex items-center gap-2.5 ${isReadOnly ? 'pointer-events-none opacity-50' : isViewOnly ? 'opacity-50 cursor-not-allowed [&_*]:pointer-events-none' : ''}`}
                   >
-                    {/* Observer toggle: the megaphone right next to the slider, on every row while
+                    {/* Observer toggle: the megaphone right next to the picker, on every row while
                         taking roll. Gold = observer, faint = not, and an observer says so in the
                         word underneath (16 Sep 2026: the only place the word "observer" appears,
                         and only while roll call is on the screen). Making an observer drops PV to
                         P (toggleObserver). Read-only / Commenter: inert, like the picker. */}
                     {/* Fixed width on EVERY row, observer or not, so the word appearing under one
                         megaphone never shifts the picker column out of line with its neighbours. */}
-                    <span className="shrink-0 relative flex flex-col items-center" style={{ width: bigRoll ? 66 : 50 }}>
+                    <span className="shrink-0 relative flex flex-col items-center" style={{ width: 66 }}>
                     <button
                       type="button"
                       onClick={(e) => { e.stopPropagation(); toggleObserver(d.id, isObserver); }}
@@ -1169,14 +1095,14 @@ function RollCallPanelInner({
                       aria-pressed={isObserver}
                       className="rounded-full flex items-center justify-center shrink-0 transition-[background-color,color,transform,box-shadow] duration-150 active:scale-[0.92] motion-reduce:transition-none focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]/80 hover:brightness-125"
                       style={{
-                        width: bigRoll ? 44 : 26,
-                        height: bigRoll ? 44 : 26,
+                        width: 44,
+                        height: 44,
                         backgroundColor: isObserver ? '#EED98A' : 'rgba(237,231,216,0.06)',
                         color: isObserver ? '#1B3828' : 'rgba(237,231,216,0.42)',
                         boxShadow: isObserver ? '0 1px 3px rgba(0,0,0,0.3)' : 'inset 0 0 0 1.5px rgba(237,231,216,0.14)',
                       }}
                     >
-                      <Megaphone size={bigRoll ? 19 : 13} strokeWidth={2.4} aria-hidden />
+                      <Megaphone size={19} strokeWidth={2.4} aria-hidden />
                     </button>
                     {isObserver && (
                       // Absolutely placed under the megaphone, so the word appearing never makes
@@ -1187,7 +1113,7 @@ function RollCallPanelInner({
                           // centred under the megaphone and sized so the longest locale (fr
                           // OBSERVATEUR) fits the fixed column.
                           className="whitespace-nowrap uppercase"
-                          style={{ fontSize: bigRoll ? 10 : 7.5, fontWeight: 800, letterSpacing: bigRoll ? '0.03em' : 0, lineHeight: 1.1, color: '#EED98A' }}
+                          style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.03em', lineHeight: 1.1, color: '#EED98A' }}
                         >
                           {t('rollcall_observer')}
                         </span>
@@ -1196,13 +1122,13 @@ function RollCallPanelInner({
                     </span>
                     {/* Fixed 3-segment width, so an observer's shorter A/P picker never shifts
                         the megaphone column out of line with the rows around it. */}
-                    <div className="flex justify-start" style={{ width: bigRoll ? 132 : 90 }}>
+                    <div className="flex justify-start" style={{ width: 132 }}>
                       <StatusPicker
                         status={effectiveStatus}
                         onPick={(target) => setStatus(d.id, effectiveStatus, target)}
                         country={getCountryDisplayName(d.country, language)}
                         isObserver={isObserver}
-                        large={bigRoll}
+                        large
                         disabled={isReadOnly || isViewOnly}
                       />
                     </div>
@@ -1246,7 +1172,6 @@ const RollCallPanel = React.memo(RollCallPanelInner, (prev, next) => {
     prev.committee.pendingMotions === next.committee.pendingMotions &&
     prev.committee.endedAt === next.committee.endedAt &&
     prev.isRollCallPhase === next.isRollCallPhase &&
-    prev.showStatusSliders === next.showStatusSliders &&
     // The resume line: messages are compared only through what the line reads, and only
     // while taking roll, so a chat message never re-renders the panel mid-session.
     (!next.isRollCallPhase || heldPriorSession(prev.committee) === heldPriorSession(next.committee)) &&
@@ -1257,7 +1182,6 @@ const RollCallPanel = React.memo(RollCallPanelInner, (prev, next) => {
     prev.isReadOnly === next.isReadOnly &&
     prev.isViewOnly === next.isViewOnly &&
     prev.onCommenterAttempt === next.onCommenterAttempt &&
-    prev.isTdT === next.isTdT &&
     prev.isRoomOrderTdT === next.isRoomOrderTdT &&
     prev.onListIds === next.onListIds &&
     prev.onReorderList === next.onReorderList &&

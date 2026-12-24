@@ -13,7 +13,7 @@
 import { useEffect, useState } from 'react';
 import { Send } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
-import { getAuthedClient } from '@/lib/supabase-auth';
+import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { NEU, NEU_GRADIENTS, OUTFIT, EASE, NeuCard, NeuIconDisc } from '@/components/neu';
 import type { CampaignListItem, CampaignReport } from '@/lib/emailCampaigns';
 import { int, NUM, fmtDate } from './staffBits';
@@ -149,15 +149,17 @@ function CampaignBlock({ r }: { r: CampaignReport }) {
 
 export default function EmailCampaignsCard() {
   const { session, loading: authLoading } = useAuth();
+  const userId = session?.user?.id ?? null;
   const [reports, setReports] = useState<CampaignReport[] | null>(null);
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (authLoading || !session) return;
+    if (authLoading || !userId) return;
     let alive = true;
-    const supabase = getAuthedClient(session.access_token);
     (async () => {
+      const supabase = await getFreshAuthedClient();
+      if (!alive || !supabase) return;
       const { data, error: e } = await supabase.rpc('admin_email_campaigns');
       if (!alive) return;
       if (e) {
@@ -166,16 +168,20 @@ export default function EmailCampaignsCard() {
       }
       const list = (data ?? []) as CampaignListItem[];
       const out: CampaignReport[] = [];
-      for (const c of list.slice(0, 10)) {
-        const { data: rep, error: re } = await supabase.rpc('admin_email_campaign_report', { p_slug: c.slug });
+      // Three at a time: quicker than one by one, without ten reports hitting the database at once.
+      const recent = list.slice(0, 10);
+      for (let i = 0; i < recent.length; i += 3) {
+        const answers = await Promise.all(recent.slice(i, i + 3).map((c) => supabase.rpc('admin_email_campaign_report', { p_slug: c.slug })));
         if (!alive) return;
-        if (re) { setError(re.message); return; }
-        if (rep && (rep as CampaignReport).found) out.push(rep as CampaignReport);
+        for (const { data: rep, error: re } of answers) {
+          if (re) { setError(re.message); return; }
+          if (rep && (rep as CampaignReport).found) out.push(rep as CampaignReport);
+        }
       }
       setReports(out);
     })();
     return () => { alive = false; };
-  }, [authLoading, session]);
+  }, [authLoading, userId]);
 
   return (
     <NeuCard style={{ padding: '18px 20px 20px' }}>

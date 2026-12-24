@@ -7,7 +7,6 @@ import {
 } from 'lucide-react';
 import Portal from '@/components/Portal';
 import { Pill, PillToggle } from '@/app/account/accountUi';
-import { useConfirmModal } from '@/components/ConfirmModal';
 import { InfoHint } from '@/app/manage/[slug]/settings/applicationsUi';
 import QuestionDocRow from '@/components/QuestionDocRow';
 import {
@@ -346,23 +345,6 @@ export function feeDeleteSentence(names: string[]): string {
 /** Deleting a question a special fee uses, asked by the host as a full step (prompt 12). */
 export interface FeeDeleteAsk { names: string[]; onKeep: () => void; onDelete: () => void }
 
-/** In place of a question's footer: deleting it removes the special fees built on it (prompt 5). */
-function FeeDeleteWarning({ names, onKeep, onDelete }: { names: string[]; onKeep: () => void; onDelete: () => void }) {
-  const font = "var(--font-brand), sans-serif";
-  const btn: React.CSSProperties = { minHeight: 40, padding: '0 16px', borderRadius: 12, background: '#FFFFFF', border: 'none', cursor: 'pointer', fontFamily: font, fontSize: 13.5, fontWeight: 700 };
-  return (
-    <div role="alert" className="mt-4 pt-3" style={{ borderTop: '1px solid #EDE7D9' }}>
-      <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontFamily: font, fontSize: 13.5, lineHeight: 1.5, color: '#1C1410' }}>
-        {feeDeleteSentence(names)}
-      </p>
-      <div className="flex items-center gap-2 flex-wrap mt-3">
-        <button type="button" onClick={onKeep} className="focus:outline-none" style={{ ...btn, color: '#1C1410', boxShadow: 'inset 0 0 0 1.5px #1C1410' }}>Keep question</button>
-        <button type="button" onClick={onDelete} className="focus:outline-none" style={{ ...btn, color: '#8B2020', boxShadow: 'inset 0 0 0 1.5px #8B2020' }}>Delete</button>
-      </div>
-    </div>
-  );
-}
-
 type MenuState =
   | { kind: 'type'; blockId: string; anchor: HTMLElement }
   | { kind: 'more'; blockId: string; anchor: HTMLElement }
@@ -370,8 +352,8 @@ type MenuState =
 
 export default function QuestionBuilder({ value, onChange, hasApplications = false, alwaysOpen = false, labelledRail = false, conferenceId, feeQuestions, onFeeDeleteAsk }: {
   /** The host asks instead of the card (Settings' role pop-up, prompt 12): it
-   *  replaces its own content with a "Delete This Question?" step. Absent: the
-   *  strip in the question's card, as before. */
+   *  replaces its own content with a "Delete This Question?" step. Every host
+   *  that passes feeQuestions must pass it. */
   onFeeDeleteAsk?: (ask: FeeDeleteAsk | null) => void;
   value: FormBlock[];
   /** The application form builder (Settings' role pop-up): each question can carry a document. The aid form leaves it out. */
@@ -396,13 +378,10 @@ export default function QuestionBuilder({ value, onChange, hasApplications = fal
   hasApplications?: boolean;
   /** Question id -> the names of the live special fees built on it (Settings'
    *  role pop-up, prompt 5, 30 Nov 2026). Deleting such a question asks first,
-   *  in the question's own card: the database removes the fee with it. Absent
-   *  or empty (the aid form): nothing changes. */
+   *  through onFeeDeleteAsk. Absent or empty (the aid form): nothing changes. */
   feeQuestions?: Record<string, string[]>;
 }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  // The question whose Delete is waiting on the special-fee warning.
-  const [feeAsk, setFeeAsk] = useState<string | null>(null);
   const [menu, setMenu] = useState<MenuState>(null);
   // Which optional fields the organizer has asked to see on a given block.
   const [extras, setExtras] = useState<Record<string, { help?: boolean; placeholder?: boolean }>>({});
@@ -427,7 +406,6 @@ export default function QuestionBuilder({ value, onChange, hasApplications = fal
     if (next.has(id)) next.delete(id); else next.add(id);
     return next;
   });
-  const { modal: confirmModal } = useConfirmModal();
 
   const wrapperRef = useRef<HTMLDivElement | null>(null);
   const stackRef = useRef<HTMLDivElement | null>(null);
@@ -528,19 +506,14 @@ export default function QuestionBuilder({ value, onChange, hasApplications = fal
     const block = value.find(b => b.id === id);
     if (!block) return;
     if (!confirmed && block.kind === 'question' && (feeQuestions?.[id]?.length ?? 0) > 0) {
-      if (onFeeDeleteAsk) {
-        onFeeDeleteAsk({
-          names: feeQuestions?.[id] ?? [],
-          onKeep: () => onFeeDeleteAsk(null),
-          // The latest handleDelete, so the delete acts on the form as it is now.
-          onDelete: () => { onFeeDeleteAsk(null); deleteRef.current(id, true); },
-        });
-        return;
-      }
-      setFeeAsk(id);
+      onFeeDeleteAsk?.({
+        names: feeQuestions?.[id] ?? [],
+        onKeep: () => onFeeDeleteAsk(null),
+        // The latest handleDelete, so the delete acts on the form as it is now.
+        onDelete: () => { onFeeDeleteAsk(null); deleteRef.current(id, true); },
+      });
       return;
     }
-    if (feeAsk === id) setFeeAsk(null);
     if (selectedId === id) setSelectedId(null);
     if (block.kind === 'question' && !newIds.has(id)) {
       // Could already have answers: keep it in the stored form, marked
@@ -598,7 +571,8 @@ export default function QuestionBuilder({ value, onChange, hasApplications = fal
                 No questions yet.
               </p>
             ) : (
-              activeBlocks.map((block, idx) => {
+              <>
+              {activeBlocks.map((block, idx) => {
                 const owner = alwaysOpen ? ownerOf.get(block.id) : undefined;
                 if (owner && folded.has(owner)) return null;
                 const selected = selectedId === block.id;
@@ -640,8 +614,7 @@ export default function QuestionBuilder({ value, onChange, hasApplications = fal
                           backgroundColor: '#1B3828',
                           borderTopLeftRadius: '10px', borderTopRightRadius: '10px',
                           color: '#EED98A', fontFamily: "var(--font-brand), sans-serif",
-                          fontSize: '11px', fontWeight: 800, letterSpacing: '0.1em',
-                          textTransform: 'uppercase',
+                          fontSize: '13px', fontWeight: 700,
                         }}
                       >
                         <span className="inline-flex items-center gap-1.5">
@@ -840,13 +813,6 @@ export default function QuestionBuilder({ value, onChange, hasApplications = fal
                               />
                             )}
 
-                            {feeAsk === block.id ? (
-                              <FeeDeleteWarning
-                                names={feeQuestions?.[block.id] ?? []}
-                                onKeep={() => setFeeAsk(null)}
-                                onDelete={() => handleDelete(block.id, true)}
-                              />
-                            ) : (
                             <div className="flex items-center justify-end gap-1 mt-4 pt-2.5" style={{ borderTop: '1px solid #EDE7D9' }}>
                               <button
                                 type="button"
@@ -893,7 +859,6 @@ export default function QuestionBuilder({ value, onChange, hasApplications = fal
                                 <MoreVertical size={16} />
                               </button>
                             </div>
-                            )}
                           </>
                         ) : (
                           <div className="pb-4">
@@ -949,7 +914,19 @@ export default function QuestionBuilder({ value, onChange, hasApplications = fal
                     </div>
                   </div>
                 );
-              })
+              })}
+              {/* Below the last card: the only way to drop a question at the very end. */}
+              {dragIndex !== null && (
+                <div
+                  className="flex items-center"
+                  style={{ height: 44, marginTop: -8 }}
+                  onDragOver={(e) => { e.preventDefault(); setDragOverIndex(activeBlocks.length); }}
+                  onDrop={() => handleDrop(activeBlocks.length)}
+                >
+                  <div className="h-0.5 flex-1 rounded-full mx-2" style={{ backgroundColor: dragOverIndex === activeBlocks.length ? '#1B3828' : 'transparent' }} />
+                </div>
+              )}
+              </>
             )}
           </div>
 
@@ -1026,7 +1003,6 @@ export default function QuestionBuilder({ value, onChange, hasApplications = fal
         </AnchoredMenu>
       )}
 
-      {confirmModal}
     </>
   );
 }

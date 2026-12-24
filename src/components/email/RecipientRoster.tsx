@@ -26,6 +26,7 @@ import ProfileLink from '@/components/ProfileLink';
 import { NEU, OUTFIT, EASE } from '@/components/neu';
 import { SOFT, AMBER_INK, CARD_BORDER } from '@/app/manage/[slug]/live/tokens';
 import type { ReachGroup, ReachPerson } from './AudienceReach';
+import PersonFace from '@/components/PersonFace';
 
 const FOREST = '#1B3828';
 const INK = '#1C1410';
@@ -160,22 +161,7 @@ export default function RecipientRoster({
                   >
                     <ProfileLink userId={p.userId} name={p.name}>
                       <span className="flex items-center gap-2 min-w-0">
-                        {p.avatarUrl ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={p.avatarUrl}
-                            alt=""
-                            className="rounded-full object-cover flex-shrink-0"
-                            style={{ width: 26, height: 26, outline: '1px solid rgba(0,0,0,0.1)', outlineOffset: -1 }}
-                          />
-                        ) : (
-                          <span
-                            className="flex items-center justify-center rounded-full flex-shrink-0"
-                            style={{ width: 26, height: 26, backgroundColor: 'rgba(27,56,40,0.1)', color: FOREST, fontSize: 11, fontWeight: 800, fontFamily: OUTFIT }}
-                          >
-                            {p.name.charAt(0).toUpperCase()}
-                          </span>
-                        )}
+                        <PersonFace name={p.name} url={p.avatarUrl} size={26} />
                         {/* THREE LINES, IN ORDER OF WHAT IS ASKED FIRST: who,
                             what address, then what they are doing here. The
                             name gets a line to ITSELF, a role chip beside it
@@ -198,12 +184,10 @@ export default function RecipientRoster({
                               <span
                                 className="flex-shrink-0"
                                 style={{
-                                  fontFamily: OUTFIT, fontSize: 8.5, fontWeight: 800, letterSpacing: '0.04em',
-                                  padding: '1px 5px', borderRadius: 999,
-                                  backgroundColor: 'rgba(27,56,40,0.08)', color: FOREST,
+                                  fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: FOREST,
                                 }}
                               >
-                                {p.roleLabel.toUpperCase()}
+                                {p.roleLabel}
                               </span>
                             )}
                             {p.optedOut && (
@@ -211,14 +195,11 @@ export default function RecipientRoster({
                                 className="flex-shrink-0 inline-flex items-center gap-1"
                                 title="This person turned off marketing emails, so they are left off automatically."
                                 style={{
-                                  fontFamily: OUTFIT, fontSize: 8.5, fontWeight: 800,
-                                  padding: '1px 5px', borderRadius: 999,
-                                  backgroundColor: 'rgba(126,81,40,0.10)', color: AMBER_INK,
-                                  border: '1px solid rgba(126,81,40,0.28)',
+                                  fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: AMBER_INK,
                                 }}
                               >
                                 <AlertTriangle size={9} strokeWidth={2.8} />
-                                SAID NO
+                                No marketing emails
                               </span>
                             )}
                             {detail && detail !== email && (

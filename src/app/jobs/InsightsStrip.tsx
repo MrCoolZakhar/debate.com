@@ -83,7 +83,7 @@ export default function InsightsStrip({ insights, locked }: { insights: unknown;
       <div className="gv-ins-frost" aria-hidden />
       <div className="gv-ins-lockrow">
         <span className="gv-ins-lock" aria-hidden><Lock size={18} strokeWidth={2.4} /></span>
-        <p className="gv-ins-pitch">See who&apos;s applying, how fast it fills and whether organizers are reviewing</p>
+        <p className="gv-ins-pitch">See how many have applied, when it closes and whether organizers are reviewing</p>
         <GoldButton onClick={() => openUnlimitedPopup()} className="gv-ins-cta" style={{ textTransform: 'none', letterSpacing: '0.01em' }}>Get Unlimited</GoldButton>
       </div>
     </section>

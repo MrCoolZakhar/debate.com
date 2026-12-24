@@ -188,7 +188,7 @@ export default function Tools() {
       </div>
       <div className={styles.onWide}>
         <Mini w={1260} max={1392}>
-          <div className={styles.flock} style={{ position: 'relative', height: u(690) }}>
+          <div style={{ position: 'relative', height: u(690) }}>
             <Apps at={{
               sheet: { left: u(24), top: u(44), width: u(420), transform: 'rotate(-3deg)' },
               map: { right: u(24), top: u(38), width: u(420), transform: 'rotate(3deg)' },

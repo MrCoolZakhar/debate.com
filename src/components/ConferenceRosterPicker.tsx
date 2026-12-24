@@ -14,6 +14,8 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { Globe, Users, PenLine, Megaphone, Info, ArrowDownAZ, X, ImagePlus, Replace, FolderInput, Plus, Check, GripVertical } from 'lucide-react';
 import Portal from '@/components/Portal';
+import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT } from '@/components/ModalOverlay';
+import CrispButton from '@/components/CrispButton';
 import GSelect from '@/components/GSelect';
 // One implementation of "where may a fixed layer be drawn" (keyboard-aware).
 import { viewBox, useReposition } from '@/lib/visualViewport';
@@ -1026,7 +1028,7 @@ export function ConferenceRosterSelected({
   }, [applyFor, value, canSeatArt]);
   const sameGroupCount = applyRow?.groupId ? applyTargets.filter(({ r }) => r.groupId === applyRow.groupId).length : 0;
 
-  const noun = isCustom ? 'seats' : isCharacter ? 'characters' : 'countries';
+  const noun = isCustom ? 'members' : isCharacter ? 'characters' : 'countries';
   const openGroup = groupOpenId ? groups.find((g) => g.id === groupOpenId) ?? null : null;
   const dragEnabled = hasGroups;
   const popupMembers = useMemo(
@@ -1057,7 +1059,7 @@ export function ConferenceRosterSelected({
                 {value.length}
               </span>
               <span style={{ fontSize: 15, fontWeight: 800, color: '#1B3828', fontFamily: "var(--font-brand), sans-serif", whiteSpace: 'nowrap' }}>
-                {value.length === 1 ? (isCustom ? 'seat' : isCharacter ? 'character' : 'country') : noun}
+                {value.length === 1 ? (isCustom ? 'member' : isCharacter ? 'character' : 'country') : noun}
               </span>
             </>
           ) : (
@@ -1118,14 +1120,14 @@ export function ConferenceRosterSelected({
           {value.length > 0 && (
             <button
               onClick={() => { onChange([]); setApplyFor(null); setChooser(null); }}
-              className="text-xs font-bold uppercase tracking-wide transition-colors focus:outline-none"
+              className="text-xs font-bold transition-colors focus:outline-none"
               style={panel
-                ? { color: '#544B3E', fontFamily: "var(--font-brand), sans-serif", fontWeight: 800, fontSize: 11, letterSpacing: '0.1em', whiteSpace: 'nowrap', padding: '6px 8px', borderRadius: 8 }
-                : { color: '#9A8A78', fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: 9, whiteSpace: 'nowrap' }}
+                ? { color: '#544B3E', fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: 13, whiteSpace: 'nowrap', padding: '6px 8px', borderRadius: 8 }
+                : { color: '#9A8A78', fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: 11.5, whiteSpace: 'nowrap' }}
               onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.color = '#8B2020'; }}
               onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.color = panel ? '#544B3E' : '#9A8A78'; }}
             >
-              CLEAR ALL
+              Clear all
             </button>
           )}
         </div>
@@ -1175,8 +1177,7 @@ export function ConferenceRosterSelected({
                 title={active ? 'Sorted. Click to restore added order' : `Sort by ${opt.key === 'az' ? 'name' : 'importance'}`}
                 className="inline-flex items-center gap-1 rounded-md px-2 py-1 transition-colors focus:outline-none"
                 style={{
-                  fontFamily: "var(--font-brand), sans-serif", fontSize: 9.5, fontWeight: 700,
-                  textTransform: 'uppercase', letterSpacing: '0.05em',
+                  fontFamily: "var(--font-brand), sans-serif", fontSize: 11.5, fontWeight: 700,
                   color: active ? '#EED98A' : '#6E5F4E',
                   backgroundColor: active ? '#1B3828' : 'transparent',
                   boxShadow: active ? '0 1px 3px rgba(27,56,40,0.22)' : undefined,
@@ -1651,7 +1652,7 @@ export function ConferenceRosterPicker({ mode, value, onChange, showSelected = t
                 <button
                   key={key}
                   onClick={() => addBundle(key)}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold uppercase tracking-wide transition-all"
+                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all"
                   style={{ backgroundColor: '#FAF8F3', color: '#1B3828', border: '1px solid #DDD4C0', fontFamily: "var(--font-brand), sans-serif" }}
                   onMouseEnter={(e) => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = '#1B3828'; el.style.color = '#EED98A'; el.style.borderColor = '#1B3828'; }}
                   onMouseLeave={(e) => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = '#FAF8F3'; el.style.color = '#1B3828'; el.style.borderColor = '#DDD4C0'; }}
@@ -1693,9 +1694,9 @@ export function ConferenceRosterPicker({ mode, value, onChange, showSelected = t
             <button
               onClick={handlePaste}
               disabled={!pasteText.trim()}
-              className="px-4 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wide transition-all disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none"
-              style={{ backgroundColor: '#1B3828', color: '#EED98A', fontFamily: "var(--font-brand), sans-serif" }}
-              onMouseEnter={(e) => { if (pasteText.trim()) (e.currentTarget as HTMLElement).style.backgroundColor = '#2A5A3C'; }}
+              className="px-4 py-1.5 rounded-[9px] text-[13px] font-bold transition-all disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none"
+              style={{ backgroundColor: '#1B3828', color: '#FFFFFF', fontFamily: "var(--font-brand), sans-serif" }}
+              onMouseEnter={(e) => { if (pasteText.trim()) (e.currentTarget as HTMLElement).style.backgroundColor = '#234733'; }}
               onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = '#1B3828'; }}
             >
               {isCharacter ? 'Add All' : 'Auto-Match'}
@@ -1718,14 +1719,10 @@ export function ConferenceRosterPicker({ mode, value, onChange, showSelected = t
 
       {/* Paste review overlay (country mode) — sits above the editor modal */}
       {review && (
-        <div
-          className="fixed inset-0 z-[60] flex items-center justify-center p-4"
-          style={{ background: 'rgba(5,4,3,0.5)', backdropFilter: 'blur(4px)' }}
-          onMouseDown={(e) => { if (e.target === e.currentTarget) setReview(null); }}
-        >
-          <div className="w-full max-w-md flex flex-col rounded-2xl shadow-2xl overflow-hidden" style={{ backgroundColor: '#FAF8F3', border: '1px solid #DDD4C0', maxHeight: '78%' }}>
+        <ModalOverlay onClose={() => setReview(null)} label="Review pasted list" paddingClassName="px-4 py-10 z-[1300]!">
+          <div className="flex flex-col shadow-2xl overflow-hidden" style={{ width: 448, maxWidth: 'calc(100vw - 32px)', borderRadius: 28, backgroundColor: '#FAF8F3', border: '1px solid #DDD4C0', maxHeight: MODAL_PANEL_MAX_HEIGHT }}>
             <div className="px-6 py-4 shrink-0" style={{ borderBottom: '1px solid #DDD4C0' }}>
-              <h2 className="text-lg font-black uppercase tracking-wide" style={{ color: '#1B3828', letterSpacing: '0.04em', fontFamily: "var(--font-brand), sans-serif" }}>Review pasted list</h2>
+              <h2 className="text-lg font-black" style={{ color: '#1B3828', fontFamily: "var(--font-brand), sans-serif" }}>Review Pasted List</h2>
               <p className="text-xs mt-0.5" style={{ color: '#9A8A78', fontFamily: "var(--font-brand), sans-serif" }}>{review.length} to add. Edit any custom names before confirming.</p>
             </div>
             <div className="flex-1 overflow-y-auto min-h-0">
@@ -1755,13 +1752,13 @@ export function ConferenceRosterPicker({ mode, value, onChange, showSelected = t
               })}
             </div>
             <div className="flex items-center gap-3 px-6 py-4 shrink-0" style={{ borderTop: '1px solid #DDD4C0' }}>
-              <button onClick={() => setReview(null)} className="gv-lift px-5 py-3 rounded-xl font-bold text-xs uppercase tracking-wide transition-colors focus:outline-none" style={{ color: '#6A5A4A', backgroundColor: '#EDE7D8', border: '1px solid #DDD4C0', fontFamily: "var(--font-brand), sans-serif" }}>Cancel</button>
-              <button onClick={commitReview} disabled={review.length === 0} className="gv-lift flex-1 py-3 rounded-xl font-black text-sm uppercase tracking-widest transition-all disabled:opacity-30 focus:outline-none" style={{ backgroundColor: '#1B3828', color: '#EED98A', fontFamily: "var(--font-brand), sans-serif" }}>
+              <CrispButton tone="line" onClick={() => setReview(null)}>Cancel</CrispButton>
+              <CrispButton tone="forest" onClick={commitReview} disabled={review.length === 0} className="flex-1">
                 Add {review.length}
-              </button>
+              </CrispButton>
             </div>
           </div>
-        </div>
+        </ModalOverlay>
       )}
     </div>
   );

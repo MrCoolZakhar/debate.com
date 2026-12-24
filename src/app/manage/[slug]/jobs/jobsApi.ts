@@ -337,12 +337,6 @@ export async function conferenceInvites(confId: string): Promise<{ ok: true; inv
   }
 }
 
-// ── Prompt 14: "Do it Later" on the first-time onboarding ──────────────────
-/** Records "Do it Later" (conferences.jobs_later_at) and recomputes the checkmark. */
-export function jobOnboardingLater(confId: string) {
-  return call<Record<string, never>>('job_onboarding_later', { p_conf: confId }, 'We could not save that. Try again.');
-}
-
 // ── Prompt 72: who is behind a listing's numbers, and a person's whole CV ──
 
 export type ListingPersonStage = 'started' | 'not_a_match' | 'applied';

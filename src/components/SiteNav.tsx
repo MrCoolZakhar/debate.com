@@ -3,7 +3,7 @@
 // Hover, tap or focus prefetch instead of viewport prefetch (Vercel cost, owner 30 Nov 2026): every page drew
 // these links, so each view pre-loaded every route they point at. Same props and look as next/link.
 import Link from '@/app/conferences/IntentLink';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useState, useEffect, useRef, useMemo, type CSSProperties } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { useLanguage, useT } from '@/contexts/LanguageContext';
@@ -25,20 +25,11 @@ import AdventNavButton from '@/components/advent/AdventNavButton';
 import ActivityNotices from '@/components/profile/ActivityNotices';
 import { useMyActivity, useOpenSeenState, markActivitySeen, attentionRows, endActivityOpening } from '@/lib/myActivity';
 
-// Six items (Peter, 22 Dec 2026): Start Session, List your Conference, Explore, Games, Store,
-// Contact. The job board is part of Explore now (/jobs still works and lights Explore). History: five one-word items (owner, 25 Sep 2026): Sessions, Create,
-// Explore, Pricing, Contact (Help until 18 Oct 2026). Sentence case since the owner's taste boards (25 Sep
-// 2026: no tracked capitals; the active item is ink with a short forest
-// underline, Airbnb's category-rail manner, not a forest pill). No stacked
-// kicker words any more. CREATE is a plain link to /create, the chooser page
-// (a committee or a conference; since 25 Sep 2026 the session creator lives at
-// /create/sessions). Home, About us and Contact left the nav; the footer and
-// the profile menu carry them. The five items are EQUAL columns.
-// Two items carry a small kicker word stacked above them (owner, 25 Sep 2026:
-// "'start' session with the start being smaller on top, the same with 'list
-// your' conference"). They replace the old Sessions and Create items: Start /
-// Session goes to the sessions landing, List your / Conference straight into
-// creating a conference. The /create chooser is still reachable from those.
+// Six equal items (Peter, 22 Dec 2026): Start Session, List your Conference,
+// Explore, Games, Store, Contact. The job board lives under Explore (/jobs still
+// works and lights Explore). Sentence case, no tracked capitals; the active item
+// is ink with a short forest underline. Start Session and List your Conference
+// carry a small kicker word stacked above.
 const NAV_LINKS_CONFIG: ReadonlyArray<{
   en: string; es: string; fr: string; ar: string; pt: string;
   kicker?: { en: string; es: string; fr: string; ar: string; pt: string };
@@ -100,21 +91,12 @@ function isNavLinkActive(pathname: string | null, href: string | null): boolean 
 }
 
 interface SiteNavProps {
-  /** No-op since 25 Sep 2026: there is ONE wordmark (BrandLogo). Still
-   *  accepted because other pages pass it. */
-  logoOverride?: { src: string; alt: string };
-  /** No-op since 25 Sep 2026: the Conferences / Sessions lockups are retired
-   *  and every header shows the one Gavelling wordmark. Still accepted because
-   *  other pages pass it. */
-  brand?: 'conferences' | 'sessions';
   /**
    * Overlay mode: the header floats transparently over the page's hero media
    * instead of occupying a 72px ivory strip that cuts the hero off at the top.
    * Ink-colored controls switch to light-on-dark treatment.
    */
   overlay?: boolean;
-  /** Overlay mode only: push the header down this many px, for a hero drawn as an inset card. */
-  drop?: number;
   /**
    * Hide the language (globe) toggle. Used on conference-side surfaces that
    * are not translated yet, so the toggle would offer no working choices.
@@ -123,15 +105,12 @@ interface SiteNavProps {
 }
 
 export default function SiteNav(props: SiteNavProps = {}) {
-  // `logoOverride` and `brand` are still accepted (other pages pass them) but
-  // no longer read: there is ONE wordmark since 25 Sep 2026.
-  const { overlay = false, drop = 0, hideLanguage: hideLanguageProp = false } = props;
+  const { overlay = false, hideLanguage: hideLanguageProp = false } = props;
   const pathname = usePathname();
   // Languages are a sessions feature: every conferences-side page is English
   // only and shows no switcher (owner, 18 Sep 2026).
   const hideLanguage = hideLanguageProp || !isSessionsPath(pathname);
   const [requestLangOpen, setRequestLangOpen] = useState(false);
-  const router = useRouter();
   const [hovered, setHovered] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [showLangMenu, setShowLangMenu] = useState(false);
@@ -261,9 +240,9 @@ export default function SiteNav(props: SiteNavProps = {}) {
     scrolls, fix"): the pill is FIXED again, at the same 72px band it sits in at scroll
     top, z-40. The collisions below are handled at the sticky bars instead: on desktop
     (lg+, the only widths the pill exists at: six items (Start Session, List your Conference,
-    Explore, Job Board, Pricing, Contact since 19 Oct 2026) fit from 1024px with the 28px logo,
+    Explore, Games, Store, Contact) fit from 1024px with the 28px logo,
     12px items and, below 1200px, the language toggle as its globe alone; under 1024 the phone
-    menu takes over, as it did for five; see the arithmetic at itemStyle) every sticky bar on a page with this nav
+    menu takes over, as before; see the arithmetic at itemStyle) every sticky bar on a page with this nav
     sticks at 84px or lower (conference page tabs and rail, explore filters; roles and
     account already did). A NEW sticky bar on a page with SiteNav must do the same.
 
@@ -282,7 +261,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
     <div
       className="hidden lg:flex fixed top-0 left-1/2 -translate-x-1/2 items-center pointer-events-none"
       // The Motion to Save bar (src/components/store/SaleBar.tsx) publishes how much of it is on screen.
-      style={{ zIndex: 40, height: 72, top: drop ? `calc(var(--gv-sale-bar-offset, 0px) + ${drop}px)` : 'var(--gv-sale-bar-offset, 0px)' }}
+      style={{ zIndex: 40, height: 72, top: 'var(--gv-sale-bar-offset, 0px)' }}
     >
         <div
           className="rounded-full pointer-events-auto"
@@ -388,12 +367,12 @@ export default function SiteNav(props: SiteNavProps = {}) {
     <>
       <nav
         className={`${overlay ? 'absolute top-0 left-0 right-0' : 'relative'} z-30 flex items-center justify-between px-6 md:px-14 shrink-0`}
-        style={{ height: '72px', top: overlay && drop ? drop : undefined }}
+        style={{ height: '72px' }}
       >
         {desktopPill}
         {/* Logo + language toggle (left side) */}
         <div className="flex items-center gap-1">
-          {/* ONE wordmark (BrandLogo, /gavelling-logo.png), linked to /, white
+          {/* ONE wordmark (BrandLogo), linked to /, white
               over hero media. `height` is the height of the visible WORD (the
               file carries large transparent margins that BrandLogo crops), so
               28px here (32 until 19 Oct 2026, made a little smaller so six nav
@@ -413,7 +392,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
               <button
                 onClick={() => setShowLangMenu((v) => !v)}
                 className="flex items-center gap-1.5 px-3 py-2 rounded-xl transition-colors focus:outline-none"
-                style={{ color: overlay ? '#EDE7D8' : '#1B3828', fontSize: '12px', fontWeight: 700, letterSpacing: '0.06em', textShadow: overlay ? '0 1px 4px rgba(0,0,0,0.35)' : undefined }}
+                style={{ color: overlay ? '#EDE7D8' : '#1B3828', fontSize: '12px', fontWeight: 700, textShadow: overlay ? '0 1px 4px rgba(0,0,0,0.35)' : undefined }}
                 onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = overlay ? 'rgba(250,248,243,0.14)' : 'rgba(27,56,40,0.07)'; }}
                 onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
               >
@@ -442,7 +421,6 @@ export default function SiteNav(props: SiteNavProps = {}) {
                       color: language === lang ? '#1B3828' : '#9A8A78',
                       fontWeight: language === lang ? 800 : 600,
                       fontFamily: "var(--font-brand), sans-serif",
-                      letterSpacing: '0.04em',
                       backgroundColor: 'transparent',
                       border: 'none',
                       cursor: 'pointer',
@@ -503,7 +481,6 @@ export default function SiteNav(props: SiteNavProps = {}) {
                 padding: '7px 16px 7px 14px',
                 fontSize: '13px',
                 fontWeight: 700,
-                letterSpacing: '0.04em',
                 fontFamily: "var(--font-brand), sans-serif",
                 transition: 'background-color 150ms ease',
               }}
@@ -601,7 +578,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
         inert={!menuOpen}
         aria-hidden={!menuOpen}
         style={{
-          top: overlay ? `${72 + drop}px` : undefined,
+          top: overlay ? '72px' : undefined,
           // Measured, never guessed — see the sheetMax effect above.
           maxHeight: menuOpen ? `${sheetMax}px` : '0px',
           // Only a sheet that genuinely does not fit scrolls; `overflow-hidden`
@@ -643,7 +620,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
                 className={rowClass}
                 style={rowStyle}
               >
-                {link.kicker ? `${link.kicker} ${link.label.toLowerCase()}` : link.label}
+                {link.kicker ? `${link.kicker} ${(language === 'de' ? link.label : link.label.toLowerCase())}` : link.label}
                 {link.bubble && <NavBubble tone={link.bubble.tone} text={link.bubble.text} />}
               </Link>
             );
@@ -665,7 +642,6 @@ export default function SiteNav(props: SiteNavProps = {}) {
                       color: language === lang ? '#EED98A' : '#1B3828',
                       border: language === lang ? 'none' : '1px solid rgba(27,56,40,0.18)',
                       fontFamily: "var(--font-brand), sans-serif",
-                      letterSpacing: '0.06em',
                       cursor: 'pointer',
                     }}
                   >
@@ -773,17 +749,14 @@ export default function SiteNav(props: SiteNavProps = {}) {
               style={{
                 display: 'block',
                 padding: '13px 16px',
-                fontSize: '14px',
-                fontWeight: 800,
-                letterSpacing: '0.1em',
-                textTransform: 'uppercase',
-                color: '#1B3828',
-                background: 'transparent',
+                fontSize: '16px',
+                fontWeight: 700,
+                color: '#1C1410',
+                background: '#EED98A',
+                borderRadius: '9999px',
                 border: 'none',
                 textAlign: 'center',
-                textDecoration: 'underline',
-                textUnderlineOffset: '4px',
-                textDecorationThickness: '1.5px',
+                textDecoration: 'none',
                 fontFamily: "var(--font-brand), sans-serif",
               }}
             >

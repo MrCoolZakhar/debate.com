@@ -9,7 +9,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
-import { ClipboardList, CreditCard, FileText, FolderOpen, Gavel, Landmark, LayoutDashboard, LifeBuoy, LogOut, MessageCircle, Pencil, Radio, Trophy, Users, X } from 'lucide-react';
+import { ClipboardList, CreditCard, FileText, FolderOpen, Gavel, Landmark, LayoutDashboard, LifeBuoy, LogOut, Pencil, Radio, Trophy, Users, X } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { roleFeeToday } from '@/lib/freeRegistration';
@@ -28,6 +28,7 @@ import PressDeskEntry from './PressDeskEntry';
 import CrisisEntry from './CrisisEntry';
 import { DashboardShell, DashCard, OutlineLink, Pane, StatusRow, NextStepCard, NextStepReportProvider, useNextStepSlot, appStatusMark, nextStepSentence, type DashSection, type NextStep, type StatusRowInput } from './dashboardKit';
 import PaymentPane from './PaymentPane';
+import EmailReachNote from '@/components/EmailReachNote';
 import DelegateParticipant from './DelegateParticipant';
 import AdvisorParticipant from './AdvisorParticipant';
 import ChairParticipant from './ChairParticipant';
@@ -674,6 +675,7 @@ export default function ParticipantView({
 
   return (
     <div className="flex flex-col gap-5">
+      <EmailReachNote conferenceName={conferenceName || 'This conference'} />
       {justClaimedCount > 0 && !claimNoticeDismissed && (
         <SectionCard className="!py-3 !px-5">
           <div className="flex items-center justify-between gap-3">
@@ -796,7 +798,7 @@ export default function ParticipantView({
             <WithdrawnCard conferenceSlug={conferenceSlug} role={selected.role} />
           ) : (
             // Payment and role content are meaningless once rejected, replaces
-            // both rather than gating them (a rejection isn't a PayGate state).
+            // both rather than gating them (a rejection isn't a pay-gate state).
             <RejectedCard
               conferenceSlug={conferenceSlug}
               role={selected.role}
@@ -953,7 +955,7 @@ export default function ParticipantView({
             )}
 
             {/* Questions & requests, never gated. */}
-            <Pane show={activeSection === 'support'} title="Ask the Organisers" icon={MessageCircle} anchor="ask-organisers">
+            <Pane show={activeSection === 'support'} anchor="ask-organisers">
               <RequestsPanel conferenceId={conferenceId} applicationId={selected.id} myApplications={myApplications} activeRole={selected.role} />
             </Pane>
           </div>

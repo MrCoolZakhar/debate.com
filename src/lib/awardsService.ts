@@ -93,11 +93,12 @@ export async function loadCommitteeAwards(
   return withLiveRecipientNames(supabase, (data ?? []) as unknown as ConferenceAwardRow[]);
 }
 
-/** Published honours only (what the RLS exposes to everyone), for the public honour roll. */
+/** Published honours only (what the RLS exposes to everyone), for the public honour roll.
+ *  null when the read failed. */
 export async function loadPublishedAwards(
   supabase: SupabaseClient,
   conferenceId: string,
-): Promise<ConferenceAwardRow[]> {
+): Promise<ConferenceAwardRow[] | null> {
   const { data, error } = await supabase
     .from('conference_awards')
     .select(AWARD_COLUMNS)
@@ -106,7 +107,7 @@ export async function loadPublishedAwards(
     .order('award_type');
   if (error) {
     console.error('[awards] published load failed:', error);
-    return [];
+    return null;
   }
   return withLiveRecipientNames(supabase, (data ?? []) as unknown as ConferenceAwardRow[]);
 }
@@ -167,31 +168,6 @@ export async function deleteNomination(supabase: SupabaseClient, id: string): Pr
   if (error) return friendlyAwardError(error.message);
   if (!data) return 'This Awards Selection is locked, so the nomination could not be removed.';
   return null;
-}
-
-/** Organiser-only: assign a delegation award to a society. */
-export async function createDelegationAward(
-  supabase: SupabaseClient,
-  assignedBy: string,
-  input: { conferenceId: string; awardType: string; awardLabel: string; societyId: string; recipientName: string; rationale?: string | null },
-): Promise<{ row: ConferenceAwardRow | null; error: string | null }> {
-  const { data, error } = await supabase
-    .from('conference_awards')
-    .insert({
-      conference_id: input.conferenceId,
-      conference_committee_id: null,
-      assigned_by: assignedBy,
-      award_type: input.awardType,
-      award_label: input.awardLabel,
-      society_id: input.societyId,
-      recipient_name: input.recipientName,
-      rationale: input.rationale ?? null,
-      status: 'approved',
-    })
-    .select(AWARD_COLUMNS)
-    .single();
-  if (error) return { row: null, error: friendlyAwardError(error.message) };
-  return { row: data as unknown as ConferenceAwardRow, error: null };
 }
 
 // ── Lifecycle RPCs ──────────────────────────────────────────────────────────

@@ -33,7 +33,7 @@ import GSelect from '@/components/GSelect';
 import { HoverHint, InfoHint } from '@/components/HoverHint';
 import Loader from '@/components/Loader';
 import { useAuth } from '@/components/AuthProvider';
-import { getAuthedClient } from '@/lib/supabase-auth';
+import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { getCountryByName } from '@/lib/countries';
 import { ageAt } from '@/lib/age';
 import { NEU, OUTFIT, EASE } from '@/components/neu';
@@ -236,6 +236,7 @@ function HeadCell({
 
 function Directory() {
   const { session, loading: authLoading } = useAuth();
+  const userId = session?.user?.id ?? null;
   const [rows, setRows] = useState<UserRow[] | null>(null);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -253,10 +254,11 @@ function Directory() {
   }, [q]);
 
   const fetchPage = useCallback(async (offset: number) => {
-    if (!session) { setError('Not signed in.'); setRows([]); return; }
+    if (!userId) { setError('Not signed in.'); setRows([]); return; }
     if (offset === 0) setLoading(true); else setMore(true);
     setError(null);
-    const supabase = getAuthedClient(session.access_token);
+    const supabase = await getFreshAuthedClient();
+    if (!supabase) { setLoading(false); setMore(false); setError('Not signed in.'); return; }
     const { data, error: e } = await supabase.rpc('admin_user_directory', {
       p_search: search || null,
       p_sort: sort,
@@ -276,7 +278,7 @@ function Directory() {
     // bigint/numeric can arrive as strings over PostgREST: coerce, never trust.
     setTotal(t => (page.length ? Number(page[0].total_count) || 0 : offset === 0 ? 0 : t));
     setRows(r => (offset === 0 || !r ? page : [...r, ...page]));
-  }, [session, search, sort]);
+  }, [userId, search, sort]);
 
   useEffect(() => {
     if (authLoading) return;

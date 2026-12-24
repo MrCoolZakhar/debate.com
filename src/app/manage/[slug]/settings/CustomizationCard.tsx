@@ -405,14 +405,14 @@ export default function CustomizationCard({
         <div className="flex items-center gap-3 flex-wrap mb-3">
           <button
             type="button"
-            className="rounded-xl font-bold text-xs focus:outline-none"
+            className="rounded-[10px] font-bold text-[13px] focus:outline-none"
             style={{
-              padding: '9px 18px', letterSpacing: '0.06em',
+              padding: '9px 18px',
               backgroundColor: 'var(--gv-main)', color: 'var(--gv-on-main)',
               fontFamily: OUTFIT, border: 'none', cursor: 'default',
             }}
           >
-            APPLY NOW
+            Apply now
           </button>
           <span
             className="rounded-full font-bold text-[10px] inline-flex items-center"

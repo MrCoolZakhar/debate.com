@@ -59,15 +59,6 @@ export const BLANK_STYLE = {
   layers: [{ id: 'sea', type: 'background' as const, paint: { 'background-color': SEA } }],
 };
 
-/**
- * Kept for the callers that add it before mapLayers(): the real outline of a country whose border was changed
- * is part of mapLayers() now, because it has to sit ABOVE the land and the drawn territory (a fill that hides
- * under the changed shape hides the country it came from).
- */
-export function baseLayers(): AddLayerObject[] {
-  return [];
-}
-
 export function mapLayers(): AddLayerObject[] {
   return [
     { id: L_LAND, type: 'fill', source: SRC_COUNTRIES, paint: { 'fill-color': LAND } },

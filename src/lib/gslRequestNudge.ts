@@ -20,17 +20,20 @@ export function gslNudgeTopic(committeeId: string): string {
 
 export const GSL_NUDGE_EVENT = 'nudge';
 
-export async function sendGslNudge(committeeId: string, motionId: string): Promise<void> {
+/** Resolves whether Realtime took the message. */
+export async function sendGslNudge(committeeId: string, motionId: string): Promise<boolean> {
   try {
     const channel = supabase.channel(gslNudgeTopic(committeeId));
-    await new Promise<void>((resolve) => {
-      const timer = setTimeout(resolve, 4000);
+    const sent = await new Promise<boolean>((resolve) => {
+      const timer = setTimeout(() => resolve(false), 4000);
       channel.subscribe((status) => {
         if (status !== 'SUBSCRIBED') return;
         void channel.send({ type: 'broadcast', event: GSL_NUDGE_EVENT, payload: { id: motionId } })
-          .finally(() => { clearTimeout(timer); resolve(); });
+          .then((r) => r === 'ok', () => false)
+          .then((ok) => { clearTimeout(timer); resolve(ok); });
       });
     });
     setTimeout(() => { void supabase.removeChannel(channel); }, 500);
-  } catch { /* best effort: the row touch, when allowed, still raises a motions event */ }
+    return sent;
+  } catch { return false; /* the row touch, when allowed, still raises a motions event */ }
 }

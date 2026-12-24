@@ -48,7 +48,7 @@ import { LogoDisc } from '@/components/LogoDisc';
 import { CircleFlag } from '@/components/CircleFlag';
 import VerifiedCheck from '@/components/VerifiedCheck';
 import { useAuth } from '@/components/AuthProvider';
-import { getAuthedClient } from '@/lib/supabase-auth';
+import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { getConferenceIntent, intentLabels } from '@/lib/conferenceIntent';
 import { getCountryByName } from '@/lib/countries';
 import { moneyFromCents } from '@/lib/conferenceMoney';
@@ -407,6 +407,7 @@ const ROUND_BTN: React.CSSProperties = {
  *  opens another pop-up on top of itself). `onBack` draws a Back button that returns to wherever the caller was. */
 export function UserRecordView({ userId, onClose, onBack }: { userId: string; onClose: () => void; onBack?: () => void }) {
   const { session } = useAuth();
+  const viewerId = session?.user?.id ?? null;
   const [rec, setRec] = useState<UserRecord | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Conferences picked in the sign-up pop-up (admin_user_conference_picks). Its
@@ -416,8 +417,8 @@ export function UserRecordView({ userId, onClose, onBack }: { userId: string; on
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      if (!session) { setError('Not signed in.'); return; }
-      const supabase = getAuthedClient(session.access_token);
+      const supabase = viewerId ? await getFreshAuthedClient() : null;
+      if (!supabase) { setError('Not signed in.'); return; }
       void supabase.rpc('admin_user_conference_picks', { p_user_id: userId }).then(({ data: rows }) => {
         if (!cancelled && Array.isArray(rows)) setPicks(rows as UserPick[]);
       });
@@ -429,7 +430,7 @@ export function UserRecordView({ userId, onClose, onBack }: { userId: string; on
       setRec(data as UserRecord);
     })();
     return () => { cancelled = true; };
-  }, [session, userId]);
+  }, [viewerId, userId]);
 
   const p = rec?.profile;
   const name = p?.display_name?.trim() || 'No name';

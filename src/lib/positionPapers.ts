@@ -46,16 +46,6 @@ export async function signedPositionPaperUrlOrNull(
   }
 }
 
-/** Legacy shape for older callers: falls back to the stored URL when signing
- *  fails. New readers use signedPositionPaperUrlOrNull. */
-export async function signedPositionPaperUrl(
-  supabase: SupabaseLike,
-  fileUrl: string,
-  expiresInSeconds = 4 * 60 * 60,
-): Promise<string> {
-  return (await signedPositionPaperUrlOrNull(supabase, fileUrl, expiresInSeconds)) ?? fileUrl;
-}
-
 /** Opens a paper in a new tab from a click. The tab is opened INSIDE the click,
  *  before any await, so browsers never block it, then pointed at the signed URL.
  *  Returns false (and closes the empty tab) when the paper cannot be opened. */

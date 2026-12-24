@@ -34,20 +34,15 @@ export const APPS_CSS = `
 .lt-apx-tab[aria-selected="true"]{background:#FAF8F3;box-shadow:var(--lt-outSm),0 0 0 1.5px #1B3828;font-weight:800}
 .lt-apx-tab:focus{outline:none}
 .lt-apx-tab:focus-visible{outline:2px solid #B6871F;outline-offset:2px}
-.lt-apx-dot{width:7px;height:7px;border-radius:50%;flex:none}
 @media (max-width:699px){.lt-apx-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.lt-apx-tab{justify-content:center;padding:0 8px;font-size:13px}}
+.lt-apx-word{font-weight:500;color:#6B5F52}
 .lt-apx-empty{font-size:14px;line-height:1.5;margin:8px 0 0}
 `;
 
 /** The roles a conference takes applications for, delegates first. */
 const TAB_ROLES = ['delegate', 'head-delegate', 'faculty-advisor', 'observer'] as const;
 
-const DOT: Record<WindowState, { color: string; word: string }> = {
-  open: { color: '#2A5A3C', word: 'open' },
-  scheduled: { color: '#B6871F', word: 'opens later' },
-  closed: { color: '#8B2020', word: 'closed' },
-  off: { color: '#B9AE9C', word: 'off' },
-};
+const STATE_WORD: Record<WindowState, string> = { open: 'open', scheduled: 'opens later', closed: 'closed', off: 'off' };
 
 function tabLabel(role: string): string {
   const p = rolePlural(role);
@@ -93,7 +88,7 @@ export function ApplicationsStep({ data, onDone, renderFooter }: {
         {TAB_ROLES.map((r, i) => {
           const Icon = ROLE_ICON[r];
           const on = r === role;
-          const dot = DOT[windowState(configs.find(c => c.role === r), now)];
+          const word = STATE_WORD[windowState(configs.find(c => c.role === r), now)];
           return (
             <button
               key={r}
@@ -112,8 +107,7 @@ export function ApplicationsStep({ data, onDone, renderFooter }: {
               {tabLabel(r)}
               {loaded && (
                 <>
-                  <span aria-hidden className="lt-apx-dot" style={{ background: dot.color }} />
-                  <span className="sr-only">, {dot.word}</span>
+                  <span className="sr-only">, </span><span className="lt-apx-word">{word}</span>
                 </>
               )}
             </button>

@@ -3,12 +3,9 @@
 `_archive` is a private folder: Next.js never routes anything under it. Pages live
 here when the owner takes a feature off the site but wants the code kept.
 
-- `conferences-map/`: the conference world map (`/conferences/map`), archived on
-  25 Sep 2026 at the owner's request ("put the map in archives completely").
-  `/conferences/map` now redirects to `/conferences/explore` (next.config.ts), and
-  every link, the sitemap entry and the homepage globe section were removed. To
-  bring it back, move the folder to `src/app/conferences/map/`, remove the
-  redirect, and add the sitemap entry and links back.
+- The conference world map (`/conferences/map`) was here from 25 Sep 2026 and was deleted on 23 Dec 2026
+  with its 45 MB of pictures (Peter). `/conferences/map` still redirects to `/conferences/explore`.
+  To see it again: `git log -- src/app/_archive/conferences-map`.
 - `session-format-select/`: the "Select your format" screen (Regular Debate, Model United
   Nations, Crisis Committee) that opened `/create/sessions`, archived on 26 Sep 2026 at the
   owner's request. The session creator now opens straight on building the committee, and its

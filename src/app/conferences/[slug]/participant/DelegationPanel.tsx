@@ -1,29 +1,16 @@
 'use client';
 
-// Delegation panel: ONE card for advisors, head delegates AND plain delegates
+// Delegation panel: ONE card for advisors, head delegates and plain delegates
 // (25 Sep 2026). The roster comes from my_delegation_roster(p_society), which
-// any member of the delegation may call: members are grouped Advisors / Head
-// Delegates / Delegates, the viewer first in their own group with a gold edge
-// and "You", paged (advisors 3, head delegates 3, delegates 5 a page, the
-// viewer always on page 1). A plain delegate sees their OWN allocation and
-// payment chip only; everyone else shows photo, name and role. Leaders keep
-// everything below (payment chips, paid spots, pledges, swaps) and, while the
-// conference allows leader imports, an "Import delegates" button that opens
-// DelegationImportPopup.
-//
-// Leader extras, as before: a read-only-style mirror
-// of the organizer's delegation view: advisors row, head delegates row,
-// delegates list, paid-spots counter, pledges block; the allocation swap is
-// the People table's own (delegation/PeopleTable.tsx). Visibility of every row here is granted by the
-// "Members read society leadership" / "Leaders read society members" RLS
-// policies (leaders, advisors/head-delegates, read the whole roster; any
-// member reads just the leaders) via the my_society_ids()/is_society_leader()
-// SECURITY DEFINER helpers, so this just works with the viewer's own authed
-// client.
+// any member of the delegation may call. Leaders get delegation/LeaderCard
+// (with the allocation swap and, while the conference allows leader imports,
+// DelegationImportPopup); plain members get delegation/member/MemberDelegationCard.
+// Visibility of every row is granted by the database's policies, so this just
+// works with the viewer's own authed client.
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowLeftRight, ChevronLeft, ChevronRight, Compass, Mail, UserX } from 'lucide-react';
+import { ArrowLeftRight } from 'lucide-react';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { useDelegationImport } from './DelegationImportCard';
 import DelegationImportPopup from './DelegationImportPopup';
@@ -36,16 +23,13 @@ import { cardStyle, STROKE } from './delegation/leaderKit';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { loadSlotArtIndex, artFromIndex, slotArtKey, type SlotArtIndex } from '@/lib/slotGroups';
-import { CircleFlag } from '@/components/CircleFlag';
-import ProfileLink from '@/components/ProfileLink';
 import { SectionCardSkeleton } from '@/components/Skeleton';
 import { friendlyError, plainOrFallback } from '@/lib/friendlyError';
 import {
-  POOL_MEMBER_SELECT, MemberAvatar,
+  POOL_MEMBER_SELECT,
   type PoolMember,
 } from '@/app/manage/[slug]/allocations/delegationShared';
-import { SectionCard, OUTFIT, PaymentChipMark, derivePaymentChip, formatReleaseDate } from './shared';
-import { AppStatusMark } from './dashboardKit';
+import { SectionCard, OUTFIT, formatReleaseDate } from './shared';
 
 interface Society {
   id: string;
@@ -98,14 +82,6 @@ interface Roster {
   members: RosterMember[];
 }
 
-const ROLE_WORD: Record<RosterRole, string> = {
-  'faculty-advisor': 'Faculty Advisor',
-  'head-delegate': 'Head Delegate',
-  delegate: 'Delegate',
-};
-
-/** The viewer's own row, the same on every view: a gold edge and "You". */
-const GOLD_EDGE = 'var(--gv-accent)';
 
 // ── Member row ───────────────────────────────────────────────────────────────
 // MyMUN's members table in Gavelling's shape (26 Sep 2026): one row per member
@@ -113,205 +89,6 @@ const GOLD_EDGE = 'var(--gv-accent)';
 // flag with the country and the committee acronym over its full name, the
 // application as icon + word with payment beneath), stacked on phones. No
 // pills, no ellipsis on a name.
-
-const ROW_GRID = '@[520px]:grid @[520px]:grid-cols-[minmax(0,1.35fr)_minmax(0,1.2fr)_minmax(0,0.85fr)] @[520px]:items-center';
-
-export function RosterRow({ member, pool, swapMode, swapSelectable, swapSelected, onToggleSwap, covered, seatLogo, canSeeAllocation }: {
-  member: RosterMember;
-  /** The leader's own read of this application (swap, CV link, attending). */
-  pool?: PoolMember;
-  swapMode: boolean;
-  swapSelectable: boolean;
-  swapSelected: boolean;
-  onToggleSwap: () => void;
-  covered?: boolean;
-  /** The seat's own or group crest, drawn instead of the flag when set. */
-  seatLogo?: string | null;
-  /** The viewer leads, or this is the viewer's own row: an empty allocation
-   *  then means "not assigned yet" rather than "not yours to see". */
-  canSeeAllocation: boolean;
-}) {
-  // payment_status and allocation arrive only for the viewer's own row, or
-  // for every row when the viewer leads the delegation.
-  const chip = member.payment_status
-    ? derivePaymentChip(member.payment_status, !!pool?.self_paid, 0)
-    : null;
-  const a = member.allocation;
-  const committeeShortWord = a ? (a.committee_abbr || a.committee) : null;
-  const dimmed = pool?.attending === false;
-  const me = member.is_me;
-
-  return (
-    <div
-      onClick={() => { if (swapMode && swapSelectable) onToggleSwap(); }}
-      className="relative flex items-start gap-3 px-3 py-3 rounded-xl transition-colors"
-      style={{
-        backgroundColor: swapSelected ? 'color-mix(in srgb, var(--gv-main-light) 8%, transparent)' : me ? 'color-mix(in srgb, var(--gv-accent-light) 16%, transparent)' : 'transparent',
-        boxShadow: swapSelected ? 'inset 0 0 0 1.5px var(--gv-main)' : me ? `inset 3px 0 0 ${GOLD_EDGE}` : 'none',
-        opacity: dimmed ? 0.55 : swapMode && !swapSelectable ? 0.45 : 1,
-        cursor: swapMode && swapSelectable ? 'pointer' : 'default',
-      }}
-      title={swapMode && !swapSelectable ? 'No allocation yet, not swappable' : undefined}
-    >
-      <div className={`flex-1 min-w-0 flex flex-col gap-2.5 ${ROW_GRID} @[520px]:gap-4`}>
-        {/* Member */}
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="relative flex-shrink-0">
-            <MemberAvatar name={member.name} url={member.avatar_url} size={38} />
-            {covered && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src="/gavel-mark.png"
-                alt=""
-                title="Gavelling Credit Covered"
-                style={{ position: 'absolute', bottom: -4, right: -6, width: 18, height: 18, objectFit: 'contain' }}
-              />
-            )}
-          </div>
-          <div className="min-w-0">
-            {/* Never cut a name off (CLAUDE.md §8): it wraps. `nested`, because
-                the row is a clickable div while swapping. */}
-            <p className="[overflow-wrap:anywhere]" style={{ color: '#1C1410', fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 700, margin: 0, lineHeight: 1.3 }}>
-              {pool?.user_id
-                ? <ProfileLink userId={pool.user_id} name={member.name} nested>{member.name}</ProfileLink>
-                : member.name}
-              {me && <span style={{ fontSize: 12, fontWeight: 800, color: GOLD_EDGE, marginLeft: 6 }}>You</span>}
-            </p>
-            <div className="flex items-center gap-x-2.5 gap-y-0.5 flex-wrap mt-0.5">
-              <span style={{ fontSize: 12, color: '#6B5F52', fontFamily: OUTFIT }}>{ROLE_WORD[member.role]}</span>
-              {!member.claimed && (
-                <span className="inline-flex items-center gap-1" style={{ fontSize: 12, fontWeight: 600, color: '#6B5F52', fontFamily: OUTFIT }}>
-                  <Mail size={13} strokeWidth={2.2} aria-hidden />
-                  Invited
-                </span>
-              )}
-              {dimmed && (
-                <span className="inline-flex items-center gap-1" style={{ fontSize: 12, fontWeight: 600, color: '#6B5F52', fontFamily: OUTFIT }}>
-                  <UserX size={13} strokeWidth={2.2} aria-hidden />
-                  Not attending
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        {/* Assignment */}
-        <div className="flex items-center gap-2.5 min-w-0 pl-[50px] @[520px]:pl-0">
-          {a && committeeShortWord ? (
-            <>
-              <CircleFlag code={a.country_code} logoUrl={seatLogo} label={a.country_name ?? undefined} size={30} decorative />
-              <div className="min-w-0">
-                <p className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 700, color: '#1C1410', margin: 0, lineHeight: 1.25 }}>
-                  {a.country_name}
-                </p>
-                <p className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: 'var(--gv-main-mid)', margin: '1px 0 0 0', lineHeight: 1.3 }}>
-                  {committeeShortWord}
-                </p>
-                {a.committee_abbr && a.committee && a.committee !== a.committee_abbr && (
-                  <p className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 11, color: '#6B5F52', margin: 0, lineHeight: 1.3 }}>
-                    {a.committee}
-                  </p>
-                )}
-              </div>
-            </>
-          ) : canSeeAllocation && member.role !== 'faculty-advisor' ? (
-            <span className="inline-flex items-center gap-1.5" style={{ fontFamily: OUTFIT, fontSize: 12.5, color: '#6B5F52' }}>
-              <Compass size={14} strokeWidth={2.2} aria-hidden />
-              Not assigned yet
-            </span>
-          ) : null}
-        </div>
-
-        {/* Application + payment */}
-        <div className="flex items-center gap-x-3 gap-y-1 flex-wrap pl-[50px] @[520px]:pl-0 @[520px]:flex-col @[520px]:items-start">
-          <AppStatusMark status={member.status} size="sm" />
-          {chip && !dimmed && <PaymentChipMark chip={chip} size="sm" />}
-        </div>
-      </div>
-
-      {swapMode && (
-        <div
-          className="flex items-center justify-center flex-shrink-0 mt-2.5"
-          style={{
-            width: 18, height: 18, borderRadius: '9999px',
-            border: `1.5px solid ${swapSelected ? 'var(--gv-main)' : '#DDD4C0'}`,
-            backgroundColor: swapSelected ? 'var(--gv-main)' : 'transparent',
-          }}
-        >
-          {swapSelected && <span style={{ width: 7, height: 7, borderRadius: '9999px', backgroundColor: 'var(--gv-accent-light)' }} />}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** One role group, paged so the card never overfills. The roster arrives
- *  with the viewer first, so their row is always on page 1. */
-export function RosterGroup({ title, members, pageSize, page, onPage, empty, renderRow }: {
-  title: string;
-  members: RosterMember[];
-  pageSize: number;
-  page: number;
-  onPage: (p: number) => void;
-  empty?: string;
-  renderRow: (m: RosterMember) => React.ReactNode;
-}) {
-  if (members.length === 0 && !empty) return null;
-  const pages = Math.max(1, Math.ceil(members.length / pageSize));
-  const p = Math.min(page, pages - 1);
-  const from = p * pageSize;
-  const shown = members.slice(from, from + pageSize);
-  const navBtn = (dir: -1 | 1) => {
-    const off = dir < 0 ? p === 0 : p >= pages - 1;
-    const Icon = dir < 0 ? ChevronLeft : ChevronRight;
-    return (
-      <button
-        type="button"
-        onClick={() => onPage(p + dir)}
-        disabled={off}
-        aria-label={`${dir < 0 ? 'Previous' : 'Next'} ${title.toLowerCase()}`}
-        className="inline-flex items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gv-accent)]"
-        // A 44px hit area around the 32px disc; the negative margin keeps the header row's height.
-        style={{ width: 44, height: 44, margin: '-6px -3px', padding: 0, border: 'none', background: 'transparent', opacity: off ? 0.35 : 1, cursor: off ? 'default' : 'pointer' }}
-      >
-        <span aria-hidden className="inline-flex items-center justify-center rounded-full" style={{ width: 32, height: 32, background: '#FFFFFF', boxShadow: '0 0 0 1px color-mix(in srgb, var(--gv-main) 12%, transparent), 0 2px 6px -2px color-mix(in srgb, var(--gv-main) 25%, transparent)', color: 'var(--gv-main)' }}>
-          <Icon size={15} aria-hidden />
-        </span>
-      </button>
-    );
-  };
-  return (
-    <div className="mb-5">
-      <div className="flex items-center justify-between gap-2 mb-1.5 px-3">
-        <p style={{ fontSize: 13, fontWeight: 800, color: '#1C1410', fontFamily: OUTFIT, margin: 0 }}>
-          {title}{' '}
-          <span style={{ fontWeight: 600, color: '#6B5F52', fontVariantNumeric: 'tabular-nums' }}>{members.length}</span>
-        </p>
-        {pages > 1 && (
-          <div className="flex items-center gap-1.5">
-            <span style={{ fontSize: 12, color: '#6B5F52', fontFamily: OUTFIT, fontVariantNumeric: 'tabular-nums', marginRight: 4 }}>
-              {from + 1} to {Math.min(from + pageSize, members.length)} of {members.length}
-            </span>
-            {navBtn(-1)}
-            {navBtn(1)}
-          </div>
-        )}
-      </div>
-      {members.length === 0 ? (
-        <p className="text-sm px-3" style={{ color: '#6B5F52', fontFamily: OUTFIT, margin: 0 }}>{empty}</p>
-      ) : (
-        <div className="flex flex-col" style={{ gap: 2 }}>
-          {shown.map((m, i) => (
-            <div key={m.application_id} style={i > 0 ? { borderTop: '1px solid color-mix(in srgb, var(--gv-main) 7%, transparent)', paddingTop: 2 } : undefined}>
-              {renderRow(m)}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 
 
 // ── Panel ────────────────────────────────────────────────────────────────────

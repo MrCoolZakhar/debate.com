@@ -13,6 +13,7 @@ import { useEffect, useState } from 'react';
 import { CurrencyPicker } from '@/components/CurrencyPicker';
 import { loadFxRates } from '@/lib/fxRates';
 import { NEU, OUTFIT, EASE } from '@/components/neu';
+import { WIZARD_CARD } from './wizardMotion';
 
 /** Keeps only digits and one decimal point (a comma counts as the point), at most two decimals. */
 export function cleanFeeInput(raw: string): string {
@@ -49,9 +50,9 @@ export default function DelegateFeePanel({ amount, currency, onAmount, onCurrenc
   return (
     <div
       className="gv-wz-rise"
-      style={{ marginTop: 18, padding: '18px 20px 20px', borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: '0 1px 2px rgba(27,56,40,0.06), 0 6px 20px -6px rgba(27,56,40,0.16)' }}
+      style={{ ...WIZARD_CARD, marginTop: 18 }}
     >
-      <label htmlFor="gv-delegate-fee" style={{ display: 'block', fontFamily: OUTFIT, fontSize: 16, fontWeight: 800, color: NEU.ink, marginBottom: 10 }}>
+      <label htmlFor="gv-delegate-fee" style={{ display: 'block', fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, color: NEU.ink, marginBottom: 8 }}>
         Delegate fee
       </label>
       <div className="flex items-stretch" style={{ gap: 10 }}>

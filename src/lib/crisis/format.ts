@@ -8,9 +8,8 @@ export function dirNumber(d: Pick<Directive, 'no' | 'cabinet_no'>): number {
   return d.cabinet_no ?? d.no;
 }
 
-/** The reply the database stores when a chair turns a cabinet directive back (crisis_chair_review_directive, docs/crisis/sql/017):
- *  status answered, outcome denied. It is not a verdict from the backroom, so nothing shows or counts it as one. */
-export const CHAIR_SEND_BACK_REPLY = 'Your chair did not send this to the backroom.';
+/** A cabinet directive its chair turned back (crisis_chair_review_directive, docs/crisis/sql/017) is not a verdict from the
+ *  backroom, so nothing shows or counts it as one. */
 export const CHAIR_SEND_BACK_WORD = 'Sent back by your chair';
 
 /** True for a directive its chair sent back (never a real denial). */

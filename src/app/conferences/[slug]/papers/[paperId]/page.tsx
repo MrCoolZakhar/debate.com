@@ -10,7 +10,7 @@
 import AuthLink from '@/components/auth/AuthLink';
 import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, Check, CheckCircle2, Clock, Download, Eye, ExternalLink, FileText, Hourglass, Minus, Plus, Send, X, XCircle } from 'lucide-react';
+import { ArrowLeft, Check, CheckCircle2, Clock, Download, Eye, ExternalLink, Hourglass, Minus, Plus, Send, X, XCircle } from 'lucide-react';
 import PlainPdfPages from '@/components/documents/PlainPdfPages';
 import { themeCssVars, type ConferenceTheme } from '@/lib/theme';
 import type { LucideIcon } from 'lucide-react';
@@ -25,7 +25,7 @@ import Avatar from '@/components/Avatar';
 import { downloadPositionPaper, isPaperLate, openPositionPaper, signedPositionPaperUrlOrNull } from '@/lib/positionPapers';
 import { SkeletonBlock } from '@/components/Skeleton';
 import { notifyErr } from '@/lib/appNotify';
-import { NEU, NEU_GRADIENTS, EASE, OUTFIT, NeuCard } from '@/components/neu';
+import { NEU, NEU_GRADIENTS, OUTFIT, NeuCard } from '@/components/neu';
 import { ActionButton } from '@/components/PositionPaperButtons';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -105,29 +105,21 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-// ── Circular send button, same physics, gradient-filled disc ──────────────
+// ── Send button ──────────────────────────────────────────────────────────
 
 function SendButton({ onClick, disabled }: { onClick: () => void; disabled: boolean }) {
-  const [hovered, setHovered] = useState(false);
-  const [pressed, setPressed] = useState(false);
   return (
     <button
       type="button"
       onClick={onClick}
       disabled={disabled}
-      onMouseEnter={() => { if (!disabled) setHovered(true); }}
-      onMouseLeave={() => { setHovered(false); setPressed(false); }}
-      onPointerDown={() => { if (!disabled) setPressed(true); }}
-      onPointerUp={() => setPressed(false)}
-      className="flex items-center justify-center flex-shrink-0 focus:outline-none"
+      aria-label="Send"
+      className="flex items-center justify-center flex-shrink-0 focus:outline-none focus-visible:ring-2 enabled:hover:brightness-110 enabled:active:scale-[0.96]"
       style={{
-        width: 38, height: 38, borderRadius: 12, border: 'none',
-        background: disabled ? 'color-mix(in srgb, var(--gv-main) 12%, transparent)' : `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`,
-        color: disabled ? NEU.muted : NEU.gold,
+        width: 38, height: 38, borderRadius: 11, border: 'none',
+        background: disabled ? 'color-mix(in srgb, var(--gv-main) 12%, transparent)' : 'var(--gv-main)',
+        color: disabled ? NEU.muted : 'var(--gv-on-main)',
         cursor: disabled ? 'default' : 'pointer',
-        boxShadow: disabled ? 'none' : hovered ? `0 6px 14px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 33%, transparent), ${NEU.outSmHover}` : `0 3px 8px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 25%, transparent), ${NEU.outSm}`,
-        transform: disabled ? 'none' : pressed ? 'scale(0.94)' : hovered ? 'translateY(-2px)' : 'translateY(0)',
-        transition: `box-shadow 220ms ${EASE}, transform 140ms ${EASE}`,
       }}
     >
       <Send size={15} />
@@ -135,27 +127,17 @@ function SendButton({ onClick, disabled }: { onClick: () => void; disabled: bool
   );
 }
 
-// ── Sign-in link, same physics but stays a next/link for client nav ───────
+// ── Sign-in link (a link, for client navigation) ──────────────────────────
 
 function SignInLink({ next }: { next: string }) {
-  const [hovered, setHovered] = useState(false);
-  const [pressed, setPressed] = useState(false);
   return (
     <AuthLink
       next={next}
-      className="inline-flex items-center justify-center rounded-full mt-4 focus:outline-none"
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => { setHovered(false); setPressed(false); }}
-      onPointerDown={() => setPressed(true)}
-      onPointerUp={() => setPressed(false)}
+      className="inline-flex items-center justify-center mt-4 focus:outline-none focus-visible:ring-2 hover:brightness-110 active:scale-[0.96]"
       style={{
-        padding: '9px 22px',
-        background: `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`,
-        color: NEU.gold, fontFamily: OUTFIT, fontWeight: 800, fontSize: 13,
-        textDecoration: 'none',
-        boxShadow: hovered ? `0 6px 14px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 33%, transparent), ${NEU.outSmHover}` : `0 3px 8px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 25%, transparent), ${NEU.outSm}`,
-        transform: pressed ? 'scale(0.96)' : hovered ? 'translateY(-2px)' : 'translateY(0)',
-        transition: `box-shadow 220ms ${EASE}, transform 140ms ${EASE}`,
+        height: 44, padding: '0 22px', borderRadius: 12,
+        background: 'var(--gv-main)', color: 'var(--gv-on-main)', fontFamily: OUTFIT, fontWeight: 700, fontSize: 15,
+        textDecoration: 'none', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.3)',
       }}
     >
       Sign in
@@ -170,7 +152,8 @@ function SignInLink({ next }: { next: string }) {
 // paper simply does not exist on an iPhone. Android Chrome is no better — it
 // shows a download strip instead of the document.
 //
-// So below `lg` the paper is handed to the platform. The phone's own viewer
+// So below `lg` the paper is handed to the platform (from `lg` up the page
+// draws it itself with PlainPdfPages). The phone's own viewer
 // pinches, scrolls, searches, prints and shares; it is a better reader than
 // anything this page could draw, and it costs no bundle.
 //
@@ -198,21 +181,10 @@ function PaperHandoff({ fileName, sizeBytes, onOpen, onDownload }: { fileName: s
   return (
     /* `display` stays in the className, never the inline style: NeuCard spreads
        `style` last, and an inline `display: flex` would beat `lg:hidden` and
-       leave this card on screen beside the desktop embed. */
+       leave this card on screen beside the desktop pages. */
     <NeuCard className="lg:hidden flex flex-col" style={{ padding: 20, flexDirection: 'column', gap: 16 }}>
-      <div className="flex items-start gap-3">
-        <span
-          aria-hidden
-          className="flex items-center justify-center flex-shrink-0"
-          style={{
-            width: 46, height: 46, borderRadius: 14,
-            background: `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`,
-            color: 'var(--gv-on-main)', boxShadow: `0 4px 12px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 25%, transparent)`,
-          }}
-        >
-          <FileText size={22} strokeWidth={1.9} />
-        </span>
-        <div className="min-w-0 flex-1">
+      <div>
+        <div className="min-w-0">
           <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 14.5, color: NEU.ink, margin: 0, overflowWrap: 'anywhere' }}>
             {fileName}
           </p>
@@ -226,12 +198,11 @@ function PaperHandoff({ fileName, sizeBytes, onOpen, onDownload }: { fileName: s
       <button
         type="button"
         onClick={onOpen}
-        className="flex items-center justify-center gap-2.5 focus:outline-none"
+        className="flex items-center justify-center gap-2.5 focus:outline-none focus-visible:ring-2 hover:brightness-110 active:scale-[0.96]"
         style={{
-          minHeight: 48, borderRadius: 14, textDecoration: 'none', cursor: 'pointer', border: 'none',
-          background: `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`,
-          color: 'var(--gv-on-main)', fontFamily: OUTFIT, fontWeight: 800, fontSize: 14,
-          boxShadow: `0 6px 16px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 27%, transparent)`,
+          minHeight: 48, borderRadius: 13, textDecoration: 'none', cursor: 'pointer', border: 'none',
+          background: 'var(--gv-main)', color: 'var(--gv-on-main)', fontFamily: OUTFIT, fontWeight: 700, fontSize: 15,
+          boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.3)',
         }}
       >
         <ExternalLink size={17} strokeWidth={2.2} />
@@ -243,9 +214,9 @@ function PaperHandoff({ fileName, sizeBytes, onOpen, onDownload }: { fileName: s
         onClick={onDownload}
         className="flex items-center justify-center gap-2 focus:outline-none"
         style={{
-          minHeight: 44, borderRadius: 14, textDecoration: 'none', cursor: 'pointer',
-          backgroundColor: NEU.surface, border: '1.5px solid #D8CDB6',
-          color: NEU.forest, fontFamily: OUTFIT, fontWeight: 700, fontSize: 13,
+          minHeight: 44, borderRadius: 12, textDecoration: 'none', cursor: 'pointer',
+          backgroundColor: '#FFFFFF', border: 'none', boxShadow: 'inset 0 0 0 1px rgba(28,20,16,0.18), 0 1px 1px rgba(28,20,16,0.06)',
+          color: '#1C1410', fontFamily: OUTFIT, fontWeight: 700, fontSize: 14,
         }}
       >
         <Download size={16} strokeWidth={2.2} />
@@ -372,7 +343,7 @@ export default function PositionPaperPage() {
     threadRef.current?.scrollTo({ top: threadRef.current.scrollHeight });
   }, [messages]);
 
-  // The bucket is private: the embedded viewer gets a signed URL minted for
+  // The bucket is private: the page viewer gets a signed URL minted for
   // this viewer, keyed on the stored file_url and the user id. undefined while
   // it is out, null when it could not be signed (never the stored public URL).
   const storedFileUrl = paper?.file_url ?? null;
@@ -407,9 +378,9 @@ export default function PositionPaperPage() {
     const supabase = getAuthedClient(session.access_token);
     supabase.from('position_papers').update({
       status, reviewed_by: user.id, reviewed_at: reviewedAt,
-    }).eq('id', paper.id).then(({ error }) => {
+    }).eq('id', paper.id).select('id').then(({ data, error }) => {
       setSavingStatus(false);
-      if (error) {
+      if (error || !data?.length) {
         setPaper(previous);
         setStatusError("Couldn't update the status. Please try again.");
       }
@@ -497,8 +468,7 @@ export default function PositionPaperPage() {
           background={NEU.surface}
           color={NEU.muted}
           hoverColor={NEU.forest}
-          boxShadowColor="color-mix(in srgb, var(--gv-main) 14%, transparent)"
-          style={{ marginBottom: 24, padding: '7px 14px', fontSize: 11.5 }}
+          style={{ marginBottom: 24, padding: '7px 14px' }}
         >
           Back
         </ActionButton>
@@ -577,9 +547,8 @@ export default function PositionPaperPage() {
                         onClick={() => updateStatus('approved')}
                         disabled={savingStatus}
                         icon={Check}
-                        background={`linear-gradient(135deg, ${NEU_GRADIENTS.green[0]}, ${NEU_GRADIENTS.green[1]})`}
-                        color={NEU.gold}
-                        boxShadowColor={`color-mix(in srgb, ${NEU_GRADIENTS.green[0]} 33%, transparent)`}
+                        background="var(--gv-main)"
+                        color="var(--gv-on-main)"
                       >
                         Approve
                       </ActionButton>
@@ -593,7 +562,6 @@ export default function PositionPaperPage() {
                         hoverBackground="rgba(139,32,32,0.15)"
                         color="#8B2020"
                         border="1px solid rgba(139,32,32,0.28)"
-                        boxShadowColor="rgba(139,32,32,0.18)"
                       >
                         Reject
                       </ActionButton>
@@ -688,7 +656,7 @@ export default function PositionPaperPage() {
                 )}
               </NeuCard>
 
-              {/* PDF, desktop: embedded, the paper is the protagonist */}
+              {/* PDF, desktop: drawn on the page, the paper is the protagonist */}
               <NeuCard className="hidden lg:flex lg:h-full" style={{ flexDirection: 'column', overflow: 'hidden', padding: 0, minHeight: 0 }}>
                 <div className="flex items-center justify-between gap-3 px-4 py-3" style={{ borderBottom: '1px solid color-mix(in srgb, var(--gv-main) 8%, transparent)' }}>
                   <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 12.5, color: NEU.ink, margin: 0, minWidth: 0, overflowWrap: 'anywhere' }}>
@@ -718,9 +686,8 @@ export default function PositionPaperPage() {
                       void downloadPositionPaper(getAuthedClient(session.access_token), paper.file_url, paper.file_name);
                     }}
                     icon={Download}
-                    background={`linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`}
+                    background="var(--gv-main)"
                     color="var(--gv-on-main)"
-                    boxShadowColor={`color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 33%, transparent)`}
                     style={{ flexShrink: 0 }}
                   >
                     Download

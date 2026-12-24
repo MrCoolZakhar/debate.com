@@ -149,8 +149,8 @@ export default function AidRequestModal({
         )}
 
         {pages.length > 1 && (
-          <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.15em', color: '#9A8A78' }}>
-            SECTION {page + 1} OF {pages.length}
+          <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 12, color: '#9A8A78' }}>
+            Section {page + 1} of {pages.length}
           </p>
         )}
 

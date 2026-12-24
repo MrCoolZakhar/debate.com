@@ -16,8 +16,9 @@ import Link from 'next/link';
 import { BarChart3, Briefcase, Building2, Gamepad2, Radio, ShoppingBag, Users, TrendingUp } from 'lucide-react';
 import SiteNav from '@/components/SiteNav';
 import { useAuth } from '@/components/AuthProvider';
-import { getAuthedClient } from '@/lib/supabase-auth';
+import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { NEU, OUTFIT, EASE } from '@/components/neu';
+import { fetchAllRows } from '@/lib/fetchAllRows';
 import ConferencesTab, { type AdminConferenceRow } from './ConferencesTab';
 import { isPastConference } from './conferenceDates';
 import { outstandingPledgedSpotsByConference, type PledgeRow } from '@/lib/pledgedSpots';
@@ -26,9 +27,7 @@ import { fetchAdminAmbassadorApplications } from '@/lib/ambassadorProgram';
 import { CountDot } from './reviewKit';
 
 // ── Sibling tabs. Each is self-contained: no required props, fetches its own
-// data, owns its own loading/empty/denied states. Built concurrently by other
-// agents; if any of these three modules is missing the build fails on the
-// import alone, which is expected until they land.
+// data, owns its own loading/empty/denied states.
 import UsersTab from './UsersTab';
 import LiveCommitteesTab from './LiveCommitteesTab';
 // The morning landing page: platform numbers, grouped for a founder read.
@@ -41,16 +40,15 @@ import StoreTab from './StoreTab';
 import GamesTab from './GamesTab';
 // The Job Board: every listing (hide / unhide) and Gavelling's premium listings.
 import JobBoardTab from './JobBoardTab';
-// Gavelling's own conference listings: hand over to the organiser, hide, show again.
 
-// Shared branded spinner (Gavelling green), built by a sibling agent.
+// Shared branded spinner (Gavelling green).
 import Loader from '@/components/Loader';
 
 // Activity lives inside Traffic as its second view (owner, 29 Nov 2026).
 type TabKey = 'data' | 'traffic' | 'games' | 'store' | 'conferences' | 'users' | 'live' | 'jobs';
 
 // Data is first and is the default: this console is opened every morning to
-// read the numbers, and the other four tabs are what you go to afterwards.
+// read the numbers, and the other tabs are what you go to afterwards.
 const TABS: { key: TabKey; label: string; icon: typeof Building2 }[] = [
   { key: 'data',        label: 'Data',        icon: BarChart3 },
   { key: 'traffic',     label: 'Traffic',     icon: TrendingUp },
@@ -63,7 +61,7 @@ const TABS: { key: TabKey; label: string; icon: typeof Building2 }[] = [
 ];
 
 export default function AdminClient() {
-  const { session, user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const userId = user?.id ?? null;
   const [rows, setRows] = useState<AdminConferenceRow[] | null>(null);
   const [logos, setLogos] = useState<Record<string, string | null>>({});
@@ -90,8 +88,8 @@ export default function AdminClient() {
   useEffect(() => { if (userId) void Promise.resolve().then(() => readQueues()); }, [userId, readQueues]);
 
   const load = useCallback(async () => {
-    if (!session) { setDenied(true); return; }
-    const supabase = getAuthedClient(session.access_token);
+    const supabase = userId ? await getFreshAuthedClient() : null;
+    if (!supabase) { setDenied(true); return; }
     const { data, error } = await supabase.rpc('admin_conference_overview');
     if (error) { setDenied(true); return; }
     setRows((data ?? []) as AdminConferenceRow[]);
@@ -118,11 +116,13 @@ export default function AdminClient() {
     // is_conference_organizer() short-circuits on is_platform_admin(). A failed
     // read just leaves the pledged figures off the rows.
     void (async () => {
-      const { data: pledgeRows } = await supabase
+      const { data: pledgeRows, error: pledgeError } = await fetchAllRows((from, to) => supabase
         .from('applications')
         .select('id, conference_id, status, society_id, pledge_type, spots_pledged, advisors_pledged')
-        .or('society_id.not.is.null,pledge_type.eq.delegation');
-      if (!pledgeRows) return;
+        .or('society_id.not.is.null,pledge_type.eq.delegation')
+        .order('id')
+        .range(from, to));
+      if (pledgeError) return;
       const map = outstandingPledgedSpotsByConference(
         pledgeRows as (PledgeRow & { conference_id: string | null })[],
       );
@@ -157,7 +157,7 @@ export default function AdminClient() {
       byConference[confId] = userId ? avatarOfUser.get(userId) ?? null : null;
     }
     setAvatars(byConference);
-  }, [session]);
+  }, [userId]);
 
   useEffect(() => { if (!authLoading) void Promise.resolve().then(() => load()); }, [authLoading, load]);
 
@@ -205,14 +205,11 @@ export default function AdminClient() {
             <h1 style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 'clamp(24px, 2.4vw, 32px)', color: NEU.ink, letterSpacing: '-0.02em', lineHeight: 1.1 }}>
               Platform Console
             </h1>
-            <p className="mt-1" style={{ fontFamily: OUTFIT, fontSize: 13, color: NEU.inkSoft }}>
-              Gavelling staff only
-            </p>
           </div>
         </div>
 
         {/* Tab bar: one row of quiet tabs, the active one a forest underline and ink text. Arrow keys move between
-            tabs (roving tabindex), matching the ARIA tabs pattern. Sticky, with no band of its own at rest. */}
+            tabs (roving tabindex), matching the ARIA tabs pattern. */}
         <div
           role="tablist"
           aria-label="Staff console sections"

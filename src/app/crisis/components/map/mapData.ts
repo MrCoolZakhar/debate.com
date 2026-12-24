@@ -201,11 +201,6 @@ export function shapePoints(g: { type: string; coordinates: unknown }): LngLat[]
   return ((g.coordinates as number[][]) ?? []).map((p) => [p[0], p[1]] as LngLat);
 }
 
-export function geometryFor(kind: 'line' | 'area', pts: LngLat[]): { type: 'LineString' | 'Polygon'; coordinates: unknown } {
-  if (kind === 'line') return { type: 'LineString', coordinates: pts };
-  return { type: 'Polygon', coordinates: [[...pts, pts[0]]] };
-}
-
 export function centroidOf(pts: LngLat[]): LngLat {
   if (!pts.length) return [0, 0];
   let x = 0; let y = 0;

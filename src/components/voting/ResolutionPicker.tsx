@@ -388,12 +388,6 @@ export function ResolutionPicker(props: ResolutionPickerProps) {
   const { language } = useLanguage();
   const { docs, stateOf, isViewOnly, docSingular, docPlural, onOpenRollCall, onFollowLive, onBackToSession, children } = props;
   const states = docs.map((d) => stateOf(d));
-  const counts = {
-    live: states.filter((s) => s.kind === 'live').length,
-    passed: states.filter((s) => s.kind === 'voted' && s.result === 'passed').length,
-    failed: states.filter((s) => s.kind === 'voted' && s.result === 'failed').length,
-    vetoed: states.filter((s) => s.kind === 'voted' && s.result === 'vetoed').length,
-  };
   const cols = Math.min(Math.max(docs.length, 1), 3);
 
   return (
@@ -441,12 +435,8 @@ export function ResolutionPicker(props: ResolutionPickerProps) {
               {isViewOnly ? t('voting_pick_sub_follow') : t('voting_pick_sub')}
             </p>
           </div>
-          {docs.length > 0 && (
+          {(onOpenRollCall || onFollowLive) && (
             <div className="flex items-center gap-2 flex-wrap">
-              {counts.live > 0 && <Count n={counts.live} label={t('voting_pick_status_live')} tone="forest" />}
-              {counts.passed > 0 && <Count n={counts.passed} label={t('voting_pick_status_passed')} tone="green" />}
-              {counts.failed > 0 && <Count n={counts.failed} label={t('voting_pick_status_failed')} tone="red" />}
-              {counts.vetoed > 0 && <Count n={counts.vetoed} label={t('voting_pick_status_vetoed')} tone="plum" />}
               {onOpenRollCall && (
                 <button
                   type="button"
@@ -486,21 +476,5 @@ export function ResolutionPicker(props: ResolutionPickerProps) {
         )}
       </div>
     </div>
-  );
-}
-
-function Count({ n, label, tone }: { n: number; label: string; tone: 'forest' | 'gold' | 'green' | 'red' | 'plum' }) {
-  const palette = {
-    forest: { bg: FOREST, fg: GOLD },
-    gold: { bg: 'rgba(182,135,31,0.15)', fg: '#6A4A0A' },
-    green: { bg: 'rgba(47,107,69,0.13)', fg: '#2F6B45' },
-    red: { bg: 'rgba(139,32,32,0.10)', fg: '#8B2020' },
-    plum: { bg: 'rgba(62,36,71,0.12)', fg: '#3E2447' },
-  }[tone];
-  return (
-    <span className="inline-flex items-center gap-1.5 h-10 px-3.5 rounded-full text-[13.5px] font-medium" style={{ backgroundColor: palette.bg, color: palette.fg }}>
-      <span className="font-semibold tabular-nums">{n}</span>
-      <span>{label}</span>
-    </span>
   );
 }

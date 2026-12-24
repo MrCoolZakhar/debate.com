@@ -215,7 +215,7 @@ export default function OrganiserMemberMenu({
             Cancel
           </button>
           <button type="button" onClick={() => doAction(action)} disabled={busy} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gv-main)]"
-            style={{ minHeight: 40, padding: '0 12px', borderRadius: 8, border: 'none', background: c.danger ? DANGER : 'linear-gradient(180deg, #26503D, #1B3828)', color: '#FFFFFF', fontFamily: FONT, fontSize: 13.5, fontWeight: 600, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1 }}>
+            style={{ minHeight: 40, padding: '0 12px', borderRadius: 11, border: 'none', background: c.danger ? DANGER : '#1B3828', color: '#FFFFFF', fontFamily: FONT, fontSize: 13.5, fontWeight: 700, cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.6 : 1 }}>
             {c.yes}
           </button>
         </div>

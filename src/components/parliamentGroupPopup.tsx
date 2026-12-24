@@ -18,7 +18,7 @@
 // returned on close. A bottom sheet below 640px.
 // ============================================================
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { X, Check, Megaphone, PenLine, ImagePlus, Replace, Undo2, Trash2, Plus } from 'lucide-react';
 import Portal from '@/components/Portal';
 import { NEU, OUTFIT } from '@/components/neu';
@@ -131,8 +131,11 @@ export function ParliamentGroupPopup({
   // ── Seat rename ──
   const [editing, setEditing] = useState<number | null>(null);
   const [editDraft, setEditDraft] = useState('');
+  const [seatError, setSeatError] = useState('');
   const commitSeat = (idx: number) => {
-    if (onRenameSeat(idx, editDraft)) setEditing(null);
+    // An emptied field just closes and keeps the old name.
+    if (!editDraft.trim() || onRenameSeat(idx, editDraft)) { setEditing(null); setSeatError(''); }
+    else setSeatError('That name is already on the list');
   };
 
   const [confirmRemove, setConfirmRemove] = useState(false);
@@ -270,7 +273,8 @@ export function ParliamentGroupPopup({
                 ) : (
                   <ul className="gv-gp-list">
                     {members.map((m) => (
-                      <li key={`${m.idx}-${m.name}`} className="gv-gp-row">
+                      <Fragment key={`${m.idx}-${m.name}`}>
+                      <li className="gv-gp-row">
                         {m.logoUrl
                           ? <CircleFlag logoUrl={m.logoUrl} label={m.name} size={28} logoFit="contain" decorative />
                           : <GroupDisc group={group} size={28} />}
@@ -280,11 +284,11 @@ export function ParliamentGroupPopup({
                             className="gv-gp-rename"
                             value={editDraft}
                             aria-label={`Rename ${m.name}`}
-                            onChange={(e) => setEditDraft(e.target.value)}
+                            onChange={(e) => { setEditDraft(e.target.value); setSeatError(''); }}
                             onBlur={() => commitSeat(m.idx)}
                             onKeyDown={(e) => {
                               if (e.key === 'Enter') { e.preventDefault(); commitSeat(m.idx); }
-                              else if (e.key === 'Escape') { e.stopPropagation(); setEditing(null); }
+                              else if (e.key === 'Escape') { e.stopPropagation(); setEditing(null); setSeatError(''); }
                             }}
                           />
                         ) : (
@@ -295,7 +299,7 @@ export function ParliamentGroupPopup({
                         )}
                         {editing !== m.idx && (
                           <span className="gv-gp-ctls">
-                            <button type="button" className="gv-gp-ic" onClick={() => { setEditing(m.idx); setEditDraft(m.name); }} title="Rename" aria-label={`Rename ${m.name}`}><PenLine size={15} /></button>
+                            <button type="button" className="gv-gp-ic" onClick={() => { setEditing(m.idx); setEditDraft(m.name); setSeatError(''); }} title="Rename" aria-label={`Rename ${m.name}`}><PenLine size={15} /></button>
                             <button type="button" className={`gv-gp-ic${m.isObserver ? ' gv-gp-lit' : ''}`} aria-pressed={m.isObserver} onClick={() => onToggleObserver(m.idx)} title={m.isObserver ? 'Observer. Make a voting member' : 'Mark as observer'} aria-label={`${m.isObserver ? 'Make voting member' : 'Mark as observer'}: ${m.name}`}><Megaphone size={15} /></button>
                             {onSeatFlag && (
                               <button type="button" className={`gv-gp-ic${m.logoUrl ? ' gv-gp-lit' : ''}`} onClick={() => onSeatFlag(m.idx)} title={m.logoUrl ? 'Replace this place\u2019s picture' : 'Give this place its own picture'} aria-label={`Picture for ${m.name}`}><ImagePlus size={15} /></button>
@@ -305,6 +309,8 @@ export function ParliamentGroupPopup({
                           </span>
                         )}
                       </li>
+                      {seatError && editing === m.idx && <li className="gv-gp-err" role="alert">{seatError}</li>}
+                      </Fragment>
                     ))}
                   </ul>
                 )}

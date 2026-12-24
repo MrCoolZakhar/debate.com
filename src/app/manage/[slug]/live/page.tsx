@@ -1,19 +1,19 @@
 'use client';
 
+import PageTitle from '@/app/manage/[slug]/PageTitle';
+import CrispButton from '@/components/CrispButton';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import Link from 'next/link';
-import { RefreshCw, Radio, PauseCircle, Megaphone, Newspaper } from 'lucide-react';
+import { RefreshCw, PauseCircle, Megaphone, Newspaper } from 'lucide-react';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { useAuth } from '@/components/AuthProvider';
 import { getFreshAuthedClient, refreshSessionNow } from '@/lib/supabase-auth';
-import { supabase as anonSupabase } from '@/lib/supabase';
-import { fetchAllRows } from '@/lib/fetchAllRows';
 import {
-  NeuCard, NeuInset, NeuIconDisc, Emoji3D,
-  NEU, NEU_GRADIENTS, OUTFIT, EASE,
+  NeuCard, NeuInset,
+  NEU,  OUTFIT, 
 } from '@/components/neu';
 import { getScoringConfig, everPresentFromHistory } from '@/lib/scoring';
-import { readStatusHistory } from '@/lib/attendanceHistory';
+import { readStatusHistory, rosterStatusSig } from '@/lib/attendanceHistory';
 import type { ScoringConfig } from '@/lib/settingsStore';
 import { customFloorName } from '@/lib/floorName';
 import { loadConferenceScoreboard, sessionHeadlineScores, type ConferenceScoreboard } from '@/lib/conferenceScoreboard';
@@ -28,7 +28,7 @@ import {
   mapBroadcastRow, deleteBroadcastGroup, applyDueBroadcast,
   type BroadcastRow, type BroadcastGroup, type BroadcastRoomState,
 } from './BroadcastComposer';
-import { CommitteeCard, GridFootnote } from './CommitteeCard';
+import { CommitteeCard } from './CommitteeCard';
 import { FloorDetail, useNowTick } from './PhaseVariants';
 import { SeatArtProvider } from '@/components/SeatFlag';
 import { mergedSeatRoster } from './CommitteeCard';
@@ -41,27 +41,29 @@ import {
   committeeIdentities,
 } from './cardModel';
 import { SOFT, AMBER_INK, RED } from './tokens';
-import { GoldWord } from '@/components/BrandHeading';
 import { friendlyError } from '@/lib/friendlyError';
 import { notifyErr, clearErr } from '@/lib/appNotify';
 import { seatGroupFromRow } from '@/lib/committeeService';
 
 /** Deadline on the in-flight load guard. Longer than any healthy load (the
- *  batch is eight indexed `in` queries) but short enough that a hung request
+ *  floor is one summary call) but short enough that a hung request
  *  costs at most a couple of poll cycles rather than the whole session. */
 const LOAD_TIMEOUT_MS = 30_000;
 
-// ── Small shared bits ───────────────────────────────────────────────────────
-
-function Eyebrow({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
-  return (
-    <p
-      className="text-[13px] font-bold uppercase"
-      style={{ color: SOFT, fontFamily: OUTFIT, letterSpacing: '0.06em', ...style }}
-    >
-      {children}
-    </p>
-  );
+/** What live_wall_state(p_conf, p_log_after) returns: the raw rows of every room. */
+interface LiveWallState {
+  ok: boolean;
+  sessions: Record<string, unknown>[];
+  speakers: Record<string, unknown>[];
+  delegates: Record<string, unknown>[];
+  queues: Record<string, unknown>[];
+  documents: Record<string, unknown>[];
+  feedback: Record<string, unknown>[];
+  /** The ledger rows newer than p_log_after (all of them without it), oldest first. */
+  log: Record<string, unknown>[];
+  log_count: number;
+  /** The newest message of any kind in each room, by session id. */
+  last_messages: Record<string, string | null>;
 }
 
 // ── Page ────────────────────────────────────────────────────────────────────
@@ -86,8 +88,6 @@ export default function LiveStatusPage() {
   // so the previous chip's choice never leaks into the next room.
   const [recapDocFilter, setRecapDocFilter] = useState<DocFilter>('all');
   const [scoreboardFor, setScoreboardFor] = useState<string | null>(null);
-  /** Set the first time a reader opens the recap's Scoreboard side-tab, which
-   *  shares the conference-wide payload with the standalone Points view. */
   /** The committee a SCOPED broadcast is being written to, or null for the
    *  floor-wide composer. Same component either way — see `composerTargets`. */
   const [broadcastFor, setBroadcastFor] = useState<string | null>(null);
@@ -103,8 +103,6 @@ export default function LiveStatusPage() {
   const [allocations, setAllocations] = useState<AllocationIndex | null>(null);
   const [scoreboardLoading, setScoreboardLoading] = useState(false);
   const [scoreboardError, setScoreboardError] = useState('');
-  const [refreshHover, setRefreshHover] = useState(false);
-  const [broadcastHover, setBroadcastHover] = useState(false);
   const [composerOpen, setComposerOpen] = useState(false);
   const [broadcasts, setBroadcasts] = useState<BroadcastRow[]>([]);
   const [broadcastBusyKey, setBroadcastBusyKey] = useState<string | null>(null);
@@ -117,9 +115,13 @@ export default function LiveStatusPage() {
   // the Press Desk (/conferences/<slug>/press), the same read-only desk the
   // press seats use. Read from the committee list this page already loads.
   const [hasPress, setHasPress] = useState(false);
-  const [pressHover, setPressHover] = useState(false);
   const loadingRef = useRef(false);
   const loadStartedRef = useRef(0);
+  // Each room's roll-call history, re-read only when somebody's status changed:
+  // a room where nobody moved costs nothing on the 10 second poll.
+  /** The speaking log held between polls, oldest first (live_wall_state). */
+  const logRef = useRef<{ conf: string; rows: Record<string, unknown>[] } | null>(null);
+  const historyRef = useRef(new Map<string, { sig: string; set: Set<string> | null }>());
 
   const loadAll = useCallback(async () => {
     if (!conference || !authUserId) return;
@@ -131,9 +133,6 @@ export default function LiveStatusPage() {
     loadingRef.current = true;
     loadStartedRef.current = Date.now();
     setRefreshing(true);
-    // Every read that failed this pass, so a silent failure can't render as a
-    // calm, empty floor stamped "Refreshed 2s ago".
-    const failures: string[] = [];
     try {
       const authed = await getFreshAuthedClient();
       if (!authed) {
@@ -177,10 +176,8 @@ export default function LiveStatusPage() {
       // never merged into `conf.chairs`: `nowPlaying` says "Chairs have the
       // code" off that length, and an invitee does not have the code.
       //
-      // Not in the `failures` roll-call above, because it cannot produce a
-      // WRONG floor: `fetchPendingChairInvites` logs and returns [] on a failed
-      // read, which degrades this card to exactly what it printed before today.
-      // Every read in that roll-call can instead render a live room as empty.
+      // A failed read here cannot draw a wrong floor: `fetchPendingChairInvites` logs and
+      // returns [], and the card then says what it said before invites were shown.
       //
       // Issued ALONGSIDE the chair-profiles read, not after it. This page polls
       // every 10 seconds; a second serialised round trip on that clock is a real
@@ -204,7 +201,6 @@ export default function LiveStatusPage() {
         chairProfiles.set(p.id, { display_name: p.display_name, avatar_url: p.avatar_url });
       }
 
-      // Batched anon reads, live session tables carry public RLS.
       let sessions: Record<string, unknown>[] = [];
       let speakers: Record<string, unknown>[] = [];
       let delegates: Record<string, unknown>[] = [];
@@ -212,104 +208,54 @@ export default function LiveStatusPage() {
       let documents: Record<string, unknown>[] = [];
       let sysMessages: Record<string, unknown>[] = [];
       let feedback: Record<string, unknown>[] = [];
+      let lastMessages: Record<string, string | null> = {};
       // Delegations ever present per session (the roll-call history), so attendance
       // scores "present at any point" like the chair's board. A failed read is null:
       // that room's attendance follows the current status.
       const everPresentBy = new Map<string, Set<string> | null>();
 
       if (sessionIds.length > 0) {
-        // The `motions` table is NOT read here. The cards state the stage a room
-        // is in, not what is sitting on the chair's desk, and the recap's
-        // "Motions raised" tile counts `motion-raised` ledger events out of
-        // `messages`. Nothing else consumed the rows, so the whole query came
-        // out — one fewer table scan on a poll that runs every 10 seconds.
-        const [sRes, csRes, dRes, qRes, docRes, msgRes, fbRes] = await Promise.all([
-          // `updated_at` and `resuming_chair` are the STATUS axis. Without
-          // `updated_at` this page had no way to tell a room that is running
-          // from a room whose chair walked out three hours ago — "In session"
-          // meant nothing more than `phase !== 'pre-session'`.
-          anonSupabase.from('committees')
-            .select('id, code, name, phase, caucus, chair_names, suspended_at, ended_at, settings, updated_at, resuming_chair')
-            .in('id', sessionIds),
-          anonSupabase.from('current_speaker')
-            .select('committee_id, country, time_remaining, started_at')
-            .in('committee_id', sessionIds),
-          anonSupabase.from('delegates')
-            // logo_url is the seat's own crest, flattened from the conference
-            // side at seed time — see `src/lib/sessionFlags.ts`. It lets a card
-            // draw a delegation's real mark without the slot index having to
-            // resolve it by name.
-            // group_color / group_short: a custom committee seat's party
-            // (live since 23 Oct 2026), drawn as the chair draws it.
-            .select('committee_id, country, status, is_observer, logo_url, group_color, group_short')
-            .in('committee_id', sessionIds),
-          anonSupabase.from('speakers_list')
-            .select('committee_id, country, position, list_type')
-            .in('committee_id', sessionIds)
-            .order('position', { ascending: true }),
-          // file_url / file_name / content are what make a document readable
-          // rather than just countable. The chair console already renders the
-          // same `file_url` in its inline viewer (DocumentsModal.tsx:877), and
-          // `documents` carries a public SELECT policy, so no new RLS is needed.
-          anonSupabase.from('documents')
-            .select('committee_id, type, status, approval, doc_code, title, sponsors, file_url, file_name, content, created_at')
-            .in('committee_id', sessionIds),
-          // The `sender = '__system__'` filter is deliberately GONE. The ledger
-          // still only ever comes from `__system__` rows (filtered below), but
-          // `max(created_at)` over EVERY message is the second half of the
-          // activity clock, and delegates chatting is the one kind of life that
-          // touches neither the `committees` row nor the ledger.
-          //
-          // Cost, measured: 483 message rows across the whole platform, 459 of
-          // them already `__system__`, so this widens the read by 24 rows today.
-          // At a busy conference chat becomes the bulk of this table, and this
-          // query — like the ledger read it replaces — is unbounded. If that
-          // ever bites, the fix is a per-committee `max(created_at)` view, not
-          // narrowing the clock back to `updated_at`.
-          // `recipient` is what marks a ledger row (`__log__`) for scoring.ts, which scores
-          // this committee exactly as the chair's board does (`sessionHeadlineScores`).
-          // Paged (fetchAllRows): one request stops at 1,000 rows across EVERY room here,
-          // silently, so a conference past that scored its rooms from a cut ledger.
-          fetchAllRows((from, to) => anonSupabase.from('messages')
-            .select('id, committee_id, sender, recipient, content, created_at')
-            .in('committee_id', sessionIds)
-            .order('created_at', { ascending: true }).order('id', { ascending: true })
-            .range(from, to)),
-          // Chair feedback: ratings AND private notes. In practice almost every
-          // row is a factor rating with no prose, so factor_scores is as much
-          // the payload as `content` is.
-          authed.from('feedback')
-            .select('committee_id, country, chair_name, content, created_at, level, factor_scores, speech_context, speech_seconds, speech_topic, spoken_at')
-            .in('committee_id', sessionIds)
-            .order('created_at', { ascending: true }),
-        ]);
-        // Name each read so a partial outage can say WHICH slice is missing
-        // instead of quietly rendering zeroes for it.
-        for (const [label, res] of [
-          ['sessions', sRes], ['current speaker', csRes], ['delegates', dRes],
-          ['queues', qRes], ['documents', docRes],
-          ['speaking log', msgRes], ['feedback', fbRes],
-        ] as const) {
-          if (res.error) failures.push(label);
+        // The whole floor in one request (live_wall_state, 23 Dec 2026). It was seven
+        // paged reads, about 33 requests every 10 seconds with 20 rooms. The speaking
+        // log is sent whole once, then only the rows after the newest one held. Its
+        // count comes with every answer, so an undone or cleared speech is noticed and
+        // the log is read whole again.
+        const readWall = (after: string | null) => authed.rpc('live_wall_state', { p_conf: conference.id, p_log_after: after });
+        const held = logRef.current?.conf === conference.id ? logRef.current.rows : [];
+        const newest = held.length > 0 ? held[held.length - 1].created_at as string : null;
+        let { data: wallData, error: wallError } = await readWall(newest);
+        let wall = wallData as LiveWallState | null;
+        let log = [...held, ...(wall?.log ?? [])];
+        if (!wallError && wall?.ok && newest && log.length !== wall.log_count) {
+          ({ data: wallData, error: wallError } = await readWall(null));
+          wall = wallData as LiveWallState | null;
+          log = wall?.log ?? [];
         }
-
-        sessions = sRes.data ?? [];
-        speakers = csRes.data ?? [];
-        delegates = dRes.data ?? [];
-        queues = qRes.data ?? [];
-        documents = docRes.data ?? [];
-        sysMessages = msgRes.data ?? [];
-        feedback = fbRes.data ?? [];
-
-        const histories = await Promise.all(sessionIds.map((id) => readStatusHistory(authed, id)));
-        sessionIds.forEach((id, i) => everPresentBy.set(id, everPresentFromHistory(histories[i])));
-
-        // Everything failed: the floor is unknown, not empty. Do not draw it and
-        // do not stamp a refresh time over it.
-        if (failures.length === 7) {
+        // The floor is unknown, not empty. Do not draw it and do not stamp a
+        // refresh time over it.
+        if (wallError || !wall?.ok) {
           setLoadError('Live session data is unreachable. Showing the last known floor.');
           return;
         }
+        logRef.current = { conf: conference.id, rows: log };
+        sessions = wall.sessions;
+        speakers = wall.speakers;
+        delegates = wall.delegates;
+        queues = wall.queues;
+        documents = wall.documents;
+        sysMessages = log;
+        feedback = wall.feedback;
+        lastMessages = wall.last_messages;
+
+        await Promise.all(sessionIds.map(async (id) => {
+          const sig = rosterStatusSig((delegates as { committee_id: string; country: string; status: string }[]).filter((d) => d.committee_id === id));
+          const held = historyRef.current.get(id);
+          if (held && held.sig === sig) { everPresentBy.set(id, held.set); return; }
+          const rows = await readStatusHistory(authed, id);
+          const set = everPresentFromHistory(rows);
+          if (rows) historyRef.current.set(id, { sig, set });
+          everPresentBy.set(id, set);
+        }));
       }
 
       const bySession = <T extends Record<string, unknown>>(list: T[], sid: string) =>
@@ -328,8 +274,6 @@ export default function LiveStatusPage() {
         // right-of-reply, 1 manual-deduct — 121 of 454 (27%) are not speeches,
         // so treating the whole feed as speeches over-reported every speech
         // count on this page by 36% (454/333).
-        // The messages read is no longer pre-filtered to `__system__`, so the
-        // ledger filter now states both halves of what a ledger row is.
         const allLogs = sid
           ? bySession(sysMessages, sid)
               .filter((m) => m.sender === '__system__'
@@ -405,12 +349,7 @@ export default function LiveStatusPage() {
         // `max(messages.created_at)` over every message in the room, chat rows
         // included — the second term of the activity clock the STATUS axis runs
         // on (`lastActiveAt` in cardModel.ts).
-        const messageTimes = (sid ? bySession(sysMessages, sid) : [])
-          .map((m) => Date.parse((m.created_at as string | null) ?? ''))
-          .filter((n) => Number.isFinite(n));
-        const lastMessageAt = messageTimes.length > 0
-          ? new Date(Math.max(...messageTimes)).toISOString()
-          : null;
+        const lastMessageAt = (sid && lastMessages[sid]) || null;
 
         // Has this room ever actually SAT? A resume roll call and a session that
         // was never opened both sit at phase='pre-session'
@@ -499,9 +438,9 @@ export default function LiveStatusPage() {
                 docCode: (d.doc_code as string) ?? '',
                 title: (d.title as string) ?? '',
                 sponsors: (d.sponsors as string[] | null) ?? [],
-                fileUrl: (d.file_url as string | null) ?? null,
-                fileName: (d.file_name as string | null) ?? null,
-                content: (d.content as string | null) ?? null,
+                fileUrl: null,
+                fileName: null,
+                content: null,
                 createdAt: (d.created_at as string | null) ?? null,
               }))
             : [],
@@ -536,9 +475,7 @@ export default function LiveStatusPage() {
       });
 
       setRows(assembled);
-      setLoadError(failures.length > 0
-        ? `Partly loaded: ${failures.join(', ')} could not be read. Those figures may be wrong.`
-        : null);
+      setLoadError(null);
       setLastRefreshed(Date.now());
     } catch (e) {
       // A thrown request (network down, aborted fetch) is a failed load, not an
@@ -598,8 +535,8 @@ export default function LiveStatusPage() {
   }, [loadAll, loadBroadcasts]);
 
 
-  // Lazy, once-per-visit load of the conference scoreboard, triggered the first
-  // time an organiser opens a Points view.
+  // Lazy load of the conference scoreboard, once each time an organiser opens a
+  // delegate's card.
   const conferenceId = conference?.id;
   //
   // THE IN-FLIGHT LATCH IS A REF, AND THAT IS NOT A STYLE CHOICE.
@@ -621,16 +558,14 @@ export default function LiveStatusPage() {
   // the WHOLE conference, so switching committees mid-load must keep the same
   // request rather than abandon it and re-latch.
   const scoreboardReq = useRef(false);
-  // BOTH doors open the same payload. A committee's Points view and a single
-  // delegation's card are two views of one `ConferenceScoreboard`, so whichever
-  // is opened first pays for the load and the other is instant. The allocation
-  // index rides along on the same latch for the same reason — the delegate card
-  // needs both halves, and two latches would mean two ways to be half-loaded.
   // ONE door now (23 Sep 2026): the committee scoreboard and the recap's
   // Scoreboard / History / Documents tabs read the session itself through
   // `useSessionCommittee`, like the chair's console. Only the delegate card still
   // needs the whole-conference payload (it resolves the people behind a seat).
   const wantsScoreboard = !!delegateFor;
+  // Closing the card lets the next one read again, so an afternoon click never
+  // shows the morning's numbers. What was read stays on screen meanwhile.
+  useEffect(() => { if (!wantsScoreboard) scoreboardReq.current = false; }, [wantsScoreboard]);
   useEffect(() => {
     if (scoreboardReq.current || !wantsScoreboard || !conferenceId || !authUserId) return;
     scoreboardReq.current = true;
@@ -784,86 +719,16 @@ export default function LiveStatusPage() {
   }
 
   return (
-    <div className="px-6 md:px-10 py-8 max-w-6xl" style={{ fontFamily: OUTFIT }}>
+    <div className="gv-page" style={{ fontFamily: OUTFIT }}>
       {/* Header */}
-      <div className="flex items-end justify-between gap-4 mb-6 flex-wrap">
-        <div>
-          <Eyebrow>Live status</Eyebrow>
-          <h1 className="font-black" style={{ color: NEU.ink, fontFamily: OUTFIT, fontSize: 'clamp(32px, 3.4vw, 42px)', letterSpacing: '-0.025em', lineHeight: 1.05, marginTop: 4 }}>
-            Committee <GoldWord>Floor</GoldWord>
-          </h1>
-        </div>
-        <div className="flex items-center gap-x-3 gap-y-2 flex-wrap min-w-0">
-          {secondsAgo !== null && (
-            <span style={{ color: SOFT, fontFamily: OUTFIT, fontSize: 14, fontVariantNumeric: 'tabular-nums' }}>
-              {loadError ? `Last good refresh ${secondsAgo}s ago` : `Refreshed ${secondsAgo}s ago`}
-            </span>
-          )}
-          <button
-            onClick={loadAll}
-            disabled={refreshing}
-            onMouseEnter={() => setRefreshHover(true)}
-            onMouseLeave={() => setRefreshHover(false)}
-            className="inline-flex items-center gap-2 rounded-full px-5 text-[15px] font-bold focus:outline-none"
-            style={{
-              minHeight: 46,
-              border: 'none', color: NEU.forest, backgroundColor: NEU.surface,
-              fontFamily: OUTFIT,
-              boxShadow: refreshHover && !refreshing ? NEU.outSmHover : NEU.outSm,
-              opacity: refreshing ? 0.6 : 1, cursor: refreshing ? 'default' : 'pointer',
-              transition: `box-shadow 200ms ${EASE}`,
-            }}
-          >
-            <RefreshCw size={17} className={refreshing ? 'animate-spin' : ''} />
-            Refresh
-          </button>
-          {hasPress && conference && (
-            <a
-              href={`/conferences/${conference.slug}/press`}
-              target="_blank"
-              rel="noopener noreferrer"
-              onMouseEnter={() => setPressHover(true)}
-              onMouseLeave={() => setPressHover(false)}
-              className="inline-flex items-center gap-2 rounded-full px-5 text-[15px] font-bold focus:outline-none"
-              style={{
-                minHeight: 46,
-                color: NEU.forest, backgroundColor: NEU.surface, textDecoration: 'none',
-                fontFamily: OUTFIT,
-                boxShadow: pressHover ? NEU.outSmHover : NEU.outSm,
-                transition: `box-shadow 200ms ${EASE}`,
-              }}
-              title="Open the Press Desk in a new tab"
-            >
-              <Newspaper size={17} strokeWidth={1.75} aria-hidden />
-              Press Desk
-            </a>
-          )}
-          {/* Broadcast — writes session_broadcasts rows, one per targeted
-              committee. Nothing here suspends or ends a session itself. */}
-          <button
-            onClick={() => setComposerOpen(true)}
-            onMouseEnter={() => setBroadcastHover(true)}
-            onMouseLeave={() => setBroadcastHover(false)}
-            className="inline-flex items-center gap-2 rounded-full px-5 text-[15px] font-bold focus:outline-none"
-            style={{
-              minHeight: 46,
-              border: 'none', color: NEU.gold,
-              background: `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`,
-              fontFamily: OUTFIT,
-              boxShadow: broadcastHover
-                ? `0 6px 16px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 40%, transparent), ${NEU.outSmHover}`
-                : `0 4px 10px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 30%, transparent), ${NEU.outSm}`,
-              transform: broadcastHover ? 'translateY(-2px)' : 'translateY(0)',
-              cursor: 'pointer',
-              transition: `box-shadow 220ms ${EASE}, transform 200ms ${EASE}`,
-            }}
-            title="Send a message to every committee on the floor"
-          >
-            <Megaphone size={17} />
-            Broadcast
-          </button>
-        </div>
-      </div>
+      <style>{`.gv-live-door{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0;border:0;background:none;color:#1B3828;font:700 14px var(--font-brand),sans-serif;text-decoration:none;cursor:pointer}.gv-live-door:hover{text-decoration:underline;text-underline-offset:3px}.gv-live-door:focus{outline:none}.gv-live-door:focus-visible{outline:2px solid #B6871F;outline-offset:3px;border-radius:6px}`}</style>
+      <PageTitle title="Live Status">
+        {loadError && secondsAgo !== null && <span style={{ color: SOFT, fontSize: 14, fontVariantNumeric: 'tabular-nums' }}>Last read {secondsAgo}s ago</span>}
+        <CrispButton tone="line" onClick={loadAll} disabled={refreshing}><RefreshCw size={17} className={refreshing ? 'animate-spin' : ''} aria-hidden />Refresh</CrispButton>
+        {hasPress && conference && <CrispButton tone="line" external href={`/conferences/${conference.slug}/press`}><Newspaper size={17} aria-hidden />Press Desk</CrispButton>}
+        {/* Broadcast writes session_broadcasts rows, one per committee; it never suspends or ends a session. */}
+        <CrispButton onClick={() => setComposerOpen(true)}><Megaphone size={18} aria-hidden />Message every room</CrispButton>
+      </PageTitle>
 
       {/* Load failure — stated plainly. A live-ops surface must never present a
           failed read as a quiet, empty floor. */}
@@ -879,72 +744,20 @@ export default function LiveStatusPage() {
         </NeuInset>
       )}
 
-      {/* THE FLOOR-WIDE TOTALS STRIP THAT SAT HERE IS GONE, on the owner's
-          instruction: "remove the floor-wide totals strip at the top (all rooms
-          / stalled / suspended counts) — the floor overview alone is enough".
-          Those were the first three pills of `StatusFilterBar`, in that order.
-
-          The floor overview below keeps the three counts worth keeping
-          (committees, live now, need attention), and every room now appears in
-          the grid unconditionally — see `visibleRows`. */}
-
-      {/* Summary strip — floor overview + live counts */}
-      <NeuCard
-        className="mb-7 flex items-center justify-between gap-6 flex-wrap relative overflow-hidden"
-        style={{ padding: '20px 24px' }}
-      >
-        {/* Gold accent rail — a small hit of colour on the left edge */}
-        <span
-          className="absolute left-0 top-0 bottom-0"
-          style={{ width: 5, background: `linear-gradient(180deg, ${NEU.gold}, ${NEU.deepGold})`, boxShadow: `2px 0 6px color-mix(in srgb, ${NEU.deepGold} 27%, transparent)` }}
-        />
-        <div className="flex items-center gap-4 min-w-0" style={{ paddingLeft: 8 }}>
-          <span className="relative inline-flex flex-shrink-0">
-            <NeuIconDisc gradient={NEU_GRADIENTS.forest} emoji="Satellite antenna" icon={Radio} size={58} />
-            {counts.live > 0 && (
-              <span
-                className="absolute rounded-full animate-pulse"
-                style={{ top: 0, right: 0, width: 13, height: 13, backgroundColor: NEU.green, boxShadow: `0 0 0 3px ${NEU.surface}, 0 0 0 5px color-mix(in srgb, ${NEU.green} 20%, transparent)` }}
-              />
-            )}
-          </span>
-          <div className="min-w-0">
-            <p style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 800, letterSpacing: '0.1em', color: NEU.forest }}>
-              {conference?.acronym ?? '…'} · FLOOR OVERVIEW
-            </p>
-            {/* The headline now reports the STATUS axis. "Committees are in
-                session" used to be true of any room whose phase had ever left
-                pre-session, including one abandoned three hours earlier. */}
-            <p className="font-black" style={{ color: needsAttention > 0 ? RED : counts.live > 0 ? NEU.forest : NEU.ink, fontFamily: OUTFIT, fontSize: 26, lineHeight: 1.12, marginTop: 3 }}>
-              {needsAttention > 0
-                ? `${needsAttention} room${needsAttention === 1 ? '' : 's'} need${needsAttention === 1 ? 's' : ''} attention`
-                : counts.live > 0
-                  ? `${counts.live} committee${counts.live === 1 ? '' : 's'} running normally`
-                  : 'All quiet on the floor'}
-            </p>
-            <p style={{ color: SOFT, fontFamily: OUTFIT, fontSize: 14.5, marginTop: 4, fontVariantNumeric: 'tabular-nums' }}>
-              {onFloor > 0
-                ? `${onFloor} room${onFloor === 1 ? '' : 's'} open${presentTotal > 0 ? ` · ${presentTotal} delegate${presentTotal === 1 ? '' : 's'} present` : ''}`
-                : 'No committee has been opened yet'}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-6 flex-wrap">
-          {/* "Chairs joined" is gone. It summed `chair_names` across the whole
-              conference — a number that names no room and moves for reasons an
-              organiser cannot act on. Attention needed replaces it. */}
-          {[
-            { value: rows?.length ?? 0, label: 'COMMITTEES', color: NEU.ink },
-            { value: counts.live, label: 'LIVE NOW', color: counts.live > 0 ? NEU.green : SOFT },
-            { value: needsAttention, label: 'NEED ATTENTION', color: needsAttention > 0 ? RED : SOFT },
-          ].map((s) => (
-            <NeuInset key={s.label} className="text-center" style={{ padding: '12px 20px', borderRadius: 16, minWidth: 112 }}>
-              <p style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 36, color: s.color, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>{s.value}</p>
-              <p style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 800, letterSpacing: '0.08em', color: SOFT, marginTop: 6 }}>{s.label}</p>
-            </NeuInset>
+      <section className="mb-4 flex items-center justify-between gap-x-10 gap-y-3 flex-wrap" style={{ background: '#fff', borderRadius: 20, padding: '16px 24px', boxShadow: '0 1px 2px rgba(60,44,20,.10),0 8px 22px -10px rgba(60,44,20,.22)' }}>
+        <b style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-.03em', lineHeight: 1.15, color: needsAttention > 0 ? RED : counts.live > 0 ? NEU.forest : NEU.ink }}>
+          {needsAttention > 0
+            ? `${needsAttention} ${needsAttention === 1 ? 'room needs' : 'rooms need'} attention`
+            : counts.live > 0
+              ? `${counts.live} ${counts.live === 1 ? 'committee is' : 'committees are'} running well`
+              : onFloor > 0 ? 'No room is debating right now' : 'No room has opened yet'}
+        </b>
+        <span className="flex flex-wrap items-baseline gap-x-7 gap-y-1" style={{ fontSize: 15, color: SOFT, fontVariantNumeric: 'tabular-nums' }}>
+          {[[rows?.length ?? 0, 'committees'], [counts.live, 'live now'], [presentTotal, 'delegates present']].map(([n, w]) => (
+            <span key={w}><b style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-.03em', color: NEU.ink, marginInlineEnd: 6 }}>{n}</b>{w}</span>
           ))}
-        </div>
-      </NeuCard>
+        </span>
+      </section>
 
       {/* What the secretariat has already sent to the floor */}
       <RecentBroadcasts
@@ -961,13 +774,8 @@ export default function LiveStatusPage() {
            skeleton here would read as "still loading" forever, which is the same
            lie as an empty floor stamped with a fresh refresh time. */
         <NeuCard style={{ padding: 40, textAlign: 'center' }}>
-          <Emoji3D name="Satellite antenna" size={34} fallback={Radio} fallbackColor={SOFT} style={{ opacity: 0.9 }} />
-          <p className="text-sm font-bold mt-3 mb-1" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-            The floor could not be loaded
-          </p>
-          <p className="text-xs" style={{ color: SOFT, fontFamily: OUTFIT }}>
-            Nothing is being hidden. This page has never had a successful read this session.
-          </p>
+          <p className="text-base font-bold mb-4" style={{ color: NEU.ink, fontFamily: OUTFIT }}>Could not load your committees</p>
+          <CrispButton size={40} tone="forest" onClick={() => { void loadAll(); }}>Try again</CrispButton>
         </NeuCard>
       ) : rows === null ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
@@ -1004,7 +812,7 @@ export default function LiveStatusPage() {
               gap a mark would land on the card above it in the same column. */}
           <div
             className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 items-stretch"
-            style={{ columnGap: 20, rowGap: 40, paddingBlockStart: 26 }}
+            style={{ columnGap: 12, rowGap: 36, paddingBlockStart: 26 }}
           >
             {visibleRows.map((r) => (
               <CommitteeCard
@@ -1021,7 +829,6 @@ export default function LiveStatusPage() {
               />
             ))}
           </div>
-          <GridFootnote />
         </>
       )}
 
@@ -1080,7 +887,7 @@ export default function LiveStatusPage() {
             country={delegateFor!.country}
             scoreboard={scoreboard}
             allocations={allocations}
-            loading={scoreboardLoading}
+            loading={scoreboardLoading && !scoreboard}
             error={scoreboardError}
             onClose={() => setDelegateFor(null)}
           />

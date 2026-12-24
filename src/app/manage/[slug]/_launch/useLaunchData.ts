@@ -3,15 +3,13 @@
 /**
  * One read for the launch track: the committees (with their seats and
  * countries) and the application roles (with fees and windows). Keyed on the
- * conference id; `reload()` re-reads after a step saves. Applications and
- * money are already read by the dashboard and come in as arguments.
+ * conference id; `reload()` re-reads after a step saves.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import type { Conference } from '@/app/manage/[slug]/layout';
-import type { ConferenceMoney } from '@/lib/conferenceMoney';
-import type { LaunchCommittee, LaunchCounts, LaunchData, LaunchRole } from './launchTypes';
+import type { LaunchCommittee, LaunchData, LaunchRole } from './launchTypes';
 
 type SlotRow = { country_code: string | null; country_name: string | null; delegation_size: number | null };
 type CommitteeRow = Omit<LaunchCommittee, 'seats' | 'countries'> & { committee_country_slots: SlotRow[] | null };
@@ -28,33 +26,24 @@ export interface LaunchServerState {
   keys: Record<string, boolean>;
 }
 
-/** Applications that came in (not unclaimed imports, withdrawn or unpaid ones). */
-export interface LaunchReceived { total: number; week: number }
-
 export function useLaunchData(
   conference: Conference,
-  apps: LaunchAppRow[],
-  acceptedChairs: number,
-  money: ConferenceMoney | null,
   publicUrl: string,
   /** The server's own answer per checklist key (conference_setup_status), read ONCE by the
    *  dashboard page and shared: this hook never asks for it again. */
   statusKeys: Record<string, boolean>,
   statusLoaded: boolean,
-): LaunchData & { loaded: boolean; serverLoaded: boolean; server: LaunchServerState; received: LaunchReceived | null; reloadServer: () => void } {
+): LaunchData & { loaded: boolean; serverLoaded: boolean; server: LaunchServerState; reloadServer: () => void } {
   const [committees, setCommittees] = useState<LaunchCommittee[]>([]);
   const [roles, setRoles] = useState<LaunchRole[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [tick, setTick] = useState(0);
   const [row, setRow] = useState<{ shared: boolean; skipped: string[] }>({ shared: false, skipped: [] });
   const [rowLoaded, setRowLoaded] = useState(false);
-  const [received, setReceived] = useState<LaunchReceived | null>(null);
   const [serverTick, setServerTick] = useState(0);
   const seq = useRef(0);
   const serverSeq = useRef(0);
-  const receivedSeq = useRef(0);
   const confId = conference.id;
-  const appCount = apps.length;
 
   useEffect(() => {
     const mine = ++seq.current;
@@ -114,46 +103,8 @@ export function useLaunchData(
   );
   const serverLoaded = rowLoaded && statusLoaded;
 
-  // Applications received: two head counts, no rows downloaded. Live ones only:
-  // someone with an account (an invited-but-unclaimed import has none), not
-  // withdrawn and not an unpaid Pay-when-they-apply draft. Re-read when the
-  // dashboard's own application list changes size.
-  useEffect(() => {
-    const mine = ++receivedSeq.current;
-    void (async () => {
-      const client = await getFreshAuthedClient();
-      if (!client || mine !== receivedSeq.current) return;
-      const base = () => client
-        .from('applications')
-        .select('id', { count: 'exact', head: true })
-        .eq('conference_id', confId)
-        .not('user_id', 'is', null)
-        .not('status', 'in', '(withdrawn,payment_pending)');
-      const weekAgo = new Date(Date.now() - 7 * 86_400_000).toISOString();
-      const [allRes, weekRes] = await Promise.all([base(), base().gte('submitted_at', weekAgo)]);
-      if (mine !== receivedSeq.current) return;
-      if (allRes.error) return;
-      setReceived({ total: allRes.count ?? 0, week: weekRes.error ? 0 : weekRes.count ?? 0 });
-    })();
-  }, [confId, appCount]);
-
   const reload = useCallback(() => setTick(t => t + 1), []);
   const reloadServer = useCallback(() => setServerTick(t => t + 1), []);
 
-  const counts = useMemo<LaunchCounts>(() => {
-    let delegates = 0, advisors = 0, observers = 0;
-    for (const a of apps) {
-      if (a.role === 'delegate' || a.role === 'head-delegate') delegates++;
-      else if (a.role === 'faculty-advisor') advisors++;
-      else if (a.role === 'observer') observers++;
-    }
-    const chairs = acceptedChairs;
-    return {
-      delegates, advisors, chairs, observers,
-      total: delegates + advisors + chairs + observers,
-      expected: conference.expected_delegates ?? 0,
-    };
-  }, [apps, acceptedChairs, conference.expected_delegates]);
-
-  return { conference, committees, roles, counts, money, publicUrl, reload, loaded, serverLoaded, server, received, reloadServer };
+  return { conference, committees, roles, publicUrl, reload, loaded, serverLoaded, server, reloadServer };
 }

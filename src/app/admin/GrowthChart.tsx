@@ -15,8 +15,8 @@
 //
 // 2. STACKED ONLY WHERE THE PARTS ARE DISJOINT. Conference vs standalone
 //    sessions partition the same population, so their stack total is a real
-//    number. Nothing nested is ever stacked here (see ParticipantsChart for
-//    the nested case, which layers instead).
+//    number. Nothing nested is ever stacked here (a
+//    nested case is layered instead).
 //
 // 3. DIRECT LABELS, NO LEGEND. Each part is named at the right margin at the
 //    height of its own recent level, de-collided so two labels can never sit

@@ -11,14 +11,15 @@
 // Until the drafts SQL is applied both answer `missing` and nothing renders.
 
 import { useCallback, useEffect, useState } from 'react';
-import Link from 'next/link';
 import { Trash2 } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { LogoDisc } from '@/components/LogoDisc';
 import { useConfirmModal } from '@/components/ConfirmModal';
+import { notifyErr } from '@/lib/appNotify';
 import { committeeDisplayName } from '@/lib/presetNames';
 import { OUTFIT, MONO } from '@/app/account/accountUi';
-import { NEU, NEU_GRADIENTS, EASE } from '@/components/neu';
+import { NEU } from '@/components/neu';
+import CrispButton from '@/components/CrispButton';
 import {
   myConferenceDrafts, claimConferenceDrafts, deleteConferenceDraft, conferenceDraftHref,
   readLocalDraftToken, writeLocalDraftToken, type MyConferenceDraft,
@@ -68,7 +69,7 @@ export function ConferenceDraftsSection() {
     });
     if (!confirmed) return;
     const a = await deleteConferenceDraft(d.token);
-    if (a.kind !== 'ok' || !a.data.ok) return;
+    if (a.kind !== 'ok' || !a.data.ok) { notifyErr('Could not delete this draft. Please try again'); return; }
     if (readLocalDraftToken() === d.token) writeLocalDraftToken(null);
     setDrafts((prev) => prev.filter((x) => x.token !== d.token));
   }
@@ -77,17 +78,14 @@ export function ConferenceDraftsSection() {
 
   return (
     <section id="listing-drafts" className="mb-8" style={{ scrollMarginTop: 96 }}>
-      <div className="flex items-center gap-2.5 mb-2">
+      <div className="flex items-center gap-2.5 mb-3">
         <h2 style={{ margin: 0, fontFamily: OUTFIT, fontWeight: 800, fontSize: 18, letterSpacing: '-0.01em', color: NEU.ink }}>
-          Finish listing
+          Finish Listing
         </h2>
-        <span style={{ fontFamily: MONO, fontSize: 15, fontWeight: 800, lineHeight: 1, color: NEU.deepGold, fontVariantNumeric: 'tabular-nums' }}>
+        <span style={{ fontFamily: MONO, fontSize: 15, fontWeight: 800, lineHeight: 1, color: '#7A5A20', fontVariantNumeric: 'tabular-nums' }}>
           {drafts.length}
         </span>
       </div>
-      <p className="text-xs mb-4" style={{ color: NEU.inkSoft, fontFamily: OUTFIT }}>
-        Conferences you started listing. Your answers are saved, so you can pick up where you left off.
-      </p>
       <div className="flex flex-col gap-2.5">
         {drafts.map((d) => <DraftCard key={d.token} draft={d} onDelete={remove} />)}
       </div>
@@ -107,7 +105,7 @@ function DraftCard({ draft, onDelete }: { draft: MyConferenceDraft; onDelete: (d
   return (
     <div
       className="flex items-center gap-3 px-3.5 py-3"
-      style={{ borderRadius: 18, backgroundColor: '#FFFFFF', boxShadow: '0 0 0 1px rgba(27,56,40,0.07), 6px 9px 20px -6px rgba(27,56,40,0.16)' }}
+      style={{ borderRadius: 20, backgroundColor: '#FFFFFF', boxShadow: '0 1px 2px rgba(60,44,20,.10), 0 8px 22px -10px rgba(60,44,20,.22)' }}
     >
       <LogoDisc src={draft.logo_url} alt={primary} size={40} fallbackText={primary.slice(0, 3)} />
       <div className="min-w-0 flex-1">
@@ -124,32 +122,18 @@ function DraftCard({ draft, onDelete }: { draft: MyConferenceDraft; onDelete: (d
         </p>
       </div>
       <div className="flex items-center gap-3 sm:gap-2 flex-shrink-0">
-        <Link
-          href={conferenceDraftHref(draft.token)}
-          className="inline-flex items-center focus:outline-none min-h-11 sm:min-h-0"
-          style={{
-            padding: '8px 14px', borderRadius: 999, border: 'none',
-            background: `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`,
-            boxShadow: `0 3px 8px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 27%, transparent), ${NEU.outSm}`,
-            color: NEU.gold, fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 800,
-            textDecoration: 'none', whiteSpace: 'nowrap',
-          }}
-        >
-          Continue
-        </Link>
+        <CrispButton tone="forest" href={conferenceDraftHref(draft.token)}>Continue</CrispButton>
         <button
           onClick={async () => { setBusy(true); try { await onDelete(draft); } finally { setBusy(false); } }}
           disabled={busy}
-          className="inline-flex items-center justify-center focus:outline-none w-11 h-11 sm:w-[34px] sm:h-[34px]"
+          className="inline-flex items-center justify-center focus:outline-none w-11 h-11 hover:bg-[#FAF1EF]"
           aria-label={`Delete the ${primary} draft`}
           style={{
-            borderRadius: 999, border: 'none',
-            backgroundColor: NEU.surface, boxShadow: busy ? NEU.inSm : NEU.outSm,
+            borderRadius: 12, border: 'none',
             color: busy ? NEU.inkSoft : '#8B2020', cursor: busy ? 'default' : 'pointer',
-            transition: `box-shadow 160ms ${EASE}`,
           }}
         >
-          <Trash2 size={15} strokeWidth={2.2} />
+          <Trash2 size={18} strokeWidth={2} />
         </button>
       </div>
     </div>

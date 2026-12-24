@@ -1,6 +1,6 @@
 // The ONE definition of FitToScreen's scale, so every reader (FitToScreen itself, the chair
 // sidebar's layout width, the roll call's row size) agrees on the scale actually in effect.
-// Rect conversions elsewhere (anchorBox, GavelChip, DraggablePopover, TutorialOverlay, ...)
+// Rect conversions elsewhere (anchorBox, DraggablePopover, TutorialOverlay, ...)
 // MEASURE the scale off `#fit-root` (getBoundingClientRect width / offsetWidth), which is the
 // same number by construction.
 //

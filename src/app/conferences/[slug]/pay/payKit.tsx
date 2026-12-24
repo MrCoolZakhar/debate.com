@@ -20,14 +20,14 @@ export const PAY_CSS = `
 .gv-pay{font-family:${OUTFIT};color:${INK}}
 .gv-pay-card{position:relative;background:#FFFFFF;border-radius:20px;padding:20px 20px 18px;box-shadow:0 1px 0 color-mix(in srgb, var(--gv-main) 8%, transparent),0 18px 40px -32px color-mix(in srgb, var(--gv-main) 35%, transparent)}
 .gv-pay-sect{margin:0 0 10px;font-size:19px;font-weight:800;line-height:1.25;color:${INK}}
-.gv-pay-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:12px;border:none;cursor:pointer;font-family:${OUTFIT};font-size:14.5px;font-weight:700;text-decoration:none;transition:background-color 140ms ease,transform 120ms ease,opacity 140ms ease}
+.gv-pay-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:13px;border:none;cursor:pointer;font-family:${OUTFIT};font-size:14.5px;font-weight:700;text-decoration:none;transition:background-color 140ms ease,transform 120ms ease,opacity 140ms ease}
 .gv-pay-btn:active{transform:scale(0.985)}
 .gv-pay-btn:disabled{opacity:0.55;cursor:default;transform:none}
 .gv-pay-btn:focus{outline:none}
 .gv-pay-btn:focus-visible{outline:2px solid ${FOREST};outline-offset:2px}
-.gv-pay-forest{background:linear-gradient(90deg,var(--gv-main) 0%,var(--gv-main-mid) 100%);color:var(--gv-on-main)}
-.gv-pay-forest:hover:not(:disabled){background:linear-gradient(90deg,#234a35 0%,#33694a 100%)}
-.gv-pay-outline{background:#FFFFFF;color:${INK};box-shadow:inset 0 0 0 1.5px ${INK}}
+.gv-pay-forest{background:var(--gv-main);box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4);color:var(--gv-on-main)}
+.gv-pay-forest:hover:not(:disabled){filter:brightness(1.1)}
+.gv-pay-outline{background:#FFFFFF;color:${INK};box-shadow:inset 0 0 0 1px rgba(28,20,16,0.18),0 1px 1px rgba(28,20,16,0.06)}
 .gv-pay-outline:hover:not(:disabled){background:${IVORY}}
 .gv-pay-link{background:none;border:none;padding:0;font-family:${OUTFIT};font-size:13.5px;font-weight:700;color:${FOREST};text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .gv-pay-link:focus{outline:none}
@@ -139,7 +139,7 @@ export const PAY_CSS = `
    purchase pop-up's 560px minimum; a bottom sheet on phones instead of a full screen. */
 .gv-buy-panel.gv-pay-small{max-width:440px;min-height:0}
 .gv-buy-panel.gv-pay-small .gv-buy-body{flex-direction:column}
-@media (max-width:743px){.gv-buy-panel.gv-pay-small{height:auto;max-height:92dvh;margin-top:auto;border-radius:22px 22px 0 0}}
+@media (max-width:743px){.gv-buy-panel.gv-pay-small{height:auto;max-height:92dvh;margin-top:auto;border-radius:28px 28px 0 0}}
 .gv-buy-panel.gv-pay-pop{max-width:640px}
 .gv-buy-panel.gv-pay-mid{max-width:560px}
 /* Every /pay pop-up is as tall as its content (prompt 106): no 560px minimum, a
@@ -149,7 +149,7 @@ export const PAY_CSS = `
 .gv-buy-panel.gv-pay-pop,.gv-buy-panel.gv-pay-mid,.gv-buy-panel.gv-pay-manual,.gv-buy-panel.gv-pd-view{min-height:0}
 .gv-buy-panel.gv-pay-pop .gv-buy-body,.gv-buy-panel.gv-pay-mid .gv-buy-body,.gv-buy-panel.gv-pay-manual .gv-buy-body,.gv-buy-panel.gv-pd-view .gv-buy-body{flex-direction:column}
 @media (max-width:1023px){.gv-buy-panel.gv-pay-mid{display:flex}}
-@media (max-width:743px){.gv-buy-panel.gv-pay-pop,.gv-buy-panel.gv-pay-mid,.gv-buy-panel.gv-pay-manual,.gv-buy-panel.gv-pd-view{height:auto;max-height:92dvh;margin-top:auto;border-radius:22px 22px 0 0}}
+@media (max-width:743px){.gv-buy-panel.gv-pay-pop,.gv-buy-panel.gv-pay-mid,.gv-buy-panel.gv-pay-manual,.gv-buy-panel.gv-pd-view{height:auto;max-height:92dvh;margin-top:auto;border-radius:28px 28px 0 0}}
 .gv-pay-rows{display:flex;flex-direction:column;border-radius:14px;background:#FFFFFF;padding:4px 14px}
 .gv-pay-row{display:flex;justify-content:space-between;gap:16px;padding:10px 0;font-size:14.5px}
 .gv-pay-row + .gv-pay-row{border-top:1px solid ${LINE}}

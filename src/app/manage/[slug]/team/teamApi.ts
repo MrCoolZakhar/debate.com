@@ -7,10 +7,8 @@
 //                                reviewed applicants, so it is read when the
 //                                tab opens and never for a badge
 //   accept_chair_application     a chair accepted (and seated, or seated later)
-//   countTeamWaiting             the badge: a plain head count, records nothing
 // Verified reads: an error, null data or { ok: false } is a failure.
 
-import { useEffect, useState } from 'react';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { UserFacingError } from '@/lib/friendlyError';
 import { queueEventEmail, notifyIfNeeded, heldUnresolvedMessage, fallbackDefaultMessage } from '@/lib/emailEvents';
@@ -83,6 +81,8 @@ export async function loadTeamApplicantsV2(conferenceId: string): Promise<TeamAp
  *  only when the application was still waiting. */
 export async function acceptChair(args: {
   conferenceId: string; appId: string; committeeId: string | null; pushDraftNotice: PushDraftNotice;
+  /** The caller sends the acceptance email itself (a role swap). */
+  noEmail?: boolean;
 }): Promise<{ ok: true; status: string; committeeId: string | null; followUpFailed: boolean } | { ok: false; message: string }> {
   const supabase = await getFreshAuthedClient();
   if (!supabase) return { ok: false, message: 'Your session has expired, please refresh and sign in again.' };
@@ -91,9 +91,15 @@ export async function acceptChair(args: {
   const r = (data ?? null) as { ok?: boolean; status?: string; committee_id?: string | null; was?: string; message?: string } | null;
   if (!r?.ok) return { ok: false, message: r?.message || 'Could not accept the application. Please try again.' };
   let followUpFailed = false;
-  if (r.was === 'submitted') {
+  // Accepted before and given a committee now: the "Your committee" email. A new
+  // chair gets one email, which already names the committee.
+  const firstAnswer = r.was === 'submitted';
+  if (!args.noEmail && (firstAnswer || args.committeeId)) {
     try {
-      const result = await queueEventEmail(supabase, args.conferenceId, 'application_accepted', [args.appId]);
+      const result = await queueEventEmail(
+        supabase, args.conferenceId, firstAnswer ? 'application_accepted' : 'chair_assigned', [args.appId],
+        undefined, { committeeId: args.committeeId },
+      );
       notifyIfNeeded(result, args.pushDraftNotice);
       const fellBack = fallbackDefaultMessage(result);
       if (fellBack) notifyErr(fellBack, 'email-held');
@@ -104,33 +110,6 @@ export async function acceptChair(args: {
     }
   }
   return { ok: true, status: r.status ?? 'accepted', committeeId: r.committee_id ?? args.committeeId, followUpFailed };
-}
-
-/** Waiting (submitted) chair, secretariat and staff applications, for the Team badge. 0 on any failure. */
-export async function countTeamWaiting(conferenceId: string): Promise<number> {
-  const supabase = await getFreshAuthedClient();
-  if (!supabase) return 0;
-  const { count, error } = await supabase
-    .from('applications')
-    .select('id', { count: 'exact', head: true })
-    .eq('conference_id', conferenceId)
-    .in('role', ['chair', 'secretariat', 'staff'])
-    .eq('status', 'submitted');
-  if (error) return 0;
-  return count ?? 0;
-}
-
-/** The Team badge: read once per conference; the Team Applications list
- *  corrects it through the setter whenever it loads or a decision lands. */
-export function useTeamWaitingCount(conferenceId: string | null): [number, (n: number) => void] {
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    if (!conferenceId) return;
-    let cancelled = false;
-    void countTeamWaiting(conferenceId).then(v => { if (!cancelled) setN(v); });
-    return () => { cancelled = true; };
-  }, [conferenceId]);
-  return [n, setN];
 }
 
 export function teamRoleLabel(role: string): string {

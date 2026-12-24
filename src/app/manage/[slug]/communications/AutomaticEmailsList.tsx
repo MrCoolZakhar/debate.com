@@ -34,7 +34,7 @@ import {
 import { STORE_CSS, INK, INK_SOFT, FOREST, GOLD, IVORY } from '../store/storeKit';
 import { DASH_CSS, OWED } from '../financials/dashboardKit';
 import { Emoji3D } from '@/components/neu';
-import { BackLink, CommsTitle, OnOffSwitch } from './commsKit';
+import { OnOffSwitch } from './commsKit';
 
 export interface AutoRow {
   key: string;
@@ -171,12 +171,11 @@ const AE_CSS = `
 @media (prefers-reduced-motion:reduce){.gv-ae-stage,.gv-ae-thumb,.gv-ae-disc,.gv-ae-mail,.gv-ae-mail::before{transition:none}.gv-ae-stage:hover,.gv-ae-thumb:hover,.gv-ae-disc:hover{transform:none}}
 `;
 
-/** A Fluent 3D emoji in a soft gold disc with a lighter top highlight and a
- *  slightly darker rim; `icon` is drawn in forest if the image cannot load. */
+/** A Fluent 3D emoji on its own; `icon` is drawn in forest if the image cannot load. */
 function EmojiDisc({ emoji, icon, size = 44 }: { emoji: string; icon: LucideIcon; size?: number }) {
   return (
-    <span className="gv-ae-duo" aria-hidden style={{ width: size, height: size, borderRadius: Math.round(size * 0.34) }}>
-      <Emoji3D name={emoji} size={Math.round(size * 0.62)} fallback={icon} fallbackColor={FOREST} />
+    <span className="inline-flex flex-none items-center justify-center" aria-hidden style={{ width: size, height: size }}>
+      <Emoji3D name={emoji} size={Math.round(size * 0.86)} fallback={icon} fallbackColor={FOREST} />
     </span>
   );
 }
@@ -333,7 +332,7 @@ function scrollToGroup(title: string) {
 }
 
 export default function AutomaticEmailsList({
-  groups, alwaysSent, accent = FOREST, acronym, onBack, onToggle, onPreview, onEdit, top, embedded,
+  groups, alwaysSent, accent = FOREST, acronym, onToggle, onPreview, onEdit, top,
 }: {
   groups: AutoGroup[];
   /** The money emails Gavelling always sends (alwaysOnEmails.ts). */
@@ -341,10 +340,6 @@ export default function AutomaticEmailsList({
   /** The conference's email colour, for the drawn thumbnails. */
   accent?: string;
   acronym?: string;
-  onBack: () => void;
-  /** Drawn as a tab of the Communications page ("Your messages"): the page
-   *  carries the title and the tabs, so no back link and no title here. */
-  embedded?: boolean;
   onToggle: (key: string) => void;
   onPreview: (key: string) => void;
   onEdit: (key: string) => void;
@@ -360,16 +355,10 @@ export default function AutomaticEmailsList({
       <style>{STORE_CSS}</style>
       <style>{DASH_CSS}</style>
       <style>{AE_CSS}</style>
-      {!embedded && (
-        <>
-          <BackLink onClick={onBack} />
-          <CommsTitle lead="Automatic" gold="Emails" />
-        </>
-      )}
       {top}
 
       {/* The one focal card */}
-      <section className="gv-st-card gv-fd-card gv-fd-wash-gold gv-fd-todo gv-ae-hero" aria-label="Automatic emails on">
+      <section className="gv-st-card gv-fd-card gv-fd-todo gv-ae-hero" aria-label="Automatic emails on">
         <div className="gv-ae-hero-top">
           <p className="gv-ae-count">
             <span className="gv-ae-num">{onCount}<small>on</small></span>
@@ -418,12 +407,12 @@ export default function AutomaticEmailsList({
         })}
 
         {alwaysSent.length > 0 && (
-          <section className="gv-st-card gv-fd-card gv-fd-wash-gold gv-ae-money" aria-labelledby="gv-ae-money-t">
+          <section className="gv-st-card gv-fd-card gv-ae-money" aria-labelledby="gv-ae-money-t">
             <div className="gv-ae-ghead">
               <EmojiDisc emoji="Locked" icon={Lock} size={44} />
               <h2 className="gv-ae-gtitle" id="gv-ae-money-t">Always Sent by Gavelling</h2>
             </div>
-            <p className="gv-ae-money-line">These four always go out, so the amounts are always right</p>
+            <p className="gv-ae-money-line">These always go out, so the amounts are always right</p>
             <div className="gv-ae-grid gv-ae-inner">
               {alwaysSent.map(e => (
                 <article key={e.key} className="gv-ae-mail" data-state="always" aria-label={e.label}>

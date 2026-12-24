@@ -16,7 +16,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { supabase as anon } from '@/lib/supabase';
 import { isPreviewFrame } from '@/lib/previewFrame';
 
-export type SpotlightPlacement = 'homepage' | 'explore' | 'region' | 'country';
+/** 'banner' is the Banner Spotlight: the picture at the top of /explore. */
+export type SpotlightPlacement = 'banner' | 'homepage' | 'explore' | 'region' | 'country';
 
 export interface FeaturedRow {
   conference_id: string;
@@ -47,6 +48,21 @@ export async function fetchFeatured(
   } catch {
     return [];
   }
+}
+
+/** Every place a Region Spotlight can be booked for. */
+const REGION_TARGETS = ['europe', 'asia', 'africa', 'north-america', 'south-america', 'oceania'];
+
+/** Every Spotlight running today, wherever it was booked: Explore's first, then the banner's, the homepage's,
+ *  then the regions' (Peter, 23 Dec 2026: promote booked conferences wherever we can). One row per
+ *  conference. For the server only: nine small reads, once per page rebuild. */
+export async function fetchRunningSpotlights(client: SupabaseClient): Promise<FeaturedRow[]> {
+  const parts = await Promise.all([
+    fetchFeatured(client, 'explore'), fetchFeatured(client, 'banner'), fetchFeatured(client, 'homepage'),
+    ...REGION_TARGETS.map(t => fetchFeatured(client, 'region', t)),
+  ]);
+  const seen = new Set<string>();
+  return parts.flat().filter(r => r.is_spotlight && !seen.has(r.conference_id) && !!seen.add(r.conference_id));
 }
 
 function countingDisabled(): boolean {

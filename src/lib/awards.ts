@@ -145,27 +145,6 @@ export const DEFAULT_AWARD_TYPES: AwardTypeConfig[] = [
   },
 ];
 
-export const DEFAULT_AWARDS_CONFIG: AwardsConfig = {
-  enabled: false,
-  setUp: false,
-  sameForAll: true,
-  perCommittee: {},
-  requireApproval: true,
-  chairDeadline: null,
-  configuredAt: null,
-  types: DEFAULT_AWARD_TYPES,
-};
-
-/** Weight used to tally delegation standings from committee honours. */
-export const AWARD_WEIGHT: Record<string, number> = {
-  'best-delegate': 5,
-  'outstanding-delegate': 3,
-  'honourable-mention': 2,
-  'best-position-paper': 1,
-  'verbal-commendation': 1,
-  'most-improved': 1,
-};
-
 // ── Presets offered in Settings → Awards (11 Oct 2026) ──────────────────────
 // Grouped the way an organiser thinks about them. Keys are the stable
 // award_type identifiers above; `names` are label suggestions (the first is
@@ -205,8 +184,6 @@ export const AWARD_PRESET_GROUPS: { id: 'placements' | 'other'; title: string; p
     ],
   },
 ];
-
-export const PRESET_KEYS: ReadonlySet<string> = new Set(AWARD_PRESET_GROUPS.flatMap((g) => g.presets.map((p) => p.key)));
 
 /**
  * The set a brand-new setup starts from: the three placements switched on,
@@ -378,11 +355,6 @@ export function committeeSlots(config: AwardsConfig): AwardTypeConfig[] {
   return config.types.filter((t) => t.enabled && t.scope === 'committee' && t.perCommittee > 0);
 }
 
-/** Conference-scope, enabled — the delegation awards the secretariat assigns. */
-export function delegationAwardTypes(config: AwardsConfig): AwardTypeConfig[] {
-  return config.types.filter((t) => t.enabled && t.scope === 'conference');
-}
-
 /** The moment chairs must submit by. Falls back to 23:59 local on the conference end date. */
 export function chairDeadline(config: AwardsConfig, conferenceEndDate: string | null): Date | null {
   if (config.chairDeadline) return new Date(config.chairDeadline);
@@ -488,48 +460,199 @@ export interface PaperEvidence {
   status: string; // submitted | reviewed | approved | rejected
 }
 
-/**
- * A starting slate from the quantitative record: rank by the blended headline
- * score, hand out the committee slots top-down, and give Best Position Paper
- * to the highest-ranked delegate whose paper the chairs approved. Observers
- * and absent delegates are skipped. Returns country → award keys; the chair
- * edits from there, it is never applied silently.
- */
-export function suggestSlate(
-  rows: ScoreboardDelegateRow[],
-  config: AwardsConfig,
-  papers: PaperEvidence[] = [],
-  countryCodeByName: Record<string, string> = {},
-): Record<string, string[]> {
-  const ranked = [...rows]
-    .filter((r) => !r.isObserver && r.status !== 'absent')
-    .sort((a, b) => b.headline - a.headline || b.speakingSeconds - a.speakingSeconds || a.country.localeCompare(b.country));
-  const out: Record<string, string[]> = {};
-  const taken = new Set<string>();
-  const give = (country: string, key: string) => {
-    (out[country] ??= []).push(key);
-  };
+/** What an award is given for, read from its key, then from its name for a custom one. */
+type AwardBasis =
+  | { by: 'score' }
+  | { by: 'speaking' }
+  | { by: 'position-paper' }
+  | { by: 'papers' }
+  | { by: 'motions' }
+  | { by: 'factor'; id: string; name: string };
 
-  const approvedPapers = new Set(papers.filter((p) => p.status === 'approved').map((p) => p.country_code));
-  for (const slot of committeeSlots(config)) {
-    if (slot.key === 'best-position-paper') continue;
-    // The record cannot tell who improved most: the chairs' call, never suggested.
-    if (slot.key === 'most-improved') continue;
-    let n = 0;
-    for (const r of ranked) {
-      if (n >= slot.perCommittee) break;
-      if (taken.has(r.country)) continue;
-      taken.add(r.country);
-      give(r.country, slot.key);
-      n += 1;
+/** The awards that rank the whole committee: one delegation is suggested for one of them. */
+const PLACEMENT_KEYS = new Set(['best-delegate', 'outstanding-delegate', 'honourable-mention']);
+
+/** The built-in rating categories (settingsStore DEFAULT_SCORING) as award names put them. */
+const FACTOR_WORDS: [string, RegExp][] = [
+  ['diplomacy', /diploma|negotiat|compromis|peace/],
+  ['collaboration', /collaborat|cooperat|teamwork|team player|bloc/],
+  ['content', /research|knowledge|content|best prepared/],
+];
+
+function awardBasis(slot: AwardTypeConfig, rows: ScoreboardDelegateRow[]): AwardBasis | null {
+  if (PLACEMENT_KEYS.has(slot.key)) return { by: 'score' };
+  if (slot.key === 'verbal-commendation') return { by: 'speaking' };
+  if (slot.key === 'best-position-paper') return { by: 'position-paper' };
+  // The record cannot tell who improved most, nor any other built-in: the chairs' call.
+  if (slot.builtin) return null;
+
+  const label = slot.label.toLowerCase();
+  if (/improv|newcomer|novice|first[- ]time|rookie|dress|costume|funn|spirit/.test(label)) return null;
+  if (/position paper/.test(label)) return { by: 'position-paper' };
+  if (/speak|speech|\borat|rhetoric|eloquen|verbal|debater/.test(label)) return { by: 'speaking' };
+  if (/resolution|working paper|draft|writer|writing/.test(label)) return { by: 'papers' };
+  if (/\bmotion|procedur/.test(label)) return { by: 'motions' };
+
+  // The committee's own rating categories, including any the chairs named themselves.
+  const factors = new Map(rows.flatMap((r) => r.factors.map((f) => [f.id, f.name] as const)));
+  for (const [id, name] of factors) {
+    const words = name.toLowerCase().split(/[^\p{L}]+/u).filter((w) => w.length > 4);
+    if (words.some((w) => label.includes(w)) || FACTOR_WORDS.some(([f, re]) => f === id && re.test(label))) {
+      return { by: 'factor', id, name };
     }
   }
-  const bpp = committeeSlots(config).find((s) => s.key === 'best-position-paper');
-  if (bpp && approvedPapers.size > 0) {
-    const pick = ranked.find((r) => approvedPapers.has(countryCodeByName[r.country] ?? r.country));
-    if (pick) give(pick.country, bpp.key);
+  if (FACTOR_WORDS.some(([, re]) => re.test(label))) return { by: 'score' };
+  return /best delegate|outstanding|distinguished|honou?rable|excellen|\bmvp\b/.test(label) ? { by: 'score' } : null;
+}
+
+export interface AwardCandidate {
+  /** The allocation's country code. */
+  code: string;
+  /** Why, in a few plain words. */
+  reason: string;
+}
+
+const didSomething = (r: ScoreboardDelegateRow) =>
+  r.gslSpeeches + r.caucusSpeeches + r.motions + r.rightsOfReply + r.workingPapers + r.draftResolutions > 0
+  || r.manual > 0 || r.factors.length > 0;
+
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : word.endsWith('ch') ? 'es' : 's'}`;
+
+/** "12 min", "45 sec": speaking time in plain words. */
+export function plainSpeakingTime(seconds: number): string {
+  return seconds >= 60 ? `${Math.round(seconds / 60)} min` : `${Math.round(seconds)} sec`;
+}
+
+function ordinal(n: number): string {
+  const tail = n % 100 >= 11 && n % 100 <= 13 ? 'th' : (['th', 'st', 'nd', 'rd'][n % 10] ?? 'th');
+  return `${n}${tail}`;
+}
+
+/** Where most of a delegation's points came from; attendance is left out, everyone gets it. */
+function mainSource(r: ScoreboardDelegateRow): string | null {
+  const sums = { speeches: 0, motions: 0, papers: 0 };
+  for (const l of r.ledger) {
+    if (l.type === 'speech') sums.speeches += l.pts;
+    else if (l.type === 'motion-raised' || l.type === 'motion-passed') sums.motions += l.pts;
+    else if (l.type === 'wp' || l.type === 'dr' || l.type === 'drPassed') sums.papers += l.pts;
   }
-  return out;
+  const [name, pts] = Object.entries(sums).sort((a, b) => b[1] - a[1])[0];
+  return pts > 0 ? name : null;
+}
+
+/** The rating category this delegation leads the committee in, if any. */
+function leadingFactor(r: ScoreboardDelegateRow, rows: ScoreboardDelegateRow[]): string | null {
+  const lead = r.factors.find((f) => {
+    const others = rows.filter((o) => o !== r).map((o) => o.factors.find((x) => x.id === f.id)?.average ?? 0);
+    return others.some((v) => v > 0) && others.every((v) => v < f.average);
+  });
+  return lead?.name ?? null;
+}
+
+/**
+ * The strongest candidates for ONE award from the committee's own record, matched to what the
+ * award is for: the placements on the score, a speaking award on speaking time, a named quality
+ * on that rating category, a paper award on the papers. Only ever shown to the chair, never
+ * picked for them. Observers, absent delegations and anyone with an empty record are left out.
+ */
+export function suggestCandidates({ slot, slots, rows, papers, picked, codeFor, limit = 3 }: {
+  slot: AwardTypeConfig;
+  /** Every award of the committee, in order. */
+  slots: AwardTypeConfig[];
+  rows: ScoreboardDelegateRow[];
+  papers: PaperEvidence[];
+  picked: { award_type: string; country_code: string | null }[];
+  /** Session country name to allocation code; null when nobody can be picked for it. */
+  codeFor: (country: string) => string | null;
+  limit?: number;
+}): AwardCandidate[] {
+  const pool = rows.filter((r) => !r.isObserver && r.status !== 'absent' && didSomething(r));
+  const basis = awardBasis(slot, pool);
+  if (!basis) return [];
+  const speeches = (r: ScoreboardDelegateRow) => r.gslSpeeches + r.caucusSpeeches;
+  const byScore = (a: ScoreboardDelegateRow, b: ScoreboardDelegateRow) =>
+    b.headline - a.headline || b.speakingSeconds - a.speakingSeconds || a.country.localeCompare(b.country);
+  const scoreWords = (r: ScoreboardDelegateRow) => {
+    const rank = 1 + pool.filter((o) => o.headline > r.headline).length;
+    const joint = pool.some((o) => o !== r && o.headline === r.headline);
+    const place = rank === 1 ? 'highest' : `${ordinal(rank)} highest`;
+    const words = `${joint ? 'joint ' : ''}${place} score, ${Math.round(r.headline)}`;
+    return words.charAt(0).toUpperCase() + words.slice(1);
+  };
+
+  let ranked: { row: ScoreboardDelegateRow; reason: string }[];
+  switch (basis.by) {
+    case 'score':
+      ranked = pool.filter((r) => r.headline > 0).sort(byScore).map((row) => {
+        const factor = leadingFactor(row, pool);
+        const source = mainSource(row);
+        const why = factor ? `, rated best for ${factor}` : source ? `, most of it from ${source}` : '';
+        return { row, reason: scoreWords(row) + why };
+      });
+      break;
+    case 'speaking': {
+      const longest = Math.max(1, ...pool.map((r) => r.speakingSeconds));
+      const rating = (r: ScoreboardDelegateRow) => r.factors.find((f) => f.id === 'speaking');
+      // Time counts as much as the chairs' own speaking rating, where they gave one.
+      const strength = (r: ScoreboardDelegateRow) => {
+        const f = rating(r);
+        return r.speakingSeconds / longest + (f ? f.average / Math.max(1, f.scaleMax) : 0);
+      };
+      ranked = pool.filter((r) => speeches(r) > 0)
+        .sort((a, b) => strength(b) - strength(a) || speeches(b) - speeches(a) || byScore(a, b))
+        .map((row) => {
+          const f = rating(row);
+          const said = row.speakingSeconds > 0
+            ? `Spoke ${plainSpeakingTime(row.speakingSeconds)} over ${plural(speeches(row), 'speech')}`
+            : `Gave ${plural(speeches(row), 'speech')}`;
+          return { row, reason: f ? `${said}, rated ${f.average} of ${f.scaleMax}` : said };
+        });
+      break;
+    }
+    case 'factor': {
+      const of = (r: ScoreboardDelegateRow) => r.factors.find((f) => f.id === basis.id);
+      ranked = pool.filter((r) => !!of(r))
+        .sort((a, b) => (of(b)?.average ?? 0) - (of(a)?.average ?? 0) || (of(b)?.ratings ?? 0) - (of(a)?.ratings ?? 0) || byScore(a, b))
+        .map((row) => ({ row, reason: `Rated ${of(row)?.average} of ${of(row)?.scaleMax} for ${basis.name}` }));
+      break;
+    }
+    case 'position-paper': {
+      const approved = new Set(papers.filter((p) => p.status === 'approved').map((p) => p.country_code));
+      ranked = pool.filter((r) => approved.has(codeFor(r.country) ?? '')).sort(byScore)
+        .map((row) => ({ row, reason: `Paper approved, score ${Math.round(row.headline)}` }));
+      break;
+    }
+    case 'papers': {
+      const count = (r: ScoreboardDelegateRow) => r.draftResolutions * 2 + r.workingPapers;
+      ranked = pool.filter((r) => count(r) > 0).sort((a, b) => count(b) - count(a) || byScore(a, b))
+        .map((row) => ({ row, reason: `Sponsored ${plural(row.workingPapers + row.draftResolutions, 'paper')}, score ${Math.round(row.headline)}` }));
+      break;
+    }
+    case 'motions':
+      ranked = pool.filter((r) => r.motions > 0).sort((a, b) => b.motions - a.motions || byScore(a, b))
+        .map((row) => ({ row, reason: `Raised ${plural(row.motions, 'motion')}, score ${Math.round(row.headline)}` }));
+      break;
+  }
+
+  const placement = PLACEMENT_KEYS.has(slot.key);
+  const taken = new Set(picked
+    .filter((p) => p.award_type === slot.key || (placement && PLACEMENT_KEYS.has(p.award_type)))
+    .map((p) => p.country_code));
+  // Second place starts below the first place still open, so the cards do not all name one country.
+  let skip = 0;
+  if (placement) {
+    for (const s of slots) {
+      if (s.key === slot.key) break;
+      if (PLACEMENT_KEYS.has(s.key)) skip += Math.max(0, s.perCommittee - picked.filter((p) => p.award_type === s.key).length);
+    }
+  }
+  const out: AwardCandidate[] = [];
+  for (const { row, reason } of ranked) {
+    const code = codeFor(row.country);
+    if (!code || taken.has(code) || out.some((c) => c.code === code)) continue;
+    out.push({ code, reason });
+  }
+  return out.slice(skip, skip + limit);
 }
 
 /** 1-based rank of a country by headline within its committee rows. */
@@ -541,41 +664,3 @@ export function rankByHeadline(rows: ScoreboardDelegateRow[]): Map<string, numbe
   ranked.forEach((r, i) => map.set(r.country, i + 1));
   return map;
 }
-
-// ── Delegation standings ─────────────────────────────────────────────────────
-
-export interface DelegationStanding {
-  societyId: string;
-  societyName: string;
-  delegates: number;
-  points: number;
-  honours: number;
-}
-
-/**
- * Tally committee awards by society using AWARD_WEIGHT. `societyByAllocation`
- * maps allocation_id → { societyId, societyName }; `delegatesBySociety` is the
- * society's total allocated seats (for the small-delegation cut-off).
- */
-export function delegationStandings(
-  rows: ConferenceAwardRow[],
-  societyByAllocation: Record<string, { societyId: string; societyName: string }>,
-  delegatesBySociety: Record<string, number>,
-): DelegationStanding[] {
-  const acc = new Map<string, DelegationStanding>();
-  for (const r of rows) {
-    if (!r.allocation_id) continue;
-    const s = societyByAllocation[r.allocation_id];
-    if (!s) continue;
-    const cur = acc.get(s.societyId) ?? {
-      societyId: s.societyId, societyName: s.societyName,
-      delegates: delegatesBySociety[s.societyId] ?? 0, points: 0, honours: 0,
-    };
-    cur.points += AWARD_WEIGHT[r.award_type] ?? 1;
-    cur.honours += 1;
-    acc.set(s.societyId, cur);
-  }
-  return [...acc.values()].sort((a, b) => b.points - a.points || b.honours - a.honours || a.societyName.localeCompare(b.societyName));
-}
-
-export const SMALL_DELEGATION_MAX = 5;

@@ -4,7 +4,7 @@
 // Attendance for one committee: who is in the room and who is not, and when
 // they were in it (owner, 26 Sep 2026: "it should just be a quick display of
 // who is in the room and who's not, as well as when they were in the room").
-// Two white lists, In the room and Not here, each delegation with a round flag,
+// Two lists, In the room and Not here, each delegation with a round flag,
 // "Since 09:02" / "Left 13:15", its total time, and a thin bar of the spans it
 // was present over the recorded period (hover for the times).
 //
@@ -14,7 +14,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useEffect, useMemo, useState } from 'react';
-import { Megaphone, RefreshCw, History as HistoryIcon } from 'lucide-react';
+import { Megaphone, RefreshCw } from 'lucide-react';
 import { NEU, OUTFIT } from '@/components/neu';
 import { SeatCircleFlag } from '@/components/CircleFlag';
 import SeatGroupTag from '@/components/SeatGroupTag';
@@ -178,8 +178,8 @@ export function SessionAttendance({ sessionId, seats, endedAt = null }: {
       ? merged.map((m) => `${hm(new Date(m.from).toISOString())} to ${m.to >= spanEnd - 1000 && st !== 'absent' ? 'now' : hm(new Date(m.to).toISOString())}`).join(', ')
       : 'Not in the room since recording began';
     return (
-      <li key={s.country} className="flex items-center gap-3 py-2.5" style={{ borderBottom: '1px solid rgba(27,56,40,0.07)' }}>
-        <SeatCircleFlag seat={{ country: s.country, logoUrl: s.logoUrl ?? null, groupColor: s.groupColor ?? null, groupShort: s.groupShort ?? null }} size={30} decorative fallback="initials" />
+      <li key={s.country} className="flex items-center gap-3 py-2">
+        <SeatCircleFlag seat={{ country: s.country, logoUrl: s.logoUrl ?? null, groupColor: s.groupColor ?? null, groupShort: s.groupShort ?? null }} size={34} decorative fallback="initials" />
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-semibold leading-tight [overflow-wrap:anywhere]" style={{ color: NEU.ink }}>
             {getCountryDisplayName(s.country, 'en')}
@@ -193,20 +193,20 @@ export function SessionAttendance({ sessionId, seats, endedAt = null }: {
           {s.groupShort && <SeatGroupTag short={s.groupShort} color={s.groupColor} size={12} style={{ marginTop: 2 }} />}
           {/* When they were in the room, as a bar over the recorded span. */}
           {log && spanStart > 0 && (
-            <div className="relative mt-1.5 h-[6px] rounded-full" style={{ backgroundColor: 'rgba(27,56,40,0.08)' }} title={tip} aria-label={`In the room: ${tip}`} role="img">
+            <div className="relative mt-1.5 h-[6px] rounded-full" style={{ backgroundColor: '#E9E1D1' }} title={tip} aria-label={`In the room: ${tip}`} role="img">
               {merged.map((m, i) => (
                 <span key={i} className="absolute top-0 bottom-0 rounded-full" style={{
                   left: `${((m.from - spanStart) / (spanEnd - spanStart)) * 100}%`,
                   width: `${Math.max(1.2, ((m.to - m.from) / (spanEnd - spanStart)) * 100)}%`,
-                  backgroundColor: '#3D7A52',
+                  backgroundColor: NEU.forest,
                 }} />
               ))}
             </div>
           )}
         </div>
         <div className="shrink-0 text-right" style={{ minWidth: 92 }}>
-          <p className="text-[12.5px] font-semibold tabular-nums" style={{ color: st === 'absent' ? SOFT : NEU.forest }}>{when}</p>
-          {log && total > 0 && <p className="text-[11.5px] tabular-nums" style={{ color: SOFT }}>{fmtDuration(total)} in total</p>}
+          <p className="text-[13.5px] font-semibold tabular-nums" style={{ color: st === 'absent' ? SOFT : NEU.forest }}>{when}</p>
+          {log && total > 0 && <p className="text-[13px] tabular-nums" style={{ color: SOFT }}>{fmtDuration(total)} in total</p>}
         </div>
       </li>
     );
@@ -214,47 +214,41 @@ export function SessionAttendance({ sessionId, seats, endedAt = null }: {
 
   return (
     <div style={{ fontFamily: OUTFIT }}>
-      {/* Who is here, as plain big numbers. */}
-      <div className="flex items-baseline gap-x-6 gap-y-2 flex-wrap mb-4">
-        <Figure n={String(inRoom.length)} label="in the room" />
-        <Figure n={String(away.length)} label="not here" />
-        <button type="button" onClick={() => setReload((n) => n + 1)} aria-label="Refresh" title="Refresh"
-          className="ms-auto w-8 h-8 rounded-full inline-flex items-center justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-          style={{ color: NEU.forest, backgroundColor: 'rgba(27,56,40,0.06)' }}>
-          <RefreshCw size={14} strokeWidth={2.4} />
+      {/* Who is here: one number large, the rest in words. */}
+      <div className="flex items-end justify-between gap-4 mb-6">
+        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1" style={{ margin: 0 }}>
+          <span className="tabular-nums" style={{ fontSize: 56, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1, color: NEU.forest }}>{inRoom.length}</span>
+          <span style={{ fontSize: 17, fontWeight: 600, color: SOFT }}>
+            of {roster.length} in the room{away.length > 0 && roster.length > 0 ? `, ${away.length} not here` : ''}
+          </span>
+        </p>
+        <button type="button" onClick={() => setReload((n) => n + 1)} aria-label="Refresh"
+          className="relative flex-shrink-0 w-9 h-9 rounded-full inline-flex items-center justify-center border-0 cursor-pointer bg-[#F1ECE1] hover:bg-[#E7DFCE] text-[#1C1410] after:absolute after:-inset-1 after:content-[''] focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B6871F]">
+          <RefreshCw size={16} strokeWidth={2.4} aria-hidden />
         </button>
       </div>
 
       {logError && (
-        <p className="text-xs mb-3" style={{ color: RED, backgroundColor: 'rgba(139,32,32,0.06)', borderRadius: 10, padding: '8px 12px' }}>{logError}</p>
+        <p className="mb-4" style={{ fontSize: 15, fontWeight: 600, color: RED }}>{logError}</p>
       )}
 
       {roster.length === 0 ? (
-        <p className="text-sm py-6 text-center" style={{ color: SOFT }}>No delegations on the roster yet</p>
+        <p className="text-[15px] py-6" style={{ color: SOFT }}>No delegations on the roster yet</p>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <section className="rounded-2xl bg-white px-4 pt-3 pb-1" style={{ boxShadow: '0 0 0 1px rgba(27,56,40,0.07), 0 10px 26px rgba(27,56,40,0.08)' }} aria-labelledby="att-in">
-            <h3 id="att-in" className="text-[14px] font-bold mb-1" style={{ color: NEU.forest }}>In the room</h3>
-            {inRoom.length ? <ul>{inRoom.map(rowFor)}</ul> : <p className="text-[13px] py-3" style={{ color: SOFT }}>Nobody is in the room</p>}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-9 gap-y-6">
+          <section aria-labelledby="att-in">
+            <h3 id="att-in" className="text-[17px] font-extrabold mb-1" style={{ color: NEU.ink }}>In the Room</h3>
+            {inRoom.length ? <ul>{inRoom.map(rowFor)}</ul> : <p className="text-[15px] py-2" style={{ color: SOFT }}>Nobody is in the room</p>}
           </section>
-          <section className="rounded-2xl bg-white px-4 pt-3 pb-1" style={{ boxShadow: '0 0 0 1px rgba(27,56,40,0.07), 0 10px 26px rgba(27,56,40,0.08)' }} aria-labelledby="att-out">
-            <h3 id="att-out" className="text-[14px] font-bold mb-1" style={{ color: SOFT }}>Not here</h3>
-            {away.length ? <ul>{away.map(rowFor)}</ul> : <p className="text-[13px] py-3" style={{ color: SOFT }}>Everyone is here</p>}
+          <section aria-labelledby="att-out">
+            <h3 id="att-out" className="text-[17px] font-extrabold mb-1" style={{ color: NEU.ink }}>Not Here</h3>
+            {away.length ? <ul>{away.map(rowFor)}</ul> : <p className="text-[15px] py-2" style={{ color: SOFT }}>Everyone is here</p>}
           </section>
         </div>
       )}
-      <p className="text-[11.5px] mt-3 inline-flex items-center gap-1.5" style={{ color: SOFT }}>
-        <HistoryIcon size={12} strokeWidth={2.2} aria-hidden /> Bars show when each delegation was in the room, recorded from {RECORDED_FROM}
-      </p>
+      {roster.length > 0 && (
+        <p className="text-[13.5px] mt-4" style={{ color: SOFT }}>Bars show when each delegation was in the room, recorded from {RECORDED_FROM}</p>
+      )}
     </div>
-  );
-}
-
-function Figure({ n, label }: { n: string; label: string }) {
-  return (
-    <span className="inline-flex items-baseline gap-1.5">
-      <span className="font-extrabold tabular-nums" style={{ fontSize: 34, color: NEU.forest, lineHeight: 1, letterSpacing: '-0.02em' }}>{n}</span>
-      <span className="text-[15px] font-semibold" style={{ color: SOFT }}>{label}</span>
-    </span>
   );
 }

@@ -1,6 +1,6 @@
 'use client';
 
-// ── Settings > Team: one applicant's review pop-up ─────────────────────────
+// ── Applications (team scope): one applicant's review pop-up ─────────────────────────
 //
 // Job Board prompt 3. One pop-up, its contents replacing each other, never a pop-up on a pop-up:
 //   review   who they are, their MUN experience, their application answers
@@ -16,9 +16,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Check, X } from 'lucide-react';
-import Portal from '@/components/Portal';
+import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT } from '@/components/ModalOverlay';
 import { NEU, OUTFIT, EASE } from '@/components/neu';
-import { useScrollLock } from '@/hooks/useScrollLock';
 import { LogoDisc } from '@/components/LogoDisc';
 import { AwardArtwork, monogramFor } from '@/app/account/accountUi';
 import { ORGANIZER_SECTIONS, TEAM_KEY, FINANCIALS_READONLY_KEY } from '@/lib/organizerPermissions';
@@ -29,37 +28,17 @@ import { AnswersTab, type AnswerItem } from '../applications/ApplicantDetail/tab
 import { fmtDay } from '../applications/ApplicantDetail/kit';
 import { type TeamApplicant, type TeamCommittee, teamRoleLabel, firstPickTitle, preselectCommittee, committeeShort } from '../team/teamApi';
 import { applicationFileHref } from '@/lib/applicationUploads';
+import PersonFace from '@/components/PersonFace';
 
 export type PopupStep = 'review' | 'access' | 'seat';
 
 const INK = '#1C1410';
 const FOREST = '#1B3828';
-const GOLD = '#EED98A';
 const RED = '#8B2020';
 
 // The sections that can be ticked. bundlePermissions('custom') drops the two
 // bundle-defining keys, so they are never offered here.
 const PICKABLE = ORGANIZER_SECTIONS.filter(s => s.key !== TEAM_KEY && s.key !== FINANCIALS_READONLY_KEY);
-
-export function initialsOf(name: string | null | undefined): string {
-  const parts = (name ?? '').trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return '?';
-  return ((parts[0][0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] ?? '' : '')).toUpperCase();
-}
-
-export function Face({ name, url, size }: { name: string | null; url: string | null; size: number }) {
-  const [failed, setFailed] = useState(false);
-  if (url && !failed) {
-    // eslint-disable-next-line @next/next/no-img-element
-    return <img src={url} alt="" onError={() => setFailed(true)} className="rounded-full object-cover flex-shrink-0" style={{ width: size, height: size }} />;
-  }
-  return (
-    <span aria-hidden className="rounded-full flex items-center justify-center flex-shrink-0"
-      style={{ width: size, height: size, backgroundColor: 'rgba(27,56,40,0.10)', color: FOREST, fontFamily: OUTFIT, fontWeight: 800, fontSize: Math.round(size * 0.36) }}>
-      {initialsOf(name)}
-    </span>
-  );
-}
 
 function entryRole(t: string | null) {
   return t === 'chair' ? 'Chair' : t === 'secretariat' ? 'Secretariat' : t === 'faculty-advisor' ? 'Faculty advisor' : t === 'other' ? 'Other' : 'Delegate';
@@ -69,21 +48,19 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   return <h3 style={{ margin: '0 0 10px', fontSize: 15, fontWeight: 800, color: INK, fontFamily: OUTFIT }}>{children}</h3>;
 }
 
+// The one button look (CrispButton's forest and line), as styles for these rows.
 export const primaryBtn = (disabled: boolean): React.CSSProperties => ({
-  minHeight: 40, padding: '0 18px', fontFamily: OUTFIT, fontSize: 14, fontWeight: 800, letterSpacing: 0, border: 'none', borderRadius: 12,
-  backgroundColor: disabled ? '#DDD4C0' : FOREST, color: disabled ? NEU.inkSoft : GOLD, cursor: disabled ? 'default' : 'pointer',
+  minHeight: 40, padding: '0 18px', fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, letterSpacing: 0, border: 'none', borderRadius: 11,
+  backgroundColor: disabled ? '#DDD4C0' : FOREST, color: disabled ? NEU.inkSoft : '#FFFFFF', cursor: disabled ? 'default' : 'pointer',
+  boxShadow: disabled ? 'none' : 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)',
   transitionProperty: 'background-color, scale', transitionDuration: '150ms', transitionTimingFunction: EASE,
 });
 export const quietBtn = (disabled: boolean): React.CSSProperties => ({
-  minHeight: 40, padding: '0 14px', fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, borderRadius: 12,
-  color: NEU.inkSoft, background: 'transparent', border: '1.5px solid #DDD4C0', opacity: disabled ? 0.5 : 1,
-  cursor: disabled ? 'default' : 'pointer',
+  minHeight: 40, padding: '0 14px', fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, borderRadius: 11,
+  color: INK, background: '#FFFFFF', border: 'none', opacity: disabled ? 0.5 : 1,
+  boxShadow: 'inset 0 0 0 1px rgba(28,20,16,0.18), 0 1px 1px rgba(28,20,16,0.06)', cursor: disabled ? 'default' : 'pointer',
 });
-export const rejectBtn = (disabled: boolean): React.CSSProperties => ({
-  minHeight: 40, padding: '0 14px', fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, borderRadius: 12,
-  color: RED, background: 'transparent', border: '1.5px solid rgba(139,32,32,0.3)', opacity: disabled ? 0.5 : 1,
-  cursor: disabled ? 'default' : 'pointer',
-});
+export const rejectBtn = (disabled: boolean): React.CSSProperties => ({ ...quietBtn(disabled), color: RED });
 
 export default function TeamApplicantPopup({
   applicant: a, initialStep, canAccept, busy, customQuestions, onAccept, onReject, onClose, committees = [], onAcceptChair, swap = null, onStartAccept,
@@ -124,7 +101,6 @@ export default function TeamApplicantPopup({
     if (msg) setSeatErr(msg);
   };
   const bodyRef = useRef<HTMLDivElement>(null);
-  useScrollLock(true);
 
   const waiting = a.status === 'submitted';
   // The Seat button on an accepted chair's card (24 Nov 2026): only seating is left to do.
@@ -168,19 +144,12 @@ export default function TeamApplicantPopup({
     : a.status === 'rejected' ? `Rejected${a.decided_at ? ` ${fmtDay(a.decided_at)}` : ''}` : null;
 
   return (
-    <Portal>
-      <div
-        className="fixed inset-0 flex items-center justify-center px-4"
-        style={{ zIndex: 130, backgroundColor: 'rgba(28,20,16,0.42)', backdropFilter: 'blur(3px)' }}
-        onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}
-      >
+    // Escape is handled above, so it can wait while a save is running.
+    <ModalOverlay onClose={() => { if (!busy) onClose(); }} closeOnEscape={false} label={stepTitle ?? `Application from ${a.name ?? 'an applicant'}`} paddingClassName="px-4 py-10 z-[130]!">
         <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={stepTitle ?? `Application from ${a.name ?? 'an applicant'}`}
-          className="w-full flex flex-col"
+          className="flex flex-col"
           style={{
-            maxWidth: 640, maxHeight: '88vh', backgroundColor: '#FAF8F3', border: '1.5px solid #D8CDB6', borderRadius: 24,
+            width: 640, maxWidth: 'calc(100vw - 32px)', maxHeight: MODAL_PANEL_MAX_HEIGHT, backgroundColor: '#FAF8F3', border: '1.5px solid #D8CDB6', borderRadius: 28,
             boxShadow: '0 26px 70px rgba(27,56,40,0.30)', fontFamily: OUTFIT, overflow: 'hidden',
           }}
         >
@@ -193,7 +162,7 @@ export default function TeamApplicantPopup({
                 <ArrowLeft size={16} />
               </button>
             ) : (
-              <Face name={a.name} url={a.avatar_url} size={56} />
+              <PersonFace name={a.name} url={a.avatar_url} size={56} />
             )}
             <div className="min-w-0 flex-1">
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1" style={{ margin: 0, fontSize: 19, fontWeight: 800, color: INK, overflowWrap: 'anywhere', lineHeight: 1.25 }}>
@@ -444,7 +413,6 @@ export default function TeamApplicantPopup({
             )}
           </div>}
         </div>
-      </div>
-    </Portal>
+    </ModalOverlay>
   );
 }

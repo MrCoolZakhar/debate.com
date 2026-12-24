@@ -8,7 +8,7 @@
 import { useEffect, useState } from 'react';
 import { CircleCheck } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
-import { getAuthedClient } from '@/lib/supabase-auth';
+import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { NEU, OUTFIT, NeuCard } from '@/components/neu';
 import { LogoDisc } from '@/components/LogoDisc';
 import { CircleFlag } from '@/components/CircleFlag';
@@ -57,21 +57,24 @@ const COLS = 'minmax(0,1fr) 76px 76px 76px 76px 76px';
 
 export default function ConferencePicksCard() {
   const { session, loading: authLoading } = useAuth();
+  const userId = session?.user?.id ?? null;
   const [d, setD] = useState<Picks | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [expanded, setExpanded] = useState(false);
 
   useEffect(() => {
-    if (authLoading || !session) return;
+    if (authLoading || !userId) return;
     let alive = true;
-    const supabase = getAuthedClient(session.access_token);
-    void supabase.rpc('admin_conference_picks', { p_limit: 300 }).then(({ data, error: e }) => {
+    void (async () => {
+      const supabase = await getFreshAuthedClient();
+      if (!alive || !supabase) return;
+      const { data, error: e } = await supabase.rpc('admin_conference_picks', { p_limit: 300 });
       if (!alive) return;
       if (e) { setError(e.message); return; }
       setD(data as Picks);
-    });
+    })();
     return () => { alive = false; };
-  }, [authLoading, session]);
+  }, [authLoading, userId]);
 
   if (error) return <QuietLine tone="#8B2020">Could not read conference picks: {error}</QuietLine>;
   if (!d) return <QuietLine>Reading conference picks</QuietLine>;

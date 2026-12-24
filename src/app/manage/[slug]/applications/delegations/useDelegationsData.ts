@@ -13,7 +13,7 @@
 //   conference_committees    with committee_country_slots and conference_allocations,
 //                            for seats given, seats filled and free seats
 //
-// Keyed on the user id, never the token (CLAUDE.md §5); every read gets its
+// Keyed on the user id, never the token (CLAUDE.md); every read gets its
 // client at call time. A re-read never blanks the screen.
 //
 // Live (owner, 21 Oct 2026): conference_allocations is not in Realtime, so a

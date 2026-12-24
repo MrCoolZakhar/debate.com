@@ -11,7 +11,7 @@ export const metadata: Metadata = pageMetadata({
   path: '/privacy',
 });
 
-const EFFECTIVE_DATE = 'September 24, 2026';
+const EFFECTIVE_DATE = '23 December 2026';
 const CONTACT_EMAIL = 'info@gavelling.com';
 
 const OUTFIT = "var(--font-brand), sans-serif";
@@ -72,8 +72,8 @@ export default function PrivacyPage() {
           </p>
           <p className="mt-3">
             The short version: we collect what we need to run committee sessions and conference
-            applications, we do not sell anything to anyone, session data is deleted 72 hours
-            after a session ends, and you can ask us to show you or delete what we hold. Your
+            applications, we do not sell anything to anyone, a committee room that is not part of a
+            conference is deleted within days (section 10), and you can ask us to show you or delete what we hold. Your
             rights are in{' '}
             <Link href="#your-rights" style={LINK}>section 07</Link>.
           </p>
@@ -158,8 +158,9 @@ export default function PrivacyPage() {
               <li><strong>Feedback nudges</strong>: the optional emoji feedback advisors send delegates.</li>
             </ul>
             <p className="mt-3">
-              <strong>All of it is deleted 72 hours after the session ends.</strong> Some state
-              also sits in your browser (see section 11) until you clear it.
+              <strong>A room that is not part of a conference is deleted automatically</strong>, within
+              days. A room that belongs to a conference is not. Section 10 gives the times and what
+              stays behind. Some state also sits in your browser (see section 11) until you clear it.
             </p>
           </Disclosure>
 
@@ -193,8 +194,9 @@ export default function PrivacyPage() {
             <p className="mt-3">
               We do not run Google Analytics, advertising pixels, or any third-party tracking on
               Gavelling. The anonymous count of conference page visits above is our own and never
-              leaves Gavelling. The one outside service your browser talks to directly is GIPHY,
-              when a GIF is shown in a session (see &ldquo;Who else handles your data&rdquo;).
+              leaves Gavelling. Your browser does load a few things straight from other companies,
+              such as flag pictures and the payment form. They are listed under &ldquo;Who else
+              handles your data&rdquo;.
             </p>
           </Disclosure>
         </div>
@@ -337,8 +339,9 @@ export default function PrivacyPage() {
         <p className="mt-3">
           We take the ICO&apos;s <strong>Age Appropriate Design Code</strong> seriously: we collect
           the minimum we need, we do not profile children, we do not use nudge techniques to push
-          anyone into sharing more, nothing is made public by default, and session data deletes
-          itself on a short clock.
+          anyone into sharing more, and rooms that are not part of a conference delete themselves on a
+          short clock. One thing is public by default: your MUN CV, until you make it private
+          (section 16).
         </p>
         <p>
           <strong>If you are a parent, guardian or teacher</strong> and you want a young person&apos;s
@@ -432,15 +435,29 @@ export default function PrivacyPage() {
           <li><strong>Vercel</strong>: hosting and content delivery for the website itself.</li>
           <li><strong>Stripe</strong>: payment processing. Card details go to Stripe, not to us.</li>
           <li><strong>Resend</strong>: sending transactional and announcement emails.</li>
-          <li><strong>GIPHY</strong>: the GIFs in session chat and on vote results. When you search for a GIF, the search goes from our server to GIPHY, so GIPHY never learns who searched. But the GIF images themselves load from GIPHY&apos;s servers in your browser, so when a GIF is on your screen GIPHY receives your IP address and browser details, as any website you load an image from does. No page address is sent with it. This happens when someone in your committee sends a GIF in chat, and on a chair&apos;s screen when a vote result is shown. A chair can turn chat off for a session.</li>
         </ul>
         <p className="mt-3">
-          Each of them is bound by a contract that limits them to processing data for us. Beyond
-          that, data goes to a conference organiser only when you apply to their conference, and to
-          the other people in your committee only where the session is designed to show it (your
-          name in the speakers list, a paper you submitted, a message you sent).
+          Supabase, Vercel, Stripe and Resend are each bound by a contract that limits them to
+          processing data for us. Beyond that, data goes to a conference organiser only when you
+          apply to their conference, and to the other people in your committee only where the
+          session is designed to show it (your name in the speakers list, a paper you submitted, a
+          message you sent).
         </p>
-        <p>
+        <p className="mt-3">
+          <strong>What your browser loads from other companies.</strong> Besides our own site and
+          Supabase, your browser fetches the things below directly, so the company concerned
+          receives your IP address and browser details, as with anything loaded from a website.
+          Our fonts and maps come from our own site.
+        </p>
+        <ul className="list-disc ps-5 mt-2 space-y-1">
+          <li><strong>jsDelivr</strong>: flag pictures, emoji and some illustrations, on many pages.</li>
+          <li><strong>Stripe</strong>: the payment form, on pages and pop-ups where you can pay. Stripe may set its own cookies to prevent fraud.</li>
+          <li><strong>Google</strong>: the &ldquo;Continue with Google&rdquo; button, where sign-in is shown. Google may set or read its own cookies.</li>
+          <li><strong>YouTube</strong>: a video, only once you press play.</li>
+          <li><strong>ipapi.co</strong>: only where we suggest a currency and our own host cannot tell which country you are in.</li>
+          <li><strong>GIPHY</strong>: the GIFs in session chat and on vote results. When you search for a GIF, the search goes from our server to GIPHY, so GIPHY never learns who searched. The GIF images themselves load from GIPHY in your browser, with no page address sent. This happens when someone in your committee sends a GIF in chat, and on a chair&apos;s screen when a vote result is shown. A chair can turn chat off for a session.</li>
+        </ul>
+        <p className="mt-3">
           We may also disclose data where the law requires it, or where it is necessary to protect
           the rights and safety of our users, particularly the young people using the platform.
         </p>
@@ -474,14 +491,27 @@ export default function PrivacyPage() {
       <LegalSection n={10} title="How long we keep things">
         <div className="mt-2">
           <SpecRow
-            label="Live session data"
-            tag="72 hours after the session ends"
-            note="Speakers lists, chat, documents, motions, votes and speaking history are deleted automatically once a session is ended."
+            label="Committee rooms not part of a conference, once debate ends"
+            tag="24 hours"
+            note="Speakers lists, chat, motions, votes and speaking history are deleted automatically. The clean-up runs hourly."
           />
           <SpecRow
-            label="Sessions that were never formally ended"
-            tag="Purged periodically"
-            note="Abandoned sessions are cleaned up on a rolling basis."
+            label="Suspended rooms not part of a conference"
+            tag="36 hours, or 72 hours if debate was held"
+          />
+          <SpecRow
+            label="Rooms not part of a conference that are left idle"
+            tag="24 hours without activity"
+          />
+          <SpecRow
+            label="Conference committee rooms"
+            tag="Not deleted automatically"
+            note="Ask the organiser, or email us."
+          />
+          <SpecRow
+            label="Uploaded files and our statistics record"
+            tag="Not deleted automatically"
+            note="Papers and chat attachments uploaded to a room stay in storage after the room is deleted; email us and we will delete them. We also keep a short record of each deleted room: committee name, topic, session code, chair names, room settings and counts such as the number of speeches."
           />
           <SpecRow
             label="Account and profile"
@@ -638,7 +668,7 @@ export default function PrivacyPage() {
         <p>
           <strong>You decide what is on it.</strong> In{' '}
           <Link href="/account/cv" style={LINK}>Account → MUN CV</Link> you can make the whole CV
-          private (the address then shows nothing to anyone), hide a single conference with the eye
+          private (the address then shows only your name and photo), hide a single conference with the eye
           on its card, or hide your nationality. The change takes effect immediately. Private
           entries are kept off the public page and cannot be read by other visitors at all, not only
           hidden from view.
@@ -656,8 +686,9 @@ export default function PrivacyPage() {
           delegation you belong to, can open it while they are reviewing you. Beyond that, it is
           the link you choose to share. We do not submit CVs to search engines, but we also do not
           block crawlers from them, so a CV linked to from a public page can be indexed. The
-          organisers of a conference you apply to always see your full record, private entries
-          included, because they need it to review your application. Once a
+          organisers of a conference you apply to, or whose job listing you apply to, can see your
+          full record, private entries included, because they need it to review you. So can
+          Gavelling staff. Once a
           link is out in the world you cannot control who passes it on.
         </p>
         <p>

@@ -35,7 +35,6 @@ function build(now: number, r: Room): LiveCommittee {
       totalSlots: r.countries.length,
       sessionId: `demo-${r.id}`,
       sessionCode: r.id.toUpperCase(),
-      releasedToChairsAt: iso(3 * 24 * 3600e3),
       delegationSize: 1,
       chairUserIds: [],
       chairs: r.chairs.map((name) => ({ id: null, name, avatarUrl: null })),

@@ -52,7 +52,6 @@ const cache = new Map<string, string | null>();
 
 /** The crisis page sets this once the conference is known; day counts read it. */
 export function setCrisisZone(zone: string | null): void { activeZone = zone; }
-export function crisisZone(): string | null { return activeZone; }
 
 /** Reads the conference's zone once per conference (conferences are readable with the link). null = unknown. */
 export async function loadConferenceZone(conferenceId: string): Promise<string | null> {

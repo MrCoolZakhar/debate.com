@@ -21,7 +21,7 @@ import { NextResponse, type NextRequest } from 'next/server';
  *
  * Privacy: this route sends GIPHY only the search text, never the viewer's IP (the request
  * comes from our server). The GIF IMAGES, however, load from GIPHY's CDN in the viewer's
- * browser, so the viewer's IP does reach GIPHY. See AGENTS.md → FEATURE: CHAT.
+ * browser, so the viewer's IP does reach GIPHY. See .claude/rules/live-sessions.md.
  */
 
 export const dynamic = 'force-dynamic';

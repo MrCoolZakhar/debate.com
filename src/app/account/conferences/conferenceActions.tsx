@@ -16,8 +16,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
-import { Check, X, Mail, Trash2 } from 'lucide-react';
+import { Check, Mail, Trash2 } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { LogoDisc } from '@/components/LogoDisc';
@@ -27,13 +26,18 @@ import { notifyDraftsChanged } from '@/hooks/useDraftCount';
 import { committeeDisplayName } from '@/lib/presetNames';
 import { conferenceAcronymLabel } from '@/lib/conferenceLabels';
 import { OUTFIT, MONO } from '@/app/account/accountUi';
-import { NEU, NEU_GRADIENTS, EASE, NeuIconDisc } from '@/components/neu';
+import { NEU } from '@/components/neu';
+import CrispButton from '@/components/CrispButton';
 import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
+import { notifyErr } from '@/lib/appNotify';
+import { friendlyError } from '@/lib/friendlyError';
 
 const first = <T,>(v: T | T[] | null | undefined): T | null =>
   Array.isArray(v) ? (v[0] ?? null) : (v ?? null);
 
 /** A small section heading: the title and its count as a plain number. */
+const CARD_SHADOW = '0 1px 2px rgba(60,44,20,.10), 0 8px 22px -10px rgba(60,44,20,.22)';
+
 function Eyebrow({ children }: { children: React.ReactNode; className?: string; color?: string }) {
   return (
     <h2 style={{ margin: 0, fontFamily: OUTFIT, fontWeight: 800, fontSize: 18, letterSpacing: '-0.01em', color: NEU.ink }}>
@@ -100,6 +104,12 @@ const DRAFT_ROLE_LABEL: Record<string, string> = {
 };
 
 
+
+/** result.error is a sentence the RPC writes for people. */
+const inviteFailure = (error: unknown, said?: string) => {
+  const fallback = 'Could not answer this invitation. Please try again';
+  return error ? friendlyError(error, fallback) : said || fallback;
+};
 
 // ── The hook: every read and every response, as the old page had them ────────
 
@@ -200,7 +210,7 @@ export function useConferenceActions(onAccepted: () => void | Promise<void>) {
       role: draft.role,
       token: draft.discardToken,
     });
-    if (!ok) return;
+    if (!ok) { notifyErr('Could not delete this draft. Please try again'); return; }
     setDrafts((prev) => prev.filter((d) => d.id !== draft.id));
     // Drop the profile-menu badge without a reload.
     notifyDraftsChanged();
@@ -216,9 +226,9 @@ export function useConferenceActions(onAccepted: () => void | Promise<void>) {
   async function respondChair(invite: ChairInvite, accept: boolean) {
     if (!session) return;
     const supabase = getAuthedClient(session.access_token);
-    const { data } = await supabase.rpc('respond_chair_invite', { p_token: invite.token, p_accept: accept });
-    const result = data as { ok: boolean } | null;
-    if (!result?.ok) return;
+    const { data, error } = await supabase.rpc('respond_chair_invite', { p_token: invite.token, p_accept: accept });
+    const result = data as { ok: boolean; error?: string } | null;
+    if (error || !result?.ok) { notifyErr(inviteFailure(error, result?.error)); return; }
     setChairInvites(prev => prev.filter(i => i.id !== invite.id));
     if (accept) await onAccepted();
   }
@@ -258,9 +268,9 @@ export function useConferenceActions(onAccepted: () => void | Promise<void>) {
   async function respondOrganizer(invite: OrganizerInvite, accept: boolean) {
     if (!session) return;
     const supabase = getAuthedClient(session.access_token);
-    const { data } = await supabase.rpc('respond_organizer_invite', { p_token: invite.token, p_accept: accept });
-    const result = data as { ok: boolean } | null;
-    if (!result?.ok) return;
+    const { data, error } = await supabase.rpc('respond_organizer_invite', { p_token: invite.token, p_accept: accept });
+    const result = data as { ok: boolean; error?: string } | null;
+    if (error || !result?.ok) { notifyErr(inviteFailure(error, result?.error)); return; }
     setOrganizerInvites(prev => prev.filter(i => i.id !== invite.id));
     if (accept) await onAccepted();
   }
@@ -298,9 +308,9 @@ export function AcceptedNotice() {
     <div
       role="status"
       className="flex items-center gap-2.5 px-4 py-3 mb-5"
-      style={{ borderRadius: 16, backgroundColor: '#FFFFFF', boxShadow: NEU.outSm }}
+      style={{ borderRadius: 20, backgroundColor: '#FFFFFF', boxShadow: CARD_SHADOW }}
     >
-      <NeuIconDisc gradient={NEU_GRADIENTS.green} icon={Check} size={30} />
+      <Check size={20} strokeWidth={2.6} style={{ color: NEU.forest, flexShrink: 0 }} aria-hidden />
       <p className="text-sm" style={{ margin: 0, color: NEU.forest, fontFamily: OUTFIT, fontWeight: 700 }}>
         Invite accepted. You&apos;re now chairing this committee.
       </p>
@@ -315,7 +325,7 @@ function CountChip({ n, muted = false }: { n: number; muted?: boolean }) {
     <span
       style={{
         fontFamily: MONO, fontSize: 15, fontWeight: 800, lineHeight: 1,
-        color: muted ? NEU.inkSoft : NEU.deepGold, fontVariantNumeric: 'tabular-nums',
+        color: muted ? NEU.inkSoft : '#7A5A20', fontVariantNumeric: 'tabular-nums',
       }}
     >
       {n}
@@ -340,10 +350,10 @@ function InviteCardShell({ title, subtitle, responding, onDecline, onAccept }: {
          conference's NAME — the one thing the row exists to say — truncated to
          a letter or two. From `sm` up it is the single row it was. */
       className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3.5 px-4 py-3.5"
-      style={{ borderRadius: 18, backgroundColor: '#FFFFFF', boxShadow: '0 0 0 1px rgba(27,56,40,0.07), 6px 9px 20px -6px rgba(27,56,40,0.16)' }}
+      style={{ borderRadius: 20, backgroundColor: '#FFFFFF', boxShadow: CARD_SHADOW }}
     >
       <div className="flex items-center gap-3.5 min-w-0 sm:flex-1">
-        <NeuIconDisc gradient={NEU_GRADIENTS.gold} icon={Mail} iconColor={NEU.forest} size={40} />
+        <Mail size={22} strokeWidth={2} style={{ color: NEU.forest, flexShrink: 0 }} aria-hidden />
         <div className="min-w-0 flex-1">
           <p className="font-bold text-sm [overflow-wrap:anywhere]" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
             {title}
@@ -354,33 +364,8 @@ function InviteCardShell({ title, subtitle, responding, onDecline, onAccept }: {
         </div>
       </div>
       <div className="flex gap-3 sm:gap-2 flex-shrink-0 justify-end sm:justify-start">
-        <button
-          onClick={onDecline}
-          disabled={busy}
-          className="focus:outline-none inline-flex items-center gap-1.5 min-h-11 sm:min-h-0"
-          style={{
-            padding: '7px 13px', borderRadius: 999, border: 'none',
-            backgroundColor: NEU.surface, boxShadow: busy ? NEU.inSm : NEU.outSm,
-            color: busy ? NEU.muted : NEU.ink, fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 800,
-            cursor: busy ? 'not-allowed' : 'pointer',
-          }}
-        >
-          <X size={12} strokeWidth={2.6} /> {responding === 'decline' ? '...' : 'Decline'}
-        </button>
-        <button
-          onClick={onAccept}
-          disabled={busy}
-          className="focus:outline-none inline-flex items-center gap-1.5 min-h-11 sm:min-h-0"
-          style={{
-            padding: '7px 14px', borderRadius: 999, border: 'none',
-            background: busy ? NEU.base : `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`,
-            boxShadow: busy ? NEU.inSm : `0 3px 8px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 27%, transparent), ${NEU.outSm}`,
-            color: busy ? NEU.muted : NEU.gold, fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 800,
-            cursor: busy ? 'not-allowed' : 'pointer',
-          }}
-        >
-          <Check size={12} strokeWidth={2.6} /> {responding === 'accept' ? '...' : 'Accept'}
-        </button>
+        <CrispButton tone="line" onClick={onDecline} disabled={busy}>{responding === 'decline' ? 'Declining…' : 'Decline'}</CrispButton>
+        <CrispButton tone="forest" onClick={onAccept} disabled={busy}>{responding === 'accept' ? 'Accepting…' : 'Accept'}</CrispButton>
       </div>
     </div>
   );
@@ -413,7 +398,7 @@ export function ChairInvitesSection({ invites, onRespond }: { invites: ChairInvi
   return (
     <div className="mb-8">
       <div className="flex items-center gap-2.5 mb-3">
-        <Eyebrow>Chair invitations</Eyebrow>
+        <Eyebrow>Chair Invitations</Eyebrow>
         <CountChip n={invites.length} />
       </div>
       <div className="flex flex-col gap-2.5">
@@ -435,7 +420,7 @@ export function PendingImportInvitesSection({ invites }: { invites: ImportInvite
   return (
     <div className="mb-8">
       <div className="flex items-center gap-2.5 mb-3">
-        <Eyebrow>Your invitations</Eyebrow>
+        <Eyebrow>Your Invitations</Eyebrow>
         <CountChip n={invites.length} />
       </div>
       <div className="flex flex-col gap-2.5">
@@ -446,10 +431,10 @@ export function PendingImportInvitesSection({ invites }: { invites: ImportInvite
           return (
             <div
               key={inv.application_id}
-              className="flex items-center gap-3.5 rounded-2xl px-4 py-3.5"
-              style={{ backgroundColor: '#FFFFFF', boxShadow: '0 0 0 1px rgba(27,56,40,0.07), 6px 9px 20px -6px rgba(27,56,40,0.16)' }}
+              className="flex flex-col sm:flex-row sm:items-center gap-3.5 rounded-[20px] px-4 py-3.5"
+              style={{ backgroundColor: '#FFFFFF', boxShadow: CARD_SHADOW }}
             >
-              <NeuIconDisc gradient={NEU_GRADIENTS.gold} icon={Mail} size={40} />
+              <Mail size={22} strokeWidth={2} style={{ color: NEU.forest, flexShrink: 0 }} aria-hidden />
               <div className="flex-1 min-w-0">
                 <p className="font-black text-sm [overflow-wrap:anywhere]" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
                   {conferenceAcronymLabel(inv.conference)} invited you as {inv.role.replace(/-/g, ' ')}
@@ -458,17 +443,7 @@ export function PendingImportInvitesSection({ invites }: { invites: ImportInvite
                   {subtitle}
                 </p>
               </div>
-              <Link
-                href={`/invites/import/${inv.claim_token}`}
-                className="flex-shrink-0 inline-flex items-center gap-2 rounded-full py-2 px-4 font-bold text-xs focus:outline-none"
-                style={{
-                  background: `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`,
-                  color: NEU.gold, textDecoration: 'none', fontFamily: OUTFIT,
-                  boxShadow: `0 4px 10px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 30%, transparent), ${NEU.outSm}`,
-                }}
-              >
-                Open invitation
-              </Link>
+              <CrispButton tone="forest" href={`/invites/import/${inv.claim_token}`} className="self-end sm:self-auto flex-shrink-0">Open invitation</CrispButton>
             </div>
           );
         })}
@@ -490,7 +465,7 @@ function OrganizerInviteCard({ invite, onRespond }: { invite: OrganizerInvite; o
 
   return (
     <InviteCardShell
-      title={invite.publicTitle ? `Join as ${invite.publicTitle}` : 'Join the organizing team'}
+      title={invite.publicTitle ? `Join as ${invite.publicTitle}` : 'Join the organising team'}
       subtitle={`${invite.conferenceName} · ${invite.acronym}`}
       responding={responding}
       onDecline={() => handle(false)}
@@ -504,7 +479,7 @@ export function OrganizerInvitesSection({ invites, onRespond }: { invites: Organ
   return (
     <div className="mb-8">
       <div className="flex items-center gap-2.5 mb-3">
-        <Eyebrow>Team invitations</Eyebrow>
+        <Eyebrow>Team Invitations</Eyebrow>
         <CountChip n={invites.length} />
       </div>
       <div className="flex flex-col gap-2.5">
@@ -556,7 +531,7 @@ function DraftRowCard({ draft, onDelete }: { draft: DraftRow; onDelete: (draft: 
   return (
     <div
       className="flex items-center gap-3 px-3.5 py-3"
-      style={{ borderRadius: 18, backgroundColor: '#FFFFFF', boxShadow: '0 0 0 1px rgba(27,56,40,0.07), 6px 9px 20px -6px rgba(27,56,40,0.16)' }}
+      style={{ borderRadius: 20, backgroundColor: '#FFFFFF', boxShadow: CARD_SHADOW }}
     >
       <LogoDisc
         src={draft.logoUrl}
@@ -579,32 +554,18 @@ function DraftRowCard({ draft, onDelete }: { draft: DraftRow; onDelete: (draft: 
       </div>
 
       <div className="flex items-center gap-3 sm:gap-2 flex-shrink-0">
-        <Link
-          href={`/conferences/${draft.slug}/apply?role=${encodeURIComponent(draft.role)}`}
-          className="inline-flex items-center focus:outline-none min-h-11 sm:min-h-0"
-          style={{
-            padding: '8px 14px', borderRadius: 999, border: 'none',
-            background: `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`,
-            boxShadow: `0 3px 8px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 27%, transparent), ${NEU.outSm}`,
-            color: NEU.gold, fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 800,
-            textDecoration: 'none', whiteSpace: 'nowrap',
-          }}
-        >
-          Continue
-        </Link>
+        <CrispButton tone="forest" href={`/conferences/${draft.slug}/apply?role=${encodeURIComponent(draft.role)}`}>Continue</CrispButton>
         <button
           onClick={async () => { setBusy(true); try { await onDelete(draft); } finally { setBusy(false); } }}
           disabled={busy}
-          className="inline-flex items-center justify-center focus:outline-none w-11 h-11 sm:w-[34px] sm:h-[34px]"
+          className="inline-flex items-center justify-center focus:outline-none w-11 h-11 hover:bg-[#FAF1EF]"
           aria-label={`Delete ${primary} draft`}
           style={{
-            borderRadius: 999, border: 'none',
-            backgroundColor: NEU.surface, boxShadow: busy ? NEU.inSm : NEU.outSm,
+            borderRadius: 12, border: 'none',
             color: busy ? NEU.inkSoft : '#8B2020', cursor: busy ? 'default' : 'pointer',
-            transition: `box-shadow 160ms ${EASE}`,
           }}
         >
-          <Trash2 size={15} strokeWidth={2.2} />
+          <Trash2 size={18} strokeWidth={2} />
         </button>
       </div>
     </div>
@@ -615,16 +576,13 @@ export function DraftsToCompleteSection({ drafts, onDelete }: { drafts: DraftRow
   if (drafts.length === 0) return null;
   return (
     <section id="drafts" className="mb-8" style={{ scrollMarginTop: 96 }}>
-      <div className="flex items-center gap-2.5 mb-2">
-        <Eyebrow>Drafts to complete</Eyebrow>
+      <div className="flex items-center gap-2.5 mb-3">
+        <Eyebrow>Drafts to Complete</Eyebrow>
         {/* Not `muted`: the organiser Drafts list below is a de-emphasised
             archive, this one is a nudge — and NEU.muted on NEU.base is 2.7:1,
             which is decoration contrast, not readable-number contrast. */}
         <CountChip n={drafts.length} />
       </div>
-      <p className="text-xs mb-4" style={{ color: NEU.inkSoft, fontFamily: OUTFIT }}>
-        Applications you started but haven&apos;t submitted. Nobody sees these until you send them.
-      </p>
       <div className="flex flex-col gap-2.5">
         {drafts.map((d) => (
           <DraftRowCard key={d.id} draft={d} onDelete={onDelete} />

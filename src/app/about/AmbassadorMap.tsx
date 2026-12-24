@@ -1,6 +1,6 @@
 'use client';
 
-// The ambassadors on a world map: a dot map in forest on white
+// The ambassadors on a world map: a dot map in forest
 // (public/about/world-dots.svg, see ambassadors.ts for how it was made and
 // calibrated) with one teardrop pin per person, the pin's head their round
 // face. Hover, keyboard focus or a tap grows a pin to twice its size from its
@@ -10,7 +10,9 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { getCountryDisplayName } from '@/lib/countries';
+import { CircleFlag } from '@/components/CircleFlag';
+import PersonFace from '@/components/PersonFace';
+import { getCountryByName, getCountryDisplayName } from '@/lib/countries';
 import { AMBASSADORS, COUNTRY_POINTS, MAP_ASPECT, projectToMap, type Ambassador } from './ambassadors';
 
 const FOREST = '#1B3828';
@@ -95,13 +97,8 @@ function PinBody({ amb, d }: { amb: Ambassador; d: number }) {
       <svg width={d} height={d + tipH} viewBox="0 0 40 56.8" aria-hidden style={{ position: 'absolute', inset: 0, overflow: 'visible' }}>
         <path d="M20 56.8 C15 47 0 36 0 20 A20 20 0 1 1 40 20 C40 36 25 47 20 56.8 Z" fill="url(#gvPinGold)" />
       </svg>
-      <span style={{ position: 'absolute', left: rim, top: rim, width: d - rim * 2, height: d - rim * 2, borderRadius: '50%', overflow: 'hidden', background: '#F0EBDD', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        {amb.photo ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={amb.photo} alt="" loading="lazy" decoding="async" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-        ) : (
-          <span style={{ color: FOREST, fontWeight: 800, fontSize: Math.max(7, d * 0.3), lineHeight: 1 }}>{amb.initials}</span>
-        )}
+      <span style={{ position: 'absolute', left: rim, top: rim, lineHeight: 0 }}>
+        <PersonFace name={amb.name} url={amb.photo} size={d - rim * 2} style={{ outline: 'none' }} />
       </span>
     </span>
   );
@@ -166,13 +163,6 @@ export default function AmbassadorMap() {
     const left = Math.max(80, Math.min(w - 80, activePin.x));
     label = above > 40 ? { left, top: above - 44 } : { left, top: activePin.y + 8 };
   }
-
-  // The phone list: countries with the most ambassadors first.
-  const groups = useMemo(() => {
-    const m = new Map<string, string[]>();
-    for (const a of AMBASSADORS) m.set(a.country, [...(m.get(a.country) ?? []), a.name]);
-    return [...m.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
-  }, []);
 
   return (
     <div>
@@ -244,16 +234,36 @@ export default function AmbassadorMap() {
           </div>
         )}
       </div>
-
-      {/* Phones: the pins are small, so the names are also listed by country. */}
-      <ul className="md:hidden mt-6 grid gap-3" style={{ listStyle: 'none', padding: 0 }}>
-        {groups.map(([country, names]) => (
-          <li key={country} style={{ background: '#FFFFFF', borderRadius: 14, padding: '10px 14px', boxShadow: '0 1px 2px rgba(27,56,40,0.08), 0 6px 18px -10px rgba(27,56,40,0.3)' }}>
-            <p style={{ margin: 0, color: FOREST, fontWeight: 800, fontSize: 14 }}>{countryName(country)}</p>
-            <p style={{ margin: '2px 0 0', color: INK_SOFT, fontSize: 13.5, lineHeight: 1.45, overflowWrap: 'anywhere' }}>{names.join(', ')}</p>
-          </li>
-        ))}
-      </ul>
     </div>
+  );
+}
+
+/** Every ambassador by country, the countries with the most first: for screens where the pins are small. */
+export function AmbassadorList() {
+  const { language } = useLanguage();
+  const groups = useMemo(() => {
+    const m = new Map<string, Ambassador[]>();
+    for (const a of AMBASSADORS) m.set(a.country, [...(m.get(a.country) ?? []), a]);
+    return [...m.entries()].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+  }, []);
+  return (
+    <ul className="grid gap-3 sm:grid-cols-2" style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+      {groups.map(([country, people]) => (
+        <li key={country} style={{ background: '#FFFFFF', borderRadius: 20, padding: 16, boxShadow: '0 1px 2px rgba(60,44,20,0.10), 0 10px 24px -12px rgba(60,44,20,0.26)' }}>
+          <h3 style={{ margin: 0, display: 'flex', alignItems: 'center', gap: 8, color: INK, fontWeight: 800, fontSize: 18, letterSpacing: '-0.015em' }}>
+            {getCountryByName(country) && <CircleFlag country={country} size={20} decorative />}
+            {getCountryDisplayName(country, language) || country}
+          </h3>
+          <ul style={{ listStyle: 'none', padding: 0, margin: '12px 0 0', display: 'grid', gap: 10 }}>
+            {people.map((p) => (
+              <li key={p.name} style={{ display: 'flex', alignItems: 'center', gap: 10, color: INK, fontSize: 15, fontWeight: 600, lineHeight: 1.3 }}>
+                <PersonFace name={p.name} url={p.photo} size={40} />
+                <span style={{ minWidth: 0, overflowWrap: 'anywhere' }}>{p.name}</span>
+              </li>
+            ))}
+          </ul>
+        </li>
+      ))}
+    </ul>
   );
 }

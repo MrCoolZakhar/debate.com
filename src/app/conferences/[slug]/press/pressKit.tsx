@@ -12,7 +12,7 @@ import { CircleFlag } from '@/components/CircleFlag';
 import SeatName from '@/components/SeatName';
 import { OUTFIT } from '@/components/neu';
 import { refreshSessionNow } from '@/lib/supabase-auth';
-import { fetchPressDesk, fetchReleasesBoard, type PressDesk, type PressMotion, type PressRoomSession, type PressSeat, type ReleasesBoard } from '@/lib/press';
+import { fetchPressDesk, fetchReleasesBoard, type PressDesk, type PressRoomSession, type PressSeat, type ReleasesBoard } from '@/lib/press';
 
 export const INK = '#1C1410';
 export const INK_SOFT = '#5A5046';
@@ -160,40 +160,6 @@ export function roomMode(s: PressRoomSession | null): RoomMode {
     default:
       return { icon: Clock, word: 'In session', detail: null, live: true, color: FOREST };
   }
-}
-
-// ── Motions ─────────────────────────────────────────────────────────────────
-
-const MOTION_LABEL: Record<string, string> = {
-  moderated: 'Moderated caucus',
-  unmoderated: 'Unmoderated caucus',
-  consultation: 'Consultation of the Whole',
-  tour: 'Tour de Table',
-  'suspend-debate': 'Suspend debate',
-  'end-debate': 'End debate',
-  custom: 'Motion',
-};
-
-export function motionLabel(m: PressMotion): string {
-  if (m.type === 'custom') return m.topic || MOTION_LABEL.custom;
-  return MOTION_LABEL[m.type] ?? 'Motion';
-}
-
-export function clock(secs: number | null): string | null {
-  if (secs == null || secs <= 0) return null;
-  const m = Math.floor(secs / 60);
-  const s = Math.round(secs % 60);
-  return `${m}:${String(s).padStart(2, '0')}`;
-}
-
-export function motionTimes(m: PressMotion): string | null {
-  const total = clock(m.totalTime);
-  const each = clock(m.speakingTime);
-  if (m.type === 'tour') {
-    const order = m.tourOrder === 'desc' ? 'Z to A' : m.tourOrder === 'custom' ? 'Room order' : 'A to Z';
-    return [each ? `${each} each` : null, order].filter(Boolean).join(' · ') || null;
-  }
-  return [total, each ? `${each} each` : null].filter(Boolean).join(' · ') || null;
 }
 
 // ── A seat: round flag (crest, flag, initials) and its name, never cut ──────

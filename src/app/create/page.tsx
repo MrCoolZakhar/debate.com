@@ -1,25 +1,19 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
-import { Check } from 'lucide-react';
+import Image from 'next/image';
 import { pageMetadata } from '@/lib/seo';
 import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';
-import CreateDoorEmoji from './CreateDoorEmoji';
-import { GoldWord } from '@/components/BrandHeading';
+import CrispButton from '@/components/CrispButton';
 
 // ── /create: what are you creating? ─────────────────────────────────────────
-// The CREATE item in the nav lands here (owner, 25 Sep 2026: a page, not a
-// dropdown). Two doors: a committee (one live session room, free, no account,
-// the creator at /create/sessions) and a conference (applications, payments
-// and every committee, the wizard at /conferences/new). Server-rendered, so
-// the h1 and both links are in the raw HTML; /create stays in the sitemap and
-// /create/sessions is reached from here by a plain link.
+// The CREATE item in the nav lands here. Two doors: a committee (one live session
+// room, free, no account, /create/sessions) and a conference (/conferences/new).
+// Server-rendered, so the h1 and both links are in the raw HTML.
 //
-// Look (27 Sep 2026): ivory page, two white cards with a soft forest-tinted
-// shadow, each a visual on top and the words below (the listing-card shape the
-// owner voted for). The committee door shows the real laptop and phone renders
-// (the phone hangs over the visual's bottom edge); the conference door has no
-// dashboard screenshot in public/, so it draws a small dashboard in CSS.
+// Look (Peter's pick, 23 Dec 2026): the two people from the homepage, each behind what
+// they use: the laptop and the phone for a committee, the dashboard for a conference.
+// Every size inside a card is a share of the card's width (cqw), so a phone gets the
+// same picture, smaller.
 
 export const metadata: Metadata = pageMetadata({
   title: 'Create on Gavelling',
@@ -29,198 +23,81 @@ export const metadata: Metadata = pageMetadata({
   keywords: ['create MUN committee', 'run a MUN session', 'list a MUN conference', 'free MUN software'],
 });
 
-const IVORY = '#EDE7D8';
-const FOREST = '#1B3828';
-const FOREST_MID = '#2A5A3C';
-const GOLD = '#EED98A';
 const INK = '#1C1410';
-const INK_SOFT = '#5A5046';
-const BRAND = 'var(--font-brand), sans-serif';
-const CTA_GRADIENT = 'linear-gradient(90deg, #1B3828 0%, #2A5A3C 55%, #1E4A31 100%)';
+const SOFT = '#5C5248';
 
-const COMMITTEE_POINTS = [
-  'Free, and nobody needs an account',
-  'Roll call, speakers, motions and voting from one laptop',
-  'Delegates join on their phones with the session code',
-];
-
-const CONFERENCE_POINTS = [
-  'Take applications and allocate every seat',
-  'Get paid by card or by your own method, with no platform fee',
-  'Run every committee room and follow them all from one page',
-];
-
-function Points({ items }: { items: string[] }) {
-  return (
-    <ul className="gv-create-points">
-      {items.map((p) => (
-        <li key={p}>
-          <span className="gv-create-tick" aria-hidden>
-            <Check size={14} strokeWidth={3} />
-          </span>
-          <span>{p}</span>
-        </li>
-      ))}
-    </ul>
-  );
+const CSS = `
+.gv-cr{flex:1 1 auto;width:100%;max-width:1360px;margin:0 auto;padding:10px 16px 44px}
+.gv-cr h1{margin:0;text-align:center;font-size:clamp(32px,4.4vw,60px);font-weight:800;letter-spacing:-0.035em;line-height:1.04}
+.gv-cr-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:50px;margin-top:52px}
+.gv-cr-door{container-type:inline-size;position:relative}
+.gv-cr-card{position:relative;height:89cqw;border-radius:20px;background:#fff;box-shadow:0 1px 2px rgba(90,67,32,0.08),0 14px 34px -16px rgba(90,67,32,0.28);transition:transform 220ms cubic-bezier(.22,1,.36,1)}
+.gv-cr-door:hover .gv-cr-card{transform:translateY(-4px)}
+/* Above the people, so the words and the button are never covered. */
+.gv-cr-in{position:absolute;inset:0;z-index:2;padding:6.4cqw 0 0 5.6cqw}
+.gv-cr-in h2{margin:0;font-size:max(25px,6cqw);font-weight:800;letter-spacing:-0.03em;line-height:1.05;white-space:nowrap}
+.gv-cr-in p{margin:max(6px,1.7cqw) 0 0;font-size:max(15px,3.1cqw);line-height:1.35;color:${SOFT}}
+.gv-cr-go{margin-top:max(14px,4cqw);height:max(46px,9.6cqw)!important;padding:0 max(18px,4.6cqw)!important;font-size:max(15.5px,3.1cqw)!important;border-radius:max(13px,2.7cqw)!important}
+.gv-cr-stage{position:absolute;inset:-9cqw 0 0;overflow:hidden;border-radius:0 0 20px 20px;pointer-events:none}
+.gv-cr-stage img{position:absolute;height:auto}
+.gv-cr-chair{right:2cqw;top:0;width:58cqw}
+.gv-cr-org{right:0;top:0;width:63cqw}
+.gv-cr-laptop{left:2.5cqw;bottom:3.5cqw;width:71cqw;filter:drop-shadow(0 18px 20px rgba(40,30,12,0.32))}
+.gv-cr-phone{right:4cqw;bottom:4cqw;width:23cqw;filter:drop-shadow(0 16px 18px rgba(40,30,12,0.38))}
+.gv-cr-dash{left:4.5cqw;bottom:5cqw;width:80cqw;border-radius:1.8cqw;box-shadow:0 0 0 1px rgba(28,20,16,0.10),0 24px 40px -18px rgba(28,20,16,0.55)}
+/* The whole card is the door; the words' button is the one link in it. */
+.gv-cr-go::after{content:"";position:absolute;inset:0;z-index:3;border-radius:20px}
+/* A pressed button must not shrink: that would pull the card-wide link in with it. */
+.gv-cr-go:active{transform:none!important;scale:none!important}
+@media (max-width:899px){
+  .gv-cr-card{height:101cqw}
+  .gv-cr-chair{right:0;top:20cqw;width:53cqw}
+  .gv-cr-org{right:-1cqw;top:26cqw;width:55cqw}
+  .gv-cr-grid{gap:22px;margin-top:26px}
 }
-
-// A small dashboard drawn in CSS, decorative only. Committees are shown the
-// allocation screens' way: the acronym, with nothing cut off.
-function ConferenceMock() {
-  const rows = [
-    { name: 'UNSC', seats: 15, of: 15 },
-    { name: 'DISEC', seats: 31, of: 40 },
-    { name: 'WHO', seats: 22, of: 36 },
-  ];
-  return (
-    <div className="gv-create-dash" aria-hidden>
-      <div className="gv-create-dash-top">
-        <div>
-          <p className="gv-create-dash-label">Applications</p>
-          <p className="gv-create-dash-big">
-            312 <span>of 400 seats</span>
-          </p>
-        </div>
-        <svg width="54" height="54" viewBox="0 0 54 54" className="gv-create-dash-ring">
-          <circle cx="27" cy="27" r="22" fill="none" stroke="rgba(27,56,40,0.1)" strokeWidth="7" />
-          <circle
-            cx="27" cy="27" r="22" fill="none" stroke={FOREST_MID} strokeWidth="7" strokeLinecap="round"
-            strokeDasharray={`${0.78 * 2 * Math.PI * 22} ${2 * Math.PI * 22}`} transform="rotate(-90 27 27)"
-          />
-        </svg>
-      </div>
-      <div className="gv-create-dash-rows">
-        {rows.map((r) => (
-          <div key={r.name} className="gv-create-dash-row">
-            <span className="gv-create-dash-name">{r.name}</span>
-            <span className="gv-create-dash-bar">
-              <span style={{ width: `${Math.round((r.seats / r.of) * 100)}%` }} />
-            </span>
-            <span className="gv-create-dash-num">{r.seats}/{r.of}</span>
-          </div>
-        ))}
-      </div>
-    </div>
-  );
+@media (min-width:900px){
+  .gv-cr{padding:16px 40px 56px}
+  .gv-cr-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:clamp(64px,6.4vw,92px)}
+  .gv-cr-card{height:min(89cqw,max(430px,calc(100svh - 300px)))}
 }
+@media (prefers-reduced-motion:reduce){.gv-cr-card{transition:none}.gv-cr-door:hover .gv-cr-card{transform:none}}
+`;
 
 export default function CreateChooserPage() {
   return (
-    <div className="min-h-screen flex flex-col" style={{ backgroundColor: IVORY, fontFamily: BRAND, color: INK }}>
-      <style>{`
-        .gv-create-main{flex:1 1 auto;width:100%;max-width:1120px;margin:0 auto;padding:36px 16px 72px}
-        .gv-create-h1{margin:0;text-align:center;font-size:clamp(32px,4.6vw,54px);font-weight:800;letter-spacing:-0.03em;line-height:1.05;color:${INK}}
-        .gv-create-line{margin:12px auto 0;max-width:44ch;text-align:center;font-size:clamp(15px,1.4vw,18px);line-height:1.45;color:${INK_SOFT}}
-        .gv-create-grid{display:grid;grid-template-columns:1fr;gap:24px;margin-top:32px}
-        .gv-create-card{position:relative;display:flex;flex-direction:column;border-radius:24px;background:#FFFFFF;text-decoration:none;color:inherit;
-          box-shadow:0 1px 0 rgba(27,56,40,0.06),0 24px 50px -32px rgba(27,56,40,0.45);
-          transition:transform 200ms cubic-bezier(0.22,1,0.36,1),box-shadow 200ms ease}
-        .gv-create-card:hover{transform:translateY(-4px);box-shadow:0 1px 0 rgba(27,56,40,0.06),0 34px 64px -30px rgba(27,56,40,0.55)}
-        .gv-create-card:active{transform:translateY(-1px) scale(0.995)}
-        .gv-create-card:focus{outline:none}
-        .gv-create-card:focus-visible{box-shadow:0 0 0 3px ${IVORY},0 0 0 6px ${FOREST}}
-
-        .gv-create-visual{position:relative;height:230px;margin:10px 10px 0;border-radius:18px;background:#F4F0E6}
-        .gv-create-laptop{position:absolute;left:4%;bottom:16px;width:80%;height:auto;filter:drop-shadow(0 18px 22px rgba(27,56,40,0.18))}
-        .gv-create-phone{position:absolute;right:5%;bottom:-26px;height:calc(100% + 4px);width:auto;z-index:2;filter:drop-shadow(0 16px 20px rgba(27,56,40,0.25))}
-
-        .gv-create-dash{position:absolute;left:7%;right:7%;top:22px;padding:14px 16px;border-radius:14px;background:#FFFFFF;
-          box-shadow:0 1px 0 rgba(27,56,40,0.06),0 18px 34px -22px rgba(27,56,40,0.45)}
-        .gv-create-dash-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
-        .gv-create-dash-label{margin:0;font-size:12px;font-weight:600;color:${INK_SOFT}}
-        .gv-create-dash-big{margin:2px 0 0;font-size:28px;font-weight:800;letter-spacing:-0.02em;line-height:1;color:${FOREST};font-variant-numeric:tabular-nums}
-        .gv-create-dash-big span{font-size:13px;font-weight:600;letter-spacing:0;color:${INK_SOFT}}
-        .gv-create-dash-ring{flex:none}
-        .gv-create-dash-rows{display:flex;flex-direction:column;gap:8px;margin-top:12px}
-        .gv-create-dash-row{display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:10px}
-        .gv-create-dash-name{font-size:12.5px;font-weight:800;color:${INK}}
-        .gv-create-dash-bar{height:7px;border-radius:99px;background:rgba(27,56,40,0.08);overflow:hidden}
-        .gv-create-dash-bar span{display:block;height:100%;border-radius:99px;background:${FOREST_MID}}
-        .gv-create-dash-num{font-size:12px;font-weight:600;color:${INK_SOFT};font-variant-numeric:tabular-nums}
-        .gv-create-toast{position:absolute;right:5%;bottom:-24px;z-index:2;display:flex;align-items:center;gap:10px;padding:10px 14px 10px 10px;border-radius:14px;
-          background:rgba(255,255,255,0.94);box-shadow:0 1px 0 rgba(27,56,40,0.06),0 18px 30px -16px rgba(27,56,40,0.4)}
-        .gv-create-toast-disc{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:99px;background:rgba(42,90,60,0.12);color:${FOREST_MID}}
-        .gv-create-toast p{margin:0;font-size:12.5px;line-height:1.25;font-weight:700;color:${INK}}
-        .gv-create-toast p span{display:block;font-weight:500;color:${INK_SOFT}}
-
-        .gv-create-body{display:flex;flex-direction:column;flex:1 1 auto;padding:34px 22px 24px}
-        .gv-create-name-row{display:flex;align-items:center;gap:10px}
-        .gv-create-name{margin:0;font-size:clamp(24px,2.4vw,30px);font-weight:800;letter-spacing:-0.02em;line-height:1.1;color:${INK}}
-        .gv-create-text{margin:8px 0 0;font-size:15.5px;line-height:1.5;color:${INK_SOFT};max-width:40ch}
-        .gv-create-points{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
-        .gv-create-points li{display:flex;align-items:flex-start;gap:10px;font-size:15px;line-height:1.4;color:${INK}}
-        .gv-create-tick{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;margin-top:-1px;border-radius:99px;background:${GOLD};color:${FOREST}}
-        .gv-create-cta{margin-top:24px;display:flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:10px;
-          background:${CTA_GRADIENT};color:#FFFFFF;font-size:16px;font-weight:700;box-shadow:0 10px 22px -14px rgba(27,56,40,0.7)}
-
-        @media (min-width:760px){
-          .gv-create-main{padding:56px 32px 88px}
-          .gv-create-grid{grid-template-columns:1fr 1fr;gap:28px;margin-top:44px}
-          .gv-create-visual{height:270px}
-          .gv-create-body{padding:40px 30px 28px}
-          .gv-create-cta{align-self:flex-start;min-width:230px;margin-top:auto}
-          .gv-create-points{margin-bottom:28px}
-          .gv-create-dash{top:30px;padding:18px 20px}
-        }
-        /* Phones: both doors on one screen. The preview art goes (it is decorative and
-           aria-hidden), the body loses the room it kept for the hanging phone, and on a
-           short screen the tick list folds away too; the name, the line and the button
-           say enough to choose. */
-        @media (max-width:759px){
-          .gv-create-main{padding-top:20px;padding-bottom:40px}
-          .gv-create-grid{gap:14px;margin-top:20px}
-          .gv-create-visual{display:none}
-          .gv-create-body{padding:20px 20px 20px}
-          .gv-create-cta{margin-top:16px;min-height:48px}
-        }
-        @media (max-width:759px) and (max-height:899px){
-          .gv-create-points{display:none}
-        }
-        @media (prefers-reduced-motion:reduce){.gv-create-card{transition:none}.gv-create-card:hover,.gv-create-card:active{transform:none}}
-      `}</style>
+    <div className="min-h-screen flex flex-col" style={{ backgroundColor: '#E9E1D1', fontFamily: 'var(--font-brand), sans-serif', color: INK }}>
+      <style>{CSS}</style>
       <SiteNav />
-      <main className="gv-create-main">
-        <h1 className="gv-create-h1">What Are You <GoldWord tone="light">Creating?</GoldWord></h1>
-        <p className="gv-create-line">One committee room for today, or a whole conference with everything around it</p>
-
-        <div className="gv-create-grid">
-          <Link href="/create/sessions" className="gv-create-card" aria-label="Start a committee: a free committee session, no account needed">
-            <div className="gv-create-visual" aria-hidden>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/sessions/hero-laptop-2026-12.webp" alt="" width={1000} height={610} className="gv-create-laptop" />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/sessions/hero-phone.webp" alt="" width={660} height={1141} className="gv-create-phone" />
-            </div>
-            <div className="gv-create-body">
-              <div className="gv-create-name-row">
-                <CreateDoorEmoji name="Classical building" fallback="gavel" color={FOREST} />
-                <h2 className="gv-create-name">A committee session</h2>
+      <main className="gv-cr">
+        <h1>What Are You Running?</h1>
+        <div className="gv-cr-grid">
+          <section className="gv-cr-door">
+            <div className="gv-cr-card">
+              <div className="gv-cr-stage" aria-hidden>
+                <Image src="/landing/chair-gavel.webp" alt="" width={620} height={1062} priority sizes="(min-width: 900px) 29vw, 56vw" className="gv-cr-chair" />
+                <Image src="/sessions/hero-laptop-2026-12.webp" alt="" width={1000} height={610} priority sizes="(min-width: 900px) 35vw, 68vw" className="gv-cr-laptop" />
+                <Image src="/sessions/hero-phone.webp" alt="" width={660} height={1141} priority sizes="(min-width: 900px) 12vw, 22vw" className="gv-cr-phone" />
               </div>
-              <p className="gv-create-text">Run one room from a laptop while delegates follow on their phones</p>
-              <Points items={COMMITTEE_POINTS} />
-              <span className="gv-create-cta">Start a committee</span>
-            </div>
-          </Link>
-
-          <Link href="/conferences/new" className="gv-create-card" aria-label="Organise a conference: applications, allocations, payments and every committee, free for organisers">
-            <div className="gv-create-visual" aria-hidden>
-              <ConferenceMock />
-              <div className="gv-create-toast">
-                <span className="gv-create-toast-disc"><Check size={16} strokeWidth={3} /></span>
-                <p>Payment received<span>Delegation of 12, Kenya</span></p>
+              <div className="gv-cr-in">
+                <h2>A committee</h2>
+                <p>Free, starts in a minute</p>
+                <CrispButton tone="forest" size={56} href="/create/sessions" className="gv-cr-go">Start a committee</CrispButton>
               </div>
             </div>
-            <div className="gv-create-body">
-              <div className="gv-create-name-row">
-                <CreateDoorEmoji name="Globe with meridians" fallback="globe" color={FOREST} />
-                <h2 className="gv-create-name">A conference</h2>
+          </section>
+          <section className="gv-cr-door">
+            <div className="gv-cr-card">
+              <div className="gv-cr-stage" aria-hidden>
+                <Image src="/landing/organiser-laptop.webp" alt="" width={620} height={980} priority sizes="(min-width: 900px) 30vw, 58vw" className="gv-cr-org" />
+                <Image src="/landing/organiser-dashboard.webp" alt="" width={1280} height={800} priority sizes="(min-width: 900px) 40vw, 76vw" className="gv-cr-dash" />
               </div>
-              <p className="gv-create-text">Applications, allocations, payments and every committee in one place. Free for organisers</p>
-              <Points items={CONFERENCE_POINTS} />
-              <span className="gv-create-cta">Organise a conference</span>
+              <div className="gv-cr-in">
+                <h2>A conference</h2>
+                <p>Free for organisers</p>
+                <CrispButton size={56} href="/conferences/new" className="gv-cr-go">List a conference</CrispButton>
+              </div>
             </div>
-          </Link>
+          </section>
         </div>
       </main>
       <SiteFooter />

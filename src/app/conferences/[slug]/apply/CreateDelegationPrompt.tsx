@@ -22,8 +22,8 @@
  *  - CreateDelegationRow: a mouse shortcut pinned to the foot of the open
  *    suggestion list, which covers CreateDelegationButton while it is open.
  *    Out of the tab order: the button is the keyboard path.
- *  - CreateDelegationDialog: the confirmation. Rendered through Portal at
- *    fixed viewport coordinates, so no ancestor overflow can clip it. It lists
+ *  - CreateDelegationDialog: the confirmation. On ModalOverlay (a
+ *    sheet on a phone), so no ancestor overflow can clip it. It lists
  *    ONLY the roles this conference has open right now, and it tells the
  *    applicant plainly to check with their delegation first.
  *  - RoleSwitchedNotice: the line on the next screen confirming what happened.
@@ -39,10 +39,13 @@
 
 import { useEffect, useId, useRef, useState, type ComponentProps, type CSSProperties } from 'react';
 import { Check, Info, Plus, X, Loader2 } from 'lucide-react';
-import Portal from '@/components/Portal';
+import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT } from '@/components/ModalOverlay';
+import CrispButton from '@/components/CrispButton';
 import { NEU, OUTFIT, EASE } from '@/components/neu';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { supabase as anonSupabase } from '@/lib/supabase';
+import { roleWindowState } from '@/lib/applicationWindow';
+import { serverNow } from '@/lib/serverClock';
 
 export type DelegationSwitchRole = 'head-delegate' | 'faculty-advisor';
 
@@ -72,20 +75,10 @@ interface RoleWindow {
   applications_close_at: string | null;
 }
 
-/**
- * Open = switched on AND inside its application window. The apply page's own
- * wall only checks is_enabled (ConferenceApplyClient, "Applications are not
- * open"); the window half mirrors isRoleOpen() in ConferenceDetailClient.tsx,
- * which is what the public page uses to decide which roles to offer. Using
- * both means we never offer a role the conference page itself would not.
- */
-function roleIsOpen(r: RoleWindow, now = new Date()): boolean {
-  if (!r.is_enabled) return false;
-  const openAt = r.applications_open_at ? new Date(r.applications_open_at) : null;
-  const closeAt = r.applications_close_at ? new Date(r.applications_close_at) : null;
-  if (closeAt && now > closeAt) return false;
-  if (openAt && now < openAt) return false;
-  return true;
+/** Open = switched on and inside its application window, by the database clock
+ *  (the same rule as the apply page's own wall). */
+function roleIsOpen(r: RoleWindow): boolean {
+  return roleWindowState(r, serverNow()) === 'open';
 }
 
 // ── Can this applicant become a Head Delegate here? ─────────────────────────
@@ -172,26 +165,10 @@ export function NoDelegationMatch({
           {blockedReason}
         </p>
       ) : (
-        <button
-          type="button"
-          onClick={onCreate}
-          className={`mt-3 inline-flex items-center gap-2 rounded-full ${FOCUS}`}
-          style={{
-            minHeight: 40, padding: '0 16px 0 10px', border: 'none', cursor: 'pointer',
-            backgroundColor: NEU.forest, color: 'var(--gv-on-main)',
-            fontFamily: OUTFIT, fontWeight: 800, fontSize: 13,
-            boxShadow: NEU.outSm,
-          }}
-        >
-          <span
-            aria-hidden
-            className="flex items-center justify-center"
-            style={{ width: 22, height: 22, borderRadius: 999, backgroundColor: 'color-mix(in srgb, var(--gv-on-main) 18%, transparent)' }}
-          >
-            <Plus size={14} strokeWidth={2.8} />
-          </span>
+        <CrispButton tone="forest" size={40} onClick={onCreate} className="mt-3 hover:brightness-110" style={{ background: NEU.forest, color: 'var(--gv-on-main)' }}>
+          <Plus size={15} strokeWidth={2.8} aria-hidden />
           Create this delegation
-        </button>
+        </CrispButton>
       )}
     </div>
   );
@@ -387,7 +364,7 @@ function CreateDelegationDialogBody({
     onCloseRef.current = onClose;
   });
 
-  // Which of the two roles is open, and whether this applicant already holds
+  // Which of the roles offered is open, and whether this applicant already holds
   // an application under one (save_application_draft and the "already
   // applied" wall would both refuse them there). Read-only.
   useEffect(() => {
@@ -427,12 +404,10 @@ function CreateDelegationDialogBody({
     return () => { cancelled = true; };
   }, [conferenceId, userId, accessToken, previewing, reloadKey]);
 
-  // Escape closes, Tab stays inside, focus returns to where it came from,
-  // and the page behind does not scroll.
+  // Escape closes, Tab stays inside, focus returns to where it came from
+  // (ModalOverlay holds the page behind still).
   useEffect(() => {
     const previouslyFocused = document.activeElement as HTMLElement | null;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     const t = window.setTimeout(() => panelRef.current?.focus(), 0);
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -457,7 +432,6 @@ function CreateDelegationDialogBody({
     return () => {
       window.clearTimeout(t);
       document.removeEventListener('keydown', onKey);
-      document.body.style.overflow = prevOverflow;
       previouslyFocused?.focus?.();
     };
   }, []);
@@ -483,16 +457,8 @@ function CreateDelegationDialogBody({
     : 'its Head Delegate';
 
   return (
-    <Portal>
-      <div
-        /* As a bottom sheet the panel edge sits 12px from the bottom of the
-           screen, which on an iPhone is inside the home indicator's swipe
-           zone: a tap on "Switch to Head Delegate" could be taken by the
-           system gesture instead. `sm:pb-6` restores the desktop padding. */
-        className="fixed inset-0 flex items-end sm:items-center justify-center p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:p-6 sm:pb-6"
-        style={{ ...themeStyle, zIndex: 10000, backgroundColor: 'rgba(16,28,21,0.45)' }}
-        onMouseDown={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}
-      >
+    // Escape is handled above (capture-free, honouring `busy`).
+    <ModalOverlay onClose={() => { if (!busy) onClose(); }} closeOnEscape={false} dialogRole={null} paddingClassName="px-4 py-10 z-[10000]!">
         <style>{'@keyframes gvDlgIn { from { opacity: 0; transform: translateY(12px) scale(0.98); } to { opacity: 1; transform: none; } }'}</style>
         <div
           ref={panelRef}
@@ -501,13 +467,15 @@ function CreateDelegationDialogBody({
           aria-labelledby={titleId}
           aria-describedby={descId}
           tabIndex={-1}
-          className="w-full focus:outline-none"
+          className="focus:outline-none"
           style={{
-            maxWidth: 440,
-            maxHeight: 'calc(100dvh - 24px)',
+            ...themeStyle,
+            width: 440,
+            maxWidth: 'calc(100vw - 32px)',
+            maxHeight: MODAL_PANEL_MAX_HEIGHT,
             overflowY: 'auto',
             overscrollBehavior: 'contain',
-            borderRadius: 22,
+            borderRadius: 28,
             padding: '20px 18px 18px',
             backgroundColor: 'var(--gv-surface)',
             border: '1px solid var(--gv-border)',
@@ -571,14 +539,9 @@ function CreateDelegationDialogBody({
               <p style={{ fontWeight: 600, fontSize: 13, lineHeight: 1.45, color: DANGER }}>
                 We could not check which roles are open. Try again.
               </p>
-              <button
-                type="button"
-                onClick={() => { setLoad({ status: 'loading' }); setReloadKey(k => k + 1); }}
-                className={`mt-2 rounded-full ${FOCUS}`}
-                style={{ minHeight: 36, padding: '0 14px', border: '1.5px solid var(--gv-border)', background: 'none', cursor: 'pointer', fontFamily: OUTFIT, fontWeight: 800, fontSize: 12.5, color: NEU.forest }}
-              >
+              <CrispButton tone="line" size={36} className="mt-2" onClick={() => { setLoad({ status: 'loading' }); setReloadKey(k => k + 1); }}>
                 Try again
-              </button>
+              </CrispButton>
             </div>
           )}
 
@@ -668,55 +631,22 @@ function CreateDelegationDialogBody({
           {/* Actions. Stacked on a phone (primary on top, full width), side by
               side from sm up. */}
           <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2" style={{ marginTop: 18 }}>
-            <button
-              type="button"
-              onClick={noneOpen ? onApplyIndependently : onClose}
-              disabled={busy}
-              className={`rounded-full ${FOCUS}`}
-              style={{
-                minHeight: 44, padding: '0 18px', cursor: busy ? 'default' : 'pointer',
-                border: '1.5px solid var(--gv-border)', background: 'none',
-                fontFamily: OUTFIT, fontWeight: 800, fontSize: 13.5, color: NEU.forest,
-              }}
-            >
+            <CrispButton tone="line" onClick={noneOpen ? onApplyIndependently : onClose} disabled={busy}>
               {noneOpen ? 'Apply independently' : 'Not now'}
-            </button>
+            </CrispButton>
             {noneOpen ? (
-              <button
-                type="button"
-                onClick={onClose}
-                className={`rounded-full ${FOCUS}`}
-                style={{
-                  minHeight: 44, padding: '0 20px', border: 'none', cursor: 'pointer',
-                  backgroundColor: NEU.forest, color: 'var(--gv-on-main)',
-                  fontFamily: OUTFIT, fontWeight: 800, fontSize: 13.5, boxShadow: NEU.outSm,
-                }}
-              >
+              <CrispButton tone="forest" onClick={onClose} className="hover:brightness-110" style={{ background: NEU.forest, color: 'var(--gv-on-main)' }}>
                 Close
-              </button>
+              </CrispButton>
             ) : load.status === 'ready' && (
-              <button
-                type="button"
-                onClick={confirm}
-                disabled={!picked || busy}
-                className={`inline-flex items-center justify-center gap-2 rounded-full ${FOCUS}`}
-                style={{
-                  minHeight: 44, padding: '0 20px', border: 'none',
-                  cursor: !picked || busy ? 'default' : 'pointer',
-                  backgroundColor: !picked ? 'color-mix(in srgb, var(--gv-main) 14%, transparent)' : NEU.forest,
-                  color: !picked ? NEU.inkSoft : 'var(--gv-on-main)',
-                  fontFamily: OUTFIT, fontWeight: 800, fontSize: 13.5,
-                  boxShadow: picked ? NEU.outSm : 'none',
-                }}
-              >
+              <CrispButton tone="forest" onClick={() => { void confirm(); }} disabled={!picked || busy} className="hover:brightness-110" style={{ background: NEU.forest, color: 'var(--gv-on-main)' }}>
                 {busy && <Loader2 size={15} className={reducedMotion ? '' : 'animate-spin'} />}
-                {busy ? 'Switching...' : picked ? `Switch to ${SWITCH_ROLE_LABEL[picked]}` : 'Pick a role'}
-              </button>
+                {busy ? 'Switching…' : picked ? `Switch to ${SWITCH_ROLE_LABEL[picked]}` : 'Pick a role'}
+              </CrispButton>
             )}
           </div>
         </div>
-      </div>
-    </Portal>
+    </ModalOverlay>
   );
 }
 

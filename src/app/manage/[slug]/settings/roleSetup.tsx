@@ -99,13 +99,14 @@ const CSS = `
 /* Settings buttons are 38px tall (owner, 12 Oct 2026: some were "way too big"). */
 .gvs-backdrop .gv-st-btn { min-height: 38px; padding: 0 14px; font-size: 14px; border-radius: 11px; }
 .gvs-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
-  background: rgba(27,20,16,0.42); padding: 24px; }
+  background: rgba(40,30,16,0.55); padding: 24px; }
 .gvs-panel { position: relative; display: flex; flex-direction: column; width: min(1080px, 100%); height: min(100%, 980px);
-  background: ${SHEET_BG}; border-radius: 24px; overflow: hidden; box-shadow: 0 30px 90px rgba(27,20,16,0.35); }
+  background: ${SHEET_BG}; border-radius: 28px; overflow: hidden; box-shadow: 0 30px 90px rgba(27,20,16,0.35); }
 @media (max-width: 720px) {
-  .gvs-backdrop { padding: 0; }
-  .gvs-panel { width: 100%; height: 100%; border-radius: 0;
-    padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  /* A sheet from the bottom edge, like every pop-up: only its top corners round. */
+  .gvs-backdrop { padding: 0; align-items: flex-end; }
+  .gvs-panel { width: 100%; height: calc(100% - 44px - env(safe-area-inset-top, 0px)); border-radius: 28px 28px 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px); }
 }
 .gvs-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
   container-type: inline-size; }
@@ -116,7 +117,7 @@ const CSS = `
 /* The section rail: names on the cream ground, the one in view bold forest. */
 .gvs-rail { position: sticky; top: 0; align-self: start; padding: 18px 0 18px; display: flex; flex-direction: column; gap: 2px; }
 .gvs-rail-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: none; background: none; cursor: pointer;
-  padding: 9px 12px; border-radius: 12px; font-family: ${F}; font-size: ${TYPE_PX.body}px; font-weight: 500; color: ${INK_SOFT};
+  padding: 9px 12px; border-radius: 12px; font-family: ${F}; font-size: ${TYPE_PX.body}; font-weight: 500; color: ${INK_SOFT};
   white-space: nowrap; transition: color 160ms ease, background-color 160ms ease; }
 .gvs-rail-item::before { content: ""; width: 3px; height: 18px; border-radius: 3px; background: transparent; flex-shrink: 0; transition: background-color 160ms ease; }
 .gvs-rail-item:hover { color: ${INK}; background: rgba(27,56,40,0.04); }
@@ -625,7 +626,7 @@ export function RoleSheet(props: RoleSheetProps) {
             )}
             <div className="gvs-col">
               {/* ── What the switch means now, the link and the preview ── */}
-              <section id="step-review" className="gv-st-card gv-fd-wash-green" style={{ padding: 'clamp(14px, 3vw, 18px)' }}>
+              <section id="step-review" className="gv-st-card" style={{ padding: 'clamp(14px, 3vw, 18px)' }}>
                 <p id="role-switch-line" style={{ fontFamily: F, fontSize: TYPE_PX.body, color: INK, lineHeight: 1.5, overflowWrap: 'anywhere' }}>
                   {statusLine}
                 </p>

@@ -31,7 +31,6 @@ export default function RollCallDialog({
   committee,
   onClose,
   onStatusChange,
-  onCycleStatus,
   onJoinRequestResolved,
   onRemoveDelegate,
   isViewOnly = false,
@@ -42,7 +41,6 @@ export default function RollCallDialog({
   onClose: () => void;
   /** The chair page's handleStatusChange (the same write the sidebar's Roll Call tab made). */
   onStatusChange: (delegateId: string, status: DelegateStatus) => void;
-  onCycleStatus?: (delegateId: string) => void;
   onJoinRequestResolved?: (country: string) => void;
   /** Roll Call's hover X on a flag: remove the seat (the chair page's handleDelegateRemove). */
   onRemoveDelegate?: (delegateId: string, country: string) => void;
@@ -83,9 +81,7 @@ export default function RollCallDialog({
             <div className="flex-1 min-h-0">
               <RollCallPanel
                 committee={committee}
-                hideIdentity
                 isRollCallPhase
-                onCycleStatus={onCycleStatus}
                 onStatusChange={onStatusChange}
                 onJoinRequestResolved={onJoinRequestResolved}
                 onRemoveDelegate={onRemoveDelegate}

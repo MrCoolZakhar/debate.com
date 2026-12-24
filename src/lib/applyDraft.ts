@@ -29,10 +29,8 @@
  * other tab typed with nothing on screen to notice it by.
  *
  * WHAT IS DELIBERATELY NOT STORED
- * `appliedVoucher`. A voucher can expire, be revoked, or hit its redemption
- * cap between the save and the applicant coming back; restoring the resolved
- * discount object would show them money that evaporates at submit. Only the
- * raw `voucherCode` is kept, and validation re-runs on resume.
+ * A voucher: the apply flow has no voucher field (the finish and pay pages do).
+ * Old rows may still carry a `voucherCode`, which is ignored.
  * `dobInput` is likewise absent — it writes straight through to `profiles`.
  */
 
@@ -54,7 +52,7 @@ export interface DraftPreference {
  *
  * Every field here is an answer the applicant typed or chose. Transient UI
  * state (loading/submitting flags, dropdown open state, suggestion lists,
- * drag indices, per-field error strings, the resolved voucher) is NOT here
+ * drag indices, per-field error strings) is NOT here
  * on purpose — restoring it would resurrect a spinner or an error message
  * that has nothing to do with the applicant's current session.
  */
@@ -82,8 +80,8 @@ export interface ApplyDraftAnswers {
   customAnswers: CustomAnswers;
   /** Which section page of the Questions step they were on. */
   questionPage: number;
-  /** Raw code only — never the resolved discount (see file header). */
-  voucherCode: string;
+  /** Old rows only, never written or read now (see file header). */
+  voucherCode?: string;
   /** Where a delegation this applicant creates is based, and its picture
    *  (src/lib/delegationCreate.ts). Optional: drafts from before 23 Sep 2026. */
   newDelegation?: NewDelegationDetails;
@@ -248,7 +246,6 @@ export function normalizeAnswers(raw: Partial<ApplyDraftAnswers>): ApplyDraftAns
     experienceLevel: raw.experienceLevel ?? '',
     customAnswers: (raw.customAnswers ?? {}) as CustomAnswers,
     questionPage: typeof raw.questionPage === 'number' ? raw.questionPage : 0,
-    voucherCode: raw.voucherCode ?? '',
     newDelegation: normalizeNewDelegation(raw.newDelegation),
   };
 }

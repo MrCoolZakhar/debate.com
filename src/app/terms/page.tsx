@@ -10,7 +10,7 @@ export const metadata: Metadata = pageMetadata({
   path: '/terms',
 });
 
-const EFFECTIVE_DATE = 'December 14, 2026';
+const EFFECTIVE_DATE = '23 December 2026';
 const CONTACT_EMAIL = 'info@gavelling.com';
 
 const A = { color: '#1B3828', fontWeight: 700 } as const;
@@ -117,8 +117,10 @@ export default function TermsPage() {
                 remove someone from the session.
               </li>
               <li>
-                <strong>Session data is deleted 72 hours after the session ends.</strong> If you want to keep a
-                resolution or a paper, save your own copy before then.
+                <strong>A room that is not part of a conference is deleted automatically.</strong> That happens 24 hours
+                after the chair ends debate. A suspended room is kept 36 hours, or 72 hours if debate was held, and a
+                room left idle goes after 24 hours with no activity. A room that belongs to a conference is not
+                deleted automatically. If you want to keep a resolution or a paper, save your own copy.
               </li>
               <li>
                 Debate the topic, not the person. Committee is meant to be adversarial; harassment of real people is
@@ -146,8 +148,9 @@ export default function TermsPage() {
                 code gets out.
               </li>
               <li>
-                Sessions are automatically deleted 72 hours after they end. Export anything you need to keep. We
-                can&apos;t recover it afterwards.
+                A session that is not part of a conference is automatically deleted: 24 hours after debate ends, 36 hours
+                after it is suspended (72 hours if debate was held), or after 24 hours with no activity. Export anything
+                you need to keep. We can&apos;t recover it afterwards.
               </li>
             </ul>
           </Disclosure>

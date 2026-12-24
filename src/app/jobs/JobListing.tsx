@@ -3,8 +3,8 @@
 // ── One listing: the right pane of /jobs, and the phone's full screen ───────
 //
 // Top to bottom: the header card (logo, title, the conference, place, dates,
-// offer chips, urgency) with the action row inside it; a reserved spot for
-// prompt 5's Unlimited insights strip (renders nothing yet); then the body.
+// offer chips, urgency) with the action row inside it; the Unlimited insights
+// strip; then the body.
 // From 1100px (prompt 50, owner 18 Nov 2026) the left column holds About the
 // Role with About the Conference directly under it, the right column Posted
 // by and the question count, a little larger, so the two end at about the
@@ -45,6 +45,7 @@ import { JOB_FORMAT_LABEL, JobLogo, JobTag, OfferChips, UrgencyLine, jobDates, j
 import JobApplyPopup from './JobApplyPopup';
 import InsightsStrip from './InsightsStrip';
 import PremiumLock from './PremiumLock';
+import PersonFace from '@/components/PersonFace';
 
 const FONT = "var(--font-brand), sans-serif";
 const INK = '#1C1410';
@@ -501,16 +502,7 @@ function BackLink({ onBack }: { onBack: () => void }) {
 }
 
 export function Avatar({ name, src, size = 56 }: { name: string; src: string | null; size?: number }) {
-  const [broken, setBroken] = useState(false);
-  const initials = name.trim().split(/\s+/).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
-  return src && !broken ? (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={src} alt="" width={size} height={size} onError={() => setBroken(true)} style={{ width: size, height: size, borderRadius: 9999, objectFit: 'cover', flexShrink: 0, border: '2px solid #FFFFFF', boxShadow: '0 3px 10px rgba(27,56,40,0.14)' }} />
-  ) : (
-    <span aria-hidden style={{ width: size, height: size, borderRadius: 9999, flexShrink: 0, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(238,217,138,0.55)', color: '#4A3410', fontSize: Math.round(size * 0.3), fontWeight: 800 }}>
-      {initials}
-    </span>
-  );
+  return <PersonFace name={name} url={src} size={size} style={{ outline: 'none', border: '2px solid #FFFFFF', boxShadow: '0 3px 10px rgba(27,56,40,0.14)' }} />;
 }
 
 /** The listing read caps a conference's description at 600 characters

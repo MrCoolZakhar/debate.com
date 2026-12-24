@@ -1,37 +1,30 @@
 // The organiser side of the delegations rebuild, database half
-// (docs/conferences/delegations.md).
+// (docs/conferences/delegations.md). Every switch below is on: the database
+// objects are live. With a switch off, its controls are hidden or disabled and
+// its writes refuse.
 //
-// DELEGATIONS_V2_DB stays false until the chat's Supabase work has applied part 1
-// (scratch-delegations-part1-people-and-seats.sql), which creates the objects below. While it is false NOTHING here is called and the Delegations
-// tab renders none of the pieces that need them: the seat limit radio, the
-// "Until" date. The role select and "Remove from delegation" in the pop-up
-// wait for DELEGATIONS_MONEY_DB instead (below).
-// Seats are given with the plain block-seat insert (seatWrites.ts) meanwhile.
-//
-// Objects this file expects, none of which exist yet (19 Oct 2026):
 //   conferences.delegation_seat_limit text      'none' | 'paid' | 'expected', default 'none'
 //   conferences.delegation_reshuffle_until      timestamptz, the reshuffle deadline (written as 'YYYY-MM-DD')
 //   organiser_give_society_seats(p_society uuid, p_seats jsonb)
 //       p_seats = [{ conference_committee_id, country_code, seat: 1|2 }] (1..200), all or
 //       nothing, enforces the seat limit; answers { ok, created, allocation_ids } or
-//       { ok: false, code, error } (the CLIENT CONTRACT in scratch-delegations-part1-people-and-seats.sql)
+//       { ok: false, code, error }
 //   organiser_take_back_society_seat(p_allocation uuid) -> { ok, allocation_id, society_id }
 //   delegation_remove_member(p_application) callable by the conference's organisers as
 //       well as the delegation's leaders (the leader card's wrapper is reused)
 //   organiser_set_member_role(p_application, p_role) -> { ok, code, error }, organisers
-//       only: the role move with its money in one step (organiserSetMemberRole below)
-//   delegate <-> head delegate for organisers also goes through organiser_set_member_role
-//       (organiserSetHead below, DELEGATIONS_MONEY_DB)
+//       only: the role move with its money in one step (organiserSetMemberRole below),
+//       delegate <-> head delegate included
 
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError, plainOrFallback } from '@/lib/friendlyError';
 
 export const DELEGATIONS_V2_DB = true;
 
-// DELEGATIONS_MONEY_DB waits for Christian's money functions (delegation_remove_member,
-// organiser_set_member_role), built in his chat with a rollback test; what we asked
-// for is in docs/conferences/delegations-requests-for-christian.md. While it is false
-// the pop-up's role select and "Remove from delegation" are drawn disabled with the
+// DELEGATIONS_MONEY_DB covers Christian's money functions (delegation_remove_member,
+// organiser_set_member_role); what we asked for is in
+// docs/conferences/delegations-requests-for-christian.md. While it is false
+// the pop-up's role items and "Remove from delegation" are drawn disabled with the
 // hover title "Coming soon, waiting for Christian" (owner, 20 Oct 2026). Only
 // organisers move someone between delegate and faculty advisor (owners, 20 Oct 2026);
 // delegation_set_role is withdrawn and nothing calls it. Flip both v2.ts copies together.
@@ -41,7 +34,7 @@ export type SeatLimit = 'none' | 'paid' | 'expected';
 
 export const SEAT_LIMIT_OPTIONS: { value: SeatLimit; label: string }[] = [
   { value: 'none', label: 'No limit' },
-  { value: 'paid', label: 'Up to the spots they paid for' },
+  { value: 'paid', label: 'Up to the tickets they paid for' },
   { value: 'expected', label: 'Up to their expected size' },
 ];
 
@@ -150,16 +143,6 @@ export async function organiserSetMemberRole(
   } catch (e) {
     return { ok: false, error: friendlyError(e, fallback) };
   }
-}
-
-/**
- * An organiser makes a delegate a head delegate, or a head delegate a delegate.
- * Christian's chat folded this into organiser_set_member_role (live 20 Oct 2026,
- * accepts delegate, head-delegate and faculty-advisor), so this calls it with the
- * target role; only while DELEGATIONS_MONEY_DB is on, its sentence shown as given.
- */
-export async function organiserSetHead(applicationId: string, head: boolean): Promise<V2Result> {
-  return organiserSetMemberRole(applicationId, head ? 'head-delegate' : 'delegate');
 }
 
 // ORGANISER_ADD_TO_DELEGATION_DB: Christian's organiser_add_to_delegation

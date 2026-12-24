@@ -1,77 +1,59 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo, useRef, useContext } from 'react';
+import PageTitle from '@/app/manage/[slug]/PageTitle';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import {
-  X, Check, Sparkles, ChevronDown, ChevronUp, ArrowRight,
-  MousePointerClick, Plus, Info, Layers, Gavel, UserRound, Users,
+  X, 
+  MousePointerClick, Plus, Layers, Gavel, 
   Clock,
 } from 'lucide-react';
-import { GoldWord } from '@/components/BrandHeading';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { reportBlocked } from '@/lib/reportCrash';
 import { useAuth } from '@/components/AuthProvider';
-import { getCountryByName } from '@/lib/countries';
-import { explainReason, missingSignals } from '@/app/manage/[slug]/allocations/fitReasons';
-import { CountryName, StackedName, committeeShortName, byAppliedAt } from '@/app/manage/[slug]/allocations/displayNames';
-import { parseGroups, type SlotGroup } from '@/lib/slotGroups';
+import { StackedName, committeeShortName } from '@/app/manage/[slug]/allocations/displayNames';
 import { friendlyError } from '@/lib/friendlyError';
 import DelegationsView from '@/app/manage/[slug]/allocations/DelegationsView';
 import IndependentsView from '@/app/manage/[slug]/allocations/IndependentsView';
 import DelegationSeatsView from '@/app/manage/[slug]/allocations/DelegationSeatsView';
-import DelegationPopupLink from '@/app/manage/[slug]/DelegationPopupLink';
 import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
 import { queueEventEmail, notifyIfNeeded, turnOnDefaultEmail } from '@/lib/emailEvents';
 import { AssignConfirmDialog, assignIntroSeen, markAssignIntroSeen } from '@/app/manage/[slug]/allocations/AssignConfirmDialog';
-import { useBoardDrag, DragGrip, dropAttr, type BoardDragPayload, type BoardDropTarget } from '@/app/manage/[slug]/allocations/boardDrag';
-import { RailPreferenceFilter, matchesRailFilter, type RailFilter } from '@/app/manage/[slug]/allocations/RailPreferenceFilter';
-import { RailPaymentFilter, matchesRailPay, railPayFromUrl, type RailPay } from '@/app/manage/[slug]/allocations/RailPaymentFilter';
-import MoneyMark from '@/app/manage/[slug]/allocations/MoneyMark';
-import { useConferenceMoney, moneyState } from '@/lib/applicationMoney';
+import { railPayFromUrl, type RailPay } from '@/app/manage/[slug]/allocations/railPay';
+import { useConferenceMoney } from '@/lib/applicationMoney';
 import { allocationBufferSendAfter, cancelBufferedAllocationEmails } from '@/lib/allocationEmail';
 import { serverNow, ensureServerClock } from '@/lib/serverClock';
 import {
   queueAllocationEmails, allocationSendMessage, AllocationEmailBar, saveAllocationEmailAuto, allocationAutoSavedMessage, type AllocationTarget,
 } from '@/app/manage/[slug]/allocations/allocationEmails';
-import { sendChairInvite, findChairInviteRoleConflict } from '@/lib/chairInvites';
+import AddChairPopup from '@/components/AddChairPopup';
+import CrispButton from '@/components/CrispButton';
 import { useDraftNotices, DraftNoticeList } from '@/components/DraftNotice';
 import { useConfirmModal } from '@/components/ConfirmModal';
-import { NotRegisteredChip } from '@/app/manage/[slug]/allocations/delegationShared';
-import ProfileLink from '@/components/ProfileLink';
 import {
-  NEU, NEU_GRADIENTS, NeuCard, NeuInset, NeuButton, NeuIconDisc, NeuProgress,
+  NEU, NEU_GRADIENTS, NeuCard, NeuInset, NeuButton, NeuIconDisc, 
 } from '@/components/neu';
-import Portal from '@/components/Portal';
 import { notifyOk, notifyErr } from '@/lib/appNotify';
 import SeatBoard from '@/app/manage/[slug]/allocations/SeatBoard';
 import AssignSeatPanel from '@/app/manage/[slug]/allocations/AssignSeatPanel';
-import SeatBoardIntro, { CLASSIC_BY_DEFAULT } from '@/app/manage/[slug]/allocations/SeatBoardIntro';
 import {
-  allocationToApp, allocateeName, TIER_RANK, TierBadge, ModalOverlay, NeuModalCard, CommitteeOverviewModal,
+  allocationToApp, ModalOverlay, NeuModalCard, CommitteeOverviewModal,
 } from '@/app/manage/[slug]/allocations/CommitteeDetailModal';
-import { AllocationTrailsContext, SeatTrail, earlierNames, useAllocationTrails } from '@/lib/crisis/allocationTrails';
+import { AllocationTrailsContext, useAllocationTrails } from '@/lib/crisis/allocationTrails';
 import { firstName, personName } from '@/app/manage/[slug]/allocations/seatBoardShared';
 import {
   type AcceptedApp, type AllocationRow, type SlotRow, type CommitteeData, type UserHistory, type Suggestion,
-  slotLogoUrl, committeeSeatLogo, reasonContext, fitColor, fitPctLabel, OUTFIT, MONO, FLAG_SHADOW, PersonAvatar, DelegationAvatar,
-  CountryFlag, effectiveLevel, ageOf, committeeLabels, CommitteeLogo, CommitteeDifficultyBadge, PrefRankBadge, ReasonChip,
-  LevelTag, DelegationChip, DelegateDetail, SuggestionCard,
+  OUTFIT, MONO, PersonAvatar, 
+  committeeLabels, CommitteeLogo, 
+  
 } from '@/app/manage/[slug]/allocations/assignmentKit';
 import {
   groupAllocationsByCountry, isSlotFull, lowestOpenSeat, allocationSocietyId, siblingSeatAllocation,
-  distinctCountryFilled, difficultyRank, allocationScore, ROOM_FILL_MAX, scorePrefAndExp, spreadSocieties, buildSuggestions,
-  PREF_POINTS, COUNTRY_PICK_POINTS, EXPERIENCE_MATCH_BONUS, EXPERIENCE_GAP_STEP, IMPORTANCE_NEED_WEIGHT, PAIR_BONUS, CONCENTRATION_PENALTY,
+  difficultyRank, allocationScore, scorePrefAndExp, spreadSocieties, 
+  
   needyCommitteeIds as computeNeedyCommitteeIds, rankSeatsForPerson,
 } from '@/lib/assignmentFit';
 
-
-
-// A delegation (society) as a draggable allocation SOURCE in the left rail.
-interface DelegationSource {
-  id: string;
-  name: string;
-  memberCount: number;
-}
 
 interface ChairApp {
   id: string;
@@ -94,182 +76,10 @@ interface PendingChairInvite {
 }
 
 
-
-
-
 // ── PointsInfo ───────────────────────────────────────────────────────────────
-// Hover-only neumorphic info affordance next to "Suggested Allocations". The
-// copy mirrors the real scoring in scorePrefAndExp + scoreSlot exactly.
-function PointsInfo() {
-  const [open, setOpen] = useState(false);
-  const btnRef = useRef<HTMLSpanElement | null>(null);
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const WIDTH = 300;
-
-  // The suggestions surface clips an in-flow absolute tooltip, so render it in a
-  // Portal at fixed viewport coords computed from the trigger, clamped to the
-  // viewport and flipped above when there is not enough room below.
-  const place = useCallback(() => {
-    const b = btnRef.current;
-    if (!b) return;
-    const r = b.getBoundingClientRect();
-    const vw = window.innerWidth;
-    let left = r.left + r.width / 2 - WIDTH / 2;
-    if (left + WIDTH > vw - 10) left = vw - 10 - WIDTH;
-    if (left < 10) left = 10;
-    const flipUp = r.bottom + 8 + 260 > window.innerHeight - 10 && r.top - 8 - 260 > 10;
-    setPos({ top: flipUp ? r.top - 8 : r.bottom + 8, left });
-  }, []);
-
-  const show = () => { if (closeTimer.current) clearTimeout(closeTimer.current); setOpen(true); };
-  const scheduleHide = () => { closeTimer.current = setTimeout(() => setOpen(false), 140); };
-
-  useEffect(() => {
-    if (!open) return;
-    // Measured on the next frame, from a callback rather than the effect body.
-    const raf = requestAnimationFrame(place);
-    const handler = () => place();
-    window.addEventListener('scroll', handler, true);
-    window.addEventListener('resize', handler);
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener('scroll', handler, true);
-      window.removeEventListener('resize', handler);
-    };
-  }, [open, place]);
-
-  const row = (head: string, body: string) => (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-      <span style={{ fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 800, color: NEU.forest }}>{head}</span>
-      <span style={{ fontFamily: OUTFIT, fontSize: 11, color: NEU.muted, lineHeight: 1.4 }}>{body}</span>
-    </div>
-  );
-
-  return (
-    <span
-      ref={btnRef}
-      className="inline-flex items-center justify-center"
-      style={{
-        width: 18, height: 18, borderRadius: 999,
-        backgroundColor: NEU.surface, boxShadow: open ? NEU.outSmHover : NEU.outSm,
-        color: NEU.deepGold, cursor: 'help',
-        transition: `box-shadow 200ms cubic-bezier(0.22,1,0.36,1)`,
-      }}
-      tabIndex={0}
-      onMouseEnter={show}
-      onMouseLeave={scheduleHide}
-      onFocus={show}
-      onBlur={() => setOpen(false)}
-      aria-label="How suggestion scores are calculated"
-    >
-      <Info size={11} strokeWidth={2.6} />
-      {open && pos && (
-        <Portal>
-          <span
-            role="tooltip"
-            onMouseEnter={show}
-            onMouseLeave={scheduleHide}
-            style={{
-              position: 'fixed', top: pos.top, left: pos.left, zIndex: 9999,
-              width: WIDTH, padding: 14, borderRadius: 16,
-              backgroundColor: NEU.surface, boxShadow: `${NEU.out}, 0 14px 34px rgba(27,56,40,0.16)`,
-              display: 'flex', flexDirection: 'column', gap: 9,
-              textAlign: 'left', cursor: 'default',
-            }}
-          >
-            <span style={{ fontFamily: OUTFIT, fontSize: 10, fontWeight: 800, letterSpacing: '0.12em', color: NEU.deepGold }}>
-              HOW THE FIT SCORE IS BUILT
-            </span>
-            {row('Out of 100', `The best place a person can get scores 100%: their 1st choice committee, the country they asked for, their level, a high importance country in an empty room. 80% and up is green, 60 to 79% amber, under 60% red. A 1st choice with their country, a high allocation and their level in a half-full room reads ${PREF_POINTS[0] + COUNTRY_PICK_POINTS + IMPORTANCE_NEED_WEIGHT.high + EXPERIENCE_MATCH_BONUS + Math.round(ROOM_FILL_MAX / 2)}%.`)}
-            {row(`Committee preference  +${PREF_POINTS[0]} / +${PREF_POINTS[1]} / +${PREF_POINTS[2]}`, `Their 1st choice committee scores ${PREF_POINTS[0]}, 2nd choice ${PREF_POINTS[1]}, 3rd choice ${PREF_POINTS[2]}.`)}
-            {row(`Exact country pick  +${COUNTRY_PICK_POINTS}`, 'Added when the open place is the exact country they asked for in that preference.')}
-            {row(`Experience fit  +${EXPERIENCE_MATCH_BONUS} / 0 / −${EXPERIENCE_GAP_STEP} / −${EXPERIENCE_GAP_STEP * 2}`, `An exact match between their experience level and the committee difficulty adds ${EXPERIENCE_MATCH_BONUS}. One level apart scores 0. Two apart subtracts ${EXPERIENCE_GAP_STEP}, three apart ${EXPERIENCE_GAP_STEP * 2}, the same either way round, so an expert in a beginner committee is penalised exactly like a beginner in an expert one. Scores 0 if their level or the committee difficulty is unset.`)}
-            {row(`Room fill  up to +${ROOM_FILL_MAX}`, `Emptier committees score higher: ${ROOM_FILL_MAX} x the share of the committee's places still open, so a room 25% full adds ${Math.round(ROOM_FILL_MAX * 0.75)} and a full room adds 0.`)}
-            {row(`Importance  up to +${IMPORTANCE_NEED_WEIGHT.high}`, `An open high importance place adds ${IMPORTANCE_NEED_WEIGHT.high}, medium ${IMPORTANCE_NEED_WEIGHT.medium}, low ${IMPORTANCE_NEED_WEIGHT.low}, standard 0, so higher-priority allocations fill first and delegates with no preferences still slot into where they are most needed.`)}
-            {row(`Delegation coherence  +${PAIR_BONUS} / −${CONCENTRATION_PENALTY}`, `Completing a valid shared country (their society already holds another place in it) adds a ${PAIR_BONUS} bonus, never needed for 100% and never shown above it; placing them where a societymate is already allocated but not as a pair subtracts ${CONCENTRATION_PENALTY} to spread the delegation. Shared countries held by another delegation are never suggested.`)}
-            <span style={{ fontFamily: OUTFIT, fontSize: 10.5, color: NEU.muted, lineHeight: 1.4, paddingTop: 2, borderTop: `1px solid ${NEU.base}` }}>
-              Importance also orders the places inside a committee overview, most urgent first.
-            </span>
-            <span style={{ fontFamily: OUTFIT, fontSize: 10.5, color: NEU.muted, lineHeight: 1.4 }}>
-              After ranking, a pair of delegates may be swapped between their suggested allocations whenever doing so raises the combined match quality across both.
-            </span>
-          </span>
-        </Portal>
-      )}
-    </span>
-  );
-}
 
 // ── Left-rail chrome ───────────────────────────────────────────────────────────
-/** "UNASSIGNED [n]   DRAG ONTO A COMMITTEE" header for both board rails. */
-function RailHeader({ count }: { count: number }) {
-  return (
-    <div className="flex items-center gap-2 mb-3">
-      <p style={{ fontSize: 11, color: NEU.deepGold, fontFamily: MONO, letterSpacing: '0.14em', fontWeight: 800 }}>
-        UNASSIGNED
-      </p>
-      <span style={{ color: NEU.forest, fontFamily: MONO, fontWeight: 900, fontSize: 16, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
-        {count}
-      </span>
-      <span style={{ fontSize: 10, color: NEU.muted, fontFamily: MONO, marginLeft: 'auto', letterSpacing: '0.06em' }}>
-        DRAG ONTO A COMMITTEE
-      </span>
-    </div>
-  );
-}
 
-/** Pressed-in search field for the board rails. */
-function RailSearch({ value, onChange, placeholder = 'Search applicants...' }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
-  return (
-    <NeuInset className="flex items-center gap-2 px-3.5 py-2.5 mb-3" style={{ borderRadius: 999 }}>
-      <input
-        value={value}
-        onChange={e => onChange(e.target.value)}
-        placeholder={placeholder}
-        className="flex-1 text-sm outline-none"
-        style={{ backgroundColor: 'transparent', color: NEU.ink, fontFamily: OUTFIT }}
-      />
-    </NeuInset>
-  );
-}
-
-/** Segmented toggle for the delegates-board rail: drag individual DELEGATES or
- *  whole DELEGATIONS (societies) onto a committee. */
-function RailSourceToggle({ value, onChange }: { value: 'delegates' | 'delegations'; onChange: (v: 'delegates' | 'delegations') => void }) {
-  return (
-    <NeuInset className="inline-flex p-1 mb-3 w-full" style={{ borderRadius: 999, gap: 4 }}>
-      {(['delegates', 'delegations'] as const).map(v => {
-        const active = value === v;
-        return (
-          <button
-            key={v}
-            onClick={() => onChange(v)}
-            className="focus:outline-none inline-flex items-center justify-center gap-1.5 flex-1"
-            style={{
-              padding: '0 14px',
-              minHeight: 40,
-              borderRadius: 999,
-              fontSize: 14,
-              fontFamily: MONO,
-              fontWeight: 800,
-              letterSpacing: 0,
-              border: 'none',
-              background: active ? `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})` : 'transparent',
-              boxShadow: active ? `0 3px 8px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 27%, transparent), ${NEU.outSm}` : 'none',
-              color: active ? NEU.gold : NEU.inkSoft,
-              cursor: 'pointer',
-              transition: 'color 200ms, box-shadow 200ms',
-            }}
-          >
-            {v === 'delegates' ? <UserRound size={16} strokeWidth={2.4} /> : <Users size={16} strokeWidth={2.4} />}
-            {v === 'delegates' ? 'Delegates' : 'Delegations'}
-          </button>
-        );
-      })}
-    </NeuInset>
-  );
-}
 
 // Where a delegate already sits, if anywhere in this conference. Matched on
 // application_id first, then on user_id: an imported delegate has no account
@@ -406,6 +216,9 @@ async function insertAllocation(
     }
     return friendlyError(insertErr, 'Could not save this place. Please try again.');
   }
+  // No error and no row back means nothing was saved.
+  const seatId = (insertedRow as { id: string } | null)?.id ?? null;
+  if (!seatId) return 'Could not save this place. Please try again.';
 
   // This flip used to be fired and forgotten, and that is what turned a
   // one-off failure into a permanent one: the allocation row existed while the
@@ -413,25 +226,27 @@ async function insertAllocation(
   // rail, kept being suggested on every load, and every attempt to seat them
   // died on the one-seat-per-delegate index. Check it, and if the pair cannot
   // be made consistent, undo the seat rather than leave it half written.
-  const { error: statusErr } = await supabase.from('applications').update({
-    status: 'assigned',
+  //
+  // The rows are counted (a refused write is no error), and somebody already checked in stays
+  // checked in: only an 'accepted' application moves to 'assigned'.
+  const { data: placed, error: placeErr } = await supabase.from('applications').update({
     assigned_committee_id: committee.id,
     assigned_country_code: slot.country_code,
     assigned_country_name: slot.country_name,
     decided_by: actorId,
     decided_at: new Date().toISOString(),
-  }).eq('id', app.id);
-  if (statusErr) {
-    const seatId = (insertedRow as { id: string } | null)?.id ?? null;
-    if (seatId) {
-      await supabase.from('conference_allocations').delete().eq('id', seatId);
-    } else {
-      await supabase.from('conference_allocations').delete()
-        .eq('conference_committee_id', committee.id)
-        .eq('country_code', slot.country_code)
-        .eq('seat', seat);
-    }
-    return 'Could not finish this allocation, so it was undone. Nothing was half saved. Try again.';
+  }).eq('id', app.id).select('id, status');
+  let landed = !placeErr && placed?.length === 1;
+  if (landed && (placed![0] as { status: string }).status === 'accepted') {
+    const { data: flipped, error: flipErr } = await supabase.from('applications')
+      .update({ status: 'assigned' }).eq('id', app.id).select('id');
+    landed = !flipErr && flipped?.length === 1;
+  }
+  if (!landed) {
+    const { data: undone, error: undoErr } = await supabase.from('conference_allocations').delete().eq('id', seatId).select('id');
+    return undoErr || !undone?.length
+      ? 'This allocation was only half saved. Refresh the page, remove it and try again.'
+      : 'Could not finish this allocation, so it was undone. Nothing was half saved. Try again.';
   }
 
   // Strictly AFTER the applications update: queueEventEmail resolves the
@@ -455,89 +270,79 @@ async function insertAllocation(
   return null;
 }
 
-// Write path for a DELEGATION (block) seat: the same country_code slot is handed
-// to a society, not a delegate. user_id / application_id stay null (no delegate
-// yet), so NO application status is touched. Friendly duplicate errors.
-// Returns an error message, or null on success.
-async function insertSocietyAllocation(
+
+/** Somebody who already has a place and is getting another: the row they leave, and its committee. */
+type Move = { row: AllocationRow; committeeId: string };
+
+/** Every place given in a pop-up: a new one, or a move. Nobody can hold two places, so a move
+ *  frees the old one first and puts it back when the new one is refused. The mixed-delegation
+ *  pop-up used to skip that, and every move onto a shared country ended in "already allocated
+ *  elsewhere" (Peter, 23 Dec 2026). */
+async function placeOrMove(
   supabase: ReturnType<typeof getAuthedClient>,
   conferenceId: string,
   committee: CommitteeData,
-  society: DelegationSource,
+  app: AcceptedApp,
   slot: SlotRow,
   seat: number,
   actorId: string,
-): Promise<string | null> {
-  const { error: insertErr } = await supabase.from('conference_allocations').insert({
-    conference_id: conferenceId,
-    conference_committee_id: committee.id,
-    country_code: slot.country_code,
-    country_name: slot.country_name,
-    society_id: society.id,
-    user_id: null,
-    application_id: null,
-    allocation_sent: false,
-    seat,
-    assigned_by: actorId,
-  });
-  if (insertErr) {
-    if (insertErr.message.includes('SEAT_UNAVAILABLE')) {
-      return 'That country has no open place left in this committee.';
-    }
-    if (insertErr.code === '23505') {
-      return insertErr.message.includes('country_code')
-        ? 'That place is already taken.'
-        : 'This allocation already exists.';
-    }
-    return friendlyError(insertErr, 'Could not save this place. Please try again.');
+  emailNow: boolean,
+  pushDraftNotice: ((eventKey: string, outcome: 'unconfigured' | 'sent-default') => void) | undefined,
+  move: Move | null,
+): Promise<{ error: string | null; emailed: boolean }> {
+  if (!move) {
+    const error = await insertAllocation(supabase, conferenceId, committee, app, slot, seat, actorId, emailNow, pushDraftNotice);
+    return { error, emailed: !error && emailNow };
   }
-  return null;
-}
+  const old = move.row;
+  const voided = old.application_id
+    ? await cancelBufferedAllocationEmails(supabase, conferenceId, [old.application_id])
+    : new Set<string>();
+  const { data: freed, error: freeErr } = await supabase
+    .from('conference_allocations').delete().eq('id', old.id).select('allocation_sent');
+  if (freeErr || freed?.length !== 1) {
+    return { error: 'Could not free their current allocation, so nothing changed. Try again.', emailed: false };
+  }
+  // Was the delegate ever told the place they are leaving? Only then is this a "changed" email.
+  // Somebody never told (manual release, or still in the 3-minute buffer) must not learn of the
+  // old place from it (owner, 21 Oct 2026): they get the ordinary email, under the usual rule.
+  const told = !!(freed[0] as { allocation_sent?: boolean }).allocation_sent && !(old.application_id && voided.has(old.application_id));
 
-// DELEGATION (block) assignment: the society takes the WHOLE country. On a
-// delegation_size 1 slot this is exactly today's single insert. On a shared
-// slot (2 or 3 delegates) it inserts every place in sequence; if one insert
-// fails, the places already inserted are deleted so a delegation never
-// half-holds a shared country. Refuses up front if any place in the country
-// is already occupied (a block assignment never fills around an existing
-// occupant).
-async function insertSocietyBlockAllocation(
-  supabase: ReturnType<typeof getAuthedClient>,
-  conferenceId: string,
-  committee: CommitteeData,
-  society: DelegationSource,
-  slot: SlotRow,
-  actorId: string,
-): Promise<string | null> {
-  const existing = committee.conference_allocations.filter(a => a.country_code === slot.country_code);
-  if (existing.length > 0) {
-    return slot.delegation_size >= 2
-      ? 'One place in this country is already taken. A delegation can only take a fully open country.'
-      : 'This country is already allocated in this committee.';
+  let error: string | null;
+  try {
+    error = await insertAllocation(supabase, conferenceId, committee, app, slot, seat, actorId, emailNow && !told, pushDraftNotice);
+  } catch (e) {
+    error = friendlyError(e, 'Could not save this place. Please try again.');
   }
-  if (slot.delegation_size < 2) {
-    return insertSocietyAllocation(supabase, conferenceId, committee, society, slot, 1, actorId);
+  if (error) {
+    const { data: back, error: backErr } = await supabase.from('conference_allocations').insert({
+      conference_id: conferenceId,
+      conference_committee_id: move.committeeId,
+      user_id: old.user_id,
+      country_code: old.country_code,
+      country_name: old.country_name,
+      application_id: old.application_id,
+      allocation_sent: told,
+      allocation_sent_at: told ? (old.allocation_sent_at ?? null) : null,
+      seat: old.seat,
+      assigned_by: actorId,
+    }).select('id');
+    return {
+      error: backErr || !back?.length
+        ? `${error} Their old allocation (${old.country_name}) could not be put back. Allocate them again from the list.`
+        : error,
+      emailed: false,
+    };
   }
-  const inserted: number[] = [];
-  for (let seat = 1; seat <= slot.delegation_size; seat++) {
-    const err = await insertSocietyAllocation(supabase, conferenceId, committee, society, slot, seat, actorId);
-    if (err) {
-      if (inserted.length > 0) {
-        const { error: rollbackErr } = await supabase.from('conference_allocations')
-          .delete()
-          .eq('conference_committee_id', committee.id)
-          .eq('country_code', slot.country_code)
-          .in('seat', inserted)
-          .eq('society_id', society.id);
-        if (rollbackErr) {
-          return `${err} The first places could not be rolled back automatically. Check ${slot.country_name} manually.`;
-        }
-      }
-      return err;
+  if (told) {
+    try {
+      const result = await queueEventEmail(supabase, conferenceId, 'allocation_changed', [app.id]);
+      if (pushDraftNotice) notifyIfNeeded(result, pushDraftNotice);
+    } catch {
+      // The email is secondary, the move stands.
     }
-    inserted.push(seat);
   }
-  return null;
+  return { error: null, emailed: emailNow && !told };
 }
 
 
@@ -556,288 +361,30 @@ function ModalError({ msg }: { msg: string }) {
 // Lists that committee's OPEN slots, most urgent first: importance tier order
 // high > medium > low > standard, then suggestion score for this applicant.
 
-interface DropAllocateModalProps {
-  committee: CommitteeData;
-  app: AcceptedApp;
-  /** True when this committee trails the board (see needyCommitteeIds on the
-   *  page): the "NEEDS DELEGATES" chip is a GLOBAL, relative signal, so it is
-   *  decided once across all committees and passed in rather than re-derived
-   *  from this one committee's fill. */
-  needy?: boolean;
-  /** spreadSocieties across the whole board: no concentration penalty for these. */
-  spread: ReadonlySet<string>;
-  pushDraftNotice?: (eventKey: string, outcome: 'unconfigured' | 'sent-default') => void;
-  onClose: () => void;
-  onConflict: (payload: { app: AcceptedApp; slot: SlotRow; seat: number; sibling: AllocationRow }) => void;
-  onAssigned: (slot: SlotRow, seat: number, msg: string) => void;
-}
-
-function DropAllocateModal({ committee, app, needy = false, spread, pushDraftNotice, onClose, onConflict, onAssigned }: DropAllocateModalProps) {
-  const { session } = useAuth();
-  const { conference } = useManage();
-  const [busySlotId, setBusySlotId] = useState<string | null>(null);
-  /* A SYNCHRONOUS lock, alongside the state one.
-     `disabled={busySlotId !== null}` correctly greys every button once an
-     allocation starts — but that is state, so it only takes effect on the next
-     render. Two clicks inside a single frame (a real double-click, a trackpad
-     double-tap) both get past it and both call insertAllocation. The first
-     succeeds; the second hits the (committee, user_id) unique index and the
-     organiser is shown "This delegate already has an allocation in this
-     committee" for an action that in fact just worked.
-     Observed in production at TIRTAMUN: an allocation landed at 02:18:04 and
-     the block was reported at 02:18:06, with no delegate holding two seats. A
-     ref updates immediately, so the second call never leaves the browser. */
-  const allocatingRef = useRef(false);
-  const [error, setError] = useState('');
-
-  const byCountry = groupAllocationsByCountry(committee.conference_allocations);
-  // The same allocationScore total the suggestion builder ranks on — this
-  // modal still surfaces every open seat (a sibling conflict is resolved via
-  // onConflict below, not by hiding the seat), but the number shown must
-  // always be the honest one, society terms included.
-  const rows = committee.committee_country_slots
-    .filter(s => !isSlotFull(s, byCountry))
-    .map(slot => {
-      const scored = allocationScore(app, committee, slot, byCountry, spread);
-      return {
-        slot,
-        score: scored.total,
-        reasons: needy ? [...scored.reasons, 'NEEDS DELEGATES'] : scored.reasons,
-      };
-    })
-    .sort((a, b) =>
-      TIER_RANK[a.slot.importance] - TIER_RANK[b.slot.importance] || b.score - a.score
-    );
-
-  async function handleAllocate(slot: SlotRow) {
-    if (!session) return;
-    if (!conference) { setError('Conference not loaded. Please refresh.'); return; }
-    if (allocatingRef.current) return;
-    allocatingRef.current = true;
-    const seat = lowestOpenSeat(slot, byCountry);
-    const sibling = siblingSeatAllocation(slot, byCountry);
-    const siblingSoc = sibling ? allocationSocietyId(sibling) : null;
-    if (sibling && siblingSoc !== (app.society_id ?? null)) {
-      allocatingRef.current = false;
-      onConflict({ app, slot, seat, sibling });
-      return;
-    }
-    setBusySlotId(slot.id);
-    setError('');
-    const supabase = getAuthedClient(session.access_token);
-    const err = await insertAllocation(
-      supabase, conference.id, committee, app, slot, seat, session.user.id,
-      conference.allocation_email_auto, pushDraftNotice,
-    );
-    setBusySlotId(null);
-    allocatingRef.current = false;
-    if (err) { setError(err); return; }
-    onAssigned(slot, seat, `${app.profiles?.display_name ?? app.invited_name} allocated to ${slot.country_name} in ${committeeShortName(committee)}.`);
-    onClose();
-  }
-
-  return (
-    <ModalOverlay onClose={onClose}>
-      <NeuModalCard width={560}>
-        <div className="flex items-start justify-between mb-1">
-          <div className="min-w-0">
-            <p style={{ fontSize: 9, color: NEU.deepGold, fontFamily: MONO, letterSpacing: '0.14em', fontWeight: 700, marginBottom: 6 }}>
-              ALLOCATE
-            </p>
-            <h2 className="font-black text-xl flex items-center gap-2 flex-wrap" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-              {/* Static modal header — no clickable ancestor, so a plain link. */}
-              <PersonAvatar name={app.profiles?.display_name ?? app.invited_name ?? 'Unknown'} url={app.profiles?.avatar_url ?? null} size={28} userId={app.profiles?.id} />
-              <span>{app.profiles?.display_name ?? app.invited_name}</span>
-              <ArrowRight size={14} style={{ color: NEU.muted }} />
-              <CommitteeLogo committee={committee} size={30} alt={committee.name} />
-              <span title={committee.name}>{committeeLabels(committee).big}</span>
-            </h2>
-          </div>
-          <button onClick={onClose} className="focus:outline-none flex-shrink-0 mt-1" style={{ color: NEU.muted }}><X size={18} /></button>
-        </div>
-        <p className="text-xs mb-4" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-          Open places, most urgent first: importance tier, then fit for this delegate.
-        </p>
-
-        {error && <ModalError msg={error} />}
-
-        {rows.length === 0 ? (
-          <p className="text-sm py-6 text-center" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-            All places in this committee are filled.
-          </p>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {rows.map(({ slot, score, reasons }) => {
-              const busy = busySlotId === slot.id;
-              return (
-                <NeuInset key={slot.id} small className="flex items-center gap-3 px-3 py-2.5">
-                  <CountryFlag code={slot.country_code} w={24} h={17} radius={3} shadow={FLAG_SHADOW} alt={slot.country_name} logoUrl={slotLogoUrl(committee, slot)} />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-semibold" style={{ color: NEU.ink, fontFamily: OUTFIT }}><CountryName name={slot.country_name} code={slot.country_code} /></p>
-                      <TierBadge tier={slot.importance} />
-                    </div>
-                    {reasons.length > 0 && (
-                      <div className="flex gap-1 mt-1.5 flex-wrap">
-                        {(() => {
-                          const ctx = reasonContext(app, committee, slot);
-                          const gaps = missingSignals(ctx, reasons);
-                          return reasons.slice(0, 3).map((r, i) => (
-                            <ReasonChip key={r} reason={r} why={explainReason(r, ctx)} more={i === 0 ? gaps : undefined} />
-                          ));
-                        })()}
-                      </div>
-                    )}
-                  </div>
-                  <span style={{ fontSize: 13, fontWeight: 800, color: fitColor(score), fontFamily: MONO, flexShrink: 0, fontVariantNumeric: 'tabular-nums' }}>{fitPctLabel(score)}</span>
-                  <NeuButton
-                    onClick={() => handleAllocate(slot)}
-                    disabled={busySlotId !== null}
-                    style={{ padding: '8px 16px', fontSize: 11, letterSpacing: 0 }}
-                  >
-                    {busy ? '…' : 'Allocate'}
-                  </NeuButton>
-                </NeuInset>
-              );
-            })}
-          </div>
-        )}
-      </NeuModalCard>
-    </ModalOverlay>
-  );
-}
 
 // ── SocietyDropAllocateModal ──────────────────────────────────────────────────
 // Opens when a DELEGATION chip is dropped on (or click-targeted at) a committee.
 // Lists that committee's OPEN slots by importance tier only (no delegate to
 // score against yet). Allocating hands the country slot to the delegation.
 
-interface SocietyDropAllocateModalProps {
-  committee: CommitteeData;
-  society: DelegationSource;
-  onClose: () => void;
-  onAssigned: (slot: SlotRow, msg: string) => void;
-}
-
-function SocietyDropAllocateModal({ committee, society, onClose, onAssigned }: SocietyDropAllocateModalProps) {
-  const { session } = useAuth();
-  const { conference } = useManage();
-  const [busySlotId, setBusySlotId] = useState<string | null>(null);
-  /* A SYNCHRONOUS lock, alongside the state one.
-     `disabled={busySlotId !== null}` correctly greys every button once an
-     allocation starts — but that is state, so it only takes effect on the next
-     render. Two clicks inside a single frame (a real double-click, a trackpad
-     double-tap) both get past it and both call insertAllocation. The first
-     succeeds; the second hits the (committee, user_id) unique index and the
-     organiser is shown "This delegate already has an allocation in this
-     committee" for an action that in fact just worked.
-     Observed in production at TIRTAMUN: an allocation landed at 02:18:04 and
-     the block was reported at 02:18:06, with no delegate holding two seats. A
-     ref updates immediately, so the second call never leaves the browser. */
-  const allocatingRef = useRef(false);
-  const [error, setError] = useState('');
-
-  const byCountry = groupAllocationsByCountry(committee.conference_allocations);
-  // A block assignment takes the WHOLE country, so only fully open countries
-  // (no allocation at all, on either seat) are offered here.
-  const rows = committee.committee_country_slots
-    .filter(s => (byCountry.get(s.country_code)?.length ?? 0) === 0)
-    .sort((a, b) => TIER_RANK[a.importance] - TIER_RANK[b.importance] || a.country_name.localeCompare(b.country_name));
-
-  async function handleAllocate(slot: SlotRow) {
-    if (!session) return;
-    if (!conference) { setError('Conference not loaded. Please refresh.'); return; }
-    if (allocatingRef.current) return;
-    allocatingRef.current = true;
-    setBusySlotId(slot.id);
-    setError('');
-    const supabase = getAuthedClient(session.access_token);
-    const err = await insertSocietyBlockAllocation(supabase, conference.id, committee, society, slot, session.user.id);
-    setBusySlotId(null);
-    allocatingRef.current = false;
-    if (err) { setError(err); return; }
-    onAssigned(slot, `${slot.country_name} allocated to ${society.name} in ${committeeShortName(committee)}.`);
-    onClose();
-  }
-
-  return (
-    <ModalOverlay onClose={onClose}>
-      <NeuModalCard width={560}>
-        <div className="flex items-start justify-between mb-1">
-          <div className="min-w-0">
-            <p style={{ fontSize: 9, color: NEU.deepGold, fontFamily: MONO, letterSpacing: '0.14em', fontWeight: 700, marginBottom: 6 }}>
-              ALLOCATE TO DELEGATION
-            </p>
-            <h2 className="font-black text-xl flex items-center gap-2 flex-wrap" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-              <DelegationAvatar size={28} />
-              <span>{society.name}</span>
-              <ArrowRight size={14} style={{ color: NEU.muted }} />
-              <CommitteeLogo committee={committee} size={30} alt={committee.name} />
-              <span title={committee.name}>{committeeLabels(committee).big}</span>
-            </h2>
-          </div>
-          <button onClick={onClose} className="focus:outline-none flex-shrink-0 mt-1" style={{ color: NEU.muted }}><X size={18} /></button>
-        </div>
-        <p className="text-xs mb-4" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-          The delegation holds the place until it hands it to one of its delegates. Open places, most urgent first.
-        </p>
-
-        {error && <ModalError msg={error} />}
-
-        {rows.length === 0 ? (
-          <p className="text-sm py-6 text-center" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-            All places in this committee are filled.
-          </p>
-        ) : (
-          <div className="flex flex-col gap-2">
-            {rows.map(slot => {
-              const busy = busySlotId === slot.id;
-              return (
-                <NeuInset key={slot.id} small className="flex items-center gap-3 px-3 py-2.5">
-                  <CountryFlag code={slot.country_code} w={24} h={17} radius={3} shadow={FLAG_SHADOW} alt={slot.country_name} logoUrl={slotLogoUrl(committee, slot)} />
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="text-sm font-semibold" style={{ color: NEU.ink, fontFamily: OUTFIT }}><CountryName name={slot.country_name} code={slot.country_code} /></p>
-                      <TierBadge tier={slot.importance} />
-                    </div>
-                  </div>
-                  <NeuButton
-                    onClick={() => handleAllocate(slot)}
-                    disabled={busySlotId !== null}
-                    style={{ padding: '8px 16px', fontSize: 11, letterSpacing: 0 }}
-                  >
-                    {busy ? '…' : 'Allocate'}
-                  </NeuButton>
-                </NeuInset>
-              );
-            })}
-          </div>
-        )}
-      </NeuModalCard>
-    </ModalOverlay>
-  );
-}
 
 // ── AssignModal ───────────────────────────────────────────────────────────────
 // Kept for the slot-first path: pick a specific open country, then choose the
 // applicant (with fit scores). Reached from a panel's expanded slot list.
 
 interface AssignModalProps {
+  /** Moving somebody: every committee they could move to, and the press that picks one. */
+  moveTargets?: CommitteeData[];
+  onMoveTarget?: (committeeId: string) => void;
   committee: CommitteeData;
   unassigned: AcceptedApp[];
   preSelectedSlot?: SlotRow;
   preSelectedSeat?: number;
   preSelectedApp?: AcceptedApp;
-  /** Set when this assignment is really a move: the same application left
-   *  this allocation row (already deleted, see onChangeAllocation) for a
-   *  new seat within a single organizer action ("Change seat"). On success
-   *  a single allocation_changed queues instead of a removal followed by
-   *  an assignment. */
+  /** Set when this is really a move: the place this person has now. */
   moveFrom?: AllocationRow;
-  /** A drag from one seat to another (board drag, owner 21 Oct 2026): the old
-   *  row is STILL there and is freed only when Assign is pressed, so closing
-   *  this modal leaves the delegate exactly where they were. The committee
-   *  the old row is in, for putting it back if the new seat is refused. */
+  /** The committee that place is in. The old row is freed only when Assign is
+   *  pressed (placeOrMove), so closing this leaves the delegate where they were. */
   freeMoveFirst?: { committeeId: string };
   /** spreadSocieties across the whole board: no concentration penalty for these. */
   spread: ReadonlySet<string>;
@@ -847,7 +394,7 @@ interface AssignModalProps {
   onAssigned: (app: AcceptedApp, slot: SlotRow, seat: number, sentEmail: boolean) => void;
 }
 
-function AssignModal({ committee, unassigned, preSelectedSlot, preSelectedSeat, preSelectedApp, moveFrom, freeMoveFirst, spread, pushDraftNotice, onClose, onConflict, onAssigned }: AssignModalProps) {
+function AssignModal({ committee, moveTargets, onMoveTarget, unassigned, preSelectedSlot, preSelectedSeat, preSelectedApp, moveFrom, freeMoveFirst, spread, pushDraftNotice, onClose, onConflict, onAssigned }: AssignModalProps) {
   const { session } = useAuth();
   const { conference } = useManage();
   const [selectedApp, setSelectedApp] = useState<AcceptedApp | null>(preSelectedApp ?? null);
@@ -895,68 +442,15 @@ function AssignModal({ committee, unassigned, preSelectedSlot, preSelectedSeat, 
     setError('');
     const supabase = getAuthedClient(session.access_token);
 
-    // Was the delegate ever told the seat they are leaving? Only then is this a
-    // "changed" email. A delegate whose allocation was never released (manual
-    // release, or still in the 3-minute buffer) must not learn of the old seat
-    // from a "your allocation changed" email (owner, 21 Oct 2026); they get the
-    // ordinary allocation email for the new seat instead, under the usual rule.
-    let movedFromTold = !!moveFrom?.allocation_sent;
-    if (moveFrom && freeMoveFirst) {
-      const voided = moveFrom.application_id
-        ? await cancelBufferedAllocationEmails(supabase, conference.id, [moveFrom.application_id])
-        : new Set<string>();
-      const { data: freed, error: freeErr } = await supabase
-        .from('conference_allocations').delete().eq('id', moveFrom.id).select('allocation_sent');
-      if (freeErr || !freed || freed.length !== 1) {
-        setError('Could not free their current allocation, so nothing changed. Try again.');
-        setSaving(false);
-        return;
-      }
-      movedFromTold = !!(freed[0] as { allocation_sent?: boolean }).allocation_sent && !(moveFrom.application_id && voided.has(moveFrom.application_id));
-    }
-    const announceAsChange = !!moveFrom && movedFromTold;
-
-    // A move announces itself with allocation_changed further down, so it never
-    // also queues the allocation_assigned announcement.
-    const emailNow = !announceAsChange && sendEmail;
-    const insertErr = await insertAllocation(
+    const placed = await placeOrMove(
       supabase, conference.id, committee, selectedApp, selectedSlot, seat, session.user.id,
-      emailNow, pushDraftNotice,
+      sendEmail, pushDraftNotice,
+      moveFrom && freeMoveFirst ? { row: moveFrom, committeeId: freeMoveFirst.committeeId } : null,
     );
-    if (insertErr) {
-      if (moveFrom && freeMoveFirst) {
-        // Put them back where they were: the old seat was freed a moment ago.
-        const { error: restoreErr } = await supabase.from('conference_allocations').insert({
-          conference_id: conference.id,
-          conference_committee_id: freeMoveFirst.committeeId,
-          user_id: moveFrom.user_id,
-          country_code: moveFrom.country_code,
-          country_name: moveFrom.country_name,
-          application_id: moveFrom.application_id,
-          allocation_sent: movedFromTold,
-          allocation_sent_at: movedFromTold ? (moveFrom.allocation_sent_at ?? null) : null,
-          seat: moveFrom.seat,
-          assigned_by: session.user.id,
-        });
-        setError(restoreErr
-          ? `${insertErr} Their old allocation (${moveFrom.country_name}) could not be put back. Allocate them again from the list.`
-          : insertErr);
-      } else {
-        setError(insertErr);
-      }
+    if (placed.error) {
+      setError(placed.error);
       setSaving(false);
       return;
-    }
-
-    if (announceAsChange) {
-      // The old row is already gone (freed before this modal opened, see
-      // onChangeAllocation), so all that's left is the single move email.
-      try {
-        const result = await queueEventEmail(supabase, conference.id, 'allocation_changed', [selectedApp.id]);
-        if (pushDraftNotice) notifyIfNeeded(result, pushDraftNotice);
-      } catch {
-        // Email queueing is secondary, the move stands.
-      }
     }
 
     // allocation_sent is no longer flipped here. It used to be set by this
@@ -967,7 +461,7 @@ function AssignModal({ committee, unassigned, preSelectedSlot, preSelectedSeat, 
     setSaving(false);
     // With the buffer on, "emailed" is stamped by the database when the row
     // leaves, so the optimistic row says not yet.
-    onAssigned(selectedApp, selectedSlot, seat, emailNow && !allocationBufferSendAfter(0));
+    onAssigned(selectedApp, selectedSlot, seat, placed.emailed && !allocationBufferSendAfter(0));
     onClose();
   }
 
@@ -985,6 +479,8 @@ function AssignModal({ committee, unassigned, preSelectedSlot, preSelectedSeat, 
   return (
     <AssignSeatPanel
       committee={committee}
+      moveTargets={moveTargets}
+      onMoveTarget={onMoveTarget}
       moving={!!freeMoveFirst}
       preSelectedApp={preSelectedApp}
       scored={scored}
@@ -1013,7 +509,7 @@ function AssignModal({ committee, unassigned, preSelectedSlot, preSelectedSeat, 
             <span style={{ fontSize: 13, color: NEU.ink, fontFamily: OUTFIT }}>
               Email them their committee and country now
               {!conference?.allocation_email_auto && (
-                <span style={{ color: NEU.inkSoft }}> (allocation emails are on manual release)</span>
+                <span style={{ color: NEU.inkSoft }}> (on Manual, they cannot see it until you press Send)</span>
               )}
             </span>
           </label>
@@ -1036,13 +532,15 @@ function AssignModal({ committee, unassigned, preSelectedSlot, preSelectedSeat, 
 // individual-assignment paths) just stands down once this is showing.
 
 function DelegationConflictModal({
-  committee, app, slot, seat, sibling, pushDraftNotice, onClose, onResolved,
+  committee, app, slot, seat, sibling, move, pushDraftNotice, onClose, onResolved,
 }: {
   committee: CommitteeData;
   app: AcceptedApp;
   slot: SlotRow;
   seat: number;
   sibling: AllocationRow;
+  /** They already have a place: it is freed first. */
+  move: Move | null;
   pushDraftNotice: (eventKey: string, outcome: 'unconfigured' | 'sent-default') => void;
   onClose: () => void;
   // removedSiblingId is set only when the sibling row was actually deleted,
@@ -1104,13 +602,13 @@ function DelegationConflictModal({
     setBusy('remove');
     setError('');
     const supabase = getAuthedClient(session.access_token);
-    const err = await insertAllocation(
+    const { error: err } = await placeOrMove(
       supabase, conference.id, committee, app, slot, seat, session.user.id,
-      conference.allocation_email_auto, pushDraftNotice,
+      conference.allocation_email_auto, pushDraftNotice, move,
     );
     if (err) { setBusy(null); setError(err); return; }
-    const { error: delErr } = await supabase.from('conference_allocations').delete().eq('id', sibling.id);
-    if (delErr) {
+    const { data: gone, error: delErr } = await supabase.from('conference_allocations').delete().eq('id', sibling.id).select('id');
+    if (delErr || !gone?.length) {
       setBusy(null);
       onResolved(`${appName} allocated to ${slot.country_name} in ${committeeShortName(committee)}, but the other delegate could not be removed automatically. Deallocate them manually.`);
       return;
@@ -1139,9 +637,9 @@ function DelegationConflictModal({
     setBusy('add');
     setError('');
     const supabase = getAuthedClient(session.access_token);
-    const err = await insertAllocation(
+    const { error: err } = await placeOrMove(
       supabase, conference.id, committee, { ...app, society_id: siblingSocId }, slot, seat, session.user.id,
-      conference.allocation_email_auto, pushDraftNotice,
+      conference.allocation_email_auto, pushDraftNotice, move,
     );
     if (err) { setBusy(null); setError(err); return; }
     const { data, error: socErr } = await supabase
@@ -1169,9 +667,9 @@ function DelegationConflictModal({
     setBusy('add');
     setError('');
     const supabase = getAuthedClient(session.access_token);
-    const err = await insertAllocation(
+    const { error: err } = await placeOrMove(
       supabase, conference.id, committee, app, slot, seat, session.user.id,
-      conference.allocation_email_auto, pushDraftNotice,
+      conference.allocation_email_auto, pushDraftNotice, move,
     );
     if (err) { setBusy(null); setError(err); return; }
     const { data, error: socErr } = await supabase
@@ -1255,530 +753,9 @@ function DelegationConflictModal({
 // drag-and-drop target for applicant cards and a click target when an
 // applicant is selected.
 
-/** What a drag source spreads (boardDrag.tsx sourceProps). */
-type DragSourceProps = { onPointerDown: (e: React.PointerEvent) => void; onDragStart: (e: React.DragEvent) => void };
-
-interface CommitteeBoardPanelProps {
-  committee: CommitteeData;
-  /** A board drag is in progress (boardDrag.tsx). */
-  dragging: boolean;
-  /** The drop target under the pointer (`data-drop` string), if any. */
-  dragOver: string | null;
-  /** Open seats are drop targets of their own during this drag. */
-  slotDrops: boolean;
-  /** A seated delegate's chip as a drag source, or undefined when it stays put. */
-  seatChipSource: (alloc: AllocationRow, slotId: string) => DragSourceProps | undefined;
-  isDropTarget: boolean;
-  selectable: boolean;
-  onClickPanel: () => void;
-  onRemoveAllocation: (a: AllocationRow) => void;
-  onOpenOverview: () => void;
-}
-
 
 // ── CountrySlotGrid ─────────────────────────────────────────────────────────────
-// The at-a-glance committee overview: every country slot as a circular flag,
-// never any country-name text. Ordered by IMPORTANCE tier first (high before
-// medium before low before standard), then alphabetically within a tier. An
-// allocated country shows its delegate's name beside the flag; an unallocated
-// one shows just the (dimmed) flag. Filled vs open therefore reads instantly.
-// Optional callbacks make the modal copy interactive (click an empty flag to
-// assign, hover an allocated one to deallocate); the panel copy passes none.
-// One occupied-seat chip: holder name + its own deallocate X, exactly the
-// single-slot chip's look. Reused for both the delegation_size 1 case and
-// each occupied seat of a delegation_size 2 case.
-function OccupiedSeatChip({ alloc, onRemoveAllocation, dragSource, crisis }: { alloc: AllocationRow; onRemoveAllocation?: (a: AllocationRow) => void; dragSource?: DragSourceProps; crisis?: boolean }) {
-  // Crisis seats only: the characters this person played before, "Old Name - New Name".
-  const trails = useContext(AllocationTrailsContext);
-  const trail = crisis && alloc.user_id ? trails[alloc.user_id] : undefined;
-  const moved = earlierNames(trail, alloc.country_name).length > 0;
-  const isSociety = !!alloc.society_id && !alloc.user_id;
-  const name = isSociety
-    ? (alloc.delegation?.name?.trim() || 'Delegation')
-    : allocateeName(alloc);
-  const removable = !!onRemoveAllocation && !alloc.id.startsWith('temp-');
-  return (
-    // The chip contains its content (owner, 21 Oct 2026: a two-line name used to
-    // spill past the pill's rounded ends): it grows with the name, the name is
-    // centred beside the icon, and the side padding clears the rounded ends so
-    // the text and the X always sit inside.
-    <span
-      {...dragSource}
-      title={dragSource ? `Drag ${name} to another allocation, or onto the list to take the allocation away` : undefined}
-      className="inline-flex items-center gap-1.5 rounded-full"
-      style={{ backgroundColor: NEU.surface, boxShadow: NEU.outSm, padding: '4px 0', paddingLeft: isSociety ? 8 : 10, paddingRight: removable ? 7 : 11, minHeight: 28, maxWidth: '100%', boxSizing: 'border-box', flexShrink: 0, cursor: dragSource ? 'grab' : undefined }}
-    >
-      {isSociety && <Users size={12} strokeWidth={2.4} style={{ color: NEU.deepGold, flexShrink: 0 }} />}
-      {/* Both consumers of CountrySlotGrid sit inside the committee panel's
-          <div onClick> (a drop target, never a <button>/<a>), so the link is
-          legal — nested so clicking the name does not also open the overview.
-          The link goes INSIDE the truncating span, not around it, so the
-          clipping/max-width geometry is untouched. A delegation-owned seat has
-          no user_id, so ProfileLink renders it as bare text. */}
-      <span className={moved ? 'flex flex-col items-start' : 'flex items-center'} style={{ fontFamily: OUTFIT, maxWidth: 140, minWidth: 56, flex: '0 1 auto' }}>
-        {isSociety ? (
-          <span style={{ display: 'block', fontSize: 12, fontWeight: 700, color: NEU.ink, overflowWrap: 'anywhere', lineHeight: 1.15 }}>
-            <DelegationPopupLink societyId={alloc.society_id}>{name}</DelegationPopupLink>
-          </span>
-        ) : (
-          <ProfileLink userId={alloc.user_id} name={name} nested>
-            <StackedName name={name} size={12} weight={700} color={NEU.ink} restColor={NEU.inkSoft} />
-          </ProfileLink>
-        )}
-        {moved && (
-          <span style={{ fontSize: 11, fontWeight: 600, color: NEU.inkSoft, lineHeight: 1.25, marginTop: 2 }}>
-            <SeatTrail trail={trail} current={alloc.country_name}>{alloc.country_name}</SeatTrail>
-          </span>
-        )}
-      </span>
-      {removable && (
-        <button
-          onClick={e => { e.stopPropagation(); onRemoveAllocation!(alloc); }}
-          title={`Deallocate ${name}`}
-          aria-label={`Deallocate ${name}`}
-          className="focus:outline-none flex-shrink-0 inline-flex items-center justify-center rounded-full"
-          style={{ color: NEU.muted, lineHeight: 0, width: 18, height: 18, padding: 0, border: 'none', background: 'transparent' }}
-          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.color = '#8B2020'; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.color = NEU.muted; }}
-        >
-          <X size={12} />
-        </button>
-      )}
-    </span>
-  );
-}
 
-function CountrySlotGrid({
-  committee, flagSize = 28, maxHeight, inset = 0, onAssignSlot, onRemoveAllocation,
-  slotDrops = false, dragOver = null, seatChipSource,
-}: {
-  committee: CommitteeData;
-  flagSize?: number;
-  maxHeight?: number;
-  /** Inner padding of the (scrolling) grid. The scroll box clips its
-   *  children, so without it a pill's raised shadow is cut at the edges. */
-  inset?: number;
-  onAssignSlot?: (slot: SlotRow, seat: number) => void;
-  onRemoveAllocation?: (a: AllocationRow) => void;
-  /** Board drag in progress: every open seat is a drop target, ringed. */
-  slotDrops?: boolean;
-  /** The `data-drop` string under the pointer. */
-  dragOver?: string | null;
-  /** Seated delegates' chips as drag sources (board only). */
-  seatChipSource?: (alloc: AllocationRow, slotId: string) => DragSourceProps | undefined;
-}) {
-  const byCountry = groupAllocationsByCountry(committee.conference_allocations);
-  const slots = [...committee.committee_country_slots].sort(
-    (a, b) => TIER_RANK[a.importance] - TIER_RANK[b.importance] || a.country_name.localeCompare(b.country_name)
-  );
-  if (slots.length === 0) {
-    return <p className="text-xs py-1" style={{ color: NEU.muted, fontFamily: OUTFIT }}>No country slots in this committee.</p>;
-  }
-  // A parliamentary ('custom') committee with groups renders its seats in
-  // group order under a thin header (colour dot + name); ungrouped seats last.
-  const groups: SlotGroup[] = committee.committee_type === 'custom' ? parseGroups(committee.groups) : [];
-  // An open seat during a board drag: a drop target with a ring, the ring
-  // solid while the pointer is over it.
-  const seatDrop = (slot: SlotRow, seat: number): { 'data-drop'?: string; style?: React.CSSProperties } => {
-    if (!slotDrops) return {};
-    const key = dropAttr({ kind: 'slot', committeeId: committee.id, slotId: slot.id, seat });
-    const over = dragOver === key;
-    return {
-      'data-drop': key,
-      style: {
-        borderRadius: 9999,
-        boxShadow: over ? `0 0 0 2.5px ${NEU.forest}` : `0 0 0 1.5px color-mix(in srgb, ${NEU.deepGold} 55%, transparent)`,
-        transform: over ? 'scale(1.12)' : undefined,
-        transition: 'box-shadow 140ms, transform 140ms',
-      },
-    };
-  };
-  const renderSlot = (slot: SlotRow) => {
-        const rows = byCountry.get(slot.country_code) ?? [];
-        const flag = (
-          <CountryFlag
-            code={slot.country_code}
-            w={flagSize}
-            h={flagSize}
-            radius={9999}
-            shadow={FLAG_SHADOW}
-            dim={rows.length > 0 ? undefined : 0.42}
-            alt={slot.country_name}
-            title={slot.country_name}
-            logoUrl={slotLogoUrl(committee, slot)}
-          />
-        );
-
-        // Shared slot (2 or 3 delegates): the flag once, then one position per
-        // delegate beside it — each an occupied chip or a small dimmed
-        // clickable "Open" placeholder wired to onAssignSlot (which takes the
-        // lowest free place; seat numbers are never shown).
-        if (slot.delegation_size >= 2) {
-          const bySeat = new Map(rows.map(r => [r.seat, r]));
-          return (
-            <span
-              key={slot.id}
-              className="inline-flex items-center gap-1"
-              style={{ backgroundColor: NEU.surface, boxShadow: NEU.outSm, borderRadius: 9999, padding: 3, maxWidth: '100%', boxSizing: 'border-box' }}
-            >
-              {flag}
-              {Array.from({ length: slot.delegation_size }, (_, i) => i + 1).map(seatNum => {
-                const alloc = bySeat.get(seatNum) ?? null;
-                if (alloc) {
-                  return <OccupiedSeatChip key={seatNum} alloc={alloc} onRemoveAllocation={onRemoveAllocation} dragSource={seatChipSource?.(alloc, slot.id)} crisis={committee.committee_type === 'crisis'} />;
-                }
-                if (onAssignSlot) {
-                  return (
-                    <button
-                      key={seatNum}
-                      onClick={e => { e.stopPropagation(); onAssignSlot(slot, lowestOpenSeat(slot, byCountry)); }}
-                      title={`Allocate ${slot.country_name}`}
-                      className="focus:outline-none rounded-full"
-                      style={{ border: 'none', backgroundColor: NEU.base, padding: '4px 9px', cursor: 'pointer', opacity: 0.65 }}
-                    >
-                      <span style={{ fontSize: 10, fontWeight: 700, color: NEU.muted, fontFamily: OUTFIT }}>Open</span>
-                    </button>
-                  );
-                }
-                const drop = seatDrop(slot, seatNum);
-                return (
-                  <span key={seatNum} data-drop={drop['data-drop']} className="rounded-full" style={{ backgroundColor: NEU.base, padding: '4px 9px', opacity: slotDrops ? 1 : 0.55, ...drop.style }}>
-                    <span style={{ fontSize: 10, fontWeight: 700, color: NEU.muted, fontFamily: OUTFIT }}>Open</span>
-                  </span>
-                );
-              })}
-            </span>
-          );
-        }
-
-        // Single slot: show the country flag BESIDE the occupant chip (mirrors
-        // the double-slot layout above) so an assigned country keeps its flag.
-        // Previously an occupied single seat rendered a name-only chip with no
-        // flag, so committees whose seats were mostly filled read as a column of
-        // names with no flags at all.
-        const alloc = rows[0] ?? null;
-        if (alloc) {
-          return (
-            <span
-              key={slot.id}
-              className="inline-flex items-center gap-1"
-              style={{ backgroundColor: NEU.surface, boxShadow: NEU.outSm, borderRadius: 9999, padding: 3, maxWidth: '100%', boxSizing: 'border-box' }}
-            >
-              {flag}
-              <OccupiedSeatChip alloc={alloc} onRemoveAllocation={onRemoveAllocation} dragSource={seatChipSource?.(alloc, slot.id)} crisis={committee.committee_type === 'crisis'} />
-            </span>
-          );
-        }
-        if (onAssignSlot) {
-          return (
-            <button
-              key={slot.id}
-              onClick={e => { e.stopPropagation(); onAssignSlot(slot, 1); }}
-              title={`Allocate ${slot.country_name}`}
-              className="focus:outline-none"
-              style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', lineHeight: 0, borderRadius: 9999 }}
-            >
-              {flag}
-            </button>
-          );
-        }
-        const drop = seatDrop(slot, 1);
-        return <span key={slot.id} data-drop={drop['data-drop']} title={slotDrops ? `Drop on ${slot.country_name}` : undefined} style={{ lineHeight: 0, display: 'inline-block', ...drop.style }}>{flag}</span>;
-  };
-
-  if (groups.length > 0) {
-    const sections = groups
-      .map(group => ({ group, members: slots.filter(s => s.group_id === group.id) }))
-      .filter(x => x.members.length > 0);
-    const ungrouped = slots.filter(s => !s.group_id || !groups.some(g => g.id === s.group_id));
-    const header = (name: string, color: string | null) => (
-      <div className="flex items-center gap-1.5" style={{ marginBottom: 5 }}>
-        <span aria-hidden style={{ width: 7, height: 7, borderRadius: 9999, backgroundColor: color ?? NEU.muted, flexShrink: 0 }} />
-        <span style={{ fontSize: 10, fontWeight: 700, color: NEU.muted, fontFamily: OUTFIT, letterSpacing: '0.08em', textTransform: 'uppercase' }}>{name}</span>
-      </div>
-    );
-    return (
-      <div className="flex flex-col gap-2.5" style={{ ...(maxHeight ? { maxHeight, overflowY: 'auto' as const } : {}), padding: inset || undefined }}>
-        {sections.map(({ group, members }) => (
-          <div key={group.id}>
-            {header(group.name, group.color)}
-            <div className="flex flex-wrap gap-1.5">{members.map(renderSlot)}</div>
-          </div>
-        ))}
-        {ungrouped.length > 0 && (
-          <div>
-            {header('Ungrouped', null)}
-            <div className="flex flex-wrap gap-1.5">{ungrouped.map(renderSlot)}</div>
-          </div>
-        )}
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex flex-wrap gap-1.5" style={{ ...(maxHeight ? { maxHeight, overflowY: 'auto' as const } : {}), padding: inset || undefined }}>
-      {slots.map(renderSlot)}
-    </div>
-  );
-}
-
-function CommitteeBoardPanel({
-  committee, dragging, dragOver, slotDrops, seatChipSource, isDropTarget, selectable,
-  onClickPanel, onRemoveAllocation, onOpenOverview,
-}: CommitteeBoardPanelProps) {
-  const filled = distinctCountryFilled(committee.conference_allocations);
-  const total = committee.total_slots;
-  // A committee with at least one double slot also shows a secondary "N/M
-  // seats" readout (total seat rows over the sum of every slot's delegation_size).
-  const hasDoubleSlot = committee.committee_country_slots.some(s => s.delegation_size >= 2);
-  const seatsFilled = committee.conference_allocations.length;
-  const seatsTotal = committee.committee_country_slots.reduce((sum, s) => sum + s.delegation_size, 0);
-  const primed = dragging || selectable;
-  const labels = committeeLabels(committee);
-
-  return (
-    <div
-      // The whole panel is a drop target (boardDrag.tsx); during a drag its
-      // open seats are targets of their own too (CountrySlotGrid).
-      data-drop={dropAttr({ kind: 'committee', committeeId: committee.id })}
-      onClick={() => { if (selectable) onClickPanel(); else onOpenOverview(); }}
-      className="p-5 flex flex-col"
-      style={{
-        backgroundColor: NEU.surface,
-        borderRadius: 22,
-        boxShadow: isDropTarget
-          ? `0 0 0 2px ${NEU.forest}, ${NEU.outHover}`
-          : primed
-          ? `0 0 0 1.5px color-mix(in srgb, ${NEU.deepGold} 40%, transparent), ${NEU.out}`
-          : NEU.out,
-        transform: isDropTarget ? 'translateY(-2px)' : 'translateY(0)',
-        transition: `box-shadow 220ms cubic-bezier(0.22,1,0.36,1), transform 220ms cubic-bezier(0.22,1,0.36,1)`,
-        cursor: 'pointer',
-      }}
-    >
-      {/* Header: big free-floating logo + strong acronym + fill count. Clicking
-          anywhere on the panel opens the committee overview (or assigns the
-          selected delegate when one is picked). */}
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={e => { e.stopPropagation(); if (selectable) onClickPanel(); else onOpenOverview(); }}
-        onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); if (selectable) onClickPanel(); else onOpenOverview(); } }}
-        className="flex items-center gap-3 focus:outline-none"
-        style={{ cursor: 'pointer' }}
-        title="Open committee overview"
-      >
-        <CommitteeLogo committee={committee} size={54} alt={committee.name} />
-        <div className="min-w-0 flex-1">
-          <p title={committee.name} className="[overflow-wrap:anywhere]" style={{ fontSize: 22, fontWeight: 900, color: NEU.forest, fontFamily: OUTFIT, letterSpacing: '0.01em', lineHeight: 1.05 }}>
-            {labels.big}
-          </p>
-          {labels.full && (
-            <p className="[overflow-wrap:anywhere]" style={{ fontSize: 11.5, color: NEU.muted, fontFamily: OUTFIT, marginTop: 1 }}>{labels.full}</p>
-          )}
-        </div>
-        <span className="flex items-baseline gap-1.5 flex-shrink-0">
-          <span style={{ fontSize: 15, fontWeight: 900, color: NEU.ink, fontFamily: MONO, fontVariantNumeric: 'tabular-nums' }}>
-            {filled}<span style={{ color: NEU.muted, fontWeight: 600 }}>/{total}</span>
-          </span>
-          {hasDoubleSlot && (
-            <span style={{ fontSize: 10.5, color: NEU.muted, fontFamily: MONO, fontVariantNumeric: 'tabular-nums' }}>
-              {seatsFilled}/{seatsTotal} places
-            </span>
-          )}
-        </span>
-        {/* Committee difficulty — rank insignia on a tinted disc + word, sized
-            for legibility (the expert crowned star especially). */}
-        <CommitteeDifficultyBadge level={committee.difficulty} disc={34} glyph={22} showWord={false} />
-      </div>
-
-      {/* Fill bar */}
-      <div className="mt-3">
-        <NeuProgress value={filled} max={total} height={7} gradient={filled >= total ? NEU_GRADIENTS.green : NEU_GRADIENTS.forest} />
-      </div>
-
-      {/* At-a-glance allocation overview: every country slot as a circular flag,
-          ordered by importance then alphabetical; allocated flags carry their
-          delegate's name (with deallocate). Click the panel to open the full
-          committee overview. */}
-      <div className="mt-3.5">
-        <p style={{ fontSize: 10, color: NEU.deepGold, fontFamily: MONO, letterSpacing: '0.12em', fontWeight: 700, marginBottom: 7 }}>ALLOCATION OVERVIEW</p>
-        {/* 4px inset inside the card's 20px padding: every pill and flag clears
-            the card edge by at least 24px, and their raised shadows are not
-            clipped by the scroll box (owner, 23 Sep 2026). Negative inline
-            margin keeps the flags aligned with the label above. */}
-        <div style={{ marginInline: -4 }}>
-          <CountrySlotGrid
-            committee={committee} flagSize={24} maxHeight={214} inset={4} onRemoveAllocation={onRemoveAllocation}
-            slotDrops={dragging && slotDrops} dragOver={dragOver} seatChipSource={seatChipSource}
-          />
-        </div>
-      </div>
-
-    </div>
-  );
-}
-
-
-// ── InviteChairModal ──────────────────────────────────────────────────────────
-
-function InviteChairModal({ conferenceId, committee, onClose, onInvited }: {
-  conferenceId: string;
-  committee: CommitteeData;
-  onClose: () => void;
-  onInvited: (name: string) => void;
-}) {
-  const { session } = useAuth();
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [inviting, setInviting] = useState(false);
-  const [error, setError] = useState('');
-  // Two-roles warning, a bespoke neumorphic dialog (matches the invite card
-  // above it) rather than the shared (flat) ConfirmModal.
-  const [roleConflict, setRoleConflict] = useState<{ displayName: string; role: string; email: string; name: string } | null>(null);
-  const [confirmBusy, setConfirmBusy] = useState(false);
-
-  async function doSend(em: string, nm: string) {
-    if (!session) return;
-    const supabase = getAuthedClient(session.access_token);
-    const result = await sendChairInvite(supabase, {
-      conferenceId,
-      committeeId: committee.id,
-      committeeName: committee.name,
-      email: em,
-      name: nm,
-    });
-    if (!result.ok) {
-      setError(result.error ?? 'Could not invite that chair.');
-      return;
-    }
-    onInvited(result.invitedName ?? em);
-  }
-
-  async function handleInvite() {
-    const em = email.trim();
-    const nm = name.trim();
-    if (!em || !nm || !session) return;
-    setInviting(true);
-    setError('');
-    const supabase = getAuthedClient(session.access_token);
-
-    // Two-roles warning: this email already belongs to a registered user
-    // with an active application in another role, confirm before giving
-    // them a second one.
-    const conflict = await findChairInviteRoleConflict(supabase, conferenceId, em);
-    if (conflict) {
-      setInviting(false);
-      setRoleConflict({ ...conflict, email: em, name: nm });
-      return;
-    }
-
-    await doSend(em, nm);
-    setInviting(false);
-  }
-
-  async function handleProceedRoleConflict() {
-    if (!roleConflict || confirmBusy) return;
-    setConfirmBusy(true);
-    await doSend(roleConflict.email, roleConflict.name);
-    setConfirmBusy(false);
-    setRoleConflict(null);
-  }
-
-  return (
-    <ModalOverlay onClose={onClose}>
-      <NeuModalCard width={400}>
-        <div className="flex items-start justify-between gap-3 mb-5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <CommitteeLogo committee={committee} size={34} alt={committee.name} />
-            <div className="min-w-0">
-              <p style={{ margin: 0, fontFamily: MONO, fontSize: 9, fontWeight: 700, letterSpacing: '0.16em', color: NEU.deepGold }}>
-                INVITE CHAIR
-              </p>
-              <p title={committee.name} className="font-bold text-[15px] mt-0.5 [overflow-wrap:anywhere]" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
-                {committeeLabels(committee).big}
-              </p>
-            </div>
-          </div>
-          <button onClick={onClose} className="focus:outline-none flex-shrink-0" style={{ color: NEU.muted }}><X size={18} /></button>
-        </div>
-
-        <p className="text-xs mb-3" style={{ color: NEU.muted, fontFamily: OUTFIT, lineHeight: 1.45 }}>
-          No Gavelling account needed. They get an email invite and show as pending until they join through the link.
-        </p>
-        <div className="flex flex-col gap-2">
-          <label htmlFor={`chair-invite-name-${committee.id}`} style={{ fontSize: 11.5, fontWeight: 700, color: NEU.inkSoft, fontFamily: OUTFIT }}>
-            Full name
-          </label>
-          <input
-            id={`chair-invite-name-${committee.id}`}
-            type="text"
-            value={name}
-            onChange={e => setName(e.target.value)}
-            onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleInvite(); } }}
-            placeholder="Full name"
-            autoFocus
-            style={{
-              border: 'none', borderRadius: 999, padding: '10px 14px',
-              fontSize: 13, color: NEU.ink, backgroundColor: NEU.base, boxShadow: NEU.inSm, outline: 'none',
-              fontFamily: OUTFIT,
-            }}
-          />
-          <label htmlFor={`chair-invite-email-${committee.id}`} style={{ fontSize: 11.5, fontWeight: 700, color: NEU.inkSoft, fontFamily: OUTFIT, marginTop: 2 }}>
-            Email
-          </label>
-          <div className="flex gap-2">
-            <input
-              id={`chair-invite-email-${committee.id}`}
-              type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); handleInvite(); } }}
-              placeholder="chair@example.com"
-              style={{
-                flex: 1, border: 'none', borderRadius: 999, padding: '10px 14px',
-                fontSize: 13, color: NEU.ink, backgroundColor: NEU.base, boxShadow: NEU.inSm, outline: 'none',
-                fontFamily: OUTFIT,
-              }}
-            />
-            <NeuButton onClick={handleInvite} disabled={inviting || !email.trim() || !name.trim()} style={{ padding: '10px 18px', fontSize: 11, letterSpacing: 0 }}>
-              {inviting ? 'Inviting…' : 'Invite'}
-            </NeuButton>
-          </div>
-        </div>
-        {error && <div className="mt-2"><ModalError msg={error} /></div>}
-      </NeuModalCard>
-      {roleConflict && (
-        <ModalOverlay onClose={() => { if (!confirmBusy) setRoleConflict(null); }}>
-          <NeuModalCard width={420}>
-            <p className="text-base mb-2" style={{ color: NEU.ink, fontWeight: 800, fontFamily: OUTFIT }}>
-              This Person Already Holds a Role
-            </p>
-            <p className="text-sm mb-5" style={{ color: NEU.muted, fontFamily: OUTFIT, lineHeight: 1.55 }}>
-              {roleConflict.displayName} already has an active {roleConflict.role.replace(/-/g, ' ')} application at this conference. Accepting this chair invite will give them two roles.
-            </p>
-            <div className="flex gap-3">
-              <button
-                onClick={() => setRoleConflict(null)}
-                disabled={confirmBusy}
-                className="flex-1 rounded-full py-2.5 font-bold text-sm focus:outline-none"
-                style={{
-                  border: 'none', color: NEU.ink, backgroundColor: NEU.surface, boxShadow: NEU.outSm,
-                  fontFamily: OUTFIT, letterSpacing: 0, cursor: confirmBusy ? 'default' : 'pointer',
-                }}
-              >
-                Cancel
-              </button>
-              <NeuButton onClick={handleProceedRoleConflict} disabled={confirmBusy} style={{ flex: 1, letterSpacing: 0 }}>
-                {confirmBusy ? 'Proceeding…' : 'Proceed'}
-              </NeuButton>
-            </div>
-          </NeuModalCard>
-        </ModalOverlay>
-      )}
-    </ModalOverlay>
-  );
-}
 
 // ── ChairBoardPanel ───────────────────────────────────────────────────────────
 // Chairs' mirror of CommitteeBoardPanel: same drag/drop + click-to-select
@@ -1797,13 +774,13 @@ interface ChairBoardPanelProps {
   onClickPanel: () => void;
   onRemoveChair: (userId: string, name: string) => void;
   onRevokeInvite: (invite: PendingChairInvite) => void;
-  onInvite: () => void;
+  onAdd: () => void;
 }
 
 function ChairBoardPanel({
   committee, invites, dragging, isDropTarget, selectable,
   onDragOverPanel, onDragLeavePanel, onDropPanel, onClickPanel,
-  onRemoveChair, onRevokeInvite, onInvite,
+  onRemoveChair, onRevokeInvite, onAdd,
 }: ChairBoardPanelProps) {
   const dais = committee.display_chairs ?? [];
   const chairIds = committee.chair_user_ids ?? [];
@@ -1859,7 +836,7 @@ function ChairBoardPanel({
 
       {/* Dais */}
       <div className="mt-3.5">
-        <p style={{ fontSize: 10, color: NEU.deepGold, fontFamily: MONO, letterSpacing: '0.12em', fontWeight: 700, marginBottom: 6 }}>DAIS</p>
+        <p style={{ fontSize: 13, color: NEU.inkSoft, fontFamily: OUTFIT, fontWeight: 700, marginBottom: 6 }}>Chairs</p>
         {dais.length === 0 && invites.length === 0 ? (
           /* Counts BOTH. A committee with an invite out is not chairless, and
              saying so above the invitee rendered directly below was the bug. */
@@ -1933,13 +910,13 @@ function ChairBoardPanel({
 
       {/* Invite */}
       <button
-        onClick={e => { e.stopPropagation(); onInvite(); }}
+        onClick={e => { e.stopPropagation(); onAdd(); }}
         className="mt-3.5 rounded-full py-2 text-xs font-bold focus:outline-none flex items-center justify-center gap-1.5"
         style={{ color: NEU.forest, backgroundColor: NEU.surface, boxShadow: NEU.outSm, border: 'none', fontFamily: OUTFIT, letterSpacing: 0, cursor: 'pointer' }}
         onMouseEnter={e => { (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSmHover; }}
         onMouseLeave={e => { (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSm; }}
       >
-        <Plus size={12} strokeWidth={2.6} /> Invite chair
+        <Plus size={12} strokeWidth={2.6} /> Add a chair
       </button>
     </div>
   );
@@ -2118,13 +1095,6 @@ function mergeLocalMutations(
 // link: ?mode=chairs (chairs are also managed on the Committees page),
 // ?mode=delegations[&delegation=<society id>] (Applications → Delegations →
 // "Open in Allocations") and ?mode=independents (no link points at it).
-/** localStorage: '1' keeps this browser on the classic board, '0' on the seat
- *  board. No value = the default (CLASSIC_BY_DEFAULT, SeatBoardIntro.tsx). */
-// Renamed 22 Oct 2026 (was 'gavelling-assignment-classic') so every browser,
-// including ones that tried the seat board while it was being built, starts
-// on the classic board with the introduction card.
-const CLASSIC_VIEW_KEY = 'gavelling-assignment-view-v2';
-
 export default function AssignmentPage() {
   const { conference, refreshConferenceQuiet } = useManage();
   const { session, loading: authLoading } = useAuth();
@@ -2138,30 +1108,10 @@ export default function AssignmentPage() {
   const [committees, setCommittees] = useState<CommitteeData[]>([]);
   const [chairApps, setChairApps] = useState<ChairApp[]>([]);
   const [chairInvites, setChairInvites] = useState<PendingChairInvite[]>([]);
-  const [societies, setSocieties] = useState<DelegationSource[]>([]);
   const [history, setHistory] = useState<Record<string, UserHistory>>({});
+  /** People whose MUN history has been read this visit. */
+  const historyRead = useRef(new Set<string>());
   const [mode, setMode] = useState<'delegates' | 'chairs' | 'delegations' | 'independents' | 'delegation-seats'>('delegates');
-  // Which delegates board opens (owner, 22 Oct 2026): for about two weeks
-  // while people get used to the seat board, the CLASSIC board by default
-  // (CLASSIC_BY_DEFAULT), with a small introduction beside the switch
-  // (SeatBoardIntro.tsx). A choice this browser made wins either way, and the
-  // Applications pop-up's ?person= link always opens the seat board. Read
-  // after mount, so the server render and the first client render agree.
-  const [classicView, setClassicView] = useState(CLASSIC_BY_DEFAULT);
-  /** This browser has picked a board before (so the introduction is not needed). */
-  const [viewChosen, setViewChosen] = useState(true);
-  useEffect(() => {
-    let stored: string | null = null;
-    try { stored = window.localStorage.getItem(CLASSIC_VIEW_KEY); } catch { /* storage blocked: the default */ }
-    const toPerson = new URLSearchParams(window.location.search).has('person');
-    setViewChosen(stored === '1' || stored === '0');
-    setClassicView(toPerson ? false : stored === '1' ? true : stored === '0' ? false : CLASSIC_BY_DEFAULT);
-  }, []);
-  const chooseClassicView = useCallback((next: boolean) => {
-    setClassicView(next);
-    setViewChosen(true);
-    try { window.localStorage.setItem(CLASSIC_VIEW_KEY, next ? '1' : '0'); } catch { /* storage blocked: this visit only */ }
-  }, []);
   // ?release=unsent (the dashboard's "never told their seat" row) opens the
   // allocation email picker with the unsent delegates ticked. It only OPENS the
   // picker; sending is still the organiser's press. Read once, then dropped
@@ -2180,6 +1130,12 @@ export default function AssignmentPage() {
   // Deep link from Applications → Delegations ("Open in Allocations"):
   // ?mode=delegations&delegation=<society id>. Read once after mount, so the
   // server render and the first client render agree.
+  const dropCommitteeParam = () => {
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('committee')) return;
+    url.searchParams.delete('committee');
+    replaceUrlInPlace(url.pathname + url.search + url.hash);
+  };
   const [deepDelegationId, setDeepDelegationId] = useState<string | null>(null);
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -2187,6 +1143,9 @@ export default function AssignmentPage() {
     if (m === 'delegates' || m === 'chairs' || m === 'delegations' || m === 'independents' || m === 'delegation-seats') setMode(m);
     const d = q.get('delegation') ?? (m === 'delegation-seats' ? q.get('society') : null);
     if (d) setDeepDelegationId(d);
+    // ?committee=<id> (a committee pressed on the dashboard) opens that committee.
+    const c = q.get('committee');
+    if (c) setOverviewCommitteeId(c);
     const pay = railPayFromUrl(q.get('pay'));
     if (pay !== 'all') setRailPayState(pay);
   }, []);
@@ -2204,12 +1163,6 @@ export default function AssignmentPage() {
     crisisSeats.length > 0 ? conference?.id : null,
     crisisSeats.flatMap(c => c.conference_allocations.map(a => `${a.id}:${a.user_id}:${a.country_code}`)).join('|'),
   );
-  const [search, setSearch] = useState('');
-  const [expandedAppId, setExpandedAppId] = useState<string | null>(null);
-  // Delegates board interactions
-  const [selectedAppId, setSelectedAppId] = useState<string | null>(null);
-  // The rail's committee-preference filter (RailPreferenceFilter).
-  const [railFilter, setRailFilter] = useState<RailFilter>('all');
   // The rail's payment filter (RailPaymentFilter, owner 15 Nov 2026), from the
   // invoices (src/lib/applicationMoney.ts), kept in the URL as ?pay=.
   const [railPay, setRailPayState] = useState<RailPay>('all');
@@ -2219,21 +1172,6 @@ export default function AssignmentPage() {
     if (v === 'all') url.searchParams.delete('pay'); else url.searchParams.set('pay', v);
     replaceUrlInPlace(url.pathname + url.search + url.hash);
   }, []);
-  const [dropModal, setDropModal] = useState<{ committeeId: string; appId: string } | null>(null);
-  // Left-rail source in delegates mode: individual DELEGATES or whole DELEGATIONS
-  // (societies) dragged onto a committee to own a block seat.
-  const [railSource, setRailSource] = useState<'delegates' | 'delegations'>('delegates');
-  const [societyDropModal, setSocietyDropModal] = useState<{ committeeId: string; societyId: string } | null>(null);
-  // Tap-to-select for delegation cards: HTML5 drag does not work on touch, so a
-  // tap picks the delegation and the next tap on a committee opens the drop
-  // pop-up with it (the same path as a drop). Escape or a second tap clears it.
-  const [selectedSocietyId, setSelectedSocietyId] = useState<string | null>(null);
-  useEffect(() => {
-    if (!selectedSocietyId || societyDropModal) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setSelectedSocietyId(null); };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [selectedSocietyId, societyDropModal]);
   const [assignModal, setAssignModal] = useState<{ committeeId: string; preSlot?: SlotRow; preSeat?: number; preApp?: AcceptedApp; moveFrom?: AllocationRow; freeMoveFirst?: { committeeId: string } } | null>(null);
   const [overviewCommitteeId, setOverviewCommitteeId] = useState<string | null>(null);
   // The seat board opened the committee pop-up with a person open (or dropped
@@ -2250,24 +1188,15 @@ export default function AssignmentPage() {
   const [introSwitching, setIntroSwitching] = useState(false);
   // The buffered allocation email stamps send_after from the database clock.
   useEffect(() => { ensureServerClock(); }, []);
-  // Pointer drag for the delegates board (boardDrag.tsx). The callbacks are
-  // read at drop time, so the handlers they name (declared further down) are
-  // always this render's.
-  const { drag, sourceProps, ghost: dragGhost } = useBoardDrag({
-    canDrop: (payload, target) => boardCanDrop(payload, target),
-    onDrop: (payload, target) => handleBoardDrop(payload, target),
-  });
-  const [conflict, setConflict] = useState<{ committee: CommitteeData; app: AcceptedApp; slot: SlotRow; seat: number; sibling: AllocationRow } | null>(null);
+  const [conflict, setConflict] = useState<{ committee: CommitteeData; app: AcceptedApp; slot: SlotRow; seat: number; sibling: AllocationRow; move: Move | null } | null>(null);
   // Chairs board interactions
   const [selectedChairAppId, setSelectedChairAppId] = useState<string | null>(null);
   const [dragChairAppId, setDragChairAppId] = useState<string | null>(null);
   const [chairDropTargetId, setChairDropTargetId] = useState<string | null>(null);
-  const [inviteModalCommitteeId, setInviteModalCommitteeId] = useState<string | null>(null);
+  const [addChairCommitteeId, setAddChairCommitteeId] = useState<string | null>(null);
   const [sendingAllocationEmails, setSendingAllocationEmails] = useState(false);
   const [pendingAuto, setPendingAuto] = useState<boolean | null>(null);
   const [quickAssigning, setQuickAssigning] = useState<string | null>(null); // suggestion key in flight
-  // Which suggestion card is expanded to show the delegate's full detail.
-  const [expandedSuggestionKey, setExpandedSuggestionKey] = useState<string | null>(null);
   const { draftNotices, pushDraftNotice, dismissDraftNotice } = useDraftNotices();
   const { confirm, modal: confirmModal } = useConfirmModal();
 
@@ -2331,7 +1260,8 @@ export default function AssignmentPage() {
           )
         `)
         .eq('conference_id', conference.id)
-        .eq('status', 'accepted')
+        // Plus anyone still marked allocated whose committee is gone: they need a new place (Peter, 23 Dec 2026).
+        .or('status.eq.accepted,and(status.in.(assigned,checked-in),assigned_committee_id.is.null)')
         .in('role', ['delegate', 'head-delegate']),
       supabase
         .from('conference_committees')
@@ -2339,7 +1269,7 @@ export default function AssignmentPage() {
           id, name, abbreviation, difficulty, total_slots, logo_url, chair_user_ids, display_chairs, committee_type, groups,
           committee_country_slots (id, country_code, country_name, delegation_size, importance, logo_url, group_id),
           conference_allocations (
-            id, user_id, country_code, country_name, allocation_sent, allocation_sent_at, application_id, society_id, seat,
+            id, user_id, country_code, country_name, allocation_sent, allocation_sent_at, created_at, application_id, society_id, seat,
             profiles (id, display_name, email, nationality, date_of_birth, mun_experience_level, avatar_url),
             delegation:society_id (name),
             applications:application_id (
@@ -2365,19 +1295,6 @@ export default function AssignmentPage() {
         .select('id, committee_id, email, token, invited_name, profiles (display_name)')
         .eq('conference_id', conference.id)
         .eq('status', 'pending'),
-      // Delegations (societies) that can OWN a block seat, plus every
-      // application's society_id so we can show each delegation's member count.
-      supabase
-        .from('societies')
-        .select('id, name')
-        .eq('conference_id', conference.id)
-        .order('name', { ascending: true }),
-      supabase
-        .from('applications')
-        .select('society_id')
-        .eq('conference_id', conference.id)
-        .neq('status', 'payment_pending') // Pay when they apply: not sent yet (prompt 8)
-        .not('society_id', 'is', null),
     ]);
 
     // Prompt 86: a failed committees or applications read is never an empty
@@ -2401,18 +1318,10 @@ export default function AssignmentPage() {
       }
       return;
     }
-    const [appRes, commRes, chairRes, inviteRes, socRes, socAppsRes] = results;
+    const [appRes, commRes, chairRes, inviteRes] = results;
 
     const apps = ((appRes.data ?? []) as unknown as AcceptedApp[]).filter(a => a.attending !== false);
     const comms = (commRes.data ?? []) as unknown as CommitteeData[];
-
-    const socCounts = new Map<string, number>();
-    for (const row of (socAppsRes.data ?? []) as { society_id: string }[]) {
-      socCounts.set(row.society_id, (socCounts.get(row.society_id) ?? 0) + 1);
-    }
-    const socs = ((socRes.data ?? []) as { id: string; name: string }[]).map(s => ({
-      id: s.id, name: s.name, memberCount: socCounts.get(s.id) ?? 0,
-    }));
 
     // Anyone the server already has a seat for leaves the rail even if their
     // application still reads 'accepted' (a status flip that never landed).
@@ -2424,7 +1333,6 @@ export default function AssignmentPage() {
     // The side reads keep their last good copy when they fail.
     if (!chairRes.error) setChairApps((chairRes.data ?? []) as unknown as ChairApp[]);
     if (!inviteRes.error) setChairInvites((inviteRes.data ?? []) as unknown as PendingChairInvite[]);
-    if (!socRes.error && !socAppsRes.error) setSocieties(socs);
     setLoadFailed(false);
     setLoadedOk(true);
     setLoading(false);
@@ -2453,15 +1361,17 @@ export default function AssignmentPage() {
       }).eq('id', a.id).eq('status', 'accepted').then(() => {}, () => {});
     }
 
-    // Enrich with MUN history (CV entries + platform awards), non-blocking
-    const userIds = Array.from(new Set(apps.map(a => a.profiles?.id).filter(Boolean))) as string[];
-    if (userIds.length > 0) {
+    // Enrich with MUN history (CV entries + platform awards), non-blocking. Read once per
+    // person: allocating somebody must not download everybody's history again.
+    const freshIds = Array.from(new Set(apps.map(a => a.profiles?.id).filter(Boolean) as string[])).filter(id => !historyRead.current.has(id));
+    for (let k = 0; k < freshIds.length; k += 100) {
+      const ids = freshIds.slice(k, k + 100);
       const [cvRes, awRes] = await Promise.all([
-        supabase.from('mun_cv_entries').select('user_id, award').in('user_id', userIds),
+        supabase.from('mun_cv_entries').select('user_id, award').in('user_id', ids),
         // Published only: nominations are not history until the ceremony.
-        supabase.from('conference_awards').select('user_id, award_label').eq('status', 'published').in('user_id', userIds),
+        supabase.from('conference_awards').select('user_id, award_label').eq('status', 'published').in('user_id', ids),
       ]);
-      if (seq !== loadSeq.current) return; // stale response
+      if (cvRes.error || awRes.error) return; // tried again on the next load
       const map: Record<string, UserHistory> = {};
       const ensure = (uid: string) => (map[uid] ??= { conferences: 0, awards: 0, awardLabels: [] });
       for (const row of (cvRes.data ?? []) as { user_id: string; award: string }[]) {
@@ -2477,9 +1387,8 @@ export default function AssignmentPage() {
         h.awards += 1;
         if (row.award_label) h.awardLabels.push(row.award_label);
       }
-      setHistory(map);
-    } else {
-      setHistory({});
+      for (const id of ids) historyRead.current.add(id);
+      setHistory(prev => ({ ...prev, ...map }));
     }
     // Keyed on the TOKEN, not the session object: with `[conference]` alone
     // this callback is built once against whatever session existed when the
@@ -2611,38 +1520,21 @@ export default function AssignmentPage() {
     return row;
   }
 
-  // Optimistic commit for a DELEGATION (block) seat: the society row(s) appear
-  // in the committee panel with temp ids. A double slot takes the WHOLE
-  // country, so this always adds one row per seat (1 on a single slot, 1 and 2
-  // on a double one). Unlike a delegate, the society STAYS in the rail (it can
-  // own seats across many committees), so nothing is removed.
-  function applyLocalSocietyAllocation(committee: CommitteeData, society: DelegationSource, slot: SlotRow): AllocationRow[] {
-    const rows: AllocationRow[] = Array.from({ length: slot.delegation_size }, (_, i) => ({
-      id: `temp-${Date.now()}-${i}-${Math.random().toString(36).slice(2)}`,
-      user_id: null,
-      country_code: slot.country_code,
-      country_name: slot.country_name,
-      allocation_sent: false,
-      application_id: null,
-      seat: i + 1,
-      society_id: society.id,
-      delegation: { name: society.name },
-      profiles: null,
-      applications: null,
-    }));
-    setCommittees(prev => prev.map(c =>
-      c.id === committee.id ? { ...c, conference_allocations: [...c.conference_allocations, ...rows] } : c
-    ));
-    // Always called after the insert succeeded inside the modal, so it settles
-    // immediately.
-    noteLocalMutation(`soc:${committee.id}:${slot.country_code}`, {
-      kind: 'seat-society',
+
+  /** A move freed the old place on the server: drop it here too, recorded so a stale load cannot bring it back. */
+  function dropMovedRow(move: Move) {
+    setCommittees(prev => prev.map(c => ({
+      ...c,
+      conference_allocations: c.conference_allocations.filter(a => a.id !== move.row.id),
+    })));
+    noteLocalMutation(`free:${move.row.id}`, {
+      kind: 'free',
       settled: ++mutSeq.current,
       at: Date.now(),
-      committeeId: committee.id,
-      rows,
+      allocationId: move.row.id,
+      committeeId: move.committeeId,
+      app: null,
     });
-    return rows;
   }
 
   // Restores exactly what applyLocalAllocation changed: drops the temp row and
@@ -2700,7 +1592,7 @@ export default function AssignmentPage() {
     const sibling = siblingSeatAllocation(sug.slot, byCountry);
     const siblingSoc = sibling ? allocationSocietyId(sibling) : null;
     if (sibling && siblingSoc !== (sug.app.society_id ?? null)) {
-      setConflict({ committee: sug.committee, app: sug.app, slot: sug.slot, seat, sibling });
+      setConflict({ committee: sug.committee, app: sug.app, slot: sug.slot, seat, sibling, move: null });
       return;
     }
 
@@ -2785,7 +1677,7 @@ export default function AssignmentPage() {
       if (dontShowAgain) markAssignIntroSeen(session.user.id);
       setConfirmSuggestion(null);
       quickAssign(sug, false);
-      showFlash('ok', 'Nobody is notified until you release allocations.');
+      showFlash('ok', 'You are on Manual. Delegates cannot see their allocation until you press Send.');
       await refreshConferenceQuiet();
       setPendingAuto(null);
     })().catch(() => {
@@ -2822,6 +1714,16 @@ export default function AssignmentPage() {
     }
     return out;
   }, [committees]);
+
+  // Never told: a country, and nobody was ever told of it. On automatic release the email waits a
+  // few minutes before it leaves, so a place given just now is not counted yet.
+  const neverTold = useMemo(() => {
+    const auto = (conference?.allocation_email_auto ?? true);
+    const fresh = serverNow() - 5 * 60_000;
+    return committees.reduce((n, c) => n + c.conference_allocations.filter(a =>
+      a.application_id && !a.allocation_sent && !a.id.startsWith('temp-')
+      && !(auto && a.created_at && new Date(a.created_at).getTime() > fresh)).length, 0);
+  }, [committees, conference?.allocation_email_auto]);
 
   // The conference row is the truth; `pendingAuto` is only the in-flight
   // override that makes the toggle answer instantly. No mirroring effect —
@@ -2878,8 +1780,17 @@ export default function AssignmentPage() {
       .finally(() => setTurningOnAllocTemplate(false));
   }
 
-  function handleToggleAutoAllocationEmail(next: boolean) {
+  async function handleToggleAutoAllocationEmail(next: boolean) {
     if (!session || !conference || pendingAuto !== null) return;
+    // Manual hides every new allocation until Send, and organisers forgot (Christian, 23 Dec 2026).
+    if (!next) {
+      const { confirmed } = await confirm({
+        title: 'Switch to Manual?',
+        body: 'Delegates will not see their allocation, on Gavelling or by email, until you press Send. On Automatic they see it the moment you allocate them.',
+        confirmLabel: 'Switch to manual',
+      });
+      if (!confirmed) return;
+    }
     setPendingAuto(next);
     const supabase = getAuthedClient(session.access_token);
     const conferenceId = conference.id;
@@ -3001,11 +1912,11 @@ export default function AssignmentPage() {
       // RETURNING the row's own allocation_sent, so "were they ever told" is the
       // server's answer and not this board's possibly older snapshot.
       const { data: freed, error: delErr } = await supabase.from('conference_allocations').delete().eq('id', allocation.id).select('allocation_sent');
-      if (delErr) {
+      if (delErr || !freed?.length) {
         rollback();
         // The seat visibly emptied and then came back. inFlightRemoveIds keeps
         // this to one report per allocation per click.
-        reportBlocked('remove delegate allocation', delErr, {
+        reportBlocked('remove delegate allocation', delErr ?? new Error('no row was deleted'), {
           conferenceId, allocationId: allocation.id, committeeId,
         });
         showFlash('err', 'Could not remove this allocation.');
@@ -3015,18 +1926,19 @@ export default function AssignmentPage() {
         return;
       }
       if (allocation.application_id) {
-        await supabase.from('applications').update({
+        const { data: waiting, error: waitErr } = await supabase.from('applications').update({
           status: 'accepted',
           assigned_committee_id: null,
           assigned_country_code: null,
           assigned_country_name: null,
           decided_by: session.user.id, decided_at: new Date().toISOString(),
-        }).eq('id', allocation.application_id);
+        }).eq('id', allocation.application_id).select('id');
+        if (waitErr || !waiting?.length) showFlash('err', 'The place is free, but their application could not be updated. Refresh to check it.');
 
         // Only someone who was told their seat is told it is gone. An
         // allocation never released (manual release, or voided in the buffer)
         // must not reach the delegate through a "removed" email (owner, 21 Oct 2026).
-        const freedRow = (freed ?? [])[0] as { allocation_sent?: boolean } | undefined;
+        const freedRow = freed[0] as { allocation_sent?: boolean } | undefined;
         const wasTold = (freedRow ? !!freedRow.allocation_sent : allocation.allocation_sent) && !voided.has(allocation.application_id);
         if (wasTold) {
           try {
@@ -3118,7 +2030,7 @@ export default function AssignmentPage() {
       // Only newly added chairs get the email, not everyone already on the
       // dais, they'd get spammed one more time on every unrelated re-save.
       if (!alreadyOnDais && conference) {
-        const result = await queueEventEmail(supabase, conference.id, 'chair_assigned', [chairApp.id]);
+        const result = await queueEventEmail(supabase, conference.id, 'chair_assigned', [chairApp.id], undefined, { committeeId: committee.id });
         notifyIfNeeded(result, pushDraftNotice);
       }
       loadData({ silent: true });
@@ -3279,16 +2191,6 @@ export default function AssignmentPage() {
   // penalty for them anywhere (see scoreSocietyFit).
   const spread = useMemo(() => spreadSocieties(committees), [committees]);
 
-  // The classic board's strip: at most 6, built by the engine in
-  // src/lib/assignmentFit.ts (greedy pass, then the swap pass). The seat board
-  // builds its own full list, so this one is skipped while it shows.
-  const suggestions = useMemo<Suggestion[]>(
-    () => (classicView
-      ? buildSuggestions(accepted, committees, { seated: seatedIdentities, spread, needy: needyCommitteeIds, limit: 6 })
-      : []),
-    [accepted, committees, needyCommitteeIds, seatedIdentities, spread, classicView],
-  );
-
   if (!conference) return null;
 
   // ?mode=delegation-seats[&society=<id>]: "Give seats" (3C), its own screen.
@@ -3302,158 +2204,28 @@ export default function AssignmentPage() {
     );
   }
 
-  const selectedApp = accepted.find(a => a.id === selectedAppId) ?? null;
-  const dropModalCommittee = dropModal ? committees.find(c => c.id === dropModal.committeeId) ?? null : null;
-  const dropModalApp = dropModal ? accepted.find(a => a.id === dropModal.appId) ?? null : null;
-  const societyDropModalCommittee = societyDropModal ? committees.find(c => c.id === societyDropModal.committeeId) ?? null : null;
-  const societyDropModalSociety = societyDropModal ? societies.find(s => s.id === societyDropModal.societyId) ?? null : null;
   const assignModalCommittee = assignModal ? committees.find(c => c.id === assignModal.committeeId) ?? null : null;
   const overviewCommittee = overviewCommitteeId ? committees.find(c => c.id === overviewCommitteeId) ?? null : null;
 
-  // Board: open the drop popup for a committee + applicant (drag or click path)
-  function openDropModal(committeeId: string, appId: string) {
-    const app = accepted.find(a => a.id === appId);
-    if (!app) return;
-    setDropModal({ committeeId, appId });
-  }
-
-  function openSocietyDropModal(committeeId: string, societyId: string) {
-    if (!societies.some(s => s.id === societyId)) return;
-    setSocietyDropModal({ committeeId, societyId });
-  }
-
-  // ── Board drops (boardDrag.tsx) ──────────────────────────────────────────
-  // What can land where. The rail only takes a seated delegate (to unseat
-  // them); a seated delegate never lands on the seat they already hold.
-  function boardCanDrop(payload: BoardDragPayload, target: BoardDropTarget): boolean {
-    if (target.kind === 'rail') return payload.kind === 'alloc';
-    if (payload.kind === 'alloc' && target.kind === 'slot') {
-      return !(target.committeeId === payload.committeeId && target.slotId === payload.slotKey);
-    }
-    return true;
-  }
-
-  // Every drop goes through the same paths a click would, so nothing about
-  // seating, emails or conflicts differs between dragging and clicking:
-  //   applicant on a committee   → the drop pop-up (pick the country)
-  //   applicant on an open seat  → Assign, exactly like a suggestion card
-  //   delegation on a committee  → the delegation drop pop-up
-  //   seated delegate on a seat or committee → the move pop-up (old seat freed on Assign)
-  //   seated delegate on the rail → unseated, exactly like its X
-  function handleBoardDrop(payload: BoardDragPayload, target: BoardDropTarget) {
-    if (payload.kind === 'society') {
-      if (target.kind !== 'rail') openSocietyDropModal(target.committeeId, payload.id);
-      return;
-    }
-    if (payload.kind === 'app') {
-      if (target.kind === 'committee') { openDropModal(target.committeeId, payload.id); return; }
-      if (target.kind === 'slot') {
-        const app = accepted.find(a => a.id === payload.id);
-        const committee = committees.find(c => c.id === target.committeeId);
-        const slot = committee?.committee_country_slots.find(sl => sl.id === target.slotId);
-        if (!app || !committee || !slot) return;
-        const byCountry = groupAllocationsByCountry(committee.conference_allocations);
-        if (isSlotFull(slot, byCountry)) { openDropModal(committee.id, app.id); return; }
-        const scored = allocationScore(app, committee, slot, byCountry, spread);
-        setSelectedAppId(null);
-        requestQuickAssign({ app, committee, slot, score: scored.total, reasons: scored.reasons });
-      }
-      return;
-    }
-    // A seated delegate.
-    const from = committees
-      .flatMap(c => c.conference_allocations.map(a => ({ c, a })))
-      .find(({ a }) => a.id === payload.id);
-    if (!from) return;
-    if (target.kind === 'rail') { handleRemoveAllocation(from.a); return; }
-    if (from.a.id.startsWith('temp-')) { showFlash('err', 'This allocation is still saving. Try again in a moment.'); return; }
-    const committee = committees.find(c => c.id === target.committeeId);
-    if (!committee) return;
-    const slot = target.kind === 'slot' ? committee.committee_country_slots.find(sl => sl.id === target.slotId) : undefined;
-    setAssignModal({
-      committeeId: committee.id,
-      preApp: allocationToApp(from.a),
-      preSlot: slot,
-      preSeat: slot && target.kind === 'slot' ? target.seat : undefined,
-      moveFrom: from.a,
-      freeMoveFirst: { committeeId: from.c.id },
-    });
-  }
-
-  /** The pointer is over this committee's panel or one of its open seats. */
-  function isOverCommittee(over: string | null, committeeId: string): boolean {
-    return over !== null && (over === dropAttr({ kind: 'committee', committeeId }) || over.startsWith(`slot:${committeeId}:`));
-  }
-
-  /** A seated delegate's chip as a drag source (individual seats only; a
-   *  delegation's block seat and a seat still saving stay put). */
-  function seatChipSource(alloc: AllocationRow, committeeId: string, slotId: string) {
-    if (!alloc.application_id || alloc.id.startsWith('temp-')) return undefined;
-    return sourceProps({ kind: 'alloc', id: alloc.id, committeeId, slotKey: slotId }, `${allocateeName(alloc)} · ${alloc.country_name}`);
-  }
-
-  // Left rail: search and the committee filter, in the order they applied
-  // (latest at the bottom).
-  const filteredApps = [...accepted]
-    .filter(app => (app.profiles?.display_name ?? app.invited_name ?? '').toLowerCase().includes(search.toLowerCase()))
-    .filter(app => matchesRailFilter(app.application_preferences, railFilter))
-    .filter(app => matchesRailPay(moneyState(money.get(app.id)), railPay))
-    .sort(byAppliedAt);
-  const railFilterCommittees = sortedCommittees.map(c => ({ id: c.id, label: committeeLabels(c).big, full: c.name }));
-
-  // Delegations rail source: every society, searchable by name.
-  const filteredSocieties = [...societies]
-    .filter(s => s.name.toLowerCase().includes(search.toLowerCase()))
-    .sort((a, b) => a.name.trim().localeCompare(b.name.trim(), undefined, { sensitivity: 'base' }));
-
-  // Chairs mode, unassigned pool is anyone not currently on any committee's
-  // dais (chair_user_ids), mirroring how the delegates pool is everyone not
-  // yet allocated a slot.
-  const allChairIdsOnDais = new Set(committees.flatMap(c => c.chair_user_ids ?? []));
-  const unassignedChairs = [...chairApps]
-    .filter(ca => !allChairIdsOnDais.has(ca.user_id))
-    .filter(ca => (ca.profiles?.display_name ?? '').toLowerCase().includes(search.toLowerCase()))
-    .sort(byAppliedAt);
   const invitesByCommittee = new Map<string, PendingChairInvite[]>();
   for (const inv of chairInvites) {
     const list = invitesByCommittee.get(inv.committee_id) ?? [];
     list.push(inv);
     invitesByCommittee.set(inv.committee_id, list);
   }
-  const inviteModalCommittee = inviteModalCommitteeId ? committees.find(c => c.id === inviteModalCommitteeId) ?? null : null;
+  const addChairCommittee = addChairCommitteeId ? committees.find(c => c.id === addChairCommitteeId) ?? null : null;
 
   // The seat board fills the window from lg up: the header stays put and only
   // its middle column scrolls.
-  const seatBoardOn = mode === 'delegates' && !classicView && !loading && committees.length > 0;
-  const viewSwitch = mode === 'delegates' && (
-    <button
-      type="button"
-      onClick={() => chooseClassicView(!classicView)}
-      className="focus:outline-none"
-      style={{ border: 'none', background: 'none', padding: 0, cursor: 'pointer', fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: NEU.ink, textDecoration: 'underline', textUnderlineOffset: 3 }}
-    >
-      {classicView ? 'Allocation board' : 'Classic view'}
-    </button>
-  );
-  const seatBoardIntro = mode === 'delegates' && classicView && !viewChosen && !loading && committees.length > 0 && (
-    <SeatBoardIntro onTry={() => chooseClassicView(false)} />
-  );
+  const seatBoardOn = mode === 'delegates' && !loading && committees.length > 0;
 
   return (
     <AllocationTrailsContext.Provider value={trails}>
-    <div className={seatBoardOn ? 'px-6 md:px-10 pt-6 pb-5 lg:h-[calc(100dvh-var(--gv-mtop))] lg:flex lg:flex-col lg:overflow-hidden' : 'px-6 md:px-10 py-8'}>
+    <div className={seatBoardOn ? 'gv-page lg:h-[calc(100dvh-var(--gv-mtop))] lg:flex lg:flex-col lg:overflow-hidden' : 'gv-page'}>
       {/* Header */}
-      <div className="flex items-center justify-between gap-4 mb-4 flex-wrap flex-none">
-        <div>
-          <p style={{ color: NEU.inkSoft, fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, letterSpacing: '0.06em', marginBottom: 6 }}>
-            {conference.acronym} / Allocations
-          </p>
-          <h1 style={{ color: NEU.ink, fontFamily: OUTFIT, fontWeight: 900, fontSize: 'clamp(32px, 3.4vw, 42px)', letterSpacing: '-0.025em', lineHeight: 1.05, margin: 0 }}><GoldWord>Allocations</GoldWord></h1>
-        </div>
+      <PageTitle title="Allocations">
         {mode === 'delegates' && (
           <div className="flex items-center gap-5 flex-wrap">
-          {seatBoardIntro}
-          {viewSwitch}
           <AllocationEmailBar
             autoSend={autoAllocationEmail}
             onToggleAuto={handleToggleAutoAllocationEmail}
@@ -3469,7 +2241,7 @@ export default function AssignmentPage() {
           />
           </div>
         )}
-      </div>
+      </PageTitle>
 
       <DraftNoticeList
         notices={draftNotices}
@@ -3483,8 +2255,8 @@ export default function AssignmentPage() {
       />
 
       {loading && (
-        <div className="flex justify-center py-16">
-          <div className="w-6 h-6 rounded-full border-2 animate-spin" style={{ borderColor: NEU.forest, borderTopColor: 'transparent' }} />
+        <div className="grid gap-4 lg:grid-cols-[316px_minmax(0,1fr)_316px]" aria-busy="true">
+          {[0, 1, 2].map(i => <div key={i} className="gv-skeleton" style={{ height: 'min(560px, 60dvh)', borderRadius: 20, background: 'rgba(28,20,16,0.07)' }} />)}
         </div>
       )}
 
@@ -3518,6 +2290,22 @@ export default function AssignmentPage() {
         </NeuCard>
       )}
 
+      {seatBoardOn && neverTold > 0 && (
+        <section
+          className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5 mb-3"
+          style={{ flex: 'none', background: '#FFFFFF', borderRadius: 20, padding: '10px 12px 10px 20px', fontFamily: OUTFIT, color: '#1C1410', boxShadow: '0 1px 2px rgba(60,44,20,.10), 0 8px 22px -10px rgba(60,44,20,.22)' }}
+        >
+          <p className="flex flex-wrap items-baseline gap-x-2.5" style={{ margin: 0, fontSize: 16.5, fontWeight: 700, lineHeight: 1.3 }}>
+            <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1, color: '#8B2020', fontVariantNumeric: 'tabular-nums' }}>{neverTold}</span>
+            {neverTold === 1 ? 'delegate cannot see their allocation yet' : 'delegates cannot see their allocation yet'}
+            {!autoAllocationEmail && <span style={{ fontWeight: 500, fontSize: 14.5 }}>You are on Manual, so nobody sees it until you press Send</span>}
+          </p>
+          <CrispButton size={42} onClick={() => setReleaseFromDashboard(true)} disabled={sendingAllocationEmails}>
+            {neverTold === 1 ? 'Send it now' : `Send to ${neverTold}`}
+          </CrispButton>
+        </section>
+      )}
+
       {seatBoardOn && (
         <SeatBoard
           accepted={accepted}
@@ -3526,6 +2314,9 @@ export default function AssignmentPage() {
           seated={seatedIdentities}
           spread={spread}
           needy={needyCommitteeIds}
+          money={money}
+          pay={railPay}
+          onPay={setRailPay}
           busyKey={quickAssigning}
           locked={confirmSuggestion !== null}
           onAssign={requestQuickAssign}
@@ -3538,342 +2329,6 @@ export default function AssignmentPage() {
 
       {!loading && committees.length > 0 && (
         <>
-          {/* Suggested assignments strip — deliberately set apart from the rest
-              of the page with a warm gold wash + gold hairline frame, so the
-              algorithmic picks read as their own distinct surface. */}
-          {mode === 'delegates' && classicView && suggestions.length > 0 && (
-            <div
-              className="p-4 mb-6"
-              style={{
-                borderRadius: 22,
-                background: `linear-gradient(140deg, rgba(238,217,138,0.22), rgba(240,235,221,0.55)), ${NEU.surface}`,
-                boxShadow: `inset 0 0 0 1.5px color-mix(in srgb, ${NEU.deepGold} 25%, transparent), ${NEU.out}`,
-              }}
-            >
-              <div className="flex items-center gap-2 mb-3.5">
-                <NeuIconDisc gradient={NEU_GRADIENTS.gold} icon={Sparkles} size={26} iconColor={NEU.forest} />
-                <p style={{ fontSize: 12, color: NEU.forest, fontFamily: MONO, letterSpacing: '0.12em', fontWeight: 800 }}>
-                  SUGGESTED ALLOCATIONS
-                </p>
-                <PointsInfo />
-                <p className="hidden sm:block" style={{ fontSize: 10.5, color: NEU.muted, fontFamily: OUTFIT, marginLeft: 'auto' }}>
-                  Ranked by preferences, experience fit and committee fill
-                </p>
-              </div>
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-2.5">
-                {suggestions.map(sug => {
-                  const key = `${sug.app.id}-${sug.slot.id}`;
-                  return (
-                    <SuggestionCard
-                      key={key}
-                      sug={sug}
-                      busy={quickAssigning === key}
-                      locked={confirmSuggestion !== null}
-                      expanded={expandedSuggestionKey === key}
-                      onToggle={() => setExpandedSuggestionKey(prev => (prev === key ? null : key))}
-                      history={sug.app.profiles ? history[sug.app.profiles.id] : undefined}
-                      onAssign={() => requestQuickAssign(sug)}
-                    />
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {/* Selected-applicant banner (click path) */}
-          {mode === 'delegates' && classicView && selectedApp && (
-            <NeuInset className="flex items-center gap-2.5 px-4 py-2.5 mb-5">
-              <MousePointerClick size={14} style={{ color: NEU.green, flexShrink: 0 }} />
-              <p className="text-sm min-w-0 [overflow-wrap:anywhere]" style={{ color: NEU.forest, fontFamily: OUTFIT }}>
-                <span style={{ fontWeight: 700 }}>{selectedApp.profiles?.display_name ?? selectedApp.invited_name}</span> selected. Click a committee panel to pick their country, or drag their card.
-              </p>
-              <button
-                onClick={() => setSelectedAppId(null)}
-                className="focus:outline-none flex-shrink-0"
-                style={{ color: NEU.green, marginLeft: 'auto', lineHeight: 0 }}
-                title="Clear selection"
-              >
-                <X size={15} />
-              </button>
-            </NeuInset>
-          )}
-
-          {/* Selected-delegation banner (tap path, works on touch) */}
-          {mode === 'delegates' && classicView && railSource === 'delegations' && selectedSocietyId && (() => {
-            const soc = societies.find(s => s.id === selectedSocietyId);
-            if (!soc) return null;
-            return (
-              <NeuInset className="flex items-center gap-2.5 px-4 py-2.5 mb-5">
-                <MousePointerClick size={14} style={{ color: NEU.green, flexShrink: 0 }} />
-                <p className="text-sm min-w-0 [overflow-wrap:anywhere]" style={{ color: NEU.forest, fontFamily: OUTFIT }}>
-                  <span style={{ fontWeight: 700 }}>{soc.name}</span> selected. Tap a committee panel to give them an allocation, or drag their card.
-                </p>
-                <button
-                  onClick={() => setSelectedSocietyId(null)}
-                  className="focus:outline-none flex-shrink-0"
-                  style={{ color: NEU.green, marginLeft: 'auto', lineHeight: 0 }}
-                  title="Clear selection"
-                  aria-label="Clear selection"
-                >
-                  <X size={15} />
-                </button>
-              </NeuInset>
-            );
-          })()}
-
-          {mode === 'delegates' && classicView && (
-            <div className="flex flex-col xl:flex-row gap-6 items-start">
-              {/* Left rail, unassigned applicants (or delegations to block-allocate).
-                  Sticky from xl with its own scrolling list, so it stays in reach
-                  while the organiser scrolls twenty committees (owner, 21 Oct
-                  2026; house rule: every left rail is sticky). It is also where a
-                  seated delegate is dropped to take them out of their seat. */}
-              <div
-                data-drop={dropAttr({ kind: 'rail' })}
-                className="w-full xl:w-[320px] flex-shrink-0 xl:sticky xl:top-[96px] xl:max-h-[calc(100dvh-112px)] xl:flex xl:flex-col"
-                style={{
-                  borderRadius: 22,
-                  boxShadow: drag?.payload.kind === 'alloc'
-                    ? (drag.over === 'rail' ? `0 0 0 2px ${NEU.forest}` : `0 0 0 1.5px color-mix(in srgb, ${NEU.deepGold} 45%, transparent)`)
-                    : 'none',
-                  transition: 'box-shadow 160ms cubic-bezier(0.22,1,0.36,1)',
-                }}
-              >
-                {drag?.payload.kind === 'alloc' && (
-                  <p className="mb-2 px-1" style={{ fontSize: 13, fontWeight: 700, color: NEU.forest, fontFamily: OUTFIT }}>
-                    Drop here to take their allocation away
-                  </p>
-                )}
-                {/* Source toggle: drag individual delegates, or whole delegations. */}
-                <RailSourceToggle
-                  value={railSource}
-                  onChange={v => { setRailSource(v); if (v === 'delegations') setSelectedAppId(null); else setSelectedSocietyId(null); }}
-                />
-
-                <RailHeader count={railSource === 'delegates' ? filteredApps.length : filteredSocieties.length} />
-
-                {/* Search */}
-                <RailSearch
-                  value={search}
-                  onChange={setSearch}
-                  placeholder={railSource === 'delegates' ? 'Search applicants...' : 'Search delegations...'}
-                />
-
-                {railSource === 'delegates' && (
-                  <div className="mb-3">
-                    <RailPaymentFilter value={railPay} onChange={setRailPay} />
-                  </div>
-                )}
-
-                {railSource === 'delegates' && committees.length > 1 && (
-                  <div className="mb-3">
-                    <RailPreferenceFilter value={railFilter} onChange={setRailFilter} committees={railFilterCommittees} />
-                  </div>
-                )}
-
-                {/* The list scrolls inside the sticky rail; the padding keeps the
-                    cards' raised shadows clear of the scroll box's edge. */}
-                <div className="xl:flex-1 xl:min-h-0 xl:overflow-y-auto" style={{ padding: 4, margin: -4, overscrollBehavior: 'contain' }}>
-
-                {railSource === 'delegations' ? (
-                  filteredSocieties.length === 0 ? (
-                    <p className="text-sm py-6 text-center" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-                      {societies.length === 0 ? 'No delegations yet.' : 'No delegations match your search.'}
-                    </p>
-                  ) : (
-                    <div className="flex flex-col gap-2">
-                      {filteredSocieties.map(soc => {
-                        const beingDragged = drag?.payload.kind === 'society' && drag.payload.id === soc.id;
-                        const socSelected = selectedSocietyId === soc.id;
-                        const toggleSoc = () => setSelectedSocietyId(prev => (prev === soc.id ? null : soc.id));
-                        return (
-                          <div
-                            key={soc.id}
-                            role="button"
-                            tabIndex={0}
-                            aria-pressed={socSelected}
-                            aria-label={`${soc.name}. ${socSelected ? 'Selected. Tap a committee to give them an allocation' : 'Select, then tap a committee'}`}
-                            onClick={toggleSoc}
-                            onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleSoc(); } }}
-                            {...sourceProps({ kind: 'society', id: soc.id }, soc.name)}
-                            className="p-3 flex items-center gap-2.5 focus:outline-none"
-                            style={{
-                              backgroundColor: NEU.surface,
-                              borderRadius: 18,
-                              boxShadow: socSelected ? `0 0 0 1.5px ${NEU.forest}, ${NEU.out}` : NEU.outSm,
-                              opacity: beingDragged ? 0.45 : 1,
-                              cursor: 'grab',
-                              transition: 'box-shadow 200ms cubic-bezier(0.22,1,0.36,1)',
-                            }}
-                            onMouseEnter={e => { if (!socSelected) (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSmHover; }}
-                            onMouseLeave={e => { if (!socSelected) (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSm; }}
-                          >
-                            <DragGrip label={soc.name} />
-                            <DelegationAvatar size={40} />
-                            <div className="flex-1 min-w-0">
-                              <p className="[overflow-wrap:anywhere]" style={{ fontSize: 15, fontWeight: 800, color: NEU.ink, fontFamily: OUTFIT, lineHeight: 1.15 }}>
-                                <DelegationPopupLink societyId={soc.id}>{soc.name}</DelegationPopupLink>
-                              </p>
-                              <p className="flex items-center gap-1 mt-0.5" style={{ fontSize: 10.5, color: NEU.muted, fontFamily: MONO, letterSpacing: '0.04em', fontVariantNumeric: 'tabular-nums' }}>
-                                <Users size={11} strokeWidth={2.2} /> {soc.memberCount} {soc.memberCount === 1 ? 'MEMBER' : 'MEMBERS'}
-                              </p>
-                            </div>
-                            {socSelected && <Check size={14} style={{ color: NEU.green, flexShrink: 0 }} />}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )
-                ) : filteredApps.length === 0 ? (
-                  <p className="text-sm py-6 text-center" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-                    {accepted.length === 0 ? 'No accepted applicants yet.' : 'No applicants match your search.'}
-                  </p>
-                ) : (
-                  <div className="flex flex-col gap-2">
-                    {filteredApps.map(app => {
-                      const expanded = expandedAppId === app.id;
-                      const selected = selectedAppId === app.id;
-                      const beingDragged = drag?.payload.kind === 'app' && drag.payload.id === app.id;
-                      const userHistory = app.profiles ? history[app.profiles.id] : undefined;
-                      const nationality = app.profiles?.nationality ?? null;
-                      const natCountry = nationality ? getCountryByName(nationality) : undefined;
-                      const displayName = app.profiles?.display_name ?? app.invited_name ?? 'Unknown';
-                      const level = effectiveLevel(app);
-                      const age = ageOf(app);
-                      const roleLabel = app.role === 'head-delegate' ? 'Head Delegate' : 'Delegate';
-                      const firstPref = [...(app.application_preferences ?? [])]
-                        .sort((a, b) => a.preference_order - b.preference_order)[0];
-                      return (
-                        <div
-                          key={app.id}
-                          {...sourceProps({ kind: 'app', id: app.id }, displayName)}
-                          role="button"
-                          tabIndex={0}
-                          aria-pressed={selected}
-                          aria-label={`${displayName}. ${selected ? 'Selected. Click a committee to allocate them' : 'Select, then click a committee'}`}
-                          onClick={() => setSelectedAppId(prev => (prev === app.id ? null : app.id))}
-                          onKeyDown={e => {
-                            if (e.target !== e.currentTarget) return;
-                            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setSelectedAppId(prev => (prev === app.id ? null : app.id)); }
-                          }}
-                          className="p-3 focus:outline-none focus-visible:ring-2"
-                          style={{
-                            backgroundColor: NEU.surface,
-                            borderRadius: 18,
-                            boxShadow: selected ? `0 0 0 1.5px ${NEU.forest}, ${NEU.out}` : NEU.outSm,
-                            opacity: beingDragged ? 0.45 : 1,
-                            cursor: 'grab',
-                            transition: `box-shadow 200ms cubic-bezier(0.22,1,0.36,1)`,
-                          }}
-                          onMouseEnter={e => { if (!selected) (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSmHover; }}
-                          onMouseLeave={e => { if (!selected) (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSm; }}
-                        >
-                          <div className="flex items-start gap-2.5">
-                            <span style={{ marginTop: 6, display: 'inline-flex' }}><DragGrip label={displayName} /></span>
-                            {/* Avatar (~40% larger) with the delegate's home flag
-                                tucked into its bottom-right, slightly overlapping. */}
-                            <div style={{ position: 'relative', flexShrink: 0 }}>
-                              {/* The card is the drag source (boardDrag.tsx, pointer
-                                  events), not a <button>, so the link is legal. A mouse
-                                  drag may start on the avatar too: past the threshold
-                                  it is a drag and the link's click is swallowed.
-                                  nested keeps the card's select-on-click working. */}
-                              <PersonAvatar name={displayName} url={app.profiles?.avatar_url ?? null} size={48} userId={app.profiles?.id} nested />
-                              {natCountry && (
-                                <CountryFlag
-                                  code={natCountry.code}
-                                  w={20}
-                                  h={20}
-                                  radius={9999}
-                                  shadow={FLAG_SHADOW}
-                                  alt={nationality ?? ''}
-                                  title={nationality ?? ''}
-                                  style={{ position: 'absolute', right: -3, bottom: -3, border: `2px solid ${NEU.surface}` }}
-                                />
-                              )}
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <div className="min-w-0" style={{ fontFamily: OUTFIT }}>
-                                  <StackedName
-                                    name={displayName} size={16} color={NEU.ink} restColor={NEU.inkSoft}
-                                    after={age != null ? <span style={{ fontWeight: 600, color: NEU.muted, fontVariantNumeric: 'tabular-nums' }}>, {age}</span> : undefined}
-                                  />
-                                </div>
-                                {!app.profiles && <NotRegisteredChip />}
-                                {selected && <Check size={13} style={{ color: NEU.green, flexShrink: 0 }} />}
-                              </div>
-                              <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
-                                <span style={{ fontSize: 11, fontWeight: 600, color: NEU.muted, fontFamily: OUTFIT }}>{roleLabel}</span>
-                                <LevelTag level={level} />
-                                <MoneyMark state={moneyState(money.get(app.id))} hideNone size={11} />
-                              </div>
-                            </div>
-                            <button
-                              onClick={e => { e.stopPropagation(); setExpandedAppId(expanded ? null : app.id); }}
-                              title={expanded ? 'Hide details' : 'Show details'}
-                              className="focus:outline-none flex-shrink-0"
-                              style={{ color: NEU.muted, lineHeight: 0, marginTop: 3 }}
-                            >
-                              {expanded ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-                            </button>
-                          </div>
-
-                          <div className="flex items-center gap-1.5 mt-2 flex-wrap">
-                            <DelegationChip app={app} openable />
-                          </div>
-
-                          {firstPref && (
-                            <div className="flex items-center gap-1.5 mt-2">
-                              <PrefRankBadge order={1} size={16} />
-                              <CountryFlag code={firstPref.country_code} w={17} h={12} radius={2} alt={firstPref.country_name} logoUrl={(() => { const cc = committees.find(c => c.id === firstPref.conference_committee_id); return cc ? committeeSeatLogo(cc, firstPref.country_code) : null; })()} />
-                              <span title={`${firstPref.conference_committees?.name ?? 'Unknown committee'} · ${firstPref.country_name}`} style={{ fontSize: 11, color: NEU.inkSoft, fontFamily: OUTFIT, lineHeight: 1.3 }}>
-                                {committeeShortName(firstPref.conference_committees)} · <CountryName name={firstPref.country_name} code={firstPref.country_code} />
-                              </span>
-                            </div>
-                          )}
-
-                          {expanded && <DelegateDetail app={app} history={userHistory} />}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-                </div>
-              </div>
-
-              {/* Board, every committee visible at once. A masonry (CSS
-                  columns) layout instead of a grid: panels of different heights
-                  pack tightly down each column with no empty gaps between rows,
-                  so a short committee never leaves dead space beneath it waiting
-                  on a taller neighbour. Each panel is break-inside-avoid + a
-                  bottom margin (columns have no row gap of their own). */}
-              <div className="flex-1 min-w-0 w-full">
-                <div className="columns-1 md:columns-2 2xl:columns-3" style={{ columnGap: '1rem' }}>
-                  {sortedCommittees.map(c => (
-                    <div key={c.id} className="mb-4 break-inside-avoid">
-                    <CommitteeBoardPanel
-                      committee={c}
-                      dragging={drag !== null}
-                      dragOver={drag?.over ?? null}
-                      slotDrops={drag !== null && drag.payload.kind !== 'society'}
-                      seatChipSource={(alloc, slotId) => seatChipSource(alloc, c.id, slotId)}
-                      isDropTarget={isOverCommittee(drag?.over ?? null, c.id)}
-                      selectable={selectedAppId !== null || (railSource === 'delegations' && selectedSocietyId !== null)}
-                      onClickPanel={() => {
-                        if (railSource === 'delegations' && selectedSocietyId) openSocietyDropModal(c.id, selectedSocietyId);
-                        else if (selectedAppId) openDropModal(c.id, selectedAppId);
-                      }}
-                      onRemoveAllocation={handleRemoveAllocation}
-                      onOpenOverview={() => { setOverviewSeat(null); setOverviewCommitteeId(c.id); }}
-                    />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
           {/* Chairs mode, mirrors delegates mode's anatomy: searchable
               unassigned rail on the left, drag/click-to-select committee
               cards on the right. No suggestions strip (no preference data). */}
@@ -3897,7 +2352,7 @@ export default function AssignmentPage() {
                     onClickPanel={() => handleChairClickOnCommittee(c)}
                     onRemoveChair={(userId, name) => handleRemoveChair(userId, c, name)}
                     onRevokeInvite={invite => handleRevokeInvite(invite, c)}
-                    onInvite={() => setInviteModalCommitteeId(c.id)}
+                    onAdd={() => setAddChairCommitteeId(c.id)}
                   />
                   </div>
                 ))}
@@ -3936,60 +2391,15 @@ export default function AssignmentPage() {
         );
       })()}
 
-      {inviteModalCommittee && conference && (
-        <InviteChairModal
+      {addChairCommittee && conference && (
+        <AddChairPopup
           conferenceId={conference.id}
-          committee={inviteModalCommittee}
-          onClose={() => setInviteModalCommitteeId(null)}
-          onInvited={name => {
-            setInviteModalCommitteeId(null);
-            showFlash('ok', `Invite sent to ${name}`);
-            // The invite row (id/token) is server-minted, fetch it silently
-            // instead of wiping the board behind a spinner.
-            loadData({ silent: true });
-          }}
-        />
-      )}
-
-      {/* Drop popup, open slots for the target committee, most urgent first */}
-      {dropModal && dropModalCommittee && dropModalApp && (
-        <DropAllocateModal
-          committee={dropModalCommittee}
-          app={dropModalApp}
-          needy={needyCommitteeIds.has(dropModalCommittee.id)}
-          spread={spread}
+          committee={addChairCommittee}
           pushDraftNotice={pushDraftNotice}
-          onClose={() => setDropModal(null)}
-          onConflict={payload => { setConflict({ committee: dropModalCommittee, ...payload }); setDropModal(null); }}
-          onAssigned={(slot, seat, msg) => {
-            // The insert already succeeded inside the modal (its button was
-            // the only busy control), commit the same change locally and
-            // swap in the real row id with a silent refetch.
-            applyLocalAllocation(dropModalCommittee, dropModalApp, slot, seat, false, true);
-            showFlash('ok', msg);
-            setSelectedAppId(null);
-            scheduleReconcile();
-          }}
+          onClose={() => setAddChairCommitteeId(null)}
+          onDone={() => { void loadData({ silent: true }); }}
         />
       )}
-
-      {/* Delegation drop popup: open slots for a block seat handed to a society */}
-      {societyDropModal && societyDropModalCommittee && societyDropModalSociety && (
-        <SocietyDropAllocateModal
-          committee={societyDropModalCommittee}
-          society={societyDropModalSociety}
-          onClose={() => setSocietyDropModal(null)}
-          onAssigned={(slot, msg) => {
-            // Insert already succeeded inside the modal; commit the society
-            // row(s) locally and swap in the real row ids with a silent refetch.
-            applyLocalSocietyAllocation(societyDropModalCommittee, societyDropModalSociety, slot);
-            showFlash('ok', msg);
-            setSelectedSocietyId(null);
-            scheduleReconcile();
-          }}
-        />
-      )}
-
 
       {mode === 'delegations' && (
         <DelegationsView conference={conference} showFlash={showFlash} initialSocietyId={deepDelegationId} />
@@ -4002,7 +2412,10 @@ export default function AssignmentPage() {
       {/* Slot-first assign modal (from a panel's expanded slot list) */}
       {assignModal && assignModalCommittee && (
         <AssignModal
+          key={assignModalCommittee.id}
           committee={assignModalCommittee}
+          moveTargets={assignModal.freeMoveFirst ? sortedCommittees : undefined}
+          onMoveTarget={id => setAssignModal(prev => (prev ? { ...prev, committeeId: id, preSlot: undefined, preSeat: undefined } : prev))}
           unassigned={accepted}
           spread={spread}
           preSelectedSlot={assignModal.preSlot}
@@ -4012,26 +2425,16 @@ export default function AssignmentPage() {
           freeMoveFirst={assignModal.freeMoveFirst}
           pushDraftNotice={pushDraftNotice}
           onClose={() => setAssignModal(null)}
-          onConflict={payload => { setConflict({ committee: assignModalCommittee, ...payload }); setAssignModal(null); }}
+          onConflict={payload => {
+            const { moveFrom, freeMoveFirst } = assignModal;
+            setConflict({ committee: assignModalCommittee, ...payload, move: moveFrom && freeMoveFirst ? { row: moveFrom, committeeId: freeMoveFirst.committeeId } : null });
+            setAssignModal(null);
+          }}
           onAssigned={(app, slot, seat, sentEmail) => {
             // A dragged move freed the old seat inside the modal: drop it here
             // too, recorded like every other free so a stale load cannot bring
             // it back.
-            const moved = assignModal.freeMoveFirst ? assignModal.moveFrom : undefined;
-            if (moved) {
-              setCommittees(prev => prev.map(c => ({
-                ...c,
-                conference_allocations: c.conference_allocations.filter(a => a.id !== moved.id),
-              })));
-              noteLocalMutation(`free:${moved.id}`, {
-                kind: 'free',
-                settled: ++mutSeq.current,
-                at: Date.now(),
-                allocationId: moved.id,
-                committeeId: assignModal.freeMoveFirst?.committeeId ?? null,
-                app: null,
-              });
-            }
+            if (assignModal.moveFrom && assignModal.freeMoveFirst) dropMovedRow({ row: assignModal.moveFrom, committeeId: assignModal.freeMoveFirst.committeeId });
             // Writes already succeeded inside the modal, commit the same
             // change locally and fetch the real row id silently.
             applyLocalAllocation(assignModalCommittee, app, slot, seat, sentEmail, true);
@@ -4045,7 +2448,7 @@ export default function AssignmentPage() {
         <CommitteeOverviewModal
           committee={overviewCommittee}
           history={history}
-          onClose={() => { setOverviewCommitteeId(null); setOverviewSeat(null); }}
+          onClose={() => { setOverviewCommitteeId(null); setOverviewSeat(null); dropCommitteeParam(); }}
           mode={(() => {
             const seatFor = overviewSeat && overviewSeat.committeeId === overviewCommittee.id ? overviewSeat : null;
             const person = seatFor ? accepted.find(a => a.id === seatFor.personId) ?? null : null;
@@ -4065,59 +2468,14 @@ export default function AssignmentPage() {
           })()}
           onRemoveAllocation={handleRemoveAllocation}
           onAssignSlot={(slot, seat) => setAssignModal({ committeeId: overviewCommittee.id, preSlot: slot, preSeat: seat })}
-          onChangeAllocation={async (alloc) => {
-            // "Change seat" moves THIS delegate to a different country within
-            // the same committee. The old row has to be freed before the new
-            // one can be inserted (a delegate can only hold one seat per
-            // committee), so unlike Deallocate this frees the seat WITHOUT
-            // queuing allocation_removed — AssignModal fires a single
-            // allocation_changed once the new seat actually lands.
-            if (!session || !conference) return;
-            const supabase = getAuthedClient(session.access_token);
+          onChangeAllocation={(alloc) => {
+            // The same path as dragging someone: they keep their allocation until a new
+            // one is picked, so closing the pop-up changes nothing.
+            if (alloc.id.startsWith('temp-')) { showFlash('err', 'This allocation is still saving. Try again in a moment.'); return; }
             const committeeId = overviewCommittee.id;
-            // Void a buffered allocation email first, then free the seat and
-            // read back whether they were ever told it (see AssignModal).
-            const voided = alloc.application_id
-              ? await cancelBufferedAllocationEmails(supabase, conference.id, [alloc.application_id])
-              : new Set<string>();
-            const { data: freed, error } = await supabase.from('conference_allocations').delete().eq('id', alloc.id).select('allocation_sent');
-            const freedRow = (freed ?? [])[0] as { allocation_sent?: boolean } | undefined;
-            const told = (freedRow ? !!freedRow.allocation_sent : alloc.allocation_sent) && !(alloc.application_id && voided.has(alloc.application_id));
-            if (error) {
-              showFlash('err', 'Could not free that place.');
-              // Nothing local changed yet, but the delete was aimed at a row id
-              // out of this snapshot and the server refused it. Go and look
-              // rather than leaving a seat on screen that may not be there.
-              scheduleReconcile();
-              return;
-            }
-            if (alloc.application_id) {
-              await supabase.from('applications').update({
-                status: 'accepted', assigned_committee_id: null, assigned_country_code: null, assigned_country_name: null,
-                decided_by: session.user.id, decided_at: new Date().toISOString(),
-              }).eq('id', alloc.application_id);
-            }
-            setCommittees(prev => prev.map(c => c.id === committeeId
-              ? { ...c, conference_allocations: c.conference_allocations.filter(a => a.id !== alloc.id) }
-              : c));
-            // This path used to patch local state and stop there, with no
-            // reconcile at all: a load already in flight simply re-materialised
-            // the seat that was just freed, and closing the assign modal without
-            // picking a new country left the board lying either way. Record the
-            // free (the delete above was awaited, so it is already settled) and
-            // confirm it.
-            noteLocalMutation(`free:${alloc.id}`, {
-              kind: 'free',
-              settled: ++mutSeq.current,
-              at: Date.now(),
-              allocationId: alloc.id,
-              committeeId,
-              app: alloc.application_id ? allocationToApp(alloc) : null,
-            });
             setOverviewCommitteeId(null);
             setOverviewSeat(null);
-            setAssignModal({ committeeId, preApp: allocationToApp(alloc), moveFrom: { ...alloc, allocation_sent: told } });
-            scheduleReconcile();
+            setAssignModal({ committeeId, preApp: allocationToApp(alloc), moveFrom: alloc, freeMoveFirst: { committeeId } });
           }}
         />
       )}
@@ -4147,6 +2505,7 @@ export default function AssignmentPage() {
           slot={conflict.slot}
           seat={conflict.seat}
           sibling={conflict.sibling}
+          move={conflict.move}
           pushDraftNotice={pushDraftNotice}
           onClose={() => setConflict(null)}
           onResolved={(msg, removedSiblingId) => {
@@ -4169,6 +2528,7 @@ export default function AssignmentPage() {
                 app: conflict.sibling.application_id ? allocationToApp(conflict.sibling) : null,
               });
             }
+            if (conflict.move) dropMovedRow(conflict.move);
             applyLocalAllocation(conflict.committee, conflict.app, conflict.slot, conflict.seat, false, true);
             setConflict(null);
             showFlash('ok', msg);
@@ -4178,7 +2538,6 @@ export default function AssignmentPage() {
       )}
 
       {confirmModal}
-      {dragGhost}
 
     </div>
     </AllocationTrailsContext.Provider>

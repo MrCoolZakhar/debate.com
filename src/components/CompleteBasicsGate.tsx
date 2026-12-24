@@ -6,12 +6,11 @@ import { usePathname } from 'next/navigation';
 import { LogOut } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
-import { NEU, OUTFIT, EASE } from '@/components/neu';
-import Portal from '@/components/Portal';
+import { NEU, OUTFIT } from '@/components/neu';
+import CrispButton from '@/components/CrispButton';
 import { CountryField } from '@/components/CountryField';
 import { DatePicker } from '@/components/DatePicker';
-import { useModalEscape } from '@/components/ModalOverlay';
-import { useScrollLock } from '@/hooks/useScrollLock';
+import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT, useModalEscape } from '@/components/ModalOverlay';
 import { GeoGuessNote, useNationalityPrefill } from '@/components/GeoCountryGuess';
 import { getCountryByName } from '@/lib/countries';
 import { ageAt } from '@/lib/age';
@@ -22,8 +21,8 @@ import { useAuthModalOpen } from '@/lib/authModal';
 //
 // Every account needs both: conferences allocate by nationality and several
 // run age rules. E-mail sign-up asks for them, but Google/OAuth creates the
-// account first and only then routes to /auth/onboarding, which a person can
-// simply close. Asking again on the next visit is the only real closure, so
+// account first and only then asks, in the sign-up pop-up, which a person can
+// leave by closing the tab. Asking again on the next visit is the only real closure, so
 // this is mounted in the root layout.
 //
 // Blocking, not dismissable. Sign out is the only other way out. It asks only
@@ -35,8 +34,8 @@ import { useAuthModalOpen } from '@/lib/authModal';
 // CreditsWelcomeGate and SetupReminderGate render nothing while it is
 // 'checking' or 'needed', so no modal ever opens on top of this one.
 //
-// Never shown on EXCLUDED routes: the auth flow (onboarding asks the same
-// thing itself), legal pages, contact and unsubscribe (must stay reachable),
+// Never shown on EXCLUDED routes: the auth flow (the sign-up pop-up asks the
+// same thing itself), legal pages, contact and unsubscribe (must stay reachable),
 // every anonymous live-session surface (a chair must never get a modal over a
 // live committee), the profile page (it has both fields AND account deletion,
 // which must not require handing over a birth date first), and any /apply
@@ -99,7 +98,7 @@ export default function CompleteBasicsGate() {
     }
     if (okForRef.current === uid) return;
     // Not checked on an excluded route. Leaving one re-runs this effect, so a
-    // person who completed /auth/onboarding is re-read and never asked twice.
+    // person who answered there is re-read and never asked twice.
     if (excluded) return;
     if (inFlightRef.current === uid) return;
     inFlightRef.current = uid;
@@ -202,10 +201,8 @@ function CompleteBasicsModal({
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
-  const [hover, setHover] = useState(false);
   const guessed = useNationalityPrefill(nationality, setNationality, missing.nationality);
 
-  useScrollLock(true);
   // Registered with a no-op on purpose. This gate cannot be dismissed, and
   // being top of the shared Escape stack stops a keypress from closing some
   // other dialog hidden behind it.
@@ -213,10 +210,10 @@ function CompleteBasicsModal({
 
   const both = missing.nationality && missing.dob;
   const title = both
-    ? 'Two things before you carry on'
+    ? 'Two Things Before You Carry On'
     : missing.nationality
-      ? 'What is your nationality?'
-      : 'What is your date of birth?';
+      ? 'What Is Your Nationality?'
+      : 'What Is Your Date of Birth?';
   const lead = both
     ? 'Conferences allocate people by nationality, and some set an age range. Without these, an application can be turned down at allocation.'
     : missing.nationality
@@ -270,31 +267,24 @@ function CompleteBasicsModal({
   const busy = saving || signingOut;
 
   return (
-    <Portal>
-      <div
-        role="dialog"
-        aria-modal
-        aria-labelledby="complete-basics-title"
-        aria-describedby="complete-basics-lead"
-        className="fixed inset-0 z-[9000] flex items-center justify-center px-4 py-4"
-        style={{
-          backgroundColor: 'rgba(28,20,16,0.42)',
-          backdropFilter: 'blur(3px)',
-          WebkitBackdropFilter: 'blur(3px)',
-          animation: 'gvBasicsFade 220ms ease',
-        }}
-      >
-        <style>{`@keyframes gvBasicsFade{from{opacity:0}to{opacity:1}}@keyframes gvBasicsPop{from{opacity:0;transform:translateY(10px) scale(0.97)}to{opacity:1;transform:none}}`}</style>
+    // Blocking: no backdrop close, and Escape is swallowed above.
+    <ModalOverlay onClose={() => {}} closeOnEscape={false} dialogRole={null} paddingClassName="px-4 py-10 z-[9000]!">
+        <style>{`@keyframes gvBasicsPop{from{opacity:0;transform:translateY(10px) scale(0.97)}to{opacity:1;transform:none}}`}</style>
 
         <form
           onSubmit={(e) => { e.preventDefault(); void save(); }}
           noValidate
-          className="relative w-full"
+          role="dialog"
+          aria-modal
+          aria-labelledby="complete-basics-title"
+          aria-describedby="complete-basics-lead"
+          className="relative"
           style={{
-            maxWidth: 440,
-            maxHeight: 'calc(100dvh - 32px)',
+            width: 440,
+            maxWidth: 'calc(100vw - 32px)',
+            maxHeight: MODAL_PANEL_MAX_HEIGHT,
             overflowY: 'auto',
-            borderRadius: 26,
+            borderRadius: 28,
             backgroundColor: NEU.surface,
             boxShadow: NEU.out,
             padding: '26px 22px 20px',
@@ -302,9 +292,6 @@ function CompleteBasicsModal({
             animation: 'gvBasicsPop 260ms cubic-bezier(0.2,0.7,0.2,1)',
           }}
         >
-          <p style={{ margin: '0 0 6px', fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase', color: NEU.deepGold }}>
-            Finish your account
-          </p>
           <h2
             id="complete-basics-title"
             style={{ margin: '0 0 8px', fontSize: 22, fontWeight: 900, lineHeight: 1.18, letterSpacing: '-0.01em', color: NEU.ink, textWrap: 'balance' }}
@@ -364,29 +351,9 @@ function CompleteBasicsModal({
             </p>
           )}
 
-          <button
-            type="submit"
-            disabled={busy}
-            onMouseEnter={() => setHover(true)}
-            onMouseLeave={() => setHover(false)}
-            className={`w-full mt-5 rounded-xl active:scale-[0.98] ${FOCUS_RING}`}
-            style={{
-              padding: '14px 20px',
-              backgroundColor: NEU.forest,
-              color: NEU.gold,
-              fontFamily: OUTFIT,
-              fontSize: 13.5,
-              fontWeight: 800,
-              letterSpacing: '0.08em',
-              border: 'none',
-              cursor: saving ? 'wait' : busy ? 'default' : 'pointer',
-              opacity: busy ? 0.7 : 1,
-              boxShadow: hover && !busy ? '0 10px 26px rgba(27,56,40,0.28)' : '0 8px 22px rgba(27,56,40,0.22)',
-              transition: `box-shadow 200ms ${EASE}, transform 140ms ${EASE}`,
-            }}
-          >
-            {saving ? 'SAVING…' : confirmOnly ? 'CONFIRM' : 'SAVE AND CONTINUE'}
-          </button>
+          <CrispButton tone="forest" type="submit" size={50} disabled={busy} className="w-full mt-5">
+            {saving ? 'Saving…' : confirmOnly ? 'Confirm' : 'Save and continue'}
+          </CrispButton>
 
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2" style={{ marginTop: 16 }}>
             <p className="text-xs min-w-0" style={{ margin: 0, color: NEU.inkSoft, overflowWrap: 'anywhere' }}>
@@ -417,7 +384,6 @@ function CompleteBasicsModal({
             </button>
           </div>
         </form>
-      </div>
-    </Portal>
+    </ModalOverlay>
   );
 }

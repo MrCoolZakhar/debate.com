@@ -140,6 +140,8 @@ export async function loadBannerDataUri(
   height: number,
   /** True for a Gavelling listing (`listed_by = 'gavelling'`), whose image may be third party. */
   listing = false,
+  /** 68 suits a photo behind a dark layer; the photo cards show it plain and ask for more. */
+  quality = 68,
 ): Promise<string | null> {
   if (!url) return null;
   const sharp = await loadSharp();
@@ -153,7 +155,7 @@ export async function loadBannerDataUri(
       // `withoutEnlargement: false` on purpose: a small banner should still
       // fill the card rather than sit in a letterbox.
       .resize(width, height, { fit: 'cover', position: 'attention' })
-      .jpeg({ quality: 68, mozjpeg: true, chromaSubsampling: '4:2:0' })
+      .jpeg({ quality, mozjpeg: true, chromaSubsampling: '4:2:0' })
       .toBuffer();
     return `data:image/jpeg;base64,${out.toString('base64')}`;
   } catch {
@@ -167,6 +169,8 @@ export interface LoadedLogo {
   /** `'ivory'` for the usual dark/colourful mark; `'forest'` when the logo is
    *  itself near-white and would vanish on ivory. */
   plate: 'ivory' | 'forest';
+  /** Square art was framed in our circle crop, so it may fill a disc edge to edge (as LogoDisc does). */
+  square: boolean;
 }
 
 /**
@@ -203,16 +207,18 @@ export async function loadLogo(
       .resize(box, box, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
       .png({ compressionLevel: 9 });
 
-    const [png, probe] = await Promise.all([
+    const [png, probe, meta] = await Promise.all([
       normalised.clone().toBuffer(),
       sharp(bytes)
         .resize(24, 24, { fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
         .ensureAlpha()
         .raw()
         .toBuffer(),
+      sharp(bytes).metadata(),
     ]);
+    const ratio = meta.width && meta.height ? Math.max(meta.width, meta.height) / Math.min(meta.width, meta.height) : 2;
 
-    return { dataUri: `data:image/png;base64,${png.toString('base64')}`, plate: plateFor(probe) };
+    return { dataUri: `data:image/png;base64,${png.toString('base64')}`, plate: plateFor(probe), square: ratio < 1.03 };
   } catch {
     return null;
   }

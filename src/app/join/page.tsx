@@ -69,6 +69,7 @@ import { getAuthedClient } from '@/lib/supabase-auth';
 import { useMyAdvisorDelegation } from '@/lib/advisorDelegation';
 import { crisisForRoom } from '@/lib/crisis/api';
 import { refreshCreditsEverywhere } from '@/hooks/useCredits';
+import PersonFace from '@/components/PersonFace';
 
 type JoinMode = 'delegate' | 'chair' | 'advisor';
 
@@ -365,6 +366,7 @@ function JoinPageInner() {
       // handled too. If it cannot be read, fail CLOSED: treat a conference session as every
       // seat reserved and the dais gated, which is exactly the old behaviour.
       const rules = await getSessionJoinRules(upper);
+      if (codeNowRef.current !== upper) return;
       const isConf = rules ? rules.isConference : found.sessionOrigin === 'conference';
       setChairsOpen(rules ? rules.chairsOpen : !isConf);
       setReservedCountries(rules ? rules.reservedCountries : (isConf ? found.delegates.map((d) => d.country) : []));
@@ -380,6 +382,7 @@ function JoinPageInner() {
           `)
           .eq('session_code', upper)
           .maybeSingle();
+        if (codeNowRef.current !== upper) return;
         setConferenceCommittee(confCommittee ? (confCommittee as unknown as ConferenceCommittee) : null);
       } else {
         setConferenceCommittee(null);
@@ -393,10 +396,12 @@ function JoinPageInner() {
     // localStorage store is no longer consulted: nothing live writes it any more, so a hit
     // there could only ever be an old roster or an old chair code.
     getCommitteeRosterByCode(upper).then(async (remote) => {
+      if (codeNowRef.current !== upper) return;
       if (remote) {
         setFoundCommittee(remote);
         void crisisForRoom(upper).then((r) => { if (codeNowRef.current === upper) setCrisisRoom(r); });
         await checkConferenceSession(remote);
+        if (codeNowRef.current !== upper) return;
       } else {
         setFoundCommittee(null);
         setConferenceCommittee(null);
@@ -427,6 +432,9 @@ function JoinPageInner() {
       }
       return;
     }
+
+    // Another code now: an answer still on its way for the old one is dropped.
+    if (base !== prevBase) codeNowRef.current = '';
 
     setError('');
     setLookupFailed(false);
@@ -779,14 +787,7 @@ function JoinPageInner() {
 
   const signInFooter = user ? (
     <div className="flex items-center gap-2.5">
-      {profile?.avatar_url ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={profile.avatar_url} alt="" className="h-6 w-6 flex-shrink-0 rounded-full object-cover" />
-      ) : (
-        <span aria-hidden className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full" style={{ backgroundColor: 'rgba(27,56,40,0.10)', color: C.forest, fontFamily: OUTFIT, fontSize: 10, fontWeight: 800 }}>
-          {(signedInName[0] ?? '?').toUpperCase()}
-        </span>
-      )}
+      <PersonFace name={profile?.display_name || user.email?.split('@')[0]} url={profile?.avatar_url} size={24} />
       <span className="min-w-0 [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 13, color: C.inkSoft }}>
         {t('join_signed_in_as', { name: signedInName })}
       </span>
@@ -818,7 +819,7 @@ function JoinPageInner() {
             href="/create/sessions"
             aria-label={t('join_nav_create')}
             className="inline-flex h-11 items-center gap-1.5 rounded-xl px-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2 active:scale-[0.96]"
-            style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: C.forest, transitionProperty: 'transform, background-color', transitionDuration: '150ms' }}
+            style={{ fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, color: C.forest, transitionProperty: 'transform, background-color', transitionDuration: '150ms' }}
           >
             <Plus size={16} strokeWidth={2.6} />
             <span className="hidden sm:inline">{t('join_nav_create')}</span>
@@ -831,8 +832,8 @@ function JoinPageInner() {
               onClick={goSignIn}
               disabled={authLoading}
               aria-label={t('join_signin_cta')}
-              className="gv-lift inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2 active:scale-[0.96]"
-              style={{ backgroundColor: C.forest, color: C.gold, fontFamily: OUTFIT, fontSize: 13, fontWeight: 800, letterSpacing: '0.05em', textTransform: 'uppercase', cursor: 'pointer', opacity: authLoading ? 0 : 1, transitionProperty: 'opacity, transform, box-shadow' }}
+              className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 hover:brightness-125 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2 active:scale-[0.96]"
+              style={{ backgroundColor: C.forest, color: '#FFFFFF', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)', fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, cursor: 'pointer', opacity: authLoading ? 0 : 1, transitionProperty: 'opacity, transform' }}
             >
               <LogIn size={15} strokeWidth={2.6} />
               {/* Icon only under 400px: "Se connecter" / "Iniciar sesión" pushed the bar off a 360px phone. */}
@@ -921,7 +922,7 @@ function JoinPageInner() {
                       type="button"
                       onClick={() => doLookup(lookupCode.toUpperCase(), mode, splitChairCode(code.trim()).suffix)}
                       className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B2020] focus-visible:ring-offset-2 active:scale-[0.96]"
-                      style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', cursor: 'pointer', color: C.danger, backgroundColor: 'rgba(139,32,32,0.08)' }}
+                      style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, cursor: 'pointer', color: C.danger, backgroundColor: 'rgba(139,32,32,0.08)' }}
                     >
                       <RotateCw size={13} strokeWidth={2.6} />
                       {t('join_retry')}
@@ -1209,7 +1210,7 @@ function JoinPageInner() {
                               minHeight: 44, cursor: 'pointer',
                               backgroundColor: chairNameMode === 'new' ? 'rgba(238,217,138,0.45)' : 'transparent',
                               boxShadow: chairNameMode === 'new' ? 'inset 0 0 0 1.5px rgba(182,135,31,0.5)' : 'inset 0 0 0 1px rgba(27,56,40,0.18)',
-                              color: C.forest, fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase',
+                              color: C.forest, fontFamily: OUTFIT, fontSize: 14, fontWeight: 700,
                               transitionProperty: 'background-color, box-shadow, transform', transitionDuration: '150ms',
                             }}
                           >

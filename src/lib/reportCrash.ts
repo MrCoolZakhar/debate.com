@@ -118,8 +118,10 @@ export function recoverFromStaleDeploy(error: unknown): boolean {
 // Not here on purpose: "Failed to send a request to the Edge Function" / FunctionsFetchError.
 // While the browser is online that is also what a down or broken edge function (checkout)
 // looks like, so it is still reported; offline is dropped above by navigator.onLine.
+// "Connection closed." is React saying the page's own download stopped half way: the visitor left or lost signal
+// (19 times in two months, never the same person; 23 Dec 2026).
 const NETWORK_RE =
-  /Failed to fetch|NetworkError|Network request failed|Load failed|network ?error|ERR_INTERNET_DISCONNECTED|ERR_NETWORK_CHANGED|ERR_NETWORK_IO_SUSPENDED|ERR_CONNECTION_(RESET|CLOSED|REFUSED|TIMED_OUT|ABORTED)|ERR_NAME_NOT_RESOLVED|ERR_TIMED_OUT|AuthRetryableFetchError|The network connection was lost|The Internet connection appears to be offline|\btimed out\b|TimeoutError|ETIMEDOUT|ECONNRESET/i;
+  /^Connection closed\.?$|\bError: Connection closed\.|Failed to fetch|NetworkError|Network request failed|Load failed|network ?error|ERR_INTERNET_DISCONNECTED|ERR_NETWORK_CHANGED|ERR_NETWORK_IO_SUSPENDED|ERR_CONNECTION_(RESET|CLOSED|REFUSED|TIMED_OUT|ABORTED)|ERR_NAME_NOT_RESOLVED|ERR_TIMED_OUT|AuthRetryableFetchError|The network connection was lost|The Internet connection appears to be offline|\btimed out\b|TimeoutError|ETIMEDOUT|ECONNRESET/i;
 
 const ABORT_RE =
   /AbortError|The user aborted a request|signal is aborted|The operation was aborted|Request aborted|aborted without reason|Fetch is aborted/i;

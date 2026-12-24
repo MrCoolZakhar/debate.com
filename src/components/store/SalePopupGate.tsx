@@ -69,7 +69,7 @@ const POP_CSS = `
 .gv-sp-cd-box{flex:1 1 0;min-width:0;padding:10px 6px 8px;border-radius:12px;background:#1B3828;color:#F6F2E8;text-align:center}
 .gv-sp-cd-n{display:block;font-size:26px;font-weight:900;line-height:1;font-variant-numeric:tabular-nums}
 .gv-sp-cd-w{display:block;margin-top:5px;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;opacity:.8}
-.gv-sp-go{display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;background:#0E0F0D;color:#F6F2E8;font-size:16px;font-weight:800;text-decoration:none;margin-top:4px}
+.gv-sp-go{display:flex;align-items:center;justify-content:center;height:52px;border-radius:14px;background:#0E0F0D;color:#F6F2E8;font-size:16px;font-weight:700;text-decoration:none;margin-top:4px}
 .gv-sp-go:hover{background:#22251F}
 .gv-sp-later{align-self:center;background:none;border:0;padding:4px;font-size:14px;font-weight:600;color:#4A4C44;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .gv-sp-later:hover{color:#0E0F0D}

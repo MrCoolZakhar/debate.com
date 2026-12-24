@@ -9,7 +9,7 @@
 // depends on the thing that just broke is not a fallback.
 
 import { useEffect } from 'react';
-import { reportCrash, recoverFromStaleDeploy } from '@/lib/reportCrash';
+import { isStaleDeployError, reportCrash, recoverFromStaleDeploy } from '@/lib/reportCrash';
 import MaintenanceCard from '@/components/MaintenanceCard';
 
 const SYSTEM_FONT =
@@ -39,7 +39,11 @@ export default function GlobalError({
             justifyContent: 'center', padding: '24px', boxSizing: 'border-box',
           }}
         >
-          <MaintenanceCard fontFamily={SYSTEM_FONT} digest={error?.digest} onRetry={reset} />
+          <MaintenanceCard fontFamily={SYSTEM_FONT} digest={error?.digest} onRetry={() => {
+            // reset() asks for the same missing file again; only a reload fetches the current build (as in error.tsx).
+            if (isStaleDeployError(error)) window.location.reload();
+            else reset();
+          }} />
         </div>
       </body>
     </html>

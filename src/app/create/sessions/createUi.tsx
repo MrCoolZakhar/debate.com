@@ -38,9 +38,6 @@ export const INPUT_CLS =
   'shadow-[inset_0_0_0_1px_rgba(27,56,40,0.16)] focus:outline-none ' +
   'focus:shadow-[inset_0_0_0_2px_#1B3828,0_0_0_4px_rgba(27,56,40,0.08)] transition-[box-shadow] duration-150';
 
-const GRAIN =
-  `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23grain)' opacity='1'/%3E%3C/svg%3E")`;
-
 /** Keyframes for the live preview. Off under reduced motion. */
 export function CreateStyles() {
   return (
@@ -51,7 +48,7 @@ export function CreateStyles() {
       .create-count-in { animation: create-count-in 220ms cubic-bezier(0.2,0,0,1) both; }
       .create-start { transition-property: transform, box-shadow, background-color; transition-duration: 180ms; transition-timing-function: cubic-bezier(0.2,0,0,1); }
       @media (hover: hover) {
-        .create-start.is-ready:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(238,217,138,0.28), inset 0 0 0 1px rgba(238,217,138,0.22), 0 4px 8px rgba(27,56,40,0.18), 0 18px 36px rgba(27,56,40,0.30) !important; }
+        .create-start.is-ready:hover { background-color: #234733 !important; }
       }
       .create-start.is-ready:active { transform: scale(0.96); }
       /* One screen needs about 680px of height (18 Sep 2026: the paste field runs to the foot
@@ -263,26 +260,24 @@ export function StartSessionButton({ label, sub, state, onClick }: {
       disabled={creating}
       className={`create-start group relative flex w-full flex-col items-center justify-center overflow-hidden px-6 text-center focus:outline-none focus-visible:shadow-[0_0_0_3px_#EDE7D8,0_0_0_5px_#1B3828] ${ready ? 'is-ready active:scale-[0.96]' : ''}`}
       style={{
-        minHeight: 64, borderRadius: 20,
+        minHeight: 64, borderRadius: 18,
         backgroundColor: blocked ? 'rgba(27,56,40,0.06)' : C.forest,
-        backgroundImage: blocked ? undefined : 'linear-gradient(135deg, #2E6446 0%, #1F4230 42%, #1B3828 62%, #122A1D 100%)',
         boxShadow: blocked
           ? 'inset 0 0 0 1.5px rgba(27,56,40,0.14)'
-          : 'inset 0 1px 0 rgba(238,217,138,0.22), inset 0 0 0 1px rgba(238,217,138,0.14), 0 2px 4px rgba(27,56,40,0.16), 0 12px 28px rgba(27,56,40,0.26)',
+          : 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4), 0 14px 28px -10px rgba(16,34,24,0.5)',
         cursor: blocked ? 'not-allowed' : creating ? 'progress' : 'pointer',
       }}
     >
-      {!blocked && <span aria-hidden className="pointer-events-none absolute inset-0" style={{ backgroundImage: GRAIN, backgroundSize: '300px 300px', mixBlendMode: 'overlay', opacity: 0.08 }} />}
       <span className="relative flex max-w-full items-center justify-center gap-2 py-2.5">
-        {creating && <Loader2 size={18} strokeWidth={2.6} className="shrink-0 animate-spin" style={{ color: C.gold }} aria-hidden />}
+        {creating && <Loader2 size={18} strokeWidth={2.6} className="shrink-0 animate-spin" style={{ color: '#FFFFFF' }} aria-hidden />}
         {blocked && <Lock size={15} strokeWidth={2.4} className="shrink-0" style={{ color: C.muted }} aria-hidden />}
         <span className="flex min-w-0 flex-col items-center">
-          <span className="max-w-full truncate" style={{ fontFamily: OUTFIT, fontSize: 18, fontWeight: 800, letterSpacing: '0.01em', lineHeight: 1.2, color: blocked ? C.forest : C.gold }}>
+          <span className="max-w-full [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 18, fontWeight: 700, lineHeight: 1.2, color: blocked ? C.forest : '#FFFFFF' }}>
             {label}
           </span>
           {sub && (
             // Wraps, never cut: it names what is missing (a chair name or a delegation).
-            <span className="max-w-full text-center [overflow-wrap:anywhere] [text-wrap:balance]" style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 600, lineHeight: 1.3, marginTop: 2, color: blocked ? C.inkSoft : 'rgba(237,231,216,0.72)' }}>
+            <span className="max-w-full text-center [overflow-wrap:anywhere] [text-wrap:balance]" style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 600, lineHeight: 1.3, marginTop: 2, color: blocked ? C.inkSoft : 'rgba(255,255,255,0.78)' }}>
               {sub}
             </span>
           )}

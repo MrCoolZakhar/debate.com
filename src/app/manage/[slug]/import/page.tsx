@@ -2,28 +2,29 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Check, AlertTriangle, Mail, Loader2, CheckCircle2, UserCheck, ArrowLeft, Pencil, X } from 'lucide-react';
-import { useManage, type Conference } from '@/app/manage/[slug]/layout';
+import { AlertTriangle, Mail, ArrowLeft } from 'lucide-react';
+import { useManage } from '@/app/manage/[slug]/layout';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { openCreditsPopup } from '@/lib/purchasePopup';
 import { IMPORTS_PAID_LAUNCH, importsArePaid, isChargedImportRole, isImportCreditsError, readImportQuote, transferIntoConference } from './importQuote';
 import { GavellingImportPopup, type ImportInvoice } from './ImportCheckout';
-import { useConfirmModal, type ConfirmModalConfig, type ConfirmModalResult } from '@/components/ConfirmModal';
-import { GoldWord } from '@/components/BrandHeading';
-import { NEU, NEU_GRADIENTS, NeuCard, NeuIconDisc } from '@/components/neu';
+import { useConfirmModal } from '@/components/ConfirmModal';
 import {
-  buildImportTemplateWorkbook, parseImportFile, classifyImportRows,
+  buildImportTemplateWorkbook, parseImportFile, classifyImportRows, MAX_IMPORT_PEOPLE,
   type ClassifiedImportRow, type CommitteeLite, type ImportableRole, type RosterSlot,
   type ExistingApplication, type ParsedImportRow, type TemplateCommittee,
 } from '@/lib/applicantImport';
 import { queueImportJoinInviteEmails } from '@/lib/emailEvents';
 import { friendlyError } from '@/lib/friendlyError';
-import { asciiEmailSuggestion } from '@/lib/emailAscii';
+import { looksLikeSameDelegation } from '@/lib/similarDelegations';
+import { chunk, fetchAllRows } from '@/lib/fetchAllRows';
+import { notifyErr } from '@/lib/appNotify';
 import {
-  AMBER, BigCount, GREEN, IMPORT_CSS, ImportDropZone, ImportReview, OUTFIT, RED, roleLabel,
+  AMBER, IMPORT_CSS, ImportDropZone, ImportReview, RED,
   type ImportFilter, type ResultRow,
 } from './importView';
+import ImportedPeople from './ImportedPeople';
 
 
 // ── Pool accounting (mirrors applications/page.tsx) ─────────────────────────
@@ -61,14 +62,32 @@ interface DbContext {
   existingAllocations: Set<string>;
   committeeSlots: Map<string, RosterSlot[]>;
   existingByEmail: Map<string, { role: string; name: string | null }[]>;
+  /** The names of the delegations the conference already has. */
+  delegations: string[];
 }
 
+/** New people written in one request. */
+const IMPORT_PART = 50;
+
+/** People who were turned down or pulled out are never invited again. */
+const NOT_COMING = '(rejected,withdrawn,not-attending)';
+
+/** The conference itself could not be read: nothing wrong with the file. */
+class ContextReadError extends Error {}
+
 async function loadContext(supabase: ReturnType<typeof getAuthedClient>, conferenceId: string): Promise<DbContext> {
-  const [{ data: committees }, { data: apps }, { data: allocs }] = await Promise.all([
+  // Paged: one request stops silently at 1,000 rows, and a short list here means
+  // duplicate people and countries "not in the committee".
+  const [committeesRes, appsRes, allocsRes, societiesRes] = await Promise.all([
     supabase.from('conference_committees').select('id, name, abbreviation, delegation_size').eq('conference_id', conferenceId),
-    supabase.from('applications').select('id, role, status, invited_email, invited_name, society_id, profiles(email, display_name)').eq('conference_id', conferenceId),
-    supabase.from('conference_allocations').select('application_id, conference_committee_id, country_code, country_name, seat').eq('conference_id', conferenceId),
+    fetchAllRows((from, to) => supabase.from('applications').select('id, role, status, invited_email, invited_name, society_id, profiles(email, display_name)').eq('conference_id', conferenceId).order('id').range(from, to)),
+    fetchAllRows((from, to) => supabase.from('conference_allocations').select('application_id, conference_committee_id, country_code, country_name, seat').eq('conference_id', conferenceId).order('id').range(from, to)),
+    fetchAllRows((from, to) => supabase.from('societies').select('name').eq('conference_id', conferenceId).order('id').range(from, to)),
   ]);
+  if (committeesRes.error || appsRes.error || allocsRes.error || societiesRes.error) throw new ContextReadError();
+  const committees = committeesRes.data;
+  const apps = appsRes.data;
+  const allocs = allocsRes.data;
 
   const allocRows = (allocs ?? []) as {
     application_id: string | null; conference_committee_id: string; country_code: string;
@@ -102,6 +121,7 @@ async function loadContext(supabase: ReturnType<typeof getAuthedClient>, confere
       countryName: al?.country_name ?? null,
       seat: al?.seat ?? null,
       hasSociety: !!a.society_id,
+      notPaid: a.status === 'payment_pending',
     });
   }
 
@@ -116,17 +136,45 @@ async function loadContext(supabase: ReturnType<typeof getAuthedClient>, confere
   const committeeIds = ((committees ?? []) as CommitteeLite[]).map(c => c.id);
   const committeeSlots = new Map<string, RosterSlot[]>();
   if (committeeIds.length > 0) {
-    const { data: slots } = await supabase
+    const { data: slots, error: slotsError } = await fetchAllRows((from, to) => supabase
       .from('committee_country_slots')
       .select('conference_committee_id, country_code, country_name, delegation_size')
-      .in('conference_committee_id', committeeIds);
+      .in('conference_committee_id', committeeIds)
+      .order('id')
+      .range(from, to));
+    if (slotsError) throw new ContextReadError();
     for (const s of (slots ?? []) as { conference_committee_id: string; country_code: string; country_name: string; delegation_size: number | null }[]) {
       if (!committeeSlots.has(s.conference_committee_id)) committeeSlots.set(s.conference_committee_id, []);
       committeeSlots.get(s.conference_committee_id)!.push({ country_code: s.country_code, country_name: s.country_name, delegation_size: s.delegation_size });
     }
   }
 
-  return { committees: (committees ?? []) as CommitteeLite[], existingByEmailRole, existingAllocations, committeeSlots, existingByEmail };
+  return { committees: (committees ?? []) as CommitteeLite[], existingByEmailRole, existingAllocations, committeeSlots, existingByEmail, delegations: (societiesRes.data as { name: string | null }[]).map(s => s.name ?? '').filter(Boolean) };
+}
+
+/** A new delegation name in the file that looks like another one: `use` is the name to keep. */
+interface DelegationClash { name: string; use: string; exists: boolean }
+
+function delegationClashes(rows: ClassifiedImportRow[], existing: string[]): DelegationClash[] {
+  const key = (n: string) => n.trim().toLowerCase();
+  const have = new Set(existing.map(key));
+  // The file's NEW names, the ones with the most people first.
+  const count = new Map<string, { name: string; n: number }>();
+  for (const r of rows) {
+    const name = r.cls === 'error' ? null : r.resolved.societyName;
+    if (!name || have.has(key(name))) continue;
+    const c = count.get(key(name)) ?? { name, n: 0 };
+    c.n++;
+    count.set(key(name), c);
+  }
+  const fresh = [...count.values()].sort((a, b) => b.n - a.n).map(c => c.name);
+  const out: DelegationClash[] = [];
+  fresh.forEach((name, i) => {
+    const known = existing.find(e => looksLikeSameDelegation(name, e));
+    const twin = known ?? fresh.slice(0, i).find(f => looksLikeSameDelegation(name, f));
+    if (twin) out.push({ name, use: twin, exists: !!known });
+  });
+  return out;
 }
 
 // ── Page ─────────────────────────────────────────────────────────────────────
@@ -188,13 +236,14 @@ export default function ImportPage() {
   const loadUnclaimedCount = useCallback(async () => {
     if (!conferenceId || !accessToken) return;
     const supabase = getAuthedClient(accessToken);
-    const { count } = await supabase
+    const { count, error } = await supabase
       .from('applications')
       .select('id', { count: 'exact', head: true })
       .eq('conference_id', conferenceId)
       .is('user_id', null)
-      .not('invited_email', 'is', null);
-    setUnclaimedCount(count ?? 0);
+      .not('invited_email', 'is', null)
+      .not('status', 'in', NOT_COMING);
+    if (!error) setUnclaimedCount(count ?? 0);
   }, [conferenceId, accessToken]);
 
   useEffect(() => { loadUnclaimedCount(); }, [loadUnclaimedCount]);
@@ -205,19 +254,27 @@ export default function ImportPage() {
   const loadOrphanAllocations = useCallback(async () => {
     if (!conferenceId || !accessToken) return;
     const supabase = getAuthedClient(accessToken);
-    const { data: candidates } = await supabase
+    // Whole lists, and nothing on a failed read: a short answer here offered to "repair" allocations
+    // that are fine, and repairing one of those takes the person's allocation away.
+    const { data: candidates, error } = await fetchAllRows((from, to) => supabase
       .from('applications')
       .select('id, assigned_committee_id, assigned_country_code, assigned_country_name')
       .eq('conference_id', conferenceId)
       .is('user_id', null)
-      .not('assigned_committee_id', 'is', null);
+      .not('assigned_committee_id', 'is', null)
+      .order('id')
+      .range(from, to));
+    if (error) return;
     const rows = (candidates ?? []) as OrphanAllocationRow[];
     if (rows.length === 0) { setOrphanRows([]); return; }
-    const { data: allocs } = await supabase
+    const { data: allocs, error: allocsError } = await fetchAllRows((from, to) => supabase
       .from('conference_allocations')
       .select('application_id')
       .eq('conference_id', conferenceId)
-      .in('application_id', rows.map(r => r.id));
+      .not('application_id', 'is', null)
+      .order('id')
+      .range(from, to));
+    if (allocsError) return;
     const covered = new Set(((allocs ?? []) as { application_id: string | null }[]).map(a => a.application_id));
     setOrphanRows(rows.filter(r => !covered.has(r.id)));
   }, [conferenceId, accessToken]);
@@ -273,9 +330,11 @@ export default function ImportPage() {
         const { data: cs } = await supabase.from('conference_committees')
           .select('id, name, abbreviation, delegation_size').eq('conference_id', conference.id);
         const list = (cs ?? []) as { id: string; name: string; abbreviation: string | null; delegation_size: number | null }[];
-        const { data: sl } = list.length === 0 ? { data: [] } : await supabase.from('committee_country_slots')
+        const { data: sl } = list.length === 0 ? { data: [] } : await fetchAllRows((from, to) => supabase.from('committee_country_slots')
           .select('conference_committee_id, country_name, delegation_size, is_observer')
-          .in('conference_committee_id', list.map(c => c.id));
+          .in('conference_committee_id', list.map(c => c.id))
+          .order('id')
+          .range(from, to));
         const slots = (sl ?? []) as { conference_committee_id: string; country_name: string; delegation_size: number | null; is_observer: boolean | null }[];
         committees = list.map(c => ({
           name: c.name, abbreviation: c.abbreviation, delegation_size: c.delegation_size ?? 1,
@@ -285,7 +344,7 @@ export default function ImportPage() {
     } catch {
       committees = []; // the template still downloads, with an empty Committees sheet
     }
-    const buf = buildImportTemplateWorkbook(committees);
+    const buf = await buildImportTemplateWorkbook(committees);
     const blob = new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -312,6 +371,11 @@ export default function ImportPage() {
         setPhase('upload');
         return;
       }
+      if (rows.length > MAX_IMPORT_PEOPLE) {
+        setFileError(`This file has ${rows.length} people. Import up to ${MAX_IMPORT_PEOPLE} at a time: split it into smaller files and bring them in one after another.`);
+        setPhase('upload');
+        return;
+      }
       const supabase = getAuthedClient(session.access_token);
       const ctx = await loadContext(supabase, conference.id);
       const classified = classifyImportRows(rows, ctx);
@@ -325,8 +389,10 @@ export default function ImportPage() {
       setFilter('all');
       setConfirming(false);
       setPhase('preview');
-    } catch {
-      setFileError('Could not read that file. Make sure it\'s a valid .csv or .xlsx.');
+    } catch (e) {
+      setFileError(e instanceof ContextReadError
+        ? 'Your conference could not be read just now. Try the file again in a moment.'
+        : 'Could not read that file. Make sure it\'s a valid .csv or .xlsx.');
       setPhase('upload');
     }
   }
@@ -341,6 +407,16 @@ export default function ImportPage() {
   function applyRowFix(rowNumber: number, patch: Partial<ParsedImportRow>) {
     if (!dbContext) return;
     const next = rawRows.map(r => (r.rowNumber === rowNumber ? { ...r, ...patch } : r));
+    setRawRows(next);
+    setClassifiedRows(classifyImportRows(next, dbContext));
+    setConfirming(false);
+  }
+
+  /** Two spellings of one delegation: every row of the first takes the second's name. */
+  function mergeDelegationName(from: string, to: string) {
+    if (!dbContext) return;
+    const key = from.trim().toLowerCase();
+    const next = rawRows.map(r => (r.delegation.trim().toLowerCase() === key ? { ...r, delegation: to } : r));
     setRawRows(next);
     setClassifiedRows(classifyImportRows(next, dbContext));
     setConfirming(false);
@@ -373,20 +449,36 @@ export default function ImportPage() {
     const societyMap = new Map<string, string>(); // normalizedName -> id
     if (uniqueNames.length > 0) {
       const normalizedNames = uniqueNames.map(n => n.trim().toLowerCase());
-      const { data: existingSocieties } = await supabase
-        .from('societies')
-        .select('id, name_normalized')
-        .eq('conference_id', conference.id)
-        .in('name_normalized', normalizedNames);
-      for (const s of (existingSocieties ?? []) as { id: string; name_normalized: string }[]) {
-        societyMap.set(s.name_normalized, s.id);
+      for (const part of chunk(normalizedNames, 50)) {
+        const { data: existingSocieties, error: readError } = await supabase
+          .from('societies')
+          .select('id, name_normalized')
+          .eq('conference_id', conference.id)
+          .in('name_normalized', part);
+        // A delegation we could not look up must never be made a second time.
+        if (readError) {
+          const note = friendlyError(readError, 'Your delegations could not be read, so nothing was imported. Please try again.');
+          setResultRows(classifiedRows.map(r => ({ row: r, outcome: 'skipped' as const, note: r.cls === 'error' ? r.reasons.join(' ') : note })));
+          return;
+        }
+        for (const s of (existingSocieties ?? []) as { id: string; name_normalized: string }[]) {
+          societyMap.set(s.name_normalized, s.id);
+        }
       }
-      const missing = uniqueNames.filter(n => !societyMap.has(n.trim().toLowerCase()));
+      // One per name, however its capitals are typed ("LUMS" and "Lums" are one delegation).
+      const missing = [...new Map(uniqueNames.map(n => [n.trim().toLowerCase(), n.trim()] as const)).entries()]
+        .filter(([key]) => !societyMap.has(key)).map(([, name]) => name);
       if (missing.length > 0) {
-        const { data: inserted } = await supabase
+        const { data: inserted, error: societyError } = await supabase
           .from('societies')
           .insert(missing.map(n => ({ conference_id: conference.id, name: n, name_normalized: n.trim().toLowerCase() })))
           .select('id, name_normalized');
+        // Never import people without the delegation their file names.
+        if (societyError) {
+          const note = friendlyError(societyError, 'The delegations could not be made, so nothing was imported. Please try again.');
+          setResultRows(classifiedRows.map(r => ({ row: r, outcome: 'skipped' as const, note: r.cls === 'error' ? r.reasons.join(' ') : note })));
+          return;
+        }
         for (const s of (inserted ?? []) as { id: string; name_normalized: string }[]) {
           societyMap.set(s.name_normalized, s.id);
         }
@@ -431,32 +523,47 @@ export default function ImportPage() {
       return;
     }
 
-    if (insertRows.length > 0) {
-      const { error: insertError } = await supabase.from('applications').insert(insertRows);
-      if (insertError) {
+    // In parts of 50: every new person also gets an invoice, so one write of a thousand people runs
+    // past the database's time limit and none of them come in. A refused part says so on its own
+    // rows, and the file can simply be imported again: whoever came in is recognised.
+    const failedRows = new Set<ClassifiedImportRow>();
+    let stopNote: string | null = null;
+    for (let i = 0; i < insertRows.length; i += IMPORT_PART) {
+      let note: string | null = stopNote;
+      if (!note) {
+        const { error: insertError }: { error: { message: string } | null } = await supabase.from('applications').insert(insertRows.slice(i, i + IMPORT_PART));
+        if (!insertError) continue;
+        note = friendlyError(insertError, 'This person was not imported. Import the file again to retry.');
         // The conference ran out of credits between the quote and the insert
         // (applications_organizer_import_charge): say so, with the way to the
-        // Store, and import nothing else.
-        const note = friendlyError(insertError, 'Import failed. Please try again.');
-        if (isImportCreditsError(insertError)) setImportBlocked(note);
-        for (const r of toCreate) {
-          results.push({ row: r, outcome: 'skipped', note });
-        }
-        // Updates are independent of the insert, so they still run below.
-        toCreate.length = 0;
+        // Store, and import nobody else.
+        if (isImportCreditsError(insertError)) { setImportBlocked(note); stopNote = note; }
+      }
+      for (const r of toCreate.slice(i, i + IMPORT_PART)) {
+        failedRows.add(r);
+        results.push({ row: r, outcome: 'skipped', note });
       }
     }
+    // Updates are independent of the inserts, so they still run below.
+    const created = toCreate.filter(r => !failedRows.has(r));
+    toCreate.length = 0;
+    toCreate.push(...created);
 
     // Re-select to map row -> real application id (email+role pair is unique per conference).
     const emails = Array.from(new Set(toCreate.map(r => r.resolved.email)));
-    const { data: createdApps } = await supabase
-      .from('applications')
-      .select('id, invited_email, role')
-      .eq('conference_id', conference.id)
-      .in('invited_email', emails);
     const appIdByKey = new Map<string, string>();
-    for (const a of (createdApps ?? []) as { id: string; invited_email: string; role: string }[]) {
-      appIdByKey.set(`${a.invited_email.toLowerCase()}|${a.role}`, a.id);
+    // In parts: hundreds of emails in one request are refused.
+    for (const part of chunk(emails, 100)) {
+      const readPart = () => supabase
+        .from('applications')
+        .select('id, invited_email, role')
+        .eq('conference_id', conference.id)
+        .in('invited_email', part);
+      let res = await readPart();
+      if (res.error) res = await readPart();
+      for (const a of (res.data ?? []) as { id: string; invited_email: string; role: string }[]) {
+        appIdByKey.set(`${a.invited_email.toLowerCase()}|${a.role}`, a.id);
+      }
     }
     // Re-imported rows already know their application id from the dry run.
     for (const r of toUpdate) {
@@ -486,6 +593,7 @@ export default function ImportPage() {
     // cannot wipe a delegation. Payment is deliberately untouched here —
     // marking paid now settles invoices as a side effect, which a spreadsheet
     // should not be able to trigger.
+    const updateFailed = new Set<string>();
     for (const r of toUpdate) {
       if (r.noop || !r.existingId) continue;
       const patch: Record<string, unknown> = {};
@@ -494,8 +602,16 @@ export default function ImportPage() {
         const societyId = societyMap.get(r.resolved.societyName.trim().toLowerCase());
         if (societyId) { patch.society_id = societyId; patch.is_independent = false; }
       }
+      // They applied themselves and had not paid: importing them is the organiser's yes, so their
+      // application leaves Not sent and shows with everyone else.
+      if (r.bringsIn && acceptMode === 'accepted') {
+        patch.status = 'accepted';
+        patch.decided_by = session.user.id;
+        patch.decided_at = new Date().toISOString();
+      }
       if (Object.keys(patch).length > 0) {
-        await supabase.from('applications').update(patch).eq('id', r.existingId);
+        const { data: patched, error } = await supabase.from('applications').update(patch).eq('id', r.existingId).select('id');
+        if (error || !patched?.length) updateFailed.add(r.existingId);
       }
     }
 
@@ -503,22 +619,27 @@ export default function ImportPage() {
     // 4 Dec 2026: CASMUN's 41 paid delegates showed unpaid). payment_status is
     // only an access flag; money is the ledger, so each new paid row's own
     // fee (the invoice the database created on insert) is recorded through
-    // mark_invoices_paid, the one way manual money is written. Only new rows:
-    // a re-import never touches money (3b). A failure is said on the row.
-    const paidAppIds = toCreate
+    // mark_invoices_paid, the one way manual money is written. Only new rows
+    // and people whose own unpaid application this import accepted: any other
+    // re-import never touches money (3b). A failure is said on the row.
+    const paidAppIds = [...toCreate, ...toUpdate.filter(r => r.bringsIn && acceptMode === 'accepted' && r.existingId && !updateFailed.has(r.existingId))]
       .filter(r => r.resolved.paymentStatus === 'paid' && r.resolved.role)
       .map(r => appIdByKey.get(`${r.resolved.email}|${r.resolved.role}`))
       .filter((id): id is string => !!id);
     const paymentNotes = new Map<string, string>();
     if (paidAppIds.length > 0) {
-      const { data: feeRows, error: feeErr } = await supabase
-        .from('invoices')
-        .select('id, application_id')
-        .in('application_id', paidAppIds)
-        .in('kind', ['role_fee', 'app_fee'])
-        .eq('status', 'open');
-      const feeIds = ((feeRows ?? []) as { id: string; application_id: string }[]).map(f => f.id);
-      let failed: string | null = feeErr ? friendlyError(feeErr, 'Could not record the payment.') : null;
+      const feeIds: string[] = [];
+      let failed: string | null = null;
+      for (const part of chunk(paidAppIds, 100)) {
+        const { data: feeRows, error: feeErr } = await supabase
+          .from('invoices')
+          .select('id, application_id')
+          .in('application_id', part)
+          .in('kind', ['role_fee', 'app_fee'])
+          .eq('status', 'open');
+        if (feeErr) { failed = friendlyError(feeErr, 'Could not record the payment.'); break; }
+        for (const f of (feeRows ?? []) as { id: string }[]) feeIds.push(f.id);
+      }
       for (let i = 0; !failed && i < feeIds.length; i += 500) {
         const { data: res, error } = await supabase.rpc('mark_invoices_paid', {
           p_invoice_ids: feeIds.slice(i, i + 500), p_method: 'other', p_note: 'Paid before the import',
@@ -531,25 +652,35 @@ export default function ImportPage() {
     }
 
     // 4. Allocations for rows with a resolved committee + country.
-    for (const r of importable) {
-      if (!r.resolved.role) continue;
+    // Several at a time: each row takes its own place, and one by one a thousand people took minutes.
+    const seatOne = async (r: ClassifiedImportRow) => {
+      if (!r.resolved.role) return;
       // Rows whose insert failed above were dropped from toCreate.
-      if (r.mode === 'create' && !toCreate.includes(r)) continue;
+      if (r.mode === 'create' && !toCreate.includes(r)) return;
       if (r.noop) {
         results.push({ row: r, outcome: 'unchanged', note: r.reasons.join(' ') || null });
-        continue;
+        return;
       }
       // "Normal flow" mode means a brand-new row must come out of the import
       // still submitted, no matter what the spreadsheet named — allocating a
       // committee/country is itself a decision, so it's skipped entirely here.
       if (acceptMode === 'submitted' && r.mode === 'create') {
         results.push({ row: r, outcome: 'imported', note: null });
-        continue;
+        return;
+      }
+      // Not accepting on import: their own unpaid application stays where it is, with no allocation.
+      if (acceptMode === 'submitted' && r.bringsIn) {
+        results.push({ row: r, outcome: 'unchanged', note: 'They already applied and have not paid yet' });
+        return;
       }
       const appId = appIdByKey.get(`${r.resolved.email}|${r.resolved.role}`);
+      if (appId && updateFailed.has(appId)) {
+        results.push({ row: r, outcome: 'skipped', note: 'This person could not be updated. Import the file again to retry.' });
+        return;
+      }
       if (!appId) {
         results.push({ row: r, outcome: 'skipped', note: 'Could not locate the created application.' });
-        continue;
+        return;
       }
       if (!r.resolved.committeeId || !r.resolved.countryCode || !r.resolved.countryName) {
         results.push({
@@ -557,7 +688,7 @@ export default function ImportPage() {
           outcome: r.mode === 'update' ? 'updated' : r.cls === 'warning' ? 'imported-no-allocation' : 'imported',
           note: r.cls === 'warning' ? r.reasons.join(' ') : null,
         });
-        continue;
+        return;
       }
       const { error: allocError } = await supabase.from('conference_allocations').insert({
         conference_id: conference.id,
@@ -575,17 +706,30 @@ export default function ImportPage() {
           outcome: 'imported-no-allocation',
           note: allocError.code === '23505' ? 'Country was allocated to someone else in the meantime.' : friendlyError(allocError, 'Allocation failed. Please try again.'),
         });
-        continue;
+        return;
       }
-      await supabase.from('applications').update({
+      const { data: seated, error: seatedError } = await supabase.from('applications').update({
         status: 'assigned',
         assigned_committee_id: r.resolved.committeeId,
         assigned_country_code: r.resolved.countryCode,
         assigned_country_name: r.resolved.countryName,
         decided_by: session.user.id, decided_at: new Date().toISOString(),
-      }).eq('id', appId);
+      }).eq('id', appId).select('id');
+      // The allocation is in, the application did not follow: never report that as done.
+      if (seatedError || !seated?.length) {
+        results.push({
+          row: r,
+          outcome: 'imported-no-allocation',
+          note: seatedError ? friendlyError(seatedError, 'The application could not be updated. Check this person in Applications.') : 'The application could not be updated. Check this person in Applications.',
+        });
+        return;
+      }
       results.push({ row: r, outcome: r.mode === 'update' ? 'updated' : 'imported', note: null });
-    }
+    };
+    const queue = [...importable];
+    await Promise.all(Array.from({ length: 5 }, async () => {
+      for (let r = queue.shift(); r; r = queue.shift()) await seatOne(r);
+    }));
 
     // Auto-send the personal claim invite for every NEWLY CREATED row that
     // actually landed (with or without an allocation). Updates and no-ops are
@@ -611,7 +755,7 @@ export default function ImportPage() {
 
     for (const res of results) {
       const note = paymentNotes.get(appIdByKey.get(`${res.row.resolved.email}|${res.row.resolved.role}`) ?? '');
-      if (note && res.row.mode === 'create') res.note = res.note ? `${res.note} ${note}` : note;
+      if (note) res.note = res.note ? `${res.note} ${note}` : note;
     }
     setResultRows(results.sort((a, b) => a.row.rowNumber - b.row.rowNumber));
     await loadUnclaimedCount();
@@ -762,29 +906,36 @@ export default function ImportPage() {
     });
   }
 
-  async function handleSendInvites() {
+  async function handleSendInvites(count: number) {
     if (!conference || !session || sendingInvites) return;
     const { confirmed } = await confirm({
-      title: `Send ${unclaimedCount} Gavelling Invite${unclaimedCount === 1 ? '' : 's'}?`,
-      body: 'Each unclaimed imported applicant gets an email with their personal invitation link. Their registration attaches automatically when they claim it, whichever email address they sign up with.',
+      title: `Send ${count} Gavelling Invite${count === 1 ? '' : 's'}?`,
+      body: 'Everyone who has not joined yet gets an email with their personal invitation link, except anyone rejected, withdrawn or not attending. Their registration attaches automatically when they claim it, whichever email address they sign up with.',
       confirmLabel: 'Send invites',
     });
     if (!confirmed) return;
     setSendingInvites(true);
     try {
       const supabase = getAuthedClient(session.access_token);
-      const { data: unclaimed } = await supabase
+      const { data: unclaimed, error } = await fetchAllRows((from, to) => supabase
         .from('applications')
         .select('id, invited_email, invited_name')
         .eq('conference_id', conference.id)
         .is('user_id', null)
-        .not('invited_email', 'is', null);
+        .not('invited_email', 'is', null)
+        .not('status', 'in', NOT_COMING)
+        .order('id')
+        .range(from, to));
+      if (error) { notifyErr('The invites were not sent. Try again in a moment.', 'import-invites'); return; }
       const recipients = (unclaimed ?? [])
         .filter((a): a is { id: string; invited_email: string; invited_name: string } => !!a.invited_email)
         .map(a => ({ applicationId: a.id, invitedEmail: a.invited_email, invitedName: a.invited_name ?? '' }));
       const result = await queueImportJoinInviteEmails(supabase, conference.id, recipients);
+      if (result.queued === 0) { notifyErr('No invites were sent. Try again in a moment.', 'import-invites'); return; }
       setLastInviteQueued(result.queued);
       await loadUnclaimedCount();
+    } catch (e) {
+      notifyErr(friendlyError(e, 'The invites were not sent. Try again in a moment.'), 'import-invites');
     } finally {
       setSendingInvites(false);
     }
@@ -801,26 +952,19 @@ export default function ImportPage() {
       <p style={{ flex: 1, margin: 0, color: '#5A4210', minWidth: 180 }}>
         {people(unclaimedCount)} {unclaimedCount === 1 ? "hasn't" : "haven't"} joined yet
       </p>
-      <button type="button" onClick={handleSendInvites} disabled={sendingInvites} className="gv-imp-link">
+      <button type="button" onClick={() => { void handleSendInvites(unclaimedCount); }} disabled={sendingInvites} className="gv-imp-link">
         {sendingInvites ? 'Sending…' : 'Send the invite again'}
       </button>
     </div>
   ) : null;
 
   return (
-    <div className="px-4 sm:px-6 md:px-10 py-6 md:py-9">
+    <div className="gv-page">
       <style>{IMPORT_CSS}</style>
       {/* The page fills its content width like the other organiser pages (prompt 81). */}
       <div>
-        <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2 mb-6">
-          <div style={{ minWidth: 0 }}>
-            <h1 className="gv-imp-title">
-              {activeTab === 'imported' ? 'Imported' : 'Import'} <GoldWord>People</GoldWord>
-            </h1>
-            <p className="gv-imp-lead">
-              {activeTab === 'imported' ? 'Everyone you brought in, and who has joined' : 'From a spreadsheet. Everyone gets an invite by email'}
-            </p>
-          </div>
+        <header className="gv-title">
+          <h1>{activeTab === 'imported' ? 'Imported People' : 'Import People'}</h1>
           <button type="button" className="gv-imp-link" onClick={() => setActiveTab(activeTab === 'imported' ? 'import' : 'imported')}>
             {activeTab === 'imported' ? <><ArrowLeft size={15} aria-hidden /> Back to import</> : 'See imported people'}
           </button>
@@ -829,7 +973,10 @@ export default function ImportPage() {
         <input ref={fileInputRef} type="file" accept=".csv,.xlsx" className="hidden" onChange={handleFileInputChange} />
 
         {activeTab === 'imported' ? (
-          <ImportedDelegatesTab conference={conference} session={session} confirm={confirm} fixApplicationId={fixApplicationId} />
+          <ImportedPeople
+            conference={conference} session={session} confirm={confirm} fixApplicationId={fixApplicationId}
+            onInviteAll={n => { void handleSendInvites(n); }} inviting={sendingInvites} invitedCount={lastInviteQueued}
+          />
         ) : isLanding ? (
           <>
             <ImportDropZone
@@ -872,6 +1019,8 @@ export default function ImportPage() {
             onImport={handleImportClick}
             onChooseFile={() => fileInputRef.current?.click()}
             onFixRow={applyRowFix}
+            clashes={phase === 'preview' && dbContext ? delegationClashes(classifiedRows, dbContext.delegations) : []}
+            onUseDelegation={mergeDelegationName}
             onReset={resetToUpload}
             importBlocked={importBlocked}
             invitesQueued={lastInviteQueued}
@@ -893,290 +1042,5 @@ export default function ImportPage() {
         )}
       </div>
     </div>
-  );
-}
-
-// ── Imported delegates tab ────────────────────────────────────────────────────
-// A completed import lives on as applications rows with invited_email set —
-// there's no import marker column, invited_email IS the signal. Unlike the
-// wizard's in-memory resultRows (gone the moment you navigate away), this
-// queries live so a run is never a dead end once you leave the page.
-
-interface ImportedDelegateRow {
-  id: string;
-  invited_name: string | null;
-  invited_email: string;
-  role: string;
-  status: string;
-  user_id: string | null;
-  /** The account's CURRENT name once the invite is claimed. */
-  profiles?: { display_name: string | null } | null;
-}
-
-const STATUS_LABEL: Record<string, string> = {
-  accepted: 'Accepted', assigned: 'Allocated', rejected: 'Rejected',
-  'not-attending': 'Not attending', waitlisted: 'Waitlisted', submitted: 'Submitted',
-};
-
-// Same rule as applicantImport.ts's EMAIL_PATTERN and Postgres
-// is_sendable_email(): a real multi-character TLD, so a truncated address is
-// caught in the roster editor exactly as it is at paste time.
-// Plain printable ASCII only: Resend refuses an address with accents
-// ("sofía.rübel@..."), so an imported one shows as unsendable here and can be
-// fixed with the same edit.
-const SENDABLE_EMAIL = /^(?=[\x21-\x7E]+$)[^@\s,;<>]+@[^@\s,;<>]+\.[A-Za-z]{2,}$/;
-
-function ImportedDelegatesTab({ conference, session, confirm, fixApplicationId }: {
-  conference: Conference;
-  session: { access_token: string } | null;
-  confirm: (config: ConfirmModalConfig) => Promise<ConfirmModalResult>;
-  fixApplicationId?: string | null;
-}) {
-  const [rows, setRows] = useState<ImportedDelegateRow[] | null>(null);
-  const [resendingId, setResendingId] = useState<string | null>(null);
-  const [resentIds, setResentIds] = useState<Set<string>>(new Set());
-  const [editingId, setEditingId] = useState<string | null>(null);
-  const [draftEmail, setDraftEmail] = useState('');
-  const [savingId, setSavingId] = useState<string | null>(null);
-  const [rowError, setRowError] = useState<{ id: string; message: string } | null>(null);
-  const autoFixedRef = useRef(false);
-
-  // accessToken, not the session object: the token is a string, so this only
-  // re-runs when auth first arrives or genuinely rotates, not on the churn
-  // AuthProvider produces on every auth event.
-  const accessToken = session?.access_token;
-
-  const load = useCallback(async () => {
-    if (!accessToken) return;
-    const supabase = getAuthedClient(accessToken);
-    const { data } = await supabase
-      .from('applications')
-      .select('id, invited_name, invited_email, role, status, user_id, profiles (display_name)')
-      .eq('conference_id', conference.id)
-      .not('invited_email', 'is', null)
-      .order('user_id', { ascending: true, nullsFirst: true })
-      .order('invited_name', { ascending: true });
-    setRows((data ?? []) as unknown as ImportedDelegateRow[]);
-  }, [conference.id, accessToken]);
-
-  useEffect(() => { load(); }, [load]);
-
-  useEffect(() => {
-    if (autoFixedRef.current || !fixApplicationId || !rows) return;
-    const target = rows.find(r => r.id === fixApplicationId);
-    if (!target) return;
-    autoFixedRef.current = true;
-    if (!target.user_id) {
-      setEditingId(target.id);
-      setDraftEmail(asciiEmailSuggestion(target.invited_email) ?? target.invited_email);
-    }
-    requestAnimationFrame(() => {
-      document.getElementById(`imported-row-${target.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    });
-  }, [fixApplicationId, rows]);
-
-  async function handleSaveEmail(row: ImportedDelegateRow) {
-    if (!session || savingId) return;
-    const next = draftEmail.trim();
-    if (next.toLowerCase() === row.invited_email.toLowerCase()) { setEditingId(null); return; }
-    setSavingId(row.id);
-    setRowError(null);
-    try {
-      const supabase = getAuthedClient(session.access_token);
-      const { data, error } = await supabase.rpc('fix_imported_applicant_email', {
-        p_application_id: row.id,
-        p_email: next,
-      });
-      const result = (data ?? null) as { ok: boolean; message?: string; requeued?: number } | null;
-      if (error || !result?.ok) {
-        setRowError({ id: row.id, message: result?.message ?? friendlyError(error, 'Could not save that email address.') });
-        return;
-      }
-      setEditingId(null);
-      await load();
-    } finally {
-      setSavingId(null);
-    }
-  }
-
-  async function handleResend(row: ImportedDelegateRow) {
-    if (!session || resendingId) return;
-    const { confirmed } = await confirm({
-      title: 'Resend the Gavelling Invite?',
-      body: `Send another account invite to ${row.invited_name || row.invited_email}?`,
-      confirmLabel: 'Resend',
-    });
-    if (!confirmed) return;
-    setResendingId(row.id);
-    try {
-      const supabase = getAuthedClient(session.access_token);
-      await queueImportJoinInviteEmails(supabase, conference.id, [{
-        applicationId: row.id, invitedEmail: row.invited_email, invitedName: row.invited_name ?? '',
-      }]);
-      setResentIds(prev => new Set(prev).add(row.id));
-    } finally {
-      setResendingId(null);
-    }
-  }
-
-  if (rows === null) {
-    return (
-      <div className="flex justify-center py-16">
-        <Loader2 size={22} className="animate-spin" style={{ color: NEU.forest }} />
-      </div>
-    );
-  }
-
-  if (rows.length === 0) {
-    return (
-      <NeuCard style={{ padding: '48px 24px' }}>
-        <div className="text-center">
-          <div className="flex justify-center mb-3">
-            <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={UserCheck} size={48} />
-          </div>
-          <p className="font-black text-base mb-1" style={{ color: NEU.ink, fontFamily: OUTFIT }}>No imported delegates yet</p>
-          <p className="text-sm" style={{ color: NEU.muted, fontFamily: OUTFIT }}>Applicants brought in through Import will show up here.</p>
-        </div>
-      </NeuCard>
-    );
-  }
-
-  const unclaimed = rows.filter(r => !r.user_id).length;
-  const unsendableCount = rows.filter(r => !r.user_id && !SENDABLE_EMAIL.test(r.invited_email)).length;
-
-  return (
-    <>
-      <div className="gv-imp-summary">
-        <BigCount n={rows.length} word="imported" color={GREEN} />
-        {unclaimed > 0 && <BigCount n={unclaimed} word="not joined yet" color={AMBER} />}
-      </div>
-      {unsendableCount > 0 && (
-        <div
-          className="flex items-center gap-3 rounded-xl px-4 py-3 mb-5"
-          style={{ backgroundColor: 'rgba(139,32,32,0.10)', border: '1px solid rgba(139,32,32,0.30)' }}
-        >
-          <AlertTriangle size={15} style={{ color: '#8B2020', flexShrink: 0 }} />
-          <p className="flex-1 text-sm" style={{ color: '#8B2020', fontFamily: OUTFIT }}>
-            {unsendableCount} imported {unsendableCount === 1 ? 'delegate has an email address that' : 'delegates have email addresses that'} cannot receive mail. Fix {unsendableCount === 1 ? 'it' : 'them'} below and their pending emails will send automatically.
-          </p>
-        </div>
-      )}
-      <div className="rounded-2xl overflow-hidden" style={{ border: '1px solid #DDD4C0' }}>
-        <div className="overflow-x-auto" style={{ maxHeight: 560, overflowY: 'auto' }}>
-          <table className="w-full" style={{ borderCollapse: 'collapse' }}>
-            <thead>
-              <tr style={{ backgroundColor: '#F0EDE6' }}>
-                {['Name', 'Email', 'Role', 'Status', 'Invite', ''].map(h => (
-                  <th key={h} className="text-left px-3 py-2.5" style={{ fontSize: 12.5, color: '#6B5F52', fontFamily: OUTFIT, fontWeight: 800, letterSpacing: '0.06em', whiteSpace: 'nowrap' }}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map(r => {
-                const claimed = !!r.user_id;
-                const resent = resentIds.has(r.id);
-                const editing = editingId === r.id;
-                const unsendable = !claimed && !SENDABLE_EMAIL.test(r.invited_email);
-                const isFixTarget = r.id === fixApplicationId;
-                return (
-                  <tr id={`imported-row-${r.id}`} key={r.id} style={{ borderTop: '1px solid #F0EDE6', backgroundColor: isFixTarget ? 'rgba(238,217,138,0.30)' : '#FAF8F3' }}>
-                    <td className="px-3 py-3 text-[14.5px] font-semibold" style={{ color: '#1C1410', fontFamily: OUTFIT }}>{r.profiles?.display_name?.trim() || r.invited_name || 'None'}</td>
-                    <td className="px-3 py-3 text-sm" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-                      {claimed ? (
-                        r.invited_email
-                      ) : editing ? (
-                        <span className="inline-flex items-center gap-1.5">
-                          <input
-                            type="email"
-                            value={draftEmail}
-                            autoFocus
-                            disabled={savingId === r.id}
-                            onChange={e => setDraftEmail(e.target.value)}
-                            onKeyDown={e => {
-                              if (e.key === 'Enter') { e.preventDefault(); handleSaveEmail(r); }
-                              else if (e.key === 'Escape') { e.preventDefault(); setEditingId(null); setRowError(null); }
-                            }}
-                            className="rounded-lg px-2.5 py-1.5 text-base sm:text-sm focus:outline-none"
-                            style={{ border: '1px solid #DDD4C0', color: '#1C1410', backgroundColor: '#FFFFFF', fontFamily: OUTFIT, minWidth: 180 }}
-                          />
-                          <button
-                            onClick={() => handleSaveEmail(r)}
-                            disabled={savingId === r.id}
-                            aria-label="Save email"
-                            className="inline-flex items-center gap-1 rounded-lg py-1.5 px-3 text-sm font-bold focus:outline-none"
-                            style={{ border: '1px solid #DDD4C0', color: '#2A5A3C', backgroundColor: 'transparent', fontFamily: OUTFIT, cursor: savingId === r.id ? 'not-allowed' : 'pointer' }}
-                          >
-                            {savingId === r.id ? <Loader2 size={11} className="animate-spin" /> : <Check size={11} />} Save
-                          </button>
-                          <button
-                            onClick={() => { setEditingId(null); setRowError(null); }}
-                            disabled={savingId === r.id}
-                            aria-label="Cancel"
-                            className="inline-flex items-center gap-1 rounded-lg py-1.5 px-3 text-sm font-bold focus:outline-none"
-                            style={{ border: '1px solid #DDD4C0', color: '#1C1410', backgroundColor: 'transparent', fontFamily: OUTFIT, cursor: savingId === r.id ? 'not-allowed' : 'pointer' }}
-                          >
-                            <X size={11} /> Cancel
-                          </button>
-                        </span>
-                      ) : (
-                        <span className="inline-flex items-center gap-1.5">
-                          <span style={{ color: unsendable ? '#8B2020' : '#1C1410' }}>
-                            {r.invited_email}
-                            {unsendable && (
-                              <span className="block" style={{ color: '#8B2020', fontSize: 12.5, marginTop: 2 }}>Cannot receive email</span>
-                            )}
-                          </span>
-                          <button
-                            onClick={() => { setEditingId(r.id); setDraftEmail(asciiEmailSuggestion(r.invited_email) ?? r.invited_email); setRowError(null); }}
-                            aria-label="Edit email"
-                            className="inline-flex items-center justify-center rounded-lg p-1 focus:outline-none"
-                            style={{ border: '1px solid #DDD4C0', color: '#6B5F52', backgroundColor: 'transparent', cursor: 'pointer' }}
-                          >
-                            <Pencil size={11} />
-                          </button>
-                        </span>
-                      )}
-                      {rowError?.id === r.id && (
-                        <p className="mt-1.5" style={{ color: '#8B2020', fontSize: 13, fontFamily: OUTFIT }}>{rowError.message}</p>
-                      )}
-                    </td>
-                    <td className="px-3 py-3 text-sm" style={{ color: '#1C1410', fontFamily: OUTFIT }}>{roleLabel(r.role)}</td>
-                    <td className="px-3 py-3 text-sm" style={{ color: '#1C1410', fontFamily: OUTFIT }}>{STATUS_LABEL[r.status] ?? r.status}</td>
-                    <td className="px-3 py-2.5">
-                      <span
-                        className="inline-flex items-center gap-1 text-sm font-bold"
-                        style={{ color: claimed ? '#2A5A3C' : '#9A6B2F', whiteSpace: 'nowrap' }}
-                      >
-                        {claimed ? <CheckCircle2 size={14} aria-hidden="true" /> : <Mail size={14} aria-hidden="true" />}
-                        {claimed ? 'Claimed' : 'Unclaimed'}
-                      </span>
-                    </td>
-                    <td className="px-3 py-2.5">
-                      {!claimed && (
-                        <button
-                          onClick={() => handleResend(r)}
-                          disabled={resendingId === r.id}
-                          className="inline-flex items-center gap-1.5 rounded-lg py-2 px-3.5 text-sm font-bold focus:outline-none"
-                          style={{
-                            border: '1px solid #DDD4C0', color: resent ? '#2A5A3C' : '#1C1410',
-                            backgroundColor: 'transparent', fontFamily: OUTFIT,
-                            cursor: resendingId === r.id ? 'not-allowed' : 'pointer',
-                          }}
-                        >
-                          {resendingId === r.id ? <Loader2 size={12} className="animate-spin" /> : <Mail size={12} />}
-                          {resent ? 'Resent' : 'Resend invite'}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </>
   );
 }

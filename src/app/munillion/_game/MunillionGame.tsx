@@ -584,10 +584,11 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
   }, [phase, remaining]);
 
   useEffect(() => {
-    if (phase !== 'question' || !deadline || remainingMs > 0 || expiringRef.current) return;
+    // Never while an answer is on its way (busy): the database allows it a few seconds more.
+    if (phase !== 'question' || busy || !deadline || remainingMs > 0 || expiringRef.current) return;
     expiringRef.current = true;
     void giveUp('late');
-  }, [phase, deadline, remainingMs, giveUp]);
+  }, [phase, busy, deadline, remainingMs, giveUp]);
 
   useEffect(() => {
     if (phase === 'question') inputRef.current?.focus();
@@ -616,7 +617,9 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
       if (navigator.share && window.matchMedia('(pointer: coarse)').matches) { await navigator.share({ text }); return; }
       await navigator.clipboard.writeText(text);
       notifyOk('Copied. Paste it anywhere');
-    } catch { /* the share sheet was closed */ }
+    } catch (e) {
+      if ((e as { name?: string } | null)?.name !== 'AbortError') notifyErr("Couldn't copy your score"); // AbortError: the share sheet was closed
+    }
   }, [game, total, tiersInOrder]);
 
   const resetMyPlay = useCallback(async () => {
@@ -954,7 +957,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
   } else if (phase === 'nogame') {
     centre = (
       <div className="mn-panel mn-card">
-        <h2 className="mn-h2 mn-px">The First MUNillion Is Almost Here</h2>
+        <h2 className="mn-h2 mn-px">No Game Yet Today</h2>
         <p className="mn-p mn-tx">7 questions go live at 06:00 UTC. Come back and grow your placard</p>
         <Countdown prefix="Next check in" />
       </div>

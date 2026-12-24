@@ -5,8 +5,7 @@
 // click-to-edit comments on the Scoreboard's History tab and in a delegation's
 // profile.
 //
-// WHY IT IS NOT `updateFeedback` IN committeeService.ts. That function is the
-// comment dock's own writer (`FeedbackLogPanel`), it returns void, and supabase-js
+// WHY IT IS A CHECKED WRITE. supabase-js
 // resolves with `error: null` both for an RLS refusal and for an update that
 // matched no row (AGENTS.md RULE 5). A chair correcting a note on the scoreboard
 // has no dock open to show them the text again, so a silent failure would read as
@@ -26,6 +25,7 @@
 // ============================================================
 
 import { sessionClient } from './sessionClient';
+import { fetchAllRows } from './fetchAllRows';
 import type { FeedbackEntry, FeedbackLevel } from './committeeService';
 
 export async function updateFeedbackContent(
@@ -52,7 +52,7 @@ export async function updateFeedbackContent(
 // ============================================================
 // THE COMMENT DOCK'S OWN WRITES (Oct 2026, Asia WorldMUN / TY7ZZ3)
 //
-// `addFeedback` / `updateFeedback` in committeeService.ts were fire-and-forget: they
+// `addFeedback` in committeeService.ts and an old `updateFeedback` were fire-and-forget: they
 // returned void (or null) whatever happened, so a note whose write was refused or lost
 // on venue Wi-Fi was simply gone, and two UPDATEs sent a second apart could land in the
 // wrong order and leave the SHORTER text in the database. The dock now writes through
@@ -129,10 +129,11 @@ export async function patchDockNote(
  *  answers [] on an error, which the dock used to apply: every other chair's note vanished
  *  from the screen until the next successful read. */
 export async function fetchDockFeedback(committeeId: string, code: string, chairSuffix?: string): Promise<FeedbackEntry[] | null> {
-  const { data, error } = await sessionClient(code, chairSuffix)
-    .from('feedback').select('*').eq('committee_id', committeeId).order('created_at', { ascending: true });
-  if (error || !data) return null;
-  return (data as Record<string, unknown>[]).map((row) => ({
+  const { data, error } = await fetchAllRows<Record<string, unknown>>((from, to) => sessionClient(code, chairSuffix)
+    .from('feedback').select('*').eq('committee_id', committeeId)
+    .order('created_at', { ascending: true }).order('id').range(from, to));
+  if (error) return null;
+  return data.map((row) => ({
     id: row.id as string,
     country: row.country as string,
     chairName: row.chair_name as string,

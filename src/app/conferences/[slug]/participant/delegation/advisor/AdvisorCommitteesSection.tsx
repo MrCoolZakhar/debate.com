@@ -220,7 +220,7 @@ function SeatRow({ seat: s }: { seat: AdvisorCommitteeSeat }) {
   const role = s.person.role ? ROLE_LABEL[s.person.role] ?? 'Delegate' : 'Delegate';
   return (
     <div className="flex items-center gap-3" style={{ padding: '10px 12px', borderRadius: 12, background: SOFT_PANEL }}>
-      <RoundAvatar name={s.person.name ?? s.countryName} url={s.person.avatarUrl} size={40} seed={s.person.name ?? s.key} />
+      <RoundAvatar name={s.person.name ?? ''} url={s.person.avatarUrl} size={40} />
       <div className="flex-1 min-w-0 flex flex-col gap-0.5">
         <span className="[overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 16, fontWeight: 600, color: s.person.name ? INK : INK_SOFT }}>{name}</span>
         {country}

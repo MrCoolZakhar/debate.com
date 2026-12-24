@@ -25,58 +25,33 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useMemo } from 'react';
-import { UserRound } from 'lucide-react';
-import { NEU, NeuInset, OUTFIT } from '@/components/neu';
-import { CircleFlag } from '@/components/CircleFlag';
-import Avatar from '@/components/Avatar';
+import { NEU, OUTFIT } from '@/components/neu';
+import { SeatCircleFlag } from '@/components/CircleFlag';
+import PersonFace from '@/components/PersonFace';
+import ProfileLink from '@/components/ProfileLink';
 import {
   type ConferenceScoreboard, type ScoreboardDelegateRow,
 } from '@/lib/conferenceScoreboard';
-import { type LiveCommittee, ModalShell, flagCodeFor } from './LiveModals';
+import { BigFigure, type LiveCommittee, ModalHead, ModalShell } from './LiveModals';
 import { displayCountry } from '@/components/ScoreboardTable';
 import { ConferenceRowProfile } from './SessionBoard';
 import { committeeIdentity } from './cardModel';
 import { allocationKey, type AllocationIndex, type AllocatedPerson } from './allocations';
-import { SOFT, RED, AMBER_INK, CARD_BORDER_COLOR } from './tokens';
+import { SOFT, RED, AMBER_INK } from './tokens';
 
+const H3: React.CSSProperties = { margin: 0, fontFamily: OUTFIT, fontSize: 17, fontWeight: 800, letterSpacing: '-0.01em', color: NEU.ink };
+const LINE: React.CSSProperties = { margin: 0, fontFamily: OUTFIT, fontSize: 15, lineHeight: 1.45, color: SOFT };
 
 /** One place of the delegation, and whoever holds it. */
 function SeatRow({ person }: { person: AllocatedPerson }) {
+  if (!person.name) return <p style={{ ...LINE, color: AMBER_INK, fontWeight: 600 }}>Not allocated to anyone yet</p>;
   return (
-    <div
-      className="flex items-center gap-2.5 min-w-0"
-      style={{
-        backgroundColor: NEU.surface, border: `1px solid ${CARD_BORDER_COLOR}`,
-        borderRadius: 12, padding: '9px 12px',
-      }}
-    >
-      {person.name ? (
-        <Avatar url={person.avatarUrl} name={person.name} size={30} rounded />
-      ) : (
-        <span
-          className="inline-flex items-center justify-center rounded-full flex-shrink-0"
-          style={{ width: 30, height: 30, backgroundColor: NEU.base, boxShadow: NEU.inSm }}
-          aria-hidden
-        >
-          <UserRound size={15} style={{ color: SOFT }} />
-        </span>
-      )}
-      <div className="min-w-0 flex-1">
-        {/* NEU.ink 15.24:1 for a real name; AMBER_INK 5.70:1 for the honest
-            absence. `NEU.muted` would have been the instinct here and is
-            2.81:1 — decoration only, never a sentence someone has to read. */}
-        <p
-          className="font-bold"
-          style={{
-            fontFamily: OUTFIT, fontSize: 13.5, lineHeight: 1.3,
-            color: person.name ? NEU.ink : AMBER_INK,
-            overflowWrap: 'anywhere',
-          }}
-        >
-          {person.name ?? 'Not allocated to anyone yet'}
-        </p>
-      </div>
-    </div>
+    <ProfileLink userId={person.userId} name={person.name}>
+      <span className="inline-flex items-center gap-3 min-w-0">
+        <PersonFace url={person.avatarUrl} name={person.name} size={40} />
+        <span className="min-w-0 [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 16, fontWeight: 700, lineHeight: 1.25, color: NEU.ink }}>{person.name}</span>
+      </span>
+    </ProfileLink>
   );
 }
 
@@ -121,56 +96,45 @@ export function DelegateCardModal({
   const onFloor = data.currentSpeaker?.country === country;
   const gslPos = data.gslQueue.indexOf(country);
   const caucusPos = data.caucusQueue.indexOf(country);
-  const rollStatus = data.delegates.find((d) => d.country === country)?.status ?? null;
+  const seat = data.delegates.find((d) => d.country === country);
+  const rollStatus = seat?.status ?? null;
+  const where = onFloor
+    ? 'Has the floor right now'
+    : gslPos >= 0
+      ? `Number ${gslPos + 1} on the speakers' list`
+      : caucusPos >= 0
+        ? `Number ${caucusPos + 1} in the caucus queue`
+        : rollStatus === 'present-voting' ? 'Present and voting'
+          : rollStatus === 'present' ? 'Present'
+            : rollStatus === 'absent' ? 'Absent'
+              : 'Not on the live roll';
 
   return (
     <ModalShell onClose={onClose} maxWidth={720}>
-      {/* ── Who ── */}
-      <div className="flex items-center gap-3 mb-4" style={{ paddingInlineEnd: 36 }}>
-        <span
-          className="inline-flex items-center justify-center rounded-full flex-shrink-0 overflow-hidden"
-          style={{ width: 52, height: 52, backgroundColor: NEU.base, boxShadow: NEU.inSm }}
-          aria-hidden
-        >
-          <CircleFlag code={flagCodeFor(country) || null} label={country} size={52} decorative />
-        </span>
-        <div className="min-w-0">
-          <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.12em', color: SOFT }}>
-            {title.toUpperCase()}
-          </p>
-          <h2 className="font-black" style={{ color: NEU.ink, fontFamily: OUTFIT, fontSize: 24, lineHeight: 1.1, overflowWrap: 'anywhere' }}>
-            {displayCountry(country)}
-          </h2>
-          <p className="text-xs" style={{ color: SOFT, fontFamily: OUTFIT, marginBlockStart: 2 }}>
-            {onFloor
-              ? 'Has the floor right now'
-              : gslPos >= 0
-                ? `Number ${gslPos + 1} on the speakers' list`
-                : caucusPos >= 0
-                  ? `Number ${caucusPos + 1} in the caucus queue`
-                  : rollStatus
-                    ? `On the roll: ${rollStatus.replace('-', ' & ')}`
-                    : 'Not on the live roll'}
-          </p>
-        </div>
-      </div>
+      <ModalHead
+        mark={<SeatCircleFlag seat={{ country, logoUrl: seat?.logoUrl ?? null, groupColor: seat?.groupColor ?? null, groupShort: seat?.groupShort ?? null }} size={64} decorative fallback="initials" />}
+        title={displayCountry(country)}
+        lines={[title, where]}
+      />
+
+      {!loading && !error && row && (
+        <div className="mb-7"><BigFigure value={String(row.headline)} words={row.headline === 1 ? 'point in this committee' : 'points in this committee'} /></div>
+      )}
 
       {/* ── The people behind the nameplate ──
           A delegation is one seat on the floor and, with a shared country, two or three
           people. The live session tables cannot express that — `delegates` is
           UNIQUE on (committee_id, country) — so this is the only surface on the
           page where the second person can appear at all. */}
-      <div className="mb-5">
-        <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.12em', color: NEU.forest, marginBlockEnd: 8 }}>
-          {isDouble ? 'SHARED DELEGATION' : 'REPRESENTED BY'}
-        </p>
+      <div className="mb-7">
+        <h3 style={{ ...H3, marginBlockEnd: 10 }}>{isDouble ? 'Shared Delegation' : 'Represented By'}</h3>
         {people.length > 0 ? (
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col items-start gap-3">
             {people.map((p) => (
               <SeatRow key={p.allocationId} person={p} />
             ))}
             {isDouble && people.length < (data.conf.delegationSize ?? 1) && (
-              <p className="text-[11.5px]" style={{ color: AMBER_INK, fontFamily: OUTFIT }}>
+              <p style={{ ...LINE, color: AMBER_INK }}>
                 This delegation has {data.conf.delegationSize} places and only {people.length} {people.length === 1 ? 'is' : 'are'} allocated.
               </p>
             )}
@@ -183,55 +147,39 @@ export function DelegateCardModal({
           // table (YOMUN's IPL committee is the clearest case). Saying which of
           // those it is would be a guess, so this says what is true: the link
           // could not be resolved, and the delegation still stands.
-          <NeuInset style={{ padding: '11px 13px', borderRadius: 12 }}>
-            <p className="text-[12.5px]" style={{ color: SOFT, fontFamily: OUTFIT }}>
-              {allocations === null
-                ? 'Still loading who holds this delegation.'
-                : "No allocation is on file for this delegation, so it can't be matched to a person. "
-                  + 'The chair may have added it to the live roll directly, or it may not have been allocated yet.'}
-            </p>
-          </NeuInset>
+          <p style={LINE}>
+            {allocations === null
+              ? 'Still loading who holds this delegation.'
+              : "No allocation is on file for this delegation, so it can't be matched to a person. "
+                + 'The chair may have added it to the live roll directly, or it may not have been allocated yet.'}
+          </p>
         )}
       </div>
 
       {/* ── Performance ── */}
-      <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.12em', color: NEU.forest, marginBlockEnd: 8 }}>
-        PERFORMANCE IN COMMITTEE
-      </p>
+      <h3 style={{ ...H3, marginBlockEnd: 10 }}>Performance in Committee</h3>
 
       {error && (
-        <p
-          className="text-xs mb-3"
-          style={{
-            fontFamily: OUTFIT, color: RED, backgroundColor: 'rgba(139,32,32,0.06)',
-            border: '1px solid rgba(139,32,32,0.2)', borderRadius: 10, padding: '8px 12px',
-          }}
-        >
-          {error}
-        </p>
+        <p style={{ ...LINE, color: RED, fontWeight: 600 }}>{error}</p>
       )}
 
       {loading && (
-        <div className="flex justify-center py-10">
-          <div className="w-6 h-6 rounded-full border-2 animate-spin" style={{ borderColor: NEU.forest, borderTopColor: 'transparent' }} />
+        <div className="flex flex-col gap-3 animate-pulse" aria-busy="true">
+          <div style={{ height: 20, width: '60%', borderRadius: 8, backgroundColor: '#E8E6E1' }} />
+          <div style={{ height: 12, borderRadius: 8, backgroundColor: '#E8E6E1' }} />
+          <div style={{ height: 80, borderRadius: 12, backgroundColor: '#E8E6E1' }} />
         </div>
       )}
 
       {!loading && !error && !row && (
-        <NeuInset style={{ padding: '14px 16px', borderRadius: 12 }}>
-          <p className="text-[12.5px]" style={{ color: SOFT, fontFamily: OUTFIT }}>
-            This delegation has not been scored in this committee yet.
-          </p>
-        </NeuInset>
+        <p style={LINE}>This delegation has not been scored in this committee yet.</p>
       )}
 
       {!loading && !error && row && scoreboard && (
         // The chair's own drill-in (23 Sep 2026): one line of figures, where the
         // points came from, ratings, and every speech with the chairs' comments.
         // Read only: no manual points, no note editing.
-        <div style={{ border: `1px solid ${CARD_BORDER_COLOR}`, borderRadius: 14, overflow: 'hidden' }}>
-          <ConferenceRowProfile row={row} scoreboard={scoreboard} />
-        </div>
+        <ConferenceRowProfile row={row} scoreboard={scoreboard} />
       )}
     </ModalShell>
   );

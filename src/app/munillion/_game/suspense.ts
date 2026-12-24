@@ -75,10 +75,6 @@ export function buildClimb(tier: number, rand: () => number = Math.random, trick
   return segs;
 }
 
-export function climbMs(segs: Seg[]): number {
-  return segs.reduce((n, s) => n + s.ms, 0);
-}
-
 const EASE = {
   inOut: (p: number) => (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2),
   out: (p: number) => 1 - Math.pow(1 - p, 3),

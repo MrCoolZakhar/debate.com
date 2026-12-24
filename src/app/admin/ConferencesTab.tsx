@@ -30,7 +30,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDownWideNarrow, ArrowUpRight, Building2, CalendarClock, Check, ChevronDown,
   CircleAlert, Clock, FileText, Gavel, Globe, LayoutTemplate, Mail, MapPin, Megaphone,
-  History, PencilLine, Rocket, Search, Store, Target, UserPlus, Users, Wallet, X,
+  History, PencilLine, Rocket, Search, Store, Target, Users, Wallet, X,
 } from 'lucide-react';
 import ConferenceDetailDialog from './ConferenceDetailDialog';
 import { UserDrawer } from './UsersTab';
@@ -53,8 +53,7 @@ import {
 const MONO = 'ui-monospace, monospace';
 const DANGER: [string, string] = ['#9A3030', '#7A1F1F'];
 const ATTENTION: [string, string] = ['#C79A52', '#B8844A'];
-/** Pledged delegation spots, the same gold ApplicantsDial gives them on the
- *  organiser dashboard: people who are coming without an application row. */
+/** Pledged delegation spots: people who are coming without an application row. */
 const PLEDGED_GOLD = '#8A6614';
 
 export interface AdminConferenceRow {

@@ -57,6 +57,7 @@ import {
 } from './scoring';
 import type { FeedbackEntry, FeedbackLevel } from './committeeService';
 import { readStatusHistory } from './attendanceHistory';
+import { fetchAllRows } from './fetchAllRows';
 
 type DbRow = Record<string, unknown>;
 
@@ -147,14 +148,14 @@ export interface ConferenceScoreboard {
 
 // ── Loading helpers ──────────────────────────────────────────────────────────
 
-const PAGE = 1000; // PostgREST's default ceiling
-
-/** Fetch every row matching `committee_id IN (ids)`, paging past the 1000-row cap. */
+/** Every row matching `committee_id IN (ids)`, paging past the 1000-row cap, sorted by
+ *  `orderBy` then id so pages never overlap. A failed page throws: partial totals are wrong. */
 async function fetchAllByCommittee(
   supabase: SupabaseClient,
   table: string,
   columns: string,
   ids: string[],
+  orderBy: string,
   equals: Record<string, string> = {},
 ): Promise<DbRow[]> {
   if (ids.length === 0) return [];
@@ -162,20 +163,16 @@ async function fetchAllByCommittee(
   // Chunk the IN list too — a very large conference can blow the URL length.
   for (let i = 0; i < ids.length; i += 40) {
     const chunk = ids.slice(i, i + 40);
-    let from = 0;
-    for (;;) {
+    const { data, error } = await fetchAllRows<DbRow>((from, to) => {
       let q = supabase.from(table).select(columns).in('committee_id', chunk);
       for (const [col, value] of Object.entries(equals)) q = q.eq(col, value);
-      const { data, error } = await q.range(from, from + PAGE - 1);
-      if (error) {
-        console.error(`[conferenceScoreboard] ${table} load failed:`, error);
-        break;
-      }
-      const rows = (data ?? []) as unknown as DbRow[];
-      out.push(...rows);
-      if (rows.length < PAGE) break;
-      from += PAGE;
+      return q.order(orderBy).order('id').range(from, to) as unknown as PromiseLike<{ data: DbRow[] | null; error: unknown }>;
+    });
+    if (error) {
+      console.error(`[conferenceScoreboard] ${table} load failed:`, error);
+      throw error;
     }
+    out.push(...data);
   }
   return out;
 }
@@ -410,19 +407,19 @@ export async function loadConferenceScoreboard(
   const sessionById = new Map(sessionRows.map((r) => [r.id as string, r]));
 
   const [delegateRows, messageRows, documentRows, feedbackRows] = await Promise.all([
-    fetchAllByCommittee(supabase, 'delegates', 'id, committee_id, country, status, is_observer', sessionIds),
+    fetchAllByCommittee(supabase, 'delegates', 'id, committee_id, country, status, is_observer', sessionIds, 'country'),
     // Only the scoring ledger — never chat. `sender='__system__'` +
     // `recipient='__log__'` is exactly what parseLedgerEvents keeps, so this
     // filter changes nothing about the result and keeps the payload small.
     fetchAllByCommittee(
       supabase, 'messages', 'id, committee_id, sender, recipient, content, created_at', sessionIds,
-      { sender: '__system__', recipient: '__log__' },
+      'created_at', { sender: '__system__', recipient: '__log__' },
     ),
-    fetchAllByCommittee(supabase, 'documents', 'id, committee_id, type, doc_code, title, sponsors, status, approval, created_at', sessionIds),
+    fetchAllByCommittee(supabase, 'documents', 'id, committee_id, type, doc_code, title, sponsors, status, approval, created_at', sessionIds, 'created_at'),
     fetchAllByCommittee(
       supabase, 'feedback',
       'id, committee_id, country, chair_name, content, level, factor_scores, speech_context, speech_seconds, speech_topic, spoken_at, created_at',
-      sessionIds,
+      sessionIds, 'created_at',
     ),
   ]);
 

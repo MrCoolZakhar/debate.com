@@ -23,8 +23,7 @@ import { GLASS, glassFallbackCss, SPRING_BEZIER, SPRING_LINEAR } from './notific
 const OUTFIT = "var(--font-brand), sans-serif";
 const EASE = 'cubic-bezier(0.22,1,0.36,1)';
 
-/** Far longer than Toast.tsx's DISMISS_MS (2200ms) — long enough to read a
- *  sentence and reach for the button. */
+/** Long enough to read a sentence and reach for the button. */
 const AUTO_DISMISS_MS = 20000;
 const EXIT_MS = 220;
 const CARD_W = 320;
@@ -282,10 +281,10 @@ export default function SubmissionToast({ conferenceName, message, linkLabel, li
           style={{
             marginTop: 12,
             padding: '8px 16px',
-            borderRadius: 999,
+            borderRadius: 10,
             backgroundColor: 'var(--gv-main)',
             color: 'var(--gv-on-main, var(--gv-accent-light))',
-            fontFamily: OUTFIT, fontWeight: 700, fontSize: 12, letterSpacing: '0.04em',
+            fontFamily: OUTFIT, fontWeight: 700, fontSize: 13,
             textDecoration: 'none', cursor: 'pointer',
           }}
         >

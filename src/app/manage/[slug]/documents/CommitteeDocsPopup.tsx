@@ -20,13 +20,13 @@
  * or Unpublish any more.
  */
 
+import { committeeEmblemSrc } from '@/app/conferences/[slug]/participant/delegation/leaderKit';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check, Copy, FileText, Upload, X } from 'lucide-react';
 import { useNow } from '@/lib/useNow';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { DatePicker } from '@/components/DatePicker';
-import { MonogramMedallion } from '@/components/CommitteeEditorModal';
 import { NEU } from '@/components/neu';
 import { notifyErr, notifyOk, clearErr } from '@/lib/appNotify';
 import { friendlyError, plainOrFallback } from '@/lib/friendlyError';
@@ -110,14 +110,8 @@ export function shortName(c: Pick<CommitteeDoc, 'abbreviation' | 'name'>): strin
 
 export function CommitteeLogo({ c, size }: { c: CommitteeDoc; size: number }) {
   return (
-    <span className="flex-shrink-0 flex items-center justify-center overflow-hidden" style={{ width: size, height: size, borderRadius: Math.round(size / 3.6) }}>
-      {c.logo_url ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={c.logo_url} alt="" style={{ width: size, height: size, objectFit: 'contain' }} />
-      ) : (
-        <MonogramMedallion text={shortName(c)} isCrisis={c.committee_type === 'crisis'} size={size} />
-      )}
-    </span>
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={committeeEmblemSrc(c.logo_url, c.name, c.abbreviation)} alt="" className="flex-shrink-0" style={{ width: size, height: size, objectFit: 'contain' }} />
   );
 }
 
@@ -479,6 +473,9 @@ export default function CommitteeDocsPopup({
 
   // ── Actions (moved from the page) ───────────────────────────────────────
 
+  /** The guide whose Delete was pressed once: the row asks before it goes. */
+  const [askDelete, setAskDelete] = useState<string | null>(null);
+
   function handleDeleteGuide(guideId: string) {
     if (!session || busyIds.has(guideId)) return;
     const previous = studyGuides;
@@ -486,9 +483,9 @@ export default function CommitteeDocsPopup({
     setActionError('');
     markBusy(guideId, true);
     const supabase = getAuthedClient(session.access_token);
-    supabase.from('study_guides').delete().eq('id', guideId).then(({ error }) => {
+    supabase.from('study_guides').delete().eq('id', guideId).select('id').then(({ data, error }) => {
       markBusy(guideId, false);
-      if (error) {
+      if (error || !data?.length) {
         setStudyGuides(previous);
         setActionError("Couldn't delete, the guide was restored.");
       }
@@ -506,9 +503,9 @@ export default function CommitteeDocsPopup({
       status,
       reviewed_by: user.id,
       reviewed_at: new Date().toISOString(),
-    }).eq('id', paperId).then(({ error }) => {
+    }).eq('id', paperId).select('id').then(({ data, error }) => {
       markBusy(paperId, false);
-      if (error) {
+      if (error || !data?.length) {
         setPapers(previous);
         setActionError("Couldn't update the paper status. The change was reverted.");
       }
@@ -786,13 +783,16 @@ export default function CommitteeDocsPopup({
                           {guide.file_name} · {formatFileSize(guide.file_size_bytes)}
                         </p>
                       </div>
+                      {askDelete === guide.id && (
+                        <button type="button" className="gv-st-link" onClick={() => setAskDelete(null)}>Keep it</button>
+                      )}
                       <button
                         type="button"
-                        onClick={() => handleDeleteGuide(guide.id)}
+                        onClick={() => { if (askDelete === guide.id) { setAskDelete(null); handleDeleteGuide(guide.id); } else setAskDelete(guide.id); }}
                         disabled={busyIds.has(guide.id)}
                         className="focus:outline-none gv-cdp-delete"
                       >
-                        Delete
+                        {askDelete === guide.id ? 'Yes, delete' : 'Delete'}
                       </button>
                     </div>
                   ))}
@@ -864,8 +864,7 @@ const POPUP_CSS = `
 .gv-cdp-link{background:none;border:none;padding:0;cursor:pointer;font-family:${F};font-size:inherit;font-weight:700;color:${FOREST};text-decoration:underline;text-underline-offset:3px}
 .gv-cdp-link:focus{outline:none}
 .gv-cdp-link:focus-visible{outline:2px solid ${FOREST};outline-offset:2px;border-radius:4px}
-.gv-cdp-ask{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:12px 14px;border-radius:14px;background:rgba(238,217,138,0.30);font-family:${F};font-size:14px;line-height:1.45;color:${INK}}
-.gv-cdp-secondary{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border:none;border-radius:11px;background:#FFFFFF;box-shadow:inset 0 0 0 1.5px rgba(28,20,16,0.55);color:${INK};font-family:${F};font-size:14px;font-weight:700;cursor:pointer}
+.gv-cdp-secondary{display:inline-flex;align-items:center;min-height:38px;padding:0 14px;border:none;border-radius:11px;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(28,20,16,0.18),0 1px 1px rgba(28,20,16,0.06);color:${INK};font-family:${F};font-size:14px;font-weight:700;cursor:pointer}
 .gv-cdp-copy{display:flex;flex-direction:column;gap:12px;min-height:0}
 .gv-cdp-copy-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;max-height:min(52vh,520px);overflow-y:auto;padding:4px}
 .gv-cdp-copy-card{position:relative;display:flex;flex-direction:column;gap:8px;text-align:left;padding:14px;border:none;border-radius:16px;background:#FFFFFF;cursor:pointer;font-family:${F};
@@ -876,7 +875,7 @@ const POPUP_CSS = `
 .gv-cdp-copy-tick{position:absolute;top:10px;right:10px;width:24px;height:24px;border-radius:999px;background:${FOREST};color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center}
 .gv-cdp-copy-lines{list-style:none;margin:0;padding:0 0 0 48px;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.35;color:${INK_SOFT};overflow-wrap:anywhere}
 .gv-cdp-copy-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.gv-cdp-primary{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border:none;border-radius:11px;background:linear-gradient(90deg,#1B3828 0%,#2A5A3C 100%);color:#FFFFFF;font-family:${F};font-size:14px;font-weight:700;cursor:pointer}
+.gv-cdp-primary{display:inline-flex;align-items:center;gap:6px;min-height:38px;padding:0 14px;border:none;border-radius:11px;background:#1B3828;box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4);color:#FFFFFF;font-family:${F};font-size:14px;font-weight:700;cursor:pointer}
 .gv-cdp-primary:focus{outline:none}
 .gv-cdp-primary:focus-visible{outline:2px solid ${FOREST};outline-offset:2px}
 .gv-cdp-delete{font-family:${F};font-size:14px;font-weight:700;color:${DANGER};background:none;border:none;cursor:pointer;min-height:40px;padding:0 6px}

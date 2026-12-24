@@ -191,6 +191,8 @@ export default function RegistrationConfirmation({
     ? 'Application Sent'
     : paid
     ? `You're going to ${heroLabel}`
+    : role === 'chair'
+    ? "You're chairing"
     : "You're on the roster";
   // Worded by role (prompt 7, 1 Dec 2026): only delegates and head delegates
   // hear about committee allocations; advisors, observers and the team do not.
@@ -204,6 +206,8 @@ export default function RegistrationConfirmation({
     ? 'Your application is in and your proof of payment is with the organizers. They will review both and let you know.'
     : !accepted
     ? `Your application is in. The ${heroLabel} organizers will review it and let you know.${owesMoney && paymentTiming === 'anytime' ? ' You can pay now or after you are accepted.' : ''}`
+    : role === 'chair' && !owesMoney
+    ? (committee ? `Your committee is ${committee}.` : "You haven't been assigned a committee yet. We will email you as soon as you are.")
     : isTeam
     ? 'Your place on the team is confirmed. The organizers will be in touch with the details.'
     : role === 'faculty-advisor'
@@ -517,6 +521,13 @@ export default function RegistrationConfirmation({
           >
             {sub}
           </p>
+          {/* Our first email to somebody is the likeliest one to be junked, and pressing
+              Not Junk once is what teaches their mail app to trust the next (23 Dec 2026). */}
+          {!processing && (
+            <p className="rc-sub" style={{ fontFamily: OUTFIT, fontSize: 14, lineHeight: 1.5, color: NEU.inkSoft, margin: '-16px 0 30px', maxWidth: '38ch' }}>
+              No email from us in a few minutes? Look in your junk folder and press Not Junk.
+            </p>
+          )}
 
           {processing && (
             <p

@@ -1,8 +1,8 @@
 'use client';
 
-// The /auth/onboarding questionnaire, as the last steps of the sign-up pop-up
-// (owner, 18 Sep 2026: "I would still like the questionnaire to pop up when
-// they are signing up"). Same four questions and the same writes as the page:
+// The sign-up questionnaire, the last steps of the sign-up pop-up and the only
+// copy of these questions (Peter, 23 Dec 2026: one questionnaire, also for people
+// who confirm by email):
 //   1. Where do you do MUN?       → profiles.education_level
 //   2. Which countries?           → profiles.mun_countries (ISO codes)
 //   3. How experienced?           → profiles.mun_experience_level
@@ -24,16 +24,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, X } from 'lucide-react';
 import { supabaseAuthClient } from '@/lib/supabase-auth';
+import { LevelInsignia } from '@/app/account/accountUi';
 import { FlagImg } from '@/components/FlagImg';
 import { UN_COUNTRIES } from '@/lib/countries';
 import { countryNamesFromCodes } from '@/lib/conferencePicks';
 import ConferencePickStep from './ConferencePickStep';
-import { FloatInput, GreenButton, OptionRow } from './authModalKit';
+import { ErrorLine, FloatInput, GreenButton, OptionRow } from './authModalKit';
 
 export const QUESTION_COUNT = 4;
-/** The first question that may be skipped. Every question is required since
- *  19 Dec 2026 (the conference picks), so this is past the last one. */
-export const CV_QUESTION = QUESTION_COUNT;
 
 const EDUCATION = [
   { key: 'high_school', label: 'High School', sub: 'MUN clubs, school delegations, and student conferences.', image: '/onboarding/classroom-01.webp' },
@@ -42,10 +40,10 @@ const EDUCATION = [
 ];
 
 const LEVELS = [
-  { key: 'beginner', label: 'Beginner', sub: '0 to 1 conferences', icon: '🌱' },
-  { key: 'intermediate', label: 'Intermediate', sub: '2 to 4 conferences', icon: '📘' },
-  { key: 'advanced', label: 'Advanced', sub: '5 to 8 conferences', icon: '🏅' },
-  { key: 'expert', label: 'Expert', sub: '9 or more conferences', icon: '🏆' },
+  { key: 'beginner', label: 'Beginner', sub: '0 to 1 conferences' },
+  { key: 'intermediate', label: 'Intermediate', sub: '2 to 4 conferences' },
+  { key: 'advanced', label: 'Advanced', sub: '5 to 8 conferences' },
+  { key: 'expert', label: 'Expert', sub: '9 or more conferences' },
 ];
 
 export const QUESTION_TITLES = [
@@ -56,38 +54,36 @@ export const QUESTION_TITLES = [
 ];
 
 export default function AuthQuestionnaire({
-  q, setQ, onDone, registerSave,
+  q, setQ, onDone,
 }: {
   q: number;
   setQ: (n: number) => void;
   onDone: () => void;
-  registerSave: (fn: () => Promise<void>) => void;
-  /** Kept for the pop-up's contract; this flow opens no dialog of its own any more. */
-  onNestedOpen?: (open: boolean) => void;
 }) {
   const [userId, setUserId] = useState<string | null>(null);
   const [education, setEducation] = useState<string | null>(null);
   const [countries, setCountries] = useState<string[]>([]);
   const [level, setLevel] = useState<string | null>(null);
   const [query, setQuery] = useState('');
+  const [saveFailed, setSaveFailed] = useState(false);
 
   useEffect(() => {
     supabaseAuthClient.auth.getUser().then(({ data }) => setUserId(data.user?.id ?? null));
   }, []);
 
-  /** The same patch /auth/onboarding writes. Only what was answered. */
+  /** Only what was answered. False when it did not save. */
   const persist = useCallback(async () => {
-    if (!userId) return;
+    if (!userId) return true;
     const patch: Record<string, unknown> = {};
     if (education) patch.education_level = education;
     if (countries.length > 0) patch.mun_countries = countries;
     if (level) patch.mun_experience_level = level;
     if (Object.keys(patch).length > 0) {
-      await supabaseAuthClient.from('profiles').update(patch).eq('id', userId);
+      const { data, error } = await supabaseAuthClient.from('profiles').update(patch).eq('id', userId).select('id');
+      if (error || !data?.length) return false;
     }
+    return true;
   }, [userId, education, countries, level]);
-
-  useEffect(() => { registerSave(persist); }, [persist, registerSave]);
 
   const countryNames = useMemo(() => countryNamesFromCodes(countries), [countries]);
 
@@ -99,7 +95,10 @@ export default function AuthQuestionnaire({
 
   /** ConferencePickStep saved the picks; now the three answers, then land. */
   async function finish() {
-    try { await persist(); } finally { onDone(); }
+    const ok = await persist().catch(() => false);
+    // One retry on the step; a second failure lets them through, so it never traps a new account.
+    if (!ok && !saveFailed) { setSaveFailed(true); return; }
+    onDone();
   }
 
   return (
@@ -184,7 +183,7 @@ export default function AuthQuestionnaire({
           <div role="radiogroup" aria-label={QUESTION_TITLES[2]} className="gv-auth-screen" style={{ gap: 10 }}>
             {LEVELS.map((o) => (
               <OptionRow key={o.key} selected={level === o.key} onClick={() => setLevel(o.key)}>
-                <span style={{ fontSize: 26, lineHeight: 1, width: 32, textAlign: 'center' }} aria-hidden>{o.icon}</span>
+                <span style={{ width: 32, display: 'flex', justifyContent: 'center', flexShrink: 0 }} aria-hidden><LevelInsignia level={o.key} size={28} /></span>
                 <span>
                   <span className="gv-opt-title">{o.label}</span>
                   <span className="gv-opt-sub">{o.sub}</span>
@@ -199,6 +198,7 @@ export default function AuthQuestionnaire({
       {q === 3 && (
         <>
           <p className="gv-auth-sub" style={{ margin: '0 0 6px' }}>Ones you want to go to, and ones you have been to.</p>
+          {saveFailed && <ErrorLine>We could not save your answers. Press Finish to try again</ErrorLine>}
           <ConferencePickStep countryNames={countryNames} onDone={finish} />
         </>
       )}

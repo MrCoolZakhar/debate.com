@@ -4,18 +4,19 @@
 // https://claude.ai/artifact/EmtkBNZBxcg9p4iJTXCuFV#page-r4).
 //
 //   ┌ the road: days to go, fee rises, applications closing, the first day ┐
-//   ├ Delegates Coming ─┬ Committees, emptiest first ────┬ Your Page ──────┤
-//   └ Just Now ─┬ Applications ─┬ Where They Come From ──┴ Fill the Last N ┘
+//   ├ Delegates Coming ─┬ every Committee, emptiest first ┬ Your Page ─────┤
+//   └ Just Now ─┬ Applications ─┬ Where They Come From ──┴ Fill the Spots ┘
 //
 // The main number is the places PAID FOR (his word: "that's the most important
 // one in terms of money"); the second is who still needs an allocation. The
 // words "seat" and "seats" are never used. Everything comes in as props, so a
 // picture of it can be made from made-up data; it reads and writes nothing.
 
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
-import { CalendarCheck2, Camera, DoorClosed, Eye, Gavel, GraduationCap, MessageCircle, Search, Share2, Ticket } from 'lucide-react';
+import { CalendarCheck2, Camera, DoorClosed, Eye, Gavel, GraduationCap, MessageCircle, Search, Ticket } from 'lucide-react';
 import CrispButton from '@/components/CrispButton';
+import { useFitGrid } from '../useFitGrid';
 import VerifiedCheck from '@/components/VerifiedCheck';
 import { LogoDisc } from '@/components/LogoDisc';
 import { SOURCE_COLOR, TrafficDialog, last30, fmtPct } from '@/components/conferences/TrafficSourcesCard';
@@ -38,6 +39,10 @@ export const HOME_CSS = `
 .oh-link:hover{opacity:.65}
 .oh-link:focus,.oh-cm:focus,.oh-of:focus,.oh-fig:focus{outline:none}
 .oh-link:focus-visible,.oh-cm:focus-visible,.oh-of:focus-visible,.oh-fig:focus-visible{outline:2px solid #B6871F;outline-offset:4px;border-radius:6px}
+.oh-go{position:relative;cursor:pointer;transition:box-shadow .16s,transform .16s}
+.oh-go:hover{box-shadow:0 2px 4px rgba(60,44,20,.12),0 18px 34px -14px rgba(60,44,20,.4);transform:translateY(-1px)}
+.oh-go .oh-link:first-of-type:after{content:"";position:absolute;inset:0;border-radius:20px}
+.oh-go a.oh-fig{position:relative;z-index:1}
 .oh-row1,.oh-row2{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
 
 .oh-road{flex-direction:row;align-items:center;gap:30px;padding:12px 30px 12px 24px;flex:none}
@@ -61,7 +66,7 @@ export const HOME_CSS = `
 .oh-fig b{display:block;font-size:24px;font-weight:800;letter-spacing:-.03em;line-height:1.05;font-variant-numeric:tabular-nums}
 .oh-fig span{font-size:14px;color:var(--soft);line-height:1.25;display:block;margin-top:2px}
 a.oh-fig span{color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px}
-.oh-also{display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft);margin-top:14px;padding-top:12px;border-top:1px solid rgba(28,20,16,.09)}
+.oh-also{display:flex;align-items:center;flex-wrap:wrap;gap:4px 18px;font-size:14px;color:var(--soft);margin-top:14px}
 .oh-also span{display:inline-flex;align-items:center;gap:6px}
 .oh-also svg{color:var(--gold)}
 .oh-also b{color:var(--ink);font-weight:800}
@@ -76,11 +81,14 @@ a.oh-fig span{color:var(--ink);font-weight:600;text-decoration:underline;text-un
 .oh-cms.few .r{width:104px;height:104px}.oh-cms.few .r img{inset:16px;width:72px;height:72px}.oh-cms.few b{font-size:16px;margin-top:9px}.oh-cms.few small{font-size:14.5px}
 .oh-cm b{font-size:13px;font-weight:700;line-height:1.2;margin-top:5px;overflow-wrap:anywhere}
 .oh-cm small{font-size:12.5px;color:var(--soft);line-height:1.3;font-variant-numeric:tabular-nums}
+.oh-cms.fit{margin:10px -8px -6px;padding:0;gap:0;align-items:start;align-content:space-evenly;overflow:hidden;-webkit-mask-image:none;mask-image:none}
+.oh .oh-cms.fit .r{width:var(--s);height:var(--s)}.oh .oh-cms.fit .r img{inset:16%;width:68%;height:68%}.oh .oh-cms.fit b{font-size:var(--f);margin-top:5px}.oh .oh-cms.fit small{font-size:calc(var(--f) - .5px)}
 .oh-cm small.full{color:var(--gold);font-weight:700}
 
-.oh-ph{position:relative;flex:1;min-height:200px;overflow:hidden;margin:12px -6px 12px}
+.oh-ph{position:relative;flex:1;min-height:200px;overflow:hidden;margin:12px -6px -18px}
 
-.oh-feed{list-style:none;margin:8px 0 0;padding:0;flex:1;min-height:0;overflow-y:auto;scrollbar-width:none}
+/* Only whole rows show: what does not fit wraps into a second column outside the card. */
+.oh-feed{list-style:none;margin:8px 0 0;padding:0;flex:1 1 0;min-height:0;display:flex;flex-flow:column wrap;overflow:hidden}.oh-feed>li{width:100%;flex:none;box-sizing:border-box}
 .oh-none{font-size:14.5px;line-height:1.5;color:var(--soft);margin:10px 0 0}
 
 .oh-week{display:flex;align-items:baseline;gap:10px;margin-top:6px;flex:none}
@@ -107,6 +115,7 @@ a.oh-fig span{color:var(--ink);font-weight:600;text-decoration:underline;text-un
 .oh-src .t{grid-column:1/3;height:8px;border-radius:4px;background:#EFE8D8;overflow:hidden}
 .oh-src .t i{display:block;height:100%;border-radius:4px}
 
+.oh-card.oh-fill{background:#F7E9B8}.oh-fill .oh-of em{color:#6E500C}.oh-fill .oh-of s{color:#6B5F4A}
 .oh-ofs{display:flex;flex-direction:column;justify-content:space-around;flex:1;gap:4px;margin-top:8px;min-height:0}
 .oh-of{display:flex;align-items:center;gap:11px;text-decoration:none;border-radius:12px;padding:3px 0;transition:opacity .15s}
 .oh-of:hover{opacity:.75}
@@ -127,7 +136,7 @@ a.oh-fig span{color:var(--ink);font-weight:600;text-decoration:underline;text-un
   .oh-row2{grid-template-columns:minmax(0,372fr) minmax(0,296fr) minmax(0,390fr) minmax(224px,246fr);flex:1;min-height:0}
   .oh-row1>.oh-card,.oh-row2>.oh-card{min-height:0;overflow:hidden}
 }
-@media (max-width:1099px){.oh-feed{max-height:320px}.oh-cms{max-height:none;overflow:visible}.oh-plot{min-height:150px}}
+@media (max-width:1099px){.oh-feed{flex:none;height:320px}.oh-cms{max-height:none;overflow:visible}.oh-plot{min-height:150px}}
 @media (max-width:699px){
   .oh-page{display:none}
   .oh-road{flex-direction:column;align-items:stretch;gap:14px;padding:18px 20px}
@@ -151,9 +160,9 @@ a.oh-fig span{color:var(--ink);font-weight:600;text-decoration:underline;text-un
   .oh-cms:not(.few){gap:8px 0;margin-top:10px;grid-template-columns:repeat(auto-fill,minmax(66px,1fr))}
   .oh-cms.few .r{width:84px;height:84px}.oh-cms.few .r img{inset:13px;width:58px;height:58px}.oh-cms.few b{font-size:15px}.oh-cms.few small{font-size:13.5px}
   .oh-fig b{font-size:22px}.oh-fig span{font-size:13.5px}.oh-fig i{margin-bottom:5px}
-  .oh-also{font-size:13px;gap:4px 12px;margin-top:9px;padding-top:9px}.oh-also span{gap:4px}.oh-also svg{width:15px}
+  .oh-also{font-size:13px;gap:4px 12px;margin-top:9px}.oh-also span{gap:4px}.oh-also svg{width:15px}
   .oh-key{font-size:13px;gap:6px}.oh-key span{gap:5px}.oh-key i{width:9px}
-  .oh-of{gap:9px}.oh-of img{width:36px;height:36px}.oh-of b{font-size:13.5px}.oh-of em{font-size:12.5px;margin-top:1px}
+  .oh-ofs{gap:0;margin-top:4px}.oh-of{gap:9px;padding:1px 0}.oh-of img{width:34px;height:34px}.oh-of b{font-size:13px;line-height:1.15}.oh-of em{font-size:12.5px;margin-top:0;line-height:1.2}
   .oh-src{gap:7px}.oh-src>div:nth-child(5){display:none}.oh-from{gap:6px 22px}.oh-from .big,.oh-week b{font-size:40px}
 }
 @media (min-width:1600px) and (min-height:940px){
@@ -166,7 +175,7 @@ a.oh-fig span{color:var(--ink);font-weight:600;text-decoration:underline;text-un
 }
 @media (max-height:779px) and (min-width:1100px){
   .oh{gap:10px}.oh-card{padding:14px 18px}.oh-line{height:86px}.oh-road{padding:8px 26px 8px 20px}
-  .oh-also{margin-top:8px;padding-top:8px}.oh-figs{padding-top:6px}.oh-of img{width:36px;height:36px}
+  .oh-also{margin-top:8px}.oh-figs{padding-top:6px}.oh-of img{width:34px;height:34px}
 }
 @media (prefers-reduced-motion:reduce){.oh *{animation:none!important;transition:none!important}}
 `;
@@ -271,14 +280,14 @@ function Delegates({ slug, places, also }: { slug: string; places: HomePlaces | 
   const free = Math.max(0, total - coming);
   const under = byMoney ? (total > 0 ? `paid of ${fmt(total)}` : 'paid for') : total > 0 ? `of ${fmt(total)} places` : 'so far';
   return (
-    <section className="oh-card">
+    <section className="oh-card oh-go">
       <div className="oh-h"><h2>Delegates Coming</h2><Link href={`/manage/${slug}/applications`} className="oh-link">Open</Link></div>
       <Arc paid={byMoney ? paid : coming} coming={coming} total={Math.max(total, coming)} big={fmt(main)} under={under}
         label={`${fmt(main)} places ${byMoney ? 'paid for' : 'taken'}${total > 0 ? ` of ${fmt(total)}` : ''}`} />
       <div className="oh-figs" style={byMoney ? undefined : { gridTemplateColumns: 'repeat(2,minmax(0,1fr))' }}>
         {toAllocate > 0
-          ? <Link href={`/manage/${slug}/allocations`} className="oh-fig"><i style={{ background: '#D9A92C' }} /><b>{fmt(toAllocate)}</b><span>need an allocation</span></Link>
-          : <div className="oh-fig"><i style={{ background: '#D9A92C' }} /><b>0</b><span>need an allocation</span></div>}
+          ? <Link href={`/manage/${slug}/allocations`} className="oh-fig"><i style={{ background: '#D9A92C' }} /><b>{fmt(toAllocate)}</b><span>to allocate</span></Link>
+          : <div className="oh-fig"><i style={{ background: '#D9A92C' }} /><b>0</b><span>to allocate</span></div>}
         {byMoney && <div className="oh-fig"><i style={{ background: COMING }} /><b>{fmt(Math.max(0, coming - paid))}</b><span>not paid yet</span></div>}
         {total > 0
           ? <div className="oh-fig"><i style={{ background: FREE }} /><b>{fmt(free)}</b><span>places free</span></div>
@@ -308,14 +317,12 @@ function Committees({ slug, list, ready }: { slug: string; list: HomeCommittee[]
     const rate = (c: HomeCommittee) => (c.places > 0 ? Math.min(1, c.given / c.places) : 0);
     return ready ? [...list].sort((a, b) => rate(a) - rate(b) || (b.places - b.given) - (a.places - a.given) || a.short.localeCompare(b.short)) : list;
   }, [list, ready]);
+  const { ref, fit } = useFitGrid(sorted.map(c => c.short));
   return (
     <section className="oh-card">
       <div className="oh-h">
         <h2>{list.length === 0 ? 'Committees' : list.length === 1 ? '1 Committee' : `${list.length} Committees`}</h2>
-        <span style={{ display: 'flex', alignItems: 'baseline', gap: 18 }}>
-          {list.length > 1 && <span style={{ fontSize: 14, color: 'var(--soft)' }}>Emptiest first</span>}
-          {list.length > 0 && <Link href={`/manage/${slug}/committees`} className="oh-link">Open all</Link>}
-        </span>
+        {list.length > 0 && <Link href={`/manage/${slug}/committees`} className="oh-link">Edit</Link>}
       </div>
       {list.length === 0 && (
         <div className="oh-novis">
@@ -329,12 +336,13 @@ function Committees({ slug, list, ready }: { slug: string; list: HomeCommittee[]
           <CrispButton href={`/manage/${slug}/committees`}>Add your committees</CrispButton>
         </div>
       )}
-      {list.length > 0 && <div className={`oh-cms${sorted.length <= 8 ? ' few' : ''}`}>
+      {list.length > 0 && <div ref={ref} className={`oh-cms${fit ? ' fit' : sorted.length <= 8 ? ' few' : ''}`}
+        style={fit ? { gridTemplateColumns: `repeat(${fit.cols},minmax(0,1fr))`, '--s': `${fit.size}px`, '--f': `${fit.font}px` } as CSSProperties : undefined}>
         {sorted.map(c => {
           const left = Math.max(0, c.places - c.given);
           const full = c.places > 0 && left === 0;
           return (
-            <Link key={c.id} href={`/manage/${slug}/allocations`} className="oh-cm" aria-label={`${c.name}, ${c.given} of ${c.places} places given`}>
+            <Link key={c.id} href={`/manage/${slug}/allocations?committee=${c.id}`} className="oh-cm" aria-label={`${c.name}, ${c.given} of ${c.places} places given`}>
               <span className="r">
                 <Ring share={ready && c.places > 0 ? c.given / c.places : 0} full={full} />
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -363,7 +371,7 @@ function Feed({ events, now }: { events: ActivityEvent[] | null; now: number }) 
   );
 }
 
-function Applications({ week, series }: { week: number; series: SeriesPoint[] }) {
+function Applications({ slug, week, series }: { slug: string; week: number; series: SeriesPoint[] }) {
   const [at, setAt] = useState<number | null>(null);
   const last = series[series.length - 1];
   const p = at != null ? series[at] : last;
@@ -373,7 +381,9 @@ function Applications({ week, series }: { week: number; series: SeriesPoint[] })
   const line = (k: 'applied' | 'accepted') => series.map((s, i) => `${i ? 'L' : 'M'}${X(i).toFixed(2)} ${Y(s[k]).toFixed(2)}`).join('');
   return (
     <section className="oh-card">
-      <div className="oh-h"><h2>Applications</h2>{at != null && p && <span style={{ fontSize: 14, color: 'var(--soft)' }}>{new Date(p.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>}</div>
+      <div className="oh-h"><h2>Applications</h2>{at != null && p
+        ? <span style={{ fontSize: 14, color: 'var(--soft)' }}>{new Date(p.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
+        : <Link href={`/manage/${slug}/applications`} className="oh-link">Open</Link>}</div>
       {!last ? <p className="oh-none">Nobody has applied yet. Share your page to get the first one.</p> : (
         <>
           <div className="oh-week"><b>{week > 0 ? `+${fmt(week)}` : fmt(last.applied)}</b><span>{week > 0 ? 'this week' : 'so far'}</span></div>
@@ -443,8 +453,8 @@ function From({ traffic, onShare }: { traffic: Loaded<TrafficSummary>; onShare: 
 
 function Offers({ offers, free }: { offers: Loaded<HomeOffer[]>; free: number }) {
   return (
-    <section className="oh-card">
-      <div className="oh-h"><h2>{free > 0 ? `Fill the Last ${fmt(free)}` : 'Get Known'}</h2></div>
+    <section className="oh-card oh-fill">
+      <div className="oh-h"><h2>{free > 0 ? 'Fill the Spots' : 'Get Known'}</h2></div>
       <div className="oh-ofs">
         {offers === null || offers === 'none'
           ? [0, 1, 2].map(i => <span key={i} className="oh-bone" style={{ height: 44 }} />)
@@ -455,7 +465,7 @@ function Offers({ offers, free }: { offers: Loaded<HomeOffer[]>; free: number })
                 <img src={o.img} alt="" style={{ objectPosition: o.position }} />
                 <span className="min-w-0">
                   <b>{o.name}</b>
-                  <em>{o.price === null ? 'Free list' : <>{fmt(o.price)} {o.price === 1 ? 'credit' : 'credits'}{o.full != null && o.full > o.price && <s>{fmt(o.full)}</s>}</>}</em>
+                  <em>{o.price === null ? 'Free' : <>{fmt(o.price)} {o.price === 1 ? 'credit' : 'credits'}{o.full != null && o.full > o.price && <s>{fmt(o.full)}</s>}</>}</em>
                 </span>
               </>
             );
@@ -480,12 +490,11 @@ export default function OrganiserHome(p: HomeProps) {
         <section className="oh-card oh-page">
           <div className="oh-h"><h2>Your Page</h2><Link href={`/manage/${p.slug}/settings?tab=conference`} className="oh-link">Edit</Link></div>
           <div className="oh-ph">{p.phone}</div>
-          {p.onShare && <CrispButton size={42} onClick={p.onShare} style={{ width: '100%', flex: 'none' }}><Share2 size={18} />Share</CrispButton>}
         </section>
       </div>
       <div className="oh-row2">
         <Feed events={p.events} now={p.now} />
-        <Applications week={p.week} series={p.series} />
+        <Applications slug={p.slug} week={p.week} series={p.series} />
         <From traffic={p.traffic} onShare={p.onShare} />
         <Offers offers={p.offers} free={free} />
       </div>

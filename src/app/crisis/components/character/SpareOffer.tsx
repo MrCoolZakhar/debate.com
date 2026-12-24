@@ -22,12 +22,6 @@ const KEY = 'crisis-spare';
 /** A character that has to be replaced for the delegate who plays it. */
 export const isGoneStatus = (s: Character['status']) => s === 'dead' || s === 'arrested' || s === 'missing';
 
-/** The cabinet's spare characters nobody plays. */
-export function freeSpares(characters: Character[], members: Member[], cabinetId: string | null): Character[] {
-  const played = new Set(members.map((m) => m.character_id).filter((x): x is string => !!x));
-  return characters.filter((c) => c.status === 'spare' && c.cabinet_id === cabinetId && !played.has(c.id));
-}
-
 /** Characters nobody plays that a delegate could be given: spare ones first, then active ones; the preferred cabinet leads each kind. */
 export function freeCharacters(characters: Character[], members: Member[], preferCabinet: string | null = null): Character[] {
   const played = new Set(members.map((m) => m.character_id).filter((x): x is string => !!x));

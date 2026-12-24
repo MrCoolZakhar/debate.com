@@ -55,6 +55,7 @@ import DelegationCrest from '@/components/DelegationCrest';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError } from '@/lib/friendlyError';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
+import { similarPairs } from '@/lib/similarDelegations';
 import { memberName, type DelegationMemberLite } from '../delegationRows';
 import { useDelegationsData, type DelegationView } from './useDelegationsData';
 import DelegationPopup, { leadersOf, type DelegationTab } from './DelegationPopup';
@@ -163,6 +164,9 @@ export default function DelegationsTab<M extends DelegationMemberLite>(props: De
     need: t.need + r.needSeats,
   }), { expected: 0, paid: 0, given: 0, filled: 0, need: 0 }), [data.rows]);
 
+  // Two names that look like one school, both with people in them (Christian, 23 Dec 2026).
+  const twins = useMemo(() => similarPairs(data.rows.filter(r => r.members.length > 0)), [data.rows]);
+
   // ── Settings card ─────────────────────────────────────────────────────
   const swapMode = managed?.allocation_swap_mode ?? 'request';
   const [swapSaving, setSwapSaving] = useState(false);
@@ -238,6 +242,15 @@ export default function DelegationsTab<M extends DelegationMemberLite>(props: De
             <p style={{ fontFamily: FONT, fontSize: 14, color: INK_SOFT, marginTop: 4 }}>A head delegate or a faculty advisor creates one when they apply.</p>
           </div>
         )}
+
+        {twins.map(({ a, b }) => (
+          <p key={`${a.id}|${b.id}`} className="[overflow-wrap:anywhere]" style={{ margin: 0, padding: '10px 16px', borderRadius: 14, background: 'rgba(238,217,138,0.22)', fontFamily: FONT, fontSize: 14, lineHeight: 1.5, color: '#5A4210' }}>
+            <button type="button" className={BTN_CLASS} style={{ ...linkStyle, display: 'inline' }} onClick={() => openRow(a.id, 'people')}>{a.name}</button>
+            {' and '}
+            <button type="button" className={BTN_CLASS} style={{ ...linkStyle, display: 'inline' }} onClick={() => openRow(b.id, 'people')}>{b.name}</button>
+            {' look like the same delegation'}
+          </p>
+        ))}
 
         {data.rows.length > 0 && (
           <div className="flex items-center justify-between flex-wrap" style={{ gap: 10, padding: '0 4px' }}>

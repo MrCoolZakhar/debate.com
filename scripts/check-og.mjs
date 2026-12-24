@@ -65,6 +65,8 @@ const ROUTES = [
   { path: '/join' },
   { path: '/conferences/explore' },
   { path: '/jobs' },
+  { path: '/organisers' },
+  { path: '/guides' },
   { path: '/conferences/new' },
   { path: '/conferences', redirectsTo: '/' },
   { path: '/conferences/organise', redirectsTo: '/account/conferences', skipCard: true },

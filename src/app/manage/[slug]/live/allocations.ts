@@ -51,6 +51,7 @@
 // This module WRITES NOTHING.
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { fetchAllRows } from '@/lib/fetchAllRows';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 /** One human holding one seat of one delegation. */
@@ -118,7 +119,7 @@ export async function loadAllocationIndex(
   conferenceId: string,
 ): Promise<AllocationIndex> {
   const index: AllocationIndex = new Map();
-  const { data, error } = await supabase
+  const { data, error } = await fetchAllRows((from, to) => supabase
     .from('conference_allocations')
     // NOTE the column name: `conference_committee_id`. There is no
     // `committee_id` on this table, which is why the scoreboard's
@@ -126,7 +127,8 @@ export async function loadAllocationIndex(
     .select('id, conference_committee_id, country_name, seat, user_id,'
       + ' profiles:user_id (display_name, avatar_url),'
       + ' applications:application_id (invited_name)')
-    .eq('conference_id', conferenceId);
+    .eq('conference_id', conferenceId)
+    .order('id', { ascending: true }).range(from, to));
 
   if (error) {
     console.error('[live/allocations] conference_allocations load failed:', error);

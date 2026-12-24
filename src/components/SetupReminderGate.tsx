@@ -6,13 +6,12 @@ import { usePathname } from 'next/navigation';
 import { X, ArrowRight, ChevronRight } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
-import { NEU, NEU_GRADIENTS, OUTFIT, EASE } from '@/components/neu';
-import Portal from '@/components/Portal';
+import { NEU, OUTFIT } from '@/components/neu';
 import VerifiedCheck from '@/components/VerifiedCheck';
 import { LogoDisc } from '@/components/LogoDisc';
 import { monogramFor } from '@/app/account/accountUi';
-import { useModalEscape } from '@/components/ModalOverlay';
-import { useScrollLock } from '@/hooks/useScrollLock';
+import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT } from '@/components/ModalOverlay';
+import CrispButton from '@/components/CrispButton';
 import { usePopupGatesBlocking } from '@/lib/basicsGateState';
 
 // ── "Finish your conference set-up" entry reminder ───────────────────────────
@@ -155,39 +154,21 @@ function SetupReminderModal({
   const conf = conferences[0];
   const others = conferences.length - 1;
   const manageHref = `/manage/${conf.slug}`;
-  const [ctaHover, setCtaHover] = useState(false);
-  const [ctaPress, setCtaPress] = useState(false);
-
-  useScrollLock(true);
-  useModalEscape(onClose, true);
 
   return (
-    <Portal>
-      <div
-        onClick={onClose}
-        role="dialog"
-        aria-modal
-        aria-labelledby="setup-reminder-title"
-        className="fixed inset-0 z-[2147483000] flex items-center justify-center px-4 py-6"
-        style={{
-          backgroundColor: 'rgba(28,20,16,0.42)',
-          backdropFilter: 'blur(3px)',
-          WebkitBackdropFilter: 'blur(3px)',
-          animation: 'gvSetupFade 220ms ease',
-        }}
-      >
-        <style>{`@keyframes gvSetupFade{from{opacity:0}to{opacity:1}}@keyframes gvSetupPop{from{opacity:0;transform:translateY(10px) scale(0.97)}to{opacity:1;transform:none}}`}</style>
+    <ModalOverlay onClose={onClose} labelledBy="setup-reminder-title" paddingClassName="px-4 py-10 z-[2147483000]!">
+        <style>{`@keyframes gvSetupPop{from{opacity:0;transform:translateY(10px) scale(0.97)}to{opacity:1;transform:none}}`}</style>
 
         <div
-          onClick={(e) => e.stopPropagation()}
-          className="relative w-full"
+          className="relative"
           style={{
-            maxWidth: 440,
+            width: 440,
+            maxWidth: 'calc(100vw - 32px)',
             // Seven steps on a short phone: the card scrolls inside the
             // screen so its buttons always stay reachable.
-            maxHeight: 'calc(100dvh - 48px)',
+            maxHeight: MODAL_PANEL_MAX_HEIGHT,
             overflowY: 'auto',
-            borderRadius: 26,
+            borderRadius: 28,
             backgroundColor: NEU.surface,
             boxShadow: NEU.out,
             padding: '28px 26px 24px',
@@ -278,44 +259,12 @@ function SetupReminderModal({
           )}
 
           <div className="flex flex-col sm:flex-row sm:items-center" style={{ gap: 10 }}>
-            {/* The house primary (NeuButton): gold gradient, forest ink, a glow that
-                lifts on hover and depresses on press. A flat dark slab read as
-                generic here, and this is the one control the modal exists for. */}
-            <Link
-              href={manageHref}
-              onClick={onClose}
-              onMouseEnter={() => setCtaHover(true)}
-              onMouseLeave={() => { setCtaHover(false); setCtaPress(false); }}
-              onPointerDown={() => setCtaPress(true)}
-              onPointerUp={() => setCtaPress(false)}
-              className="inline-flex items-center justify-center gap-2 w-full sm:flex-1 focus:outline-none"
-              style={{
-                borderRadius: 999,
-                padding: '13px 22px',
-                background: `linear-gradient(135deg, ${NEU_GRADIENTS.gold[0]}, ${NEU_GRADIENTS.gold[1]})`,
-                color: NEU.forest,
-                fontWeight: 800,
-                fontSize: 14,
-                letterSpacing: '0.05em',
-                textTransform: 'uppercase',
-                textDecoration: 'none',
-                boxShadow: ctaHover
-                  ? `0 6px 16px color-mix(in srgb, ${NEU_GRADIENTS.gold[0]} 40%, transparent), ${NEU.outSmHover}`
-                  : `0 4px 10px color-mix(in srgb, ${NEU_GRADIENTS.gold[0]} 30%, transparent), ${NEU.outSm}`,
-                transform: ctaPress ? 'scale(0.96)' : ctaHover ? 'translateY(-2px)' : 'translateY(0)',
-                transition: `box-shadow 260ms ${EASE}, transform 160ms ${EASE}`,
-              }}
-            >
+            <CrispButton tone="gold" size={48} href={manageHref} onClick={onClose} className="w-full sm:flex-1">
               Finish set-up <ArrowRight size={16} strokeWidth={2.4} />
-            </Link>
-            <button
-              type="button"
-              onClick={onClose}
-              className="inline-flex items-center justify-center w-full sm:w-auto focus:outline-none"
-              style={{ borderRadius: 14, padding: '13px 18px', backgroundColor: NEU.base, boxShadow: NEU.inSm, border: 'none', color: NEU.inkSoft, fontFamily: OUTFIT, fontWeight: 700, fontSize: 13.5, cursor: 'pointer' }}
-            >
+            </CrispButton>
+            <CrispButton tone="line" size={48} onClick={onClose} className="w-full sm:w-auto">
               Later
-            </button>
+            </CrispButton>
           </div>
 
           {others > 0 && (
@@ -326,7 +275,6 @@ function SetupReminderModal({
             </p>
           )}
         </div>
-      </div>
-    </Portal>
+    </ModalOverlay>
   );
 }

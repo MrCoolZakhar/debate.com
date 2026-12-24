@@ -2,7 +2,7 @@
 
 import { sortCvEntries } from '@/lib/cvOrder';
 import { useState, useEffect, useCallback } from 'react';
-import { Plus, Share2, Check, ScrollText, EyeOff, Download, Loader2, Upload, Lock } from 'lucide-react';
+import { Plus, Share2, Check, EyeOff, Download, Loader2, Upload, Lock } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { syncExperienceLevel } from '@/lib/munExperience';
@@ -12,9 +12,9 @@ import { ShareAchievementModal } from '@/components/ShareAchievementModal';
 import Loader from '@/components/Loader';
 import { LevelBadge, OUTFIT, T } from '../accountUi';
 import { TimelineEntry } from './CVTimeline';
-import { AccountHero, HeroOverlap, RaisedCard, EmojiDisc, FOREST, INK, INK_SOFT, DEEP_GOLD } from '../accountShell';
-import { GoldWord } from '@/components/BrandHeading';
-import { CircleFlag } from '@/components/CircleFlag';
+import { AccountHero, RaisedCard, FOREST, INK, INK_SOFT, DEEP_GOLD } from '../accountShell';
+import CrispButton from '@/components/CrispButton';
+import PersonFace from '@/components/PersonFace';
 import VerifiedCheck from '@/components/VerifiedCheck';
 import { getCountryByName } from '@/lib/countries';
 import { experienceProgress } from '@/lib/munExperience';
@@ -26,23 +26,13 @@ import TalentPrompt from '@/components/TalentPrompt';
 import { downloadCvPdf, CV_PDF_FAILED } from '@/components/cv/downloadCvPdf';
 import { notifyErr } from '@/lib/appNotify';
 
-// The CV header (prompt 77). AccountHero caps its text column at 62ch and puts
-// actions in a right-hand column; here the buttons sit under the line in the
-// text column, which spans the band (clear of the decorative emoji from 640px),
-// and the h1 stays on one line, its size stepping down on narrow screens.
-const CV_HERO_CSS = `
-.gv-cv-hero header>.relative>.min-w-0{max-width:none!important;flex:1 1 auto}
-@media (min-width:640px){.gv-cv-hero header>.relative>.min-w-0{padding-right:150px}}
-.gv-cv-hero header h1{white-space:nowrap;overflow-wrap:normal!important;font-size:clamp(26px,7vw,44px)!important}
-.gv-cv-hero header h1+p{max-width:none}
-`;
-
 // ── Page ───────────────────────────────────────────────────────────────────
 
 export default function CVPage() {
   const { user, session, profile, loading: authLoading } = useAuth();
   const [entries, setEntries]       = useState<CVEntry[]>([]);
   const [loading, setLoading]       = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [modalEntry, setModalEntry] = useState<CVEntry | null>(null);
   const [modalOpen, setModalOpen]   = useState(false);
   const [copied, setCopied]         = useState(false);
@@ -80,10 +70,13 @@ export default function CVPage() {
   const fetchEntries = useCallback(async () => {
     if (!user || !session) return;
     const supabase = getAuthedClient(session.access_token);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from('mun_cv_entries')
       .select('id, entry_type, conference_name, committee, allocation, expertise_level, award, awards, photos, description, logo_url, conference_id, event_date, source, created_at, is_private')
       .eq('user_id', user.id);
+    // A failed read is not an empty CV: nothing is shown as empty and the level is left alone.
+    if (error) { setLoadFailed(true); setLoading(false); return; }
+    setLoadFailed(false);
     const rows = ((data as CVEntry[]) ?? []).map((r) => ({
       ...r,
       entry_type: r.entry_type ?? 'delegate',
@@ -162,7 +155,8 @@ export default function CVPage() {
   const handleDelete = useCallback(async (id: string) => {
     if (!session || !user) return;
     const supabase = getAuthedClient(session.access_token);
-    await supabase.from('mun_cv_entries').delete().eq('id', id);
+    const { data, error } = await supabase.from('mun_cv_entries').delete().eq('id', id).select('id');
+    if (error || !data?.length) return false;
     setEntries((prev) => {
       const next = prev.filter((e) => e.id !== id);
       syncExperienceLevel(supabase, user.id, next.length);
@@ -234,6 +228,15 @@ export default function CVPage() {
     );
   }
 
+  if (loadFailed && entries.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-4 py-20 px-4 text-center">
+        <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: T.body + 2, fontWeight: 700, color: INK }}>Could not load your CV</p>
+        <CrispButton tone="forest" onClick={() => { setLoading(true); fetchEntries(); }}>Try again</CrispButton>
+      </div>
+    );
+  }
+
   // The three figures of the person card (Strava-like): conferences, awards
   // (the awards list, else the single legacy award), and distinct committees.
   const totalAwards = entries.reduce((sum, e) => sum + (e.awards.length > 0 ? e.awards.length : (e.award && e.award !== 'None' ? 1 : 0)), 0);
@@ -248,63 +251,47 @@ export default function CVPage() {
     <div>
       {/* "Open to team roles" nudge: renders nothing unless the server asks for it */}
       <TalentPrompt className="mb-4" />
-      {/* The header at every width (prompt 77): the title never wraps (it steps
-          down instead), the line and the one button row span the band, and
-          nothing sits pushed to the far right. Scoped to this page. */}
-      <style>{CV_HERO_CSS}</style>
-      <div className="gv-cv-hero">
-      <AccountHero
-        label="Delegate record"
-        title={<>Your MUN <GoldWord>CV</GoldWord></>}
-        line="Every Model UN conference you have taken part in, in one record"
-        emoji="Scroll"
-        fallback={ScrollText}
-      >
-        <div className="mt-5 flex flex-wrap items-center gap-3">
-            {/* Share: copies a public read-only link to this CV */}
-            <button
-              type="button"
-              onClick={handleShare}
-              disabled={privacy.cvPrivate}
-              aria-label={privacy.cvPrivate ? 'Your CV is private, so there is no public link to share' : 'Copy a public link to your CV'}
-              title={privacy.cvPrivate ? 'Your CV is private. Make it public to share it.' : copied ? 'Link copied' : 'Share your CV'}
-              className="gv-acct-btn2"
+      <AccountHero title="Your MUN CV">
+        <div className="mt-4 flex flex-wrap items-center gap-2.5">
+          {/* Share: copies a public read-only link to this CV */}
+          <CrispButton
+            tone="line"
+            onClick={handleShare}
+            disabled={privacy.cvPrivate}
+            ariaLabel={privacy.cvPrivate ? 'Your CV is private, so there is no public link to share' : 'Copy a public link to your CV'}
+          >
+            {copied ? <Check size={16} strokeWidth={2.6} style={{ color: '#2A5A3C' }} aria-hidden /> : <Share2 size={16} strokeWidth={2.2} aria-hidden />}
+            {copied ? 'Copied' : 'Share'}
+          </CrispButton>
+          {/* Download PDF: the CV as an A4 file, without the entries you hide */}
+          {entries.length > 0 && (
+            <CrispButton
+              tone="line"
+              onClick={handleDownloadPdf}
+              disabled={pdfBusy}
+              ariaLabel="Download your CV as a PDF. Entries you hide are left out"
             >
-              {copied ? <Check size={16} strokeWidth={2.6} style={{ color: '#2A5A3C' }} aria-hidden /> : <Share2 size={16} strokeWidth={2.2} aria-hidden />}
-              {copied ? 'Copied' : 'Share'}
-            </button>
-            {/* Download PDF: the CV as an A4 file, without the entries you hide */}
-            {entries.length > 0 && (
-              <button
-                type="button"
-                onClick={handleDownloadPdf}
-                disabled={pdfBusy}
-                aria-busy={pdfBusy}
-                aria-label="Download your CV as a PDF"
-                title="Download your CV as a PDF. Entries you hide are left out."
-                className="gv-acct-btn2"
-              >
-                {pdfBusy ? <Loader2 size={16} strokeWidth={1.5} className="animate-spin" aria-hidden /> : <Download size={16} strokeWidth={1.5} aria-hidden />}
-                Download PDF
-              </button>
-            )}
-            <button type="button" onClick={() => setImportOpen(true)} className="gv-acct-btn2" aria-label="Import conferences from a template">
-              <Upload size={16} strokeWidth={1.5} aria-hidden />
-              Import
-            </button>
-            <button type="button" onClick={openAdd} className="gv-acct-btn" aria-label="Add a conference to your CV">
-              <Plus size={18} strokeWidth={2.6} aria-hidden />
-              Add conference
-            </button>
-            {/* Who can see the CV, the nationality and team roles: one Settings button */}
-            <CVPrivacyPanel
-              value={privacy}
-              onChange={changePrivacy}
-              saving={privSaving}
-              error={privError}
-              publicHref={publicHref}
-              hiddenCount={entries.filter((e) => e.is_private).length}
-            />
+              {pdfBusy ? <Loader2 size={16} strokeWidth={2} className="animate-spin" aria-hidden /> : <Download size={16} strokeWidth={2} aria-hidden />}
+              Download PDF
+            </CrispButton>
+          )}
+          <CrispButton tone="line" onClick={() => setImportOpen(true)} ariaLabel="Import conferences from a template">
+            <Upload size={16} strokeWidth={2} aria-hidden />
+            Import
+          </CrispButton>
+          <CrispButton onClick={openAdd} ariaLabel="Add a conference to your CV">
+            <Plus size={18} strokeWidth={2.6} aria-hidden />
+            Add conference
+          </CrispButton>
+          {/* Who can see the CV, the nationality and team roles: one Settings button */}
+          <CVPrivacyPanel
+            value={privacy}
+            onChange={changePrivacy}
+            saving={privSaving}
+            error={privError}
+            publicHref={publicHref}
+            hiddenCount={entries.filter((e) => e.is_private).length}
+          />
         </div>
         {privacy.cvPrivate && (
           <p className="inline-flex items-center gap-1.5" style={{ margin: '12px 0 0', fontFamily: OUTFIT, fontSize: T.body, color: INK_SOFT }}>
@@ -313,89 +300,59 @@ export default function CVPage() {
           </p>
         )}
       </AccountHero>
-      </div>
 
-      <HeroOverlap>
-        {/* ── The person, with three big numbers ── */}
-        <RaisedCard className="flex flex-col gap-6 md:flex-row md:items-center">
-          <div className="flex items-center gap-4 min-w-0 md:flex-1">
-            <span className="relative flex-shrink-0">
-              {profile?.avatar_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={profile.avatar_url}
-                  alt=""
-                  className="rounded-full object-cover"
-                  style={{ width: 84, height: 84, boxShadow: '0 0 0 4px #FFFFFF, 0 0 0 5px rgba(27,56,40,0.10), 0 10px 22px -8px rgba(27,56,40,0.35)' }}
-                />
-              ) : (
-                <span
-                  aria-hidden
-                  className="rounded-full flex items-center justify-center"
-                  style={{
-                    width: 84, height: 84, fontFamily: OUTFIT, fontWeight: 800, fontSize: 34, color: FOREST,
-                    background: 'linear-gradient(150deg, rgba(238,217,138,0.55), rgba(238,217,138,0.22))',
-                    boxShadow: '0 0 0 4px #FFFFFF, 0 0 0 5px rgba(27,56,40,0.10), 0 10px 22px -8px rgba(27,56,40,0.35)',
-                  }}
-                >
-                  {(name[0] ?? '?').toUpperCase()}
-                </span>
-              )}
-              {natCountry && (
-                <span className="absolute" style={{ right: -4, bottom: -2 }} title={privacy.hideNationality ? `${natCountry.name}, hidden on your public CV` : natCountry.name}>
-                  <CircleFlag code={natCountry.code} size={30} label={natCountry.name} style={{ boxShadow: '0 0 0 3px #FFFFFF, 0 3px 8px rgba(27,56,40,0.25)', opacity: privacy.hideNationality ? 0.55 : 1 }} />
-                </span>
-              )}
-            </span>
-            <div className="min-w-0">
-              <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontFamily: OUTFIT, fontWeight: 800, fontSize: 'clamp(22px, 4.5vw, 28px)', lineHeight: 1.15, letterSpacing: '-0.02em', color: INK }}>
-                {name}
+      {/* ── The person, with three big numbers ── */}
+      <RaisedCard className="flex flex-col gap-6 md:flex-row md:items-center">
+        <div className="flex items-center gap-4 min-w-0 md:flex-1">
+          <PersonFace name={name} url={profile?.avatar_url} size={84} country={natCountry?.code} />
+          <div className="min-w-0">
+            <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontFamily: OUTFIT, fontWeight: 800, fontSize: 'clamp(22px, 4.5vw, 28px)', lineHeight: 1.15, letterSpacing: '-0.02em', color: INK }}>
+              {name}
+            </p>
+            {natCountry && (
+              <p className="inline-flex items-center gap-1.5 [overflow-wrap:anywhere]" style={{ margin: '3px 0 0', fontFamily: OUTFIT, fontSize: T.body, color: INK_SOFT }}>
+                {natCountry.name}
+                {privacy.hideNationality && <EyeOff size={13} strokeWidth={2.3} aria-label="Hidden on your public CV" />}
               </p>
-              {natCountry && (
-                <p className="inline-flex items-center gap-1.5 [overflow-wrap:anywhere]" style={{ margin: '3px 0 0', fontFamily: OUTFIT, fontSize: T.body, color: INK_SOFT }}>
-                  {natCountry.name}
-                  {privacy.hideNationality && <EyeOff size={13} strokeWidth={2.3} aria-label="Hidden on your public CV" />}
-                </p>
-              )}
-              <div className="mt-2.5">
-                <LevelBadge level={exp.level} size="sm" />
-              </div>
+            )}
+            <div className="mt-2.5">
+              <LevelBadge level={exp.level} size="sm" />
             </div>
           </div>
+        </div>
 
-          <div className="grid grid-cols-3 gap-2 md:gap-3 md:flex-shrink-0" style={{ minWidth: 0 }}>
-            {[
-              { value: entries.length, word: entries.length === 1 ? 'Conference' : 'Conferences' },
-              { value: totalAwards, word: totalAwards === 1 ? 'Award' : 'Awards' },
-              { value: totalCommittees, word: totalCommittees === 1 ? 'Committee' : 'Committees' },
-            ].map((s) => (
-              <div
-                key={s.word}
-                className="rounded-[18px] px-3 py-3 md:px-5 md:py-4 text-center"
-                style={{ backgroundColor: 'rgba(27,56,40,0.035)', minWidth: 0 }}
-              >
-                <p style={{ margin: 0, fontFamily: OUTFIT, fontWeight: 800, fontSize: 'clamp(30px, 6vw, 44px)', lineHeight: 1, letterSpacing: '-0.03em', color: FOREST, fontVariantNumeric: 'tabular-nums' }}>
-                  {s.value}
-                </p>
-                {/* 11px below 640px, and a long word ("Committees") hyphenates
-                    at a syllable instead of breaking at any letter. */}
-                <p lang="en" className="[hyphens:auto] max-sm:!text-[11px]" style={{ margin: '6px 0 0', fontFamily: OUTFIT, fontWeight: 600, fontSize: T.caption + 1, color: INK_SOFT }}>
-                  {s.word}
-                </p>
-              </div>
-            ))}
-          </div>
-        </RaisedCard>
-      </HeroOverlap>
+        <div className="grid grid-cols-3 gap-2 md:gap-3 md:flex-shrink-0" style={{ minWidth: 0 }}>
+          {[
+            { value: entries.length, word: entries.length === 1 ? 'Conference' : 'Conferences' },
+            { value: totalAwards, word: totalAwards === 1 ? 'Award' : 'Awards' },
+            { value: totalCommittees, word: totalCommittees === 1 ? 'Committee' : 'Committees' },
+          ].map((s) => (
+            <div
+              key={s.word}
+              className="rounded-[18px] px-3 py-3 md:px-5 md:py-4 text-center"
+              style={{ backgroundColor: 'rgba(27,56,40,0.035)', minWidth: 0 }}
+            >
+              <p style={{ margin: 0, fontFamily: OUTFIT, fontWeight: 800, fontSize: 'clamp(30px, 6vw, 44px)', lineHeight: 1, letterSpacing: '-0.03em', color: FOREST, fontVariantNumeric: 'tabular-nums' }}>
+                {s.value}
+              </p>
+              {/* 11px below 640px, and a long word ("Committees") hyphenates
+                  at a syllable instead of breaking at any letter. */}
+              <p lang="en" className="[hyphens:auto] max-sm:!text-[11px]" style={{ margin: '6px 0 0', fontFamily: OUTFIT, fontWeight: 600, fontSize: T.caption + 1, color: INK_SOFT }}>
+                {s.word}
+              </p>
+            </div>
+          ))}
+        </div>
+      </RaisedCard>
 
       {totalVerified > 0 && (
-        <p className="inline-flex items-center gap-1.5 mt-4 px-2 sm:px-4 md:px-6" style={{ fontFamily: OUTFIT, fontSize: T.body, color: INK_SOFT }}>
+        <p className="inline-flex items-center gap-1.5 mt-4" style={{ fontFamily: OUTFIT, fontSize: T.body, color: INK_SOFT }}>
           <VerifiedCheck verified size={16} />
           <span><strong style={{ color: INK, fontVariantNumeric: 'tabular-nums' }}>{totalVerified}</strong> verified by Gavelling</span>
         </p>
       )}
 
-      <div className="mt-6 px-2 sm:px-4 md:px-6">
+      <div className="mt-8">
         {/* Entries: vertical timeline */}
         <div className="flex items-baseline gap-2.5 mb-5">
           <h2 style={{ margin: 0, fontFamily: OUTFIT, fontWeight: 800, fontSize: T.section, letterSpacing: '-0.01em', color: INK }}>
@@ -408,14 +365,13 @@ export default function CVPage() {
 
         {entries.length === 0 ? (
           <RaisedCard className="text-center !py-12">
-            <div className="flex justify-center mb-4"><EmojiDisc emoji="Scroll" fallback={ScrollText} size={56} /></div>
             <p style={{ margin: '0 0 18px', fontFamily: OUTFIT, fontSize: T.body + 2, fontWeight: 700, color: INK }}>
               Add the conferences you have taken part in
             </p>
-            <button type="button" onClick={openAdd} className="gv-acct-btn" aria-label="Add your first conference">
+            <CrispButton tone="forest" onClick={openAdd}>
               <Plus size={18} strokeWidth={2.6} aria-hidden />
               Add your first conference
-            </button>
+            </CrispButton>
           </RaisedCard>
         ) : (
           <div className="flex flex-col">

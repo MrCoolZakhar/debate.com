@@ -27,7 +27,7 @@ import { ArrowRight, Gift, Mail, Megaphone } from 'lucide-react';
 import { fetchMarketingCatalog, type MarketingBundle, type MarketingSale } from '@/lib/marketing';
 import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
 import { openGiftPopup } from '@/lib/giftVouchers';
-import { openAdventCalendar, todayDoor } from '@/lib/advent';
+import { adventIsOver, openAdventCalendar, todayDoor } from '@/lib/advent';
 import { ComingSoon, Countdown, HeroScrollCue, Skel, StoreBar, StoreSectionHead, WaitlistButton, type WaitlistItem } from '@/components/store/storeKit';
 import OrganiserConferencePicker, { type OrganiserAction } from '@/components/store/OrganiserConferencePicker';
 import { openAuth } from '@/lib/authModal';
@@ -260,11 +260,17 @@ export default function StoreClient() {
   const ends = sale ? saleEndLabel(sale.ends_at) : '';
   // Motion to Gift (prompt 15): the Christmas look, copy and offer cards; every other sale draws as before.
   const xmas = sale?.key === CHRISTMAS_SALE_KEY;
-  const door = xmas ? todayDoor() : null;
+  const adventOver = adventIsOver();
+  const door = xmas && !adventOver ? todayDoor() : null;
+  // Signed out, the calendar cannot open: the button asks them to sign up first.
+  const openGift = () => {
+    if (user) openAdventCalendar();
+    else openAuth({ step: 'signup', title: 'Sign Up to Scratch Your Card' });
+  };
 
 
   const tickerPhrase = xmas
-    ? `Give MUN · ${lifeLive ? `Unlimited for life for ${lifePrice}` : 'Buy a year, give a year'} · Gift credits to your delegation · A new gift every day · Merry Crisis on the 24th · `
+    ? `Give MUN · ${lifeLive ? `Unlimited for life for ${lifePrice}` : 'Buy a year, give a year'} · Gift credits to your delegation · ${adventOver ? '' : 'A new gift every day · Merry Crisis on the 24th · '}`
     : `Double your MUN · A year of Unlimited for ${yearPrice} · No expiry on free credits · Ends ${ends} · `;
 
   return (
@@ -308,7 +314,7 @@ export default function StoreClient() {
                 <div className="gv-xmas-advent">
                   <Gift size={22} strokeWidth={1.6} color="#F2D27A" aria-hidden style={{ flexShrink: 0 }} />
                   <p><b>Advent calendar.</b> A new gift every day until the 24th.</p>
-                  <button type="button" className="gv-xmas-advent-btn" onClick={() => openAdventCalendar()}>Open gift {door}</button>
+                  <button type="button" className="gv-xmas-advent-btn" onClick={openGift}>Open gift {door}</button>
                 </div>
               )}
             </div>

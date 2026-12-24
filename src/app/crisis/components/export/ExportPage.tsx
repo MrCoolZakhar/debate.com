@@ -5,7 +5,6 @@
 
 import { Download, FileSpreadsheet } from 'lucide-react';
 import { Card, CK } from '../../crisisKit';
-import PageTitle from '../command/crisisPageTitle';
 import ExportButtons, { useMayExport } from './ExportButtons';
 
 const SHEETS = ['Directives', 'Crisis updates', 'Map changes', 'Troop movements', 'Resource changes', 'Resources now', 'Meetings'];
@@ -13,8 +12,7 @@ const SHEETS = ['Directives', 'Crisis updates', 'Map changes', 'Troop movements'
 export default function ExportPage() {
   const may = useMayExport();
   return (
-    <div style={{ width: '100%', minWidth: 0, paddingBottom: 40 }}>
-      <PageTitle title="Export" />
+    <div style={{ width: '100%', minWidth: 0, padding: '8px 0 40px' }}>
       <Card style={{ padding: '22px 24px' }}>
         <div className="flex items-center flex-wrap" style={{ gap: '14px 28px', justifyContent: 'flex-start' }}>
           <FileSpreadsheet size={30} strokeWidth={1.5} aria-hidden style={{ color: CK.forest, flex: 'none' }} />

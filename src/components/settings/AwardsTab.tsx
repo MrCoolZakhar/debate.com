@@ -8,11 +8,10 @@ import type { ConfirmRequest } from './PeopleTab';
 import type { TabProps } from './settingsTypes';
 
 /**
- * Awards are a conference feature: the slate is chosen in the chair's conference portal and
- * published by the secretariat. This tab only signposts it, and SettingsPanel mounts it only
+ * Awards are a conference feature: the slate is chosen in the chair's conference portal, and
+ * the secretariat sets awards up and publishes them in Settings → Awards. This tab only signposts it, and SettingsPanel mounts it only
  * when `committee.sessionOrigin === 'conference'` (never in a standalone session). The link
- * is the chair's own conference page (`resolveChairAwardsHref`), never the secretariat
- * console, which is unrendered while awards sit behind the coming-soon screen (CLAUDE.md §5).
+ * is the chair's own conference page (`resolveChairAwardsHref`), never an organiser page.
  */
 export default function AwardsTab({ committee, t, requestConfirm }: TabProps & { requestConfirm: (req: ConfirmRequest) => void }) {
   const [href, setHref] = useState<string | null>(null);

@@ -19,7 +19,7 @@
  * not the page it sits on.
  *
  * TO REMOVE A PHOTO: delete its entry here and its file. Posts that pointed at
- * it fall back to the drawn cover (`photoFor` returns undefined), so nothing
+ * it then use the drawn cover (leave their `photo` out), so nothing
  * breaks. TO ADD ONE: put a 1200 x 750 WebP in public/blog/photos and an entry
  * here with its source page and licence, then name it in a post's `photo`.
  */
@@ -408,7 +408,3 @@ export const PHOTOS: Record<PhotoId, BlogPhoto> = {
     source: 'https://commons.wikimedia.org/wiki/File:02162023_WikiWednesday_February_2023_BPL_Hybrid.jpg',
   },
 };
-
-export function photoFor(id: PhotoId | undefined): BlogPhoto | undefined {
-  return id ? PHOTOS[id] : undefined;
-}

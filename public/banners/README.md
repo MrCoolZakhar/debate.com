@@ -13,6 +13,10 @@ images.unsplash.com and compressed with `sips` to stay under ~350 KB each.
 | `preset-4.jpg` | Delegates working together around a table | https://unsplash.com/photos/1517048676732-d65bc937f952 — via https://images.unsplash.com/photo-1517048676732-d65bc937f952 |
 | `preset-5.jpg` | Podium microphone, taking the floor | https://unsplash.com/photos/1475721027785-f74eccf877e2 — via https://images.unsplash.com/photo-1475721027785-f74eccf877e2 |
 
+`thumbs/` holds 240px-wide copies under the same names, for the wizard's small swatches
+(`bannerThumb` in `src/app/conferences/new/brandMarks.ts`). Remake a copy when its banner changes:
+`sips -Z 240 preset-N.jpg --out thumbs/preset-N.jpg`.
+
 These paths are referenced as `/banners/preset-N.jpg` in:
 - `src/app/manage/[slug]/settings/page.tsx` (Visual tab preset picker)
 - `src/app/conferences/new/page.tsx` (step-2 banner preset picker)

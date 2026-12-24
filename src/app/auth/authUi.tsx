@@ -1,8 +1,9 @@
 'use client';
 
 /**
- * authUi.tsx — shared layout + primitives for the auth surface
- * (/auth/signin, /auth/signup, /auth/forgot, /auth/reset).
+ * authUi.tsx — shared layout + primitives for the auth pages that are left
+ * (/auth/reset, /auth/confirm, /auth/error). Sign in, sign up and forgot
+ * password are the pop-up (AuthModal); their addresses only redirect.
  *
  * GAVELLING CONFERENCES branding: the split-screen brand panel keeps the
  * gavel mark ONLY in its corner (no wordmark text), and the glass card
@@ -12,10 +13,12 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Globe2, CalendarCheck, KeyRound, MailCheck, RotateCw, Sparkles, Star } from 'lucide-react';
+import { ArrowLeft, Globe2, KeyRound, RotateCw, Sparkles, Star } from 'lucide-react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import DecorativeBleed from '@/components/DecorativeBleed';
 import BrandLogo from '@/components/BrandLogo';
+import CrispButton from '@/components/CrispButton';
+import { isNewAccount, withAuthFinish } from '@/lib/authFinish';
 
 export const OUTFIT = "var(--font-brand), sans-serif";
 
@@ -27,30 +30,13 @@ export const OUTFIT = "var(--font-brand), sans-serif";
 export const CODE_LENGTH = 6;
 
 // ── Return-to (`?next=`) handling ────────────────────────────────────────────
-// Shared by /auth/signin and /auth/signup so a logged-out visitor's intended
-// destination (e.g. a conference's apply page) survives hopping between the
-// two pages, not just a single page's own submit handler.
+// A logged-out visitor's intended destination (e.g. a conference's apply page).
 
 /** Reads and sanitizes `?next=` — only a same-origin relative path is honored
  *  (prevents open-redirect); anything else falls back to `fallback`. */
 export function safeNext(searchParams: URLSearchParams, fallback: string): string {
   const raw = searchParams.get('next');
   return raw && raw.startsWith('/') && !raw.startsWith('//') ? raw : fallback;
-}
-
-/** Appends the current page's `?next=` (only if one was actually supplied and
- *  valid) to a same-site auth link, so switching between sign-in and sign-up
- *  never drops the visitor's return-to destination. */
-export function withNext(href: string, searchParams: URLSearchParams): string {
-  const raw = searchParams.get('next');
-  const valid = raw && raw.startsWith('/') && !raw.startsWith('//');
-  const parts: string[] = [];
-  if (valid) parts.push(`next=${encodeURIComponent(raw)}`);
-  // Carry the apply context across sign-in <-> sign-up so the "continue your
-  // application" banner survives the hop; losing it here is what made the
-  // round trip look like the link had gone wrong.
-  if (searchParams.get('apply') === '1') parts.push('apply=1');
-  return parts.length ? `${href}?${parts.join('&')}` : href;
 }
 
 // ── Brand marks ────────────────────────────────────────────────────────────
@@ -233,28 +219,6 @@ function BrandPanel({ eyebrow, headline, sub }: { eyebrow: string; headline: str
           </p>
         </div>
 
-        <div className="flex items-center gap-6 sm:gap-8">
-          <BrandStat icon={<Globe2 size={15} color="#EED98A" />} value="120+" label="Countries" />
-          <span className="hidden sm:block" style={{ width: '1px', height: '30px', backgroundColor: 'rgba(238,217,138,0.28)' }} />
-          <BrandStat icon={<CalendarCheck size={15} color="#EED98A" />} value="Conferences" label="Run end-to-end" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function BrandStat({ icon, value, label }: { icon: React.ReactNode; value: string; label: string }) {
-  return (
-    <div className="flex items-center gap-2.5">
-      <span
-        className="flex items-center justify-center rounded-lg flex-shrink-0"
-        style={{ width: '30px', height: '30px', backgroundColor: 'rgba(238,217,138,0.12)', border: '1px solid rgba(238,217,138,0.3)' }}
-      >
-        {icon}
-      </span>
-      <div className="leading-tight">
-        <p className="font-bold text-sm" style={{ color: '#FAF8F3', fontFamily: OUTFIT }}>{value}</p>
-        <p className="text-[11px]" style={{ color: 'rgba(237,231,216,0.66)', fontFamily: OUTFIT }}>{label}</p>
       </div>
     </div>
   );
@@ -332,21 +296,9 @@ export function PrimaryButton({
   loadingText: string;
 }) {
   return (
-    <button
-      type="submit"
-      disabled={loading}
-      className="w-full rounded-xl py-3 font-bold text-sm tracking-widest transition-colors focus:outline-none"
-      style={{
-        backgroundColor: loading ? '#DDD4C0' : '#1B3828',
-        color: loading ? '#9A8A78' : '#EED98A',
-        fontFamily: OUTFIT,
-        letterSpacing: '0.08em',
-      }}
-      onMouseEnter={(e) => { if (!loading) (e.currentTarget as HTMLElement).style.backgroundColor = '#2A5A3C'; }}
-      onMouseLeave={(e) => { if (!loading) (e.currentTarget as HTMLElement).style.backgroundColor = '#1B3828'; }}
-    >
+    <CrispButton tone="forest" large type="submit" disabled={loading} className="w-full">
       {loading ? loadingText : children}
-    </button>
+    </CrispButton>
   );
 }
 
@@ -363,78 +315,18 @@ export function PrimaryActionButton({
   onClick: () => void;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={loading}
-      className="w-full rounded-xl py-3 font-bold text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-      style={{
-        backgroundColor: loading ? '#DDD4C0' : '#1B3828',
-        color: loading ? '#9A8A78' : '#EED98A',
-        fontFamily: OUTFIT,
-        letterSpacing: '0.08em',
-        outlineColor: '#1B3828',
-      }}
-      onMouseEnter={(e) => { if (!loading) (e.currentTarget as HTMLElement).style.backgroundColor = '#2A5A3C'; }}
-      onMouseLeave={(e) => { if (!loading) (e.currentTarget as HTMLElement).style.backgroundColor = '#1B3828'; }}
-    >
+    <CrispButton tone="forest" large onClick={onClick} disabled={loading} className="w-full">
       {loading ? loadingText : children}
-    </button>
+    </CrispButton>
   );
 }
 
 /** Primary-styled link (for CTA navigation like "Request a new link"). */
 export function PrimaryLinkButton({ href, children }: { href: string; children: React.ReactNode }) {
   return (
-    <Link
-      href={href}
-      className="w-full inline-flex items-center justify-center rounded-xl py-3 font-bold text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-      style={{
-        backgroundColor: '#1B3828',
-        color: '#EED98A',
-        fontFamily: OUTFIT,
-        letterSpacing: '0.08em',
-        textDecoration: 'none',
-        outlineColor: '#1B3828',
-      }}
-      onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = '#2A5A3C'; }}
-      onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = '#1B3828'; }}
-    >
+    <CrispButton tone="forest" large href={href} className="w-full">
       {children}
-    </Link>
-  );
-}
-
-export function GoogleButton({ label, onClick, disabled }: { label: string; onClick: () => void; disabled?: boolean }) {
-  return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className="w-full flex items-center justify-center gap-3 rounded-xl py-3 font-bold text-sm tracking-widest transition-colors focus:outline-none"
-      style={{
-        backgroundColor: '#1B3828',
-        color: '#EED98A',
-        fontFamily: OUTFIT,
-        letterSpacing: '0.08em',
-        opacity: disabled ? 0.6 : 1,
-        cursor: disabled ? 'not-allowed' : 'pointer',
-      }}
-      onMouseEnter={(e) => { if (!disabled) (e.currentTarget as HTMLElement).style.backgroundColor = '#2A5A3C'; }}
-      onMouseLeave={(e) => { if (!disabled) (e.currentTarget as HTMLElement).style.backgroundColor = '#1B3828'; }}
-    >
-      <GoogleIcon />
-      {label}
-    </button>
-  );
-}
-
-export function OrDivider() {
-  return (
-    <div className="flex items-center gap-3 my-5">
-      <div className="flex-1 h-px" style={{ backgroundColor: '#DDD4C0' }} />
-      <span className="text-xs font-medium" style={{ color: '#9A8A78', fontFamily: OUTFIT }}>or</span>
-      <div className="flex-1 h-px" style={{ backgroundColor: '#DDD4C0' }} />
-    </div>
+    </CrispButton>
   );
 }
 
@@ -651,32 +543,11 @@ export function IconBadge({ children }: { children: React.ReactNode }) {
 }
 
 /** Secondary (outline) button — used for resend and other lower-emphasis actions. */
-export function SecondaryButton({
-  children,
-  disabled,
-  onClick,
-  ...rest
-}: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+export function SecondaryButton({ children, disabled, onClick }: { children: React.ReactNode; disabled?: boolean; onClick: () => void }) {
   return (
-    <button
-      onClick={onClick}
-      disabled={disabled}
-      className="w-full rounded-xl py-3 font-bold text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-      style={{
-        backgroundColor: 'transparent',
-        color: disabled ? '#B6AC98' : '#1B3828',
-        border: `1.5px solid ${disabled ? '#DDD4C0' : '#1B3828'}`,
-        fontFamily: OUTFIT,
-        letterSpacing: '0.06em',
-        cursor: disabled ? 'default' : 'pointer',
-        outlineColor: '#1B3828',
-      }}
-      onMouseEnter={(e) => { if (!disabled) (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(27,56,40,0.06)'; }}
-      onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
-      {...rest}
-    >
+    <CrispButton tone="line" size={48} onClick={onClick} disabled={disabled} className="w-full">
       {children}
-    </button>
+    </CrispButton>
   );
 }
 
@@ -719,82 +590,7 @@ export function CheckMark({ size = 24 }: { size?: number }) {
 }
 
 /**
- * Shared "Check your email" screen with a resend button (60s cooldown + toast).
- * Used by both /auth/signup (awaiting verification) and /auth/forgot.
- *
- * `onResend` performs the actual resend and returns an error message to show
- * inline, or null on success. For the forgot-password flow the caller swallows
- * errors and always returns null so account existence is never revealed.
- */
-export function CheckEmailScreen({
-  email,
-  intro,
-  onResend,
-  footer,
-}: {
-  email: string;
-  intro: React.ReactNode;
-  onResend: () => Promise<string | null>;
-  footer?: React.ReactNode;
-}) {
-  const { remaining, active, start } = useCooldown(60);
-  const { message: toast, show } = useToast();
-  const [busy, setBusy] = useState(false);
-  const [err, setErr] = useState('');
-
-  async function handleResend() {
-    if (active || busy) return;
-    setErr('');
-    setBusy(true);
-    const error = await onResend();
-    setBusy(false);
-    if (error) {
-      setErr(error);
-      return;
-    }
-    start();
-    show('Sent, check your inbox');
-  }
-
-  return (
-    <div className="text-center">
-      <IconBadge>
-        <MailCheck size={24} color="#1B3828" strokeWidth={2} />
-      </IconBadge>
-      <h1 className="text-xl font-semibold mb-2" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-        Check your email
-      </h1>
-      <p className="text-sm leading-relaxed mb-1" style={{ color: '#9A8A78', fontFamily: OUTFIT }}>
-        {intro}
-      </p>
-      <p className="text-sm font-semibold mb-5 break-words" style={{ color: '#1C1410', fontFamily: OUTFIT }}>
-        {email}
-      </p>
-
-      {err && <div className="mb-4"><ErrorBanner>{err}</ErrorBanner></div>}
-
-      <SecondaryButton onClick={handleResend} disabled={active || busy}>
-        <span className="inline-flex items-center justify-center gap-2">
-          <RotateCw size={15} className={busy ? 'animate-spin' : ''} />
-          {busy ? 'SENDING…' : active ? `RESEND EMAIL (${remaining}s)` : 'RESEND EMAIL'}
-        </span>
-      </SecondaryButton>
-
-      {/* Live region so screen readers hear the countdown / ready state. */}
-      <p aria-live="polite" className="text-xs mt-2" style={{ color: '#B6AC98', fontFamily: OUTFIT, minHeight: '1.2em' }}>
-        {active ? `You can resend in ${remaining} second${remaining === 1 ? '' : 's'}.` : 'Didn’t get it? Check spam, or resend.'}
-      </p>
-
-      {footer && <div className="mt-4">{footer}</div>}
-
-      <Toast message={toast} />
-    </div>
-  );
-}
-
-/**
- * Inline 6-digit code confirmation. Sibling of CheckEmailScreen above, and
- * deliberately the same centred-notice shape, but the visitor finishes
+ * Inline 6-digit code confirmation, in the centred-notice shape: the visitor finishes
  * verifying right here instead of leaving for their inbox and coming back
  * through /auth/callback. That matters for the rescue path: the person who
  * lands here already lost the tab that held their original resend button.
@@ -913,16 +709,16 @@ export function CodeVerifyScreen({
       <PrimaryActionButton
         onClick={handleVerify}
         loading={verifying || resending || code.length !== CODE_LENGTH}
-        loadingText={verifying ? 'VERIFYING...' : 'VERIFY EMAIL'}
+        loadingText={verifying ? 'Verifying…' : 'Verify email'}
       >
-        VERIFY EMAIL
+        Verify email
       </PrimaryActionButton>
 
       <div className="mt-3">
         <SecondaryButton onClick={handleResend} disabled={active || verifying || resending}>
           <span className="inline-flex items-center justify-center gap-2">
             <RotateCw size={15} className={resending ? 'animate-spin' : ''} />
-            {resending ? 'SENDING...' : active ? `RESEND CODE (${remaining}s)` : 'RESEND CODE'}
+            {resending ? 'Sending…' : active ? `Resend code (${remaining}s)` : 'Resend code'}
           </span>
         </SecondaryButton>
       </div>
@@ -942,8 +738,8 @@ export function CodeVerifyScreen({
 /**
  * The single success state for email confirmation, shown by /auth/signup,
  * /auth/signin and /auth/confirm alike. Confirmation must always be
- * acknowledged before the onboarding gate; dropping someone straight into
- * onboarding reads as if nothing happened.
+ * acknowledged before the sign-up questions; dropping someone straight into
+ * them reads as if nothing happened.
  */
 export function VerifiedScreen({ onContinue, busy }: { onContinue: () => void; busy?: boolean }) {
   return (
@@ -951,8 +747,8 @@ export function VerifiedScreen({ onContinue, busy }: { onContinue: () => void; b
       icon={<CheckMark size={26} />}
       title="You're verified. Happy Gavelling!"
       action={
-        <PrimaryActionButton loading={busy} loadingText="TAKING YOU IN…" onClick={onContinue}>
-          CONTINUE
+        <PrimaryActionButton loading={busy} loadingText="Taking you in…" onClick={onContinue}>
+          Continue
         </PrimaryActionButton>
       }
     >
@@ -962,14 +758,11 @@ export function VerifiedScreen({ onContinue, busy }: { onContinue: () => void; b
 }
 
 /**
- * Mirrors destinationFor() in src/app/auth/callback/route.ts. The signup
- * wizard never collects education_level, so a user who confirms by code and
- * skips the callback would otherwise land in the app with no education level
- * and no MUN CV.
+ * Mirrors destinationFor() in src/app/auth/callback/route.ts: confirming by code
+ * must not land anywhere different from confirming by link.
  */
 export async function destinationAfterVerify(supabase: SupabaseClient, next: string): Promise<string> {
-  // Mirrors the recovery guard in destinationFor: a destination of the reset
-  // form is a repair, not a sign-in, and must not be gated behind onboarding.
+  // The reset form is a repair, not a sign-in: no questions in front of it.
   if (next === '/auth/reset' || next.startsWith('/auth/reset?')) return next;
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return `/auth/signin?next=${encodeURIComponent(next)}&verified=1`;
@@ -978,15 +771,8 @@ export async function destinationAfterVerify(supabase: SupabaseClient, next: str
     .select('education_level, nationality, date_of_birth')
     .eq('id', user.id)
     .maybeSingle();
-  // Same two reasons as destinationFor. education_level is the original "has
-  // not onboarded" signal; nationality/date_of_birth are required at sign-up
-  // but only the e-mail form asks for them, so an account can be missing them
-  // while having onboarded long ago. Confirming by code must not answer this
-  // differently from confirming by link.
-  const needsOnboarding = !profile || profile.education_level == null;
-  const needsBasics = !!profile && (!profile.nationality || !profile.date_of_birth);
-  if (needsOnboarding || needsBasics) {
-    return next === '/auth/onboarding' ? '/auth/onboarding' : `/auth/onboarding?next=${encodeURIComponent(next)}`;
-  }
-  return next;
+  const needsBasics = !profile || !profile.nationality || !profile.date_of_birth;
+  const needsQuestions = isNewAccount(user) && profile?.education_level == null;
+  if (needsBasics || needsQuestions) return withAuthFinish(next);
+  return next.startsWith('/auth/onboarding') ? '/' : next;
 }

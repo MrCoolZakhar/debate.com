@@ -1,8 +1,8 @@
 // ── Notification glass ─────────────────────────────────────────────────────
 //
 // The one material every session banner is drawn in: a light frosted pane in the
-// manner of an iOS / macOS notification. Shared so the stack, the gavel handover
-// toast and the conferences `Toast` cannot drift into three different glasses.
+// manner of an iOS / macOS notification. Shared so the stack and the gavel
+// handover toast cannot drift into different glasses.
 //
 // Colours come from the theme variables in globals.css (`--gv-*`), mixed toward
 // transparent, so a re-themed deployment tints the glass with it.

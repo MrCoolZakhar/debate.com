@@ -5,8 +5,8 @@
 // A single, non-actionable banner in the same glass as `NotificationStack`, for the
 // one session toast that does not go through the store: the chair page's gavel
 // handover notice. It stays outside the store on purpose (it must not be held back
-// while a speaker's clock runs, and it must not push itself down the way the stack
-// pushes the GavelChip), so it only borrows the look.
+// while a speaker's clock runs, and the stack pushes it down
+// while it has cards), so it only borrows the look.
 //
 // Positioning is the caller's: pass `top` / `right` (or logical insets) in `style`.
 // The component is fixed, animates in on mount with the stack's spring, and honours

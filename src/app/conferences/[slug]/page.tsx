@@ -13,7 +13,7 @@ import ConferenceViewBeacon from '@/components/conferences/ConferenceViewBeacon'
 import { displayRolePrice, TBD_PRICE, type DelegatePrice, type DelegatePriceConfig } from '@/lib/publicFees';
 import { windowState } from '@/lib/listedConferences';
 import { allHubs, hubPath, hubsForConference, type Hub } from '@/lib/countryHubs';
-import { isListedConference } from '@/lib/publicConferences';
+import { isListedConference, readAllRows } from '@/lib/publicConferences';
 import { hasNoDates } from '@/lib/conferenceDates';
 import {
   conferenceSeoDescription,
@@ -58,7 +58,7 @@ export const revalidate = 86400;
    (seen at ~30 s from Explore). Prebuilt: public conferences (`is_public`,
    which includes a live Gavelling listing; test and demo conferences are
    public too) that are upcoming, ended in the last 30 days, or have no dates
-   (dates to be decided, hasNoDates). Every older conference, and any other slug
+   (dates to be decided, hasNoDates), the soonest PREBUILD_MAX of them. Every other conference, and any other slug
    (a private conference, one published after the deploy), renders on its first
    visit and is then cached: dynamicParams stays on (28 Nov 2026: prebuilding
    all ~1,500 public conferences read the database for every one of them on each
@@ -69,24 +69,33 @@ export const revalidate = 86400;
    instead. */
 export const dynamicParams = true;
 const PREBUILD_RECENT_DAYS = 30;
+// Every prebuilt page is several database reads during the deploy: keep this capped.
+const PREBUILD_MAX = 800;
 export async function generateStaticParams(): Promise<{ slug: string }[]> {
   if (process.env.VERCEL_ENV !== 'production') return [];
   try {
-    const { data, error } = await cachedSupabase
-      .from('conferences')
-      .select('slug, start_date, end_date, dates_tbd')
-      .eq('is_public', true);
-    if (error || !data) return [];
+    // Paged: there are more public conferences than one read returns.
+    const { data, error } = await readAllRows<{ slug: string | null; start_date: string | null; end_date: string | null; dates_tbd: boolean | null }>(
+      (from, to) => cachedSupabase
+        .from('conferences')
+        .select('slug, start_date, end_date, dates_tbd')
+        .eq('is_public', true)
+        .order('slug')
+        .range(from, to),
+    );
+    if (error) return [];
     // 'YYYY-MM-DD' strings compare in date order; the last day is end_date, else start_date.
     const cutoff = new Date(Date.now() - PREBUILD_RECENT_DAYS * 86_400_000).toISOString().slice(0, 10);
-    const slugs = new Set<string>();
-    for (const row of data as { slug: string | null; start_date: string | null; end_date: string | null; dates_tbd: boolean | null }[]) {
-      const slug = row.slug?.trim();
-      if (!slug) continue;
-      const lastDay = (row.end_date || row.start_date || '').slice(0, 10);
-      if (hasNoDates(row) || lastDay >= cutoff) slugs.add(slug);
-    }
-    return [...slugs].map((slug) => ({ slug }));
+    const relevant = data
+      .map((row) => ({
+        slug: row.slug?.trim() ?? '',
+        noDates: hasNoDates(row),
+        lastDay: (row.end_date || row.start_date || '').slice(0, 10),
+      }))
+      .filter((c) => c.slug && (c.noDates || c.lastDay >= cutoff))
+      // Soonest first, no dates last: these are the pages people open after a deploy.
+      .sort((a, b) => Number(a.noDates) - Number(b.noDates) || a.lastDay.localeCompare(b.lastDay));
+    return [...new Set(relevant.map((c) => c.slug))].slice(0, PREBUILD_MAX).map((slug) => ({ slug }));
   } catch {
     return [];
   }
@@ -178,7 +187,7 @@ const CONFERENCE_COLUMNS = `
   contact_email, organizer_id, min_age, max_age, allocation_swap_mode, display_secretariat,
   connect_onboarding_status, payment_method, external_payment_url, external_payment_note,
   financial_aid_enabled, aid_questions, aid_intro, theme, theme_draft, is_verified,
-  listed_by, listing_meta
+  show_committees, show_committee_counts, show_taken_countries, listed_by, listing_meta
 `;
 
 export const getConferenceFull = cache((slug: string) => withOneRetry(async () => {
@@ -202,7 +211,7 @@ const getCommittees = cache(async (conferenceId: string) => {
       .from('conference_committees')
       // Same columns and order as the client's own committee fetch, so the
       // seed is shape-identical and its refetch reconciles to the same rows.
-      .select('id, name, abbreviation, topics, difficulty, committee_type, total_slots, delegation_size, display_chairs, chair_user_ids, logo_url')
+      .select('id, name, abbreviation, topics, difficulty, committee_type, total_slots, delegation_size, display_chairs, chair_user_ids, logo_url, groups, working_language')
       .eq('conference_id', conferenceId)
       .order('name', { ascending: true });
     return data ?? [];
@@ -252,7 +261,7 @@ const getDelegateRole = cache(async (id: string, currency: string | null): Promi
   return row ? roleView(row, currency) : { price: TBD_PRICE, window: NO_WINDOW };
 });
 
-/** Every role for the About section and the FAQ; [] on a failure. */
+/** Every role for the About section; [] on a failure. */
 const getAboutRoles = cache(async (id: string, currency: string | null): Promise<AboutRole[]> => {
   return ((await getPublicRoles(id)) ?? []).map((r) => ({ role: r.role, ...roleView(r, currency) }));
 });
@@ -268,12 +277,16 @@ type HubSourceRow = { slug: string; full_name: string; is_demo: boolean | null; 
  *  The hub links list other conferences, so a day old is fine. */
 const readHubSourceRows = unstable_cache(
   async (): Promise<HubSourceRow[]> => {
-    const { data, error } = await supabase
-      .from('conferences')
-      .select('slug, full_name, is_demo, country, format, dates_tbd, start_date, end_date')
-      .eq('is_public', true);
-    if (error) throw new Error(`Hub read failed: ${error.code ?? 'unknown'}`);
-    return (data as HubSourceRow[]) ?? [];
+    const { data, error } = await readAllRows<HubSourceRow>(
+      (from, to) => supabase
+        .from('conferences')
+        .select('slug, full_name, is_demo, country, format, dates_tbd, start_date, end_date')
+        .eq('is_public', true)
+        .order('slug')
+        .range(from, to),
+    );
+    if (error) throw new Error(`Hub read failed: ${(error as { code?: string }).code ?? 'unknown'}`);
+    return data;
   },
   ['conference-page-hub-rows'],
   { revalidate: 86400 },
@@ -349,7 +362,8 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   const storedProbe = storedCardExists(cardPath, 400);
   const [committees, role] = conf.is_public
     ? await Promise.all([
-        getCommittees(conf.id),
+        // Committees the organiser hid never reach the HTML, metadata or JSON-LD.
+        conf.show_committees === false ? Promise.resolve([]) : getCommittees(conf.id),
         listing ? Promise.resolve({ price: TBD_PRICE as DelegatePrice, window: NO_WINDOW }) : getDelegateRole(conf.id, conf.fee_currency),
       ])
     : [[], { price: TBD_PRICE as DelegatePrice, window: NO_WINDOW }];
@@ -387,7 +401,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   // far from our server no longer waits ~2 s for the picture. Until then, the
   // route URL, rendered now after this response so it renders and saves.
   // Under ISR this runs when the page is (re)rendered, i.e. on the first
-  // visit after the cached copy is 10 minutes old: a changed card (new
+  // visit after the cached copy is rebuilt: a changed card (new
   // ogVersion) is warmed and stored then, and the next render points at it.
   const stored = await storedProbe;
   const image = stored ? storedCardUrl(cardPath) : routeImage;
@@ -562,7 +576,9 @@ export default async function ConferenceDetailPage({ params }: { params: Promise
   // reads share one conference_public_fees read through cache()).
   const [committees, role, placeHubs, aboutRoles] = full
     ? await Promise.all([
-        getCommittees((full as { id: string }).id),
+        // Hidden committees are left out of everything server-rendered; an organiser's
+        // own browser fetches them again.
+        conf.show_committees === false ? Promise.resolve([]) : getCommittees((full as { id: string }).id),
         listing ? Promise.resolve(noRole) : getDelegateRole(conf.id, conf.fee_currency),
         getPlaceHubs(conf),
         listing ? Promise.resolve([] as AboutRole[]) : getAboutRoles(conf.id, conf.fee_currency),
@@ -583,16 +599,14 @@ export default async function ConferenceDetailPage({ params }: { params: Promise
   const fullRow = fullRowRaw && listing && !listingInfo?.delegates_known
     ? { ...fullRowRaw, expected_delegates: null }
     : fullRowRaw;
-  // The About section (thin description) and the FAQ, built from the same
-  // facts; the FAQ strings are also the FAQPage JSON-LD, word for word.
-  // Committees the organiser hid from the page stay out of both.
+  // The About section (thin description).
   const about = full
     ? buildConferenceAbout(
         {
           ...conf, slug, student_level: fullRow?.student_level, expected_delegates: fullRow?.expected_delegates, min_age: fullRow?.min_age, max_age: fullRow?.max_age,
           listing: listing ? { outboundUrl: listingOutboundLink(conf)?.href ?? null } : null,
         },
-        conf.show_committees === false ? [] : (committees as { name: string; abbreviation: string | null; topics: unknown; committee_type?: string | null }[]),
+        (committees as { name: string; abbreviation: string | null; topics: unknown; committee_type?: string | null }[]),
         aboutRoles,
       )
     : null;
@@ -627,8 +641,8 @@ export default async function ConferenceDetailPage({ params }: { params: Promise
         // 2026): one About, not two. With a description the facts continue inside the
         // organiser's "About the Conference" card (aboutInline); without one they are
         // that card (aboutFallback).
-        aboutFallback={about?.thin ? <ConferenceAbout about={about} hubLinks={[]} /> : null}
-        aboutInline={about?.thin ? <ConferenceAbout about={about} hubLinks={[]} embedded /> : null}
+        aboutFallback={about?.thin ? <ConferenceAbout about={about} /> : null}
+        aboutInline={about?.thin ? <ConferenceAbout about={about} embedded /> : null}
       />
     </>
   );

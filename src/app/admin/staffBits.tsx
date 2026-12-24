@@ -39,22 +39,6 @@ export function timeAgo(iso: string | null): string {
   return `${Math.floor(d / 365)}y ago`;
 }
 
-/** Label pill. Tint plus a word, never hue on its own — the same rule the Data
- *  tab's attention rows follow, so a chip still reads in greyscale. */
-export function Chip({ text, bg, fg }: { text: string; bg: string; fg: string }) {
-  return (
-    <span
-      style={{
-        fontFamily: MONO, fontSize: 9, fontWeight: 700, letterSpacing: '0.1em',
-        color: fg, backgroundColor: bg, padding: '3px 7px', borderRadius: 999,
-        whiteSpace: 'nowrap', flexShrink: 0,
-      }}
-    >
-      {text}
-    </span>
-  );
-}
-
 /** Section eyebrow, the small uppercase label above a block. */
 export function Eyebrow({ children, style }: { children: React.ReactNode; style?: React.CSSProperties }) {
   return (

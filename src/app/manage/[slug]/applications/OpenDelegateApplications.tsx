@@ -48,10 +48,10 @@ type Conf = PaymentReadinessConference & {
 
 const FOREST_BUTTON: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 8,
-  minHeight: 48, padding: '0 22px', borderRadius: 10, border: 'none', cursor: 'pointer',
-  background: 'linear-gradient(90deg, #1B3828 0%, #2A5A3C 100%)', color: '#FFFFFF',
+  minHeight: 48, padding: '0 22px', borderRadius: 13, border: 'none', cursor: 'pointer',
+  background: '#1B3828', color: '#FFFFFF',
   fontFamily: OUTFIT, fontSize: 15, fontWeight: 700,
-  boxShadow: '0 6px 16px rgba(27,56,40,0.25)',
+  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)',
 };
 
 const LINK: React.CSSProperties = { fontWeight: 700, textDecoration: 'underline', color: NEU.forest };

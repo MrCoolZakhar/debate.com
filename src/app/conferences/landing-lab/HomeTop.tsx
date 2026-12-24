@@ -22,9 +22,8 @@ import { conferenceAcronymLabel } from '@/lib/conferenceLabels';
 import { getCountryByName } from '@/lib/countries';
 import { conferenceImageSrc } from '@/lib/listingImage';
 import { isGavellingListing } from '@/lib/listings';
-import { gradientFor } from '../ConferenceCard';
 import type { LabConference } from './shared';
-import { SANS } from './shared';
+import { SANS, gradientFor } from './shared';
 
 // Only the word MUNillion is set in it; fetched after the page, never ahead of the hero.
 const pixel = Press_Start_2P({ subsets: ['latin'], weight: '400', display: 'swap', preload: false });
@@ -34,7 +33,7 @@ const SOFT = '#5C5248';
 const PALE_GOLD = '#EED98A';
 
 /** "14–18 Mar": the year is in the conference's name already. */
-function shortDates(c: LabConference): string | null {
+export function shortDates(c: LabConference): string | null {
   if (c.dates_tbd || !c.start_date) return null;
   return formatConferenceDates(c.start_date, c.end_date, { style: 'dmy' }).replace(/ \d{4}/g, '');
 }

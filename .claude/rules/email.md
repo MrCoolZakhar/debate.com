@@ -64,3 +64,23 @@ Enforced in the database by the BEFORE INSERT trigger `email_outbox_rate_cap()`,
 - This rule exists because an agent once called `queue_checkmark_emails(null, true)` believing the flag meant dry run, and 440 emails reached 424 organisers.
 - Senders with NO preview flag, which always send to real people at once: `queue_organizer_reminder_emails`, `queue_request_digest_emails`, `queue_study_guide_release_emails`, `queue_chair_session_reminders`, `compose_daily_platform_report`, `admin_email_conference_organisers`, `mark_invoice_paid`, `settle_invoice_effects`, `review_payment_batch`, `queue_prereg_credit_campaign`, `queue_email_campaigns_tick`, `queue_email_campaign_test`, and others.
 - Never re-enable cron `payment-reminders`.
+
+## Chairs, and mail that never arrives (Peter, 23 Dec 2026)
+- **A chair is told they are chairing, never about an "allocation".** Either "this is your committee" or "you haven't been assigned a committee yet". Our copy has versions per reader (`emailAudience` and `AUDIENCE_EVENT_EMAILS` in `defaultEmails.ts`); an organiser's own words still go to everyone, except that `chair_accepted` is a separate email they can write for chairs.
+- **A chair's committee is the dais** (`conference_committees.chair_user_ids`, `loadChairDaises`), not their application, which is empty for most. A failed read stops the email: never "no committee yet" because we could not look.
+- `supabase-functions/event-emails` holds the same wording for acceptances released by the database. v5 is written and **not deployed**; deploy it only after the site carries `public/email/snapshots` and `tile-gavelling.png`.
+- **Email pictures come from gavelling.com**, never from `supabase.co`: the domain should match the sender.
+- **The inbox line never starts with "Hi Name,"** (`buildPreheader`).
+- **Unsubscribe** (`scratch-email-reach.sql`, applied 23 Dec 2026): the mail app's own button after one of Gavelling's newsletters stops newsletters only; after a conference's email, or with no account, it stops everything. `EmailReachNote` tells somebody whose emails are off, on their own page.
+- **Bounces and spam reports**: `/api/emails/resend-webhook`, off until `RESEND_WEBHOOK_SECRET` is set. Only bounced, complained and suppressed; never delivered, opened or clicked.
+- The builder shows the line in the inbox and warns about what spam filters mark down (`looksLikeSpam`); it never blocks a send.
+
+## Added 23 Dec 2026 (Peter's answers to the site audit)
+- **The same email is never queued twice**: a BEFORE INSERT guard (`scratch-email-repeat-guard.sql`).
+- **`/api/emails/queue-participant` takes no words from the browser**: only a conference, an event and application ids. Everything the email says comes from the database.
+- **Allocations that nobody sent** (`scratch-allocation-release.sql`): `queue_allocation_notices` writes to the organiser 14 days before the start about people with a country who were never told, and `release_due_allocations` sends what is left 7 days before, even on manual. Both functions default to a preview. **Their two cron jobs do not exist yet**: Peter reads the wording first. The schedule lines are in the SQL file.
+- **Emails say allocation or place, never seat** (migration `emails_say_allocation_not_seat`, and `defaultEmails.ts`, `emailEvents.ts`). An organiser's own saved copy is never rewritten.
+- **The Messages page counts through `sent_email_summary(p_conf)`**, never by reading `email_outbox` rows: that stopped at 1,000. The people of one email are read when it is opened.
+- **Emails to many people go in parts** (`src/lib/outboxBatches.ts`, 23 Dec 2026): ids are read 100 at a time and each 100 emails leave 10 minutes after the 100 before, because over 600 due within 10 minutes pauses ALL of Gavelling's email. Every new sender that can reach a whole conference uses `readInParts` and `insertOutboxInParts`.
+
+- **Automatic and Manual allocations** (Christian, 23 Dec 2026). Automatic is the standard for every new conference. On Automatic a delegate sees their allocation the moment they are placed, by an organiser or by their delegation leader (`delegation_place_member` and `delegation_assign_seat` mark it sent; they send no email). On Manual nobody sees it, on Gavelling or by email, until Send, and every screen must say so: the confirm before switching to Manual, the strip on Allocations and `UntoldSeatsRow` at the top of the dashboard. Never hide or remove those.

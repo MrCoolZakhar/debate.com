@@ -56,7 +56,7 @@ const CSS = `
 .gv-unl-switch button[aria-checked="true"]{background:#FFFFFF;color:${FOREST}}
 .gv-unl-switch button:focus{outline:none}
 .gv-unl-switch button:focus-visible{outline:2px solid #EED98A;outline-offset:2px}
-.gv-unl-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:10px;border:none;cursor:pointer;background:#FFFFFF;color:${FOREST};font-family:${OUTFIT};font-size:${T.body + 1}px;font-weight:700;white-space:nowrap;box-shadow:0 8px 18px -8px rgba(0,0,0,0.45);transition:filter 150ms ease-out,transform 150ms ease-out}
+.gv-unl-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:13px;border:none;cursor:pointer;background:#FFFFFF;color:${FOREST};font-family:${OUTFIT};font-size:${T.body + 1}px;font-weight:700;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,0.3);transition:filter 150ms ease-out,transform 150ms ease-out}
 .gv-unl-btn:hover{filter:brightness(0.96)}
 .gv-unl-btn:active{transform:scale(0.98)}
 .gv-unl-btn:focus{outline:none}

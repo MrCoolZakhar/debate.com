@@ -82,7 +82,7 @@ export async function sendOrganizerInvite(
   const result = data as CreateOrganizerInviteRpcResult;
   if (!result.ok) return { ok: false, error: result.error ?? 'Could not send that invite.' };
 
-  await queueOrganizerInviteEmail(supabase, {
+  const { queued } = await queueOrganizerInviteEmail(supabase, {
     conferenceId: args.conferenceId,
     token: result.token!,
     invitedEmail: result.invited_email!,
@@ -90,6 +90,8 @@ export async function sendOrganizerInvite(
     accountExists: result.account_exists ?? true,
     inviterName: args.inviterName,
   });
+
+  if (!queued) return { ok: false, error: 'The invite is saved, but the email did not go. Please send it again.' };
 
   return {
     ok: true,
@@ -101,17 +103,18 @@ export async function sendOrganizerInvite(
   };
 }
 
-/** Pending invites for the settings Organizers tab (RLS: organizers only). */
+/** Pending invites for the settings Organizers tab (RLS: organizers only). Null when the read fails. */
 export async function listPendingOrganizerInvites(
   supabase: AuthedClient,
   conferenceId: string
-): Promise<OrganizerInviteRow[]> {
-  const { data } = await supabase
+): Promise<OrganizerInviteRow[] | null> {
+  const { data, error } = await supabase
     .from('conference_organizer_invites')
     .select('id, email, status, created_at, bundle, permissions, public_title')
     .eq('conference_id', conferenceId)
     .eq('status', 'pending')
     .order('created_at', { ascending: true });
+  if (error) return null;
   // Rows created before the bundle/permissions columns existed read back as the
   // column defaults, so no null-guard is needed beyond the empty-blob fallback.
   return ((data as OrganizerInviteRow[] | null) ?? []).map(r => ({

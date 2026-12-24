@@ -25,9 +25,7 @@
  * bypass into someone else's delegation. For a guest the invite token stays
  * in the URL only.
  *
- * `appliedVoucher` is not stored either, for the same reason applyDraft.ts
- * gives: a voucher can expire or be revoked between saving and returning.
- * Only the raw `voucherCode` string is kept, same as the server draft.
+ * No voucher either: the apply flow has no voucher field (see applyDraft.ts).
  */
 
 import type { ApplyDraftAnswers } from '@/lib/applyDraft';

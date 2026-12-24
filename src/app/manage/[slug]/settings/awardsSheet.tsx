@@ -22,16 +22,17 @@ import { F, INK, HAIRLINE, ROW_CSS } from './panelKit';
 
 const SHEET_CSS = `
 .gva-backdrop { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center;
-  background: rgba(27,20,16,0.42); padding: 24px; }
+  background: rgba(40,30,16,0.55); padding: 24px; }
 .gva-backdrop .gv-st-btn { min-height: 38px; padding: 0 14px; font-size: 14px; border-radius: 11px; }
 .gva-panel { position: relative; display: flex; flex-direction: column; width: min(var(--gva-w, 820px), 100%); max-height: min(100%, 920px);
-  background: #F3EEE2; border-radius: 24px; overflow: hidden; box-shadow: 0 30px 90px rgba(27,20,16,0.35); }
+  background: #F3EEE2; border-radius: 28px; overflow: hidden; box-shadow: 0 30px 90px rgba(27,20,16,0.35); }
 .gva-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
   container-type: inline-size; padding: 18px clamp(12px, 3vw, 24px) 24px; }
 @media (max-width: 720px) {
-  .gva-backdrop { padding: 0; }
-  .gva-panel { width: 100%; height: 100%; max-height: none; border-radius: 0;
-    padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
+  /* A sheet from the bottom edge, like every pop-up: only its top corners round. */
+  .gva-backdrop { padding: 0; align-items: flex-end; }
+  .gva-panel { width: 100%; height: calc(100% - 44px - env(safe-area-inset-top, 0px)); max-height: none; border-radius: 28px 28px 0 0;
+    padding-bottom: env(safe-area-inset-bottom, 0px); }
 }
 .gva-icon { width: 44px; height: 44px; border-radius: 999px; border: none; cursor: pointer; display: inline-flex;
   align-items: center; justify-content: center; background: #F3EEE2; color: ${INK}; flex-shrink: 0; }

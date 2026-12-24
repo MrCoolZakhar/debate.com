@@ -60,7 +60,7 @@ export function HeroPhoto({ id }: { id: PhotoId }) {
 }
 
 /** The picture on an index or "keep reading" card, with a plain-text credit. */
-export function CardPhoto({ id, lead = false, thumb = false }: { id: PhotoId; lead?: boolean; thumb?: boolean }) {
+export function CardPhoto({ id, thumb = false }: { id: PhotoId; thumb?: boolean }) {
   const p = PHOTOS[id];
   return (
     <div className="relative h-full w-full overflow-hidden">
@@ -69,9 +69,8 @@ export function CardPhoto({ id, lead = false, thumb = false }: { id: PhotoId; le
         alt={p.alt}
         width={PHOTO_WIDTH}
         height={PHOTO_HEIGHT}
-        sizes={thumb ? '104px' : lead ? '(min-width: 768px) 500px, 100vw' : '(min-width: 1024px) 330px, (min-width: 640px) 50vw, 100vw'}
-        loading={lead ? 'eager' : 'lazy'}
-        {...(lead ? { fetchPriority: 'high' as const } : {})}
+        sizes={thumb ? '104px' : '(min-width: 1024px) 330px, (min-width: 640px) 50vw, 100vw'}
+        loading="lazy"
         className="gv-card-photo block h-full w-full object-cover"
       />
       {!thumb && <span

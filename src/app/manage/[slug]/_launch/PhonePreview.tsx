@@ -84,25 +84,6 @@ function StatusIcons() {
   );
 }
 
-function parseDay(iso: string | null | undefined): Date | null {
-  if (!iso) return null;
-  const d = new Date(iso.length === 10 ? `${iso}T00:00:00` : iso);
-  return Number.isNaN(d.getTime()) ? null : d;
-}
-
-/** "14 to 16 May 2027", or "Dates to be decided". */
-export function datesLine(start: string | null | undefined, end: string | null | undefined, tbd: boolean): string {
-  const s = parseDay(start);
-  if (tbd || !s) return 'Dates to be decided';
-  const e = parseDay(end) ?? s;
-  const month = (d: Date) => d.toLocaleDateString('en-GB', { month: 'long' });
-  const full = (d: Date) => d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
-  if (s.getFullYear() !== e.getFullYear()) return `${full(s)} to ${full(e)}`;
-  if (s.getMonth() !== e.getMonth()) return `${s.getDate()} ${month(s)} to ${e.getDate()} ${month(e)} ${e.getFullYear()}`;
-  if (s.getDate() === e.getDate()) return full(s);
-  return `${s.getDate()} to ${e.getDate()} ${month(e)} ${e.getFullYear()}`;
-}
-
 /** Everything the public page shows that is saved from the dashboard and that
  *  the page cannot be told live: when this moves, the page is loaded again.
  *  Colours (theme, theme_draft), the description, the logo and the banner are

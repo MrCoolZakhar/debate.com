@@ -109,7 +109,7 @@ function useNarrow(): boolean {
 const CSS = `
 .gv-arr-back{position:fixed;inset:0;z-index:9080;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(10,8,6,0.6);font-family:${GIFT_FONT};animation:gvArrFade 220ms ease-out}
 @keyframes gvArrFade{from{opacity:0}to{opacity:1}}
-.gv-arr-panel{position:relative;width:100%;max-width:560px;max-height:calc(100dvh - 24px);overflow:auto;border-radius:22px;background:var(--g-card);color:var(--g-text);border:1px solid var(--g-border);
+.gv-arr-panel{position:relative;width:100%;max-width:560px;max-height:calc(100dvh - 24px);overflow:auto;border-radius:28px;background:var(--g-card);color:var(--g-text);border:1px solid var(--g-border);
   box-shadow:0 30px 60px -20px rgba(10,8,6,0.6);padding:28px 20px 26px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
 .gv-arr-panel:focus{outline:none}
 .gv-arr-x{position:absolute;top:10px;right:10px}
@@ -121,6 +121,7 @@ const CSS = `
 @keyframes gvArrWobble{0%,70%,100%{transform:rotate(0)}76%{transform:rotate(-4deg)}84%{transform:rotate(3.5deg)}92%{transform:rotate(-2deg)}}
 @media (prefers-reduced-motion: reduce){.gv-arr-wobble{animation:none}}
 .gv-arr-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:4px}
+@media (max-width:639px){.gv-arr-back{align-items:flex-end;padding:0}.gv-arr-panel{max-width:none;max-height:calc(100dvh - 44px);border-radius:28px 28px 0 0;padding-bottom:max(26px,env(safe-area-inset-bottom))}}
 `;
 
 function darker(hex: string, by = 0.18): string {

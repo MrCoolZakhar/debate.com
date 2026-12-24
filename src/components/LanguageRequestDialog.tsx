@@ -6,7 +6,7 @@
  * Settings → language). Language + email + a Rules of Procedure file, then a
  * thank-you state. Storage and the team email: src/lib/languageRequests.ts.
  *
- * Rendered through Portal at fixed coordinates, so it is never clipped. Keys
+ * On ModalOverlay, so it is never clipped. Keys
  * are handled in the CAPTURE phase and stopped there, so Escape closes only
  * this dialog and never the Settings GrowDialog underneath, and Tab stays in
  * here (a GrowDialog focus trap ignores a key whose default was prevented).
@@ -15,7 +15,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { usePathname } from 'next/navigation';
 import { CheckCircle2, FileText, Languages, Paperclip, X } from 'lucide-react';
-import Portal from '@/components/Portal';
+import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT } from '@/components/ModalOverlay';
+import CrispButton from '@/components/CrispButton';
 import { useLanguage } from '@/contexts/LanguageContext';
 import {
   LANGUAGE_REQUEST_ACCEPT,
@@ -137,20 +138,16 @@ function LanguageRequestPanel({ onClose }: { onClose: () => void }) {
   const label: React.CSSProperties = { fontFamily: OUTFIT, fontSize: 13, fontWeight: 600, color: C.forest, display: 'block', marginBottom: 6 };
 
   return (
-    <Portal>
-      <div
-        className="fixed inset-0 flex items-center justify-center p-4"
-        style={{ zIndex: 2100, backgroundColor: 'rgba(16,28,20,0.46)' }}
-        onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}
-      >
+    // Escape and Tab are handled above, captured.
+    <ModalOverlay onClose={onClose} closeOnEscape={false} dialogRole={null} paddingClassName="px-4 py-10 z-[2100]!">
         <div
           ref={panelRef}
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
           aria-describedby={done ? undefined : introId}
-          className="relative w-full max-w-[440px] max-h-full overflow-y-auto rounded-[22px]"
-          style={{ backgroundColor: C.surface, boxShadow: '0 24px 60px rgba(27,56,40,0.28), 0 2px 6px rgba(27,56,40,0.12)', fontFamily: OUTFIT }}
+          className="relative overflow-y-auto"
+          style={{ width: 440, maxWidth: 'calc(100vw - 32px)', maxHeight: MODAL_PANEL_MAX_HEIGHT, borderRadius: 28, backgroundColor: C.surface, boxShadow: '0 24px 60px rgba(27,56,40,0.28), 0 2px 6px rgba(27,56,40,0.12)', fontFamily: OUTFIT }}
         >
           <button
             type="button"
@@ -170,14 +167,9 @@ function LanguageRequestPanel({ onClose }: { onClose: () => void }) {
               <p className="mt-2" style={{ fontSize: 14.5, lineHeight: 1.5, color: C.inkSoft, textWrap: 'pretty' }}>
                 {t('lang_request_thanks_body', { language: done.language, email: done.email })}
               </p>
-              <button
-                type="button"
-                onClick={onClose}
-                className="mt-5 h-11 w-full rounded-xl focus:outline-none focus-visible:ring-2"
-                style={{ backgroundColor: C.forest, color: C.gold, fontWeight: 700, fontSize: 15 }}
-              >
+              <CrispButton tone="forest" onClick={onClose} className="mt-5 w-full">
                 {t('lang_request_done')}
-              </button>
+              </CrispButton>
             </div>
           ) : (
             <form onSubmit={submit} noValidate className="px-6 pb-6 pt-6">
@@ -269,27 +261,16 @@ function LanguageRequestPanel({ onClose }: { onClose: () => void }) {
               </p>
 
               <div className="mt-2 flex gap-2.5">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className="h-11 flex-1 rounded-xl focus:outline-none focus-visible:ring-2"
-                  style={{ backgroundColor: 'rgba(27,56,40,0.07)', color: C.forest, fontWeight: 600, fontSize: 15 }}
-                >
+                <CrispButton tone="line" onClick={onClose} className="flex-1">
                   {t('lang_request_cancel')}
-                </button>
-                <button
-                  type="submit"
-                  disabled={sending}
-                  className="h-11 flex-[1.4] rounded-xl focus:outline-none focus-visible:ring-2 disabled:opacity-70"
-                  style={{ backgroundColor: C.forest, color: C.gold, fontWeight: 700, fontSize: 15 }}
-                >
+                </CrispButton>
+                <CrispButton type="submit" tone="forest" disabled={sending} className="flex-[1.4]">
                   {sending ? t('lang_request_sending') : t('lang_request_submit')}
-                </button>
+                </CrispButton>
               </div>
             </form>
           )}
         </div>
-      </div>
-    </Portal>
+    </ModalOverlay>
   );
 }

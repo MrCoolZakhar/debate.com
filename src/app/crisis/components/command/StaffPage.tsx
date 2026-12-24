@@ -22,7 +22,7 @@ import { STATUS_WORD } from '../character/characterStatus';
 import { Avatar, Btn, CK, cabinetTint, fieldStyle, agoLabel } from '../../crisisKit';
 import { useCrisis, usePresencePoll } from '../../[conference]/[crisis]/CrisisContext';
 import { ConfirmInline, DirectorOnlyCard, Labelled, responsibleMembers } from './setupKit';
-import PageTitle from './crisisPageTitle';
+import PageActions, { useActionsInBar } from '../PageBar';
 import CrisisDialog from '../delegate/CrisisDialog';
 import { serverNow } from '@/lib/serverClock';
 
@@ -34,7 +34,7 @@ const ADD_ROLE_OPTIONS = ROLE_OPTIONS;
 
 export default function StaffPage() {
   const v = useCrisis();
-  if (!v.director) return <DirectorOnlyCard title="Staff and Access" />;
+  if (!v.director) return <DirectorOnlyCard />;
   return <StaffBody />;
 }
 
@@ -221,12 +221,12 @@ function StaffBody() {
   const looseChairs = byRole('chair').filter((m) => !m.cabinet_id || !cabinetIds.has(m.cabinet_id));
   const looseDelegates = byRole('delegate').filter((m) => !isSpareDelegate(m) && (!m.cabinet_id || !cabinetIds.has(m.cabinet_id)));
   // Side by side, each column scrolls inside itself; stacked on a phone the page is the only scroll.
-  const colMax = 'md:max-h-[calc(100dvh-150px)]';
+  const colMax = useActionsInBar() ? 'md:max-h-[calc(100dvh-90px)]' : 'md:max-h-[calc(100dvh-150px)]';
   const card = { background: CK.card, borderRadius: 22, boxShadow: CK.shadow, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' } as const;
 
   return (
-    <div style={{ fontFamily: CK.font }}>
-      <PageTitle title="Staff and Access" right={<Btn icon={<UserRoundPlus size={15} strokeWidth={1.5} />} onClick={() => add('backroomer')}>Add person</Btn>} />
+    <div style={{ fontFamily: CK.font, paddingTop: 8 }}>
+      <PageActions><Btn icon={<UserRoundPlus size={15} strokeWidth={1.5} />} onClick={() => add('backroomer')}>Add person</Btn></PageActions>
 
       {showAdd && <AddPersonDialog initialRole={addRole} onDone={() => { setShowAdd(false); }} onAdded={reloadCore} onInvited={loadInvites} />}
       {person && (

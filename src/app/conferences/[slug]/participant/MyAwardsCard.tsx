@@ -21,6 +21,7 @@ import type { CVEntry } from '@/components/CVEntryModal';
 import { loadPublishedAwards } from '@/lib/awardsService';
 import type { ConferenceAwardRow } from '@/lib/awards';
 import { conferenceAcronymLabel } from '@/lib/conferenceLabels';
+import { notifyErr } from '@/lib/appNotify';
 import { SectionCard, OUTFIT } from './shared';
 import { GOLD_DEEP } from './dashboardKit';
 import type { ParticipantAllocation } from './types';
@@ -44,6 +45,7 @@ export default function MyAwardsCard({ conferenceId, conferenceSlug, myAllocatio
   const [rows, setRows] = useState<ConferenceAwardRow[]>([]);
   const [shareOpen, setShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [copyFailed, setCopyFailed] = useState(false);
 
   useEffect(() => {
     if (!session || !myAllocation) return;
@@ -61,7 +63,7 @@ export default function MyAwardsCard({ conferenceId, conferenceSlug, myAllocatio
       if (!conf?.awards_published_at) return;
       const published = await loadPublishedAwards(supabase, conferenceId);
       if (cancelled) return;
-      setRows(published);
+      setRows(published ?? []);
     })();
     return () => { cancelled = true; };
   }, [session, conferenceId, myAllocation]);
@@ -107,7 +109,9 @@ export default function MyAwardsCard({ conferenceId, conferenceSlug, myAllocatio
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      window.prompt('Copy the honour roll link:', honourRollUrl);
+      // Show the address so it can still be copied by hand.
+      setCopyFailed(true);
+      notifyErr("Couldn't copy the link. Copy it from the card.", 'awards');
     }
   }
 
@@ -166,6 +170,11 @@ export default function MyAwardsCard({ conferenceId, conferenceSlug, myAllocatio
               {copied ? <Check size={13} style={{ color: 'var(--gv-main-light)' }} /> : <Link2 size={13} />} {copied ? 'Copied' : 'Copy honour roll link'}
             </button>
           </div>
+          {copyFailed && (
+            <p className="select-all [overflow-wrap:anywhere]" style={{ color: '#2E2820', fontFamily: OUTFIT, fontSize: 12.5, margin: '10px 0 0 0' }}>
+              {honourRollUrl}
+            </p>
+          )}
         </div>
       </SectionCard>
 

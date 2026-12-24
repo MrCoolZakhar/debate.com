@@ -1,6 +1,6 @@
 'use client';
 
-// "N delegates never got their allocation": a dashboard warning line.
+// "N delegates cannot see their allocation yet": a strip at the top of the dashboard.
 //
 // A delegate seated while allocation emails were off (or on manual release and
 // never released) sits in conference_allocations with allocation_sent = false.
@@ -14,10 +14,10 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { AlertTriangle } from 'lucide-react';
+import CrispButton from '@/components/CrispButton';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { useAuth } from '@/components/AuthProvider';
-import { NEU, NEU_GRADIENTS, OUTFIT } from '@/components/neu';
+import { NEU, OUTFIT } from '@/components/neu';
 
 export default function UntoldSeatsRow({ conferenceId, slug }: { conferenceId: string; slug: string }) {
   const { session } = useAuth();
@@ -46,21 +46,20 @@ export default function UntoldSeatsRow({ conferenceId, slug }: { conferenceId: s
   }, [conferenceId, token]);
 
   if (count === 0) return null;
-  const open = () => router.push(`/manage/${slug}/allocations?release=unsent`);
-  // A warning, not a set-up step (prompt 81): it follows the pending steps as
-  // one quieter amber line, never in the checklist's order or count.
+  // The same strip as on Allocations, above the dashboard: organisers forgot to press Send (WorldMUN, 23 Dec 2026).
   return (
-    <button
-      type="button"
-      onClick={open}
-      className="flex items-start gap-2 flex-shrink-0 text-left rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-      style={{ padding: '7px 10px', background: 'transparent', border: 'none', cursor: 'pointer', width: '100%' }}
+    <section
+      className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2.5"
+      style={{ flex: 'none', marginBottom: 12, background: '#FFFFFF', borderRadius: 20, padding: '10px 12px 10px 20px', fontFamily: OUTFIT, color: NEU.ink, boxShadow: '0 1px 2px rgba(60,44,20,.10), 0 8px 22px -10px rgba(60,44,20,.22)' }}
     >
-      <AlertTriangle size={15} strokeWidth={2.2} aria-hidden style={{ color: NEU_GRADIENTS.amber[0], flexShrink: 0, marginTop: 1 }} />
-      <span className="min-w-0 [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 600, lineHeight: 1.4, color: NEU.ink }}>
-        {count} delegate{count === 1 ? '' : 's'} never got their allocation.{' '}
-        <span style={{ fontWeight: 800, color: NEU.deepGold, textDecoration: 'underline', textUnderlineOffset: 2 }}>Send</span>
-      </span>
-    </button>
+      <p className="flex flex-wrap items-baseline gap-x-2.5" style={{ margin: 0, fontSize: 16.5, fontWeight: 700, lineHeight: 1.3 }}>
+        <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1, color: '#8B2020', fontVariantNumeric: 'tabular-nums' }}>{count}</span>
+        {count === 1 ? 'delegate cannot see their allocation yet' : 'delegates cannot see their allocation yet'}
+        <span style={{ fontWeight: 500, fontSize: 14.5 }}>They see it once you press Send</span>
+      </p>
+      <CrispButton size={42} onClick={() => router.push(`/manage/${slug}/allocations?release=unsent`)}>
+        {count === 1 ? 'Send it now' : `Send to ${count}`}
+      </CrispButton>
+    </section>
   );
 }

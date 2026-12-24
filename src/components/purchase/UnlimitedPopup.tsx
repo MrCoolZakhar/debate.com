@@ -272,7 +272,7 @@ export default function UnlimitedPopup({ request }: { request: UnlimitedPopupReq
           <>
             <h3 className="gv-buy-rtitle">Log in to go Unlimited</h3>
             <p className="gv-buy-sub" style={{ margin: 0 }}>Unlimited lives on your account, so we need to know whose it is.</p>
-            <GoldButton onClick={() => { closePurchasePopup(); openAuth(); }}>LOG IN OR SIGN UP</GoldButton>
+            <GoldButton onClick={() => { closePurchasePopup(); openAuth(); }}>Log in or sign up</GoldButton>
           </>
         ) : checkingPlan ? (
           <p className="gv-buy-wait"><Loader2 size={15} className="animate-spin" aria-hidden /> Checking your plan…</p>
@@ -295,8 +295,8 @@ export default function UnlimitedPopup({ request }: { request: UnlimitedPopupReq
                   </button>
                 </div>
                 {err ? <ErrorLine>{err}</ErrorLine> : null}
-                <GoldButton onClick={() => { setPlan('lifetime'); void pay('lifetime'); }} busy={busy} busyText="PREPARING YOUR PAYMENT…" testId="unlimited-lifetime">
-                  {`PAY ${formatUsd(lifetimeCents)}, KEEP IT FOR LIFE`}
+                <GoldButton onClick={() => { setPlan('lifetime'); void pay('lifetime'); }} busy={busy} busyText="Preparing your payment…" testId="unlimited-lifetime">
+                  {`Pay ${formatUsd(lifetimeCents)}, keep it for life`}
                 </GoldButton>
                 {busy && !EMBEDDED_CHECKOUT_AVAILABLE ? <p className="gv-buy-wait"><Loader2 size={15} className="animate-spin" aria-hidden /> Taking you to Stripe…</p> : null}
               </>
@@ -325,8 +325,8 @@ export default function UnlimitedPopup({ request }: { request: UnlimitedPopupReq
                   </button>
                 </div>
                 {err ? <ErrorLine>{err}</ErrorLine> : null}
-                <GoldButton onClick={() => { setPlan('yearly'); void pay('yearly'); }} busy={busy} busyText="PREPARING YOUR PAYMENT…" testId="unlimited-add-year">
-                  {yearGift ? `PAY ${formatUsd(yearlyCents)}, ADD A YEAR AND GET ONE TO GIVE` : `PAY ${formatUsd(yearlyCents)}, ADD A YEAR`}
+                <GoldButton onClick={() => { setPlan('yearly'); void pay('yearly'); }} busy={busy} busyText="Preparing your payment…" testId="unlimited-add-year">
+                  {yearGift ? `Pay ${formatUsd(yearlyCents)}, add a year and get one to give` : `Pay ${formatUsd(yearlyCents)}, add a year`}
                 </GoldButton>
                 {busy && !EMBEDDED_CHECKOUT_AVAILABLE ? <p className="gv-buy-wait"><Loader2 size={15} className="animate-spin" aria-hidden /> Taking you to Stripe…</p> : null}
               </>
@@ -369,7 +369,7 @@ export default function UnlimitedPopup({ request }: { request: UnlimitedPopupReq
             </div>
             <p className="gv-buy-renew">Your renewal did not go through, so this is a single payment: <strong>{formatUsd(yearlyCents)}, once</strong>, for the next twelve months.</p>
             {err ? <ErrorLine>{err}</ErrorLine> : null}
-            <GoldButton onClick={() => { void pay(); }} busy={busy} busyText="PREPARING YOUR PAYMENT…" testId="unlimited-pay">PAY {formatUsd(yearlyCents)} ONCE</GoldButton>
+            <GoldButton onClick={() => { void pay(); }} busy={busy} busyText="Preparing your payment…" testId="unlimited-pay">Pay {formatUsd(yearlyCents)} once</GoldButton>
             {busy && !EMBEDDED_CHECKOUT_AVAILABLE ? <p className="gv-buy-wait"><Loader2 size={15} className="animate-spin" aria-hidden /> Taking you to Stripe…</p> : null}
           </>
         ) : (
@@ -435,12 +435,12 @@ export default function UnlimitedPopup({ request }: { request: UnlimitedPopupReq
             </p>
             {plan === 'lifetime' ? null : trialLine}
             {err ? <ErrorLine>{err}</ErrorLine> : null}
-            <GoldButton onClick={() => { void pay(); }} busy={busy} busyText="PREPARING YOUR PAYMENT…" testId="unlimited-pay">
+            <GoldButton onClick={() => { void pay(); }} busy={busy} busyText="Preparing your payment…" testId="unlimited-pay">
               {plan === 'lifetime'
-                ? `PAY ${formatUsd(lifetimeCents)} ONCE`
+                ? `Pay ${formatUsd(lifetimeCents)} once`
                 : plan === 'yearly'
-                ? (firstYearCents !== null ? `PAY ${formatUsd(firstYearCents)} FOR YOUR FIRST YEAR` : yearGift ? `PAY ${formatUsd(yearlyCents)}, GET A YEAR TO GIVE` : `PAY ${formatUsd(yearlyCents)} A YEAR`)
-                : `PAY ${formatUsd(monthlyCents)} A MONTH`}
+                ? (firstYearCents !== null ? `Pay ${formatUsd(firstYearCents)} for your first year` : yearGift ? `Pay ${formatUsd(yearlyCents)}, get a year to give` : `Pay ${formatUsd(yearlyCents)} a year`)
+                : `Pay ${formatUsd(monthlyCents)} a month`}
             </GoldButton>
             {busy && !EMBEDDED_CHECKOUT_AVAILABLE ? <p className="gv-buy-wait"><Loader2 size={15} className="animate-spin" aria-hidden /> Taking you to Stripe…</p> : null}
             <SwapLine lead="Looking for credits?" action="Top up here" onClick={() => swapToCredits('header')} />

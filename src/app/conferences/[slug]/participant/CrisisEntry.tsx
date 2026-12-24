@@ -10,6 +10,7 @@ import Link from 'next/link';
 import { ArrowRight, Landmark } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { OUTFIT } from '@/components/neu';
+import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { listMyCrises, type MyCrisis } from '@/lib/crisis/api';
 import { INK, INK_SOFT, Pane } from './dashboardKit';
 import { BTN_CLASS, cardStyle, secondaryBtn, STROKE } from './delegation/leaderKit';
@@ -28,7 +29,9 @@ export default function CrisisEntry({ conferenceSlug, show }: {
   useEffect(() => {
     if (!userId) return;
     let alive = true;
-    void listMyCrises().then(
+    // No session at this moment (it ended while the page was open): nothing to ask for, and asking signed out is
+    // refused and emailed to the team as an error (23 Dec 2026).
+    void getFreshAuthedClient().then((client) => (client ? listMyCrises() : [])).then(
       (all) => { if (alive) setCrises(all.filter((c) => c.conference_slug === conferenceSlug && MEMBER_ROLES.has(c.role))); },
       () => { /* nothing is drawn */ },
     );

@@ -95,7 +95,7 @@ export default function ActOnReply() {
         <p className={styles.actLine}>Move a ship, change a border, take resources, arrest someone and break the news, all without leaving the directive.</p>
         <div className={styles.onWide}>
           <Mini w={1240} max={1392}>
-            <div className={styles.flock} style={{ position: 'relative', height: u(600) }}>
+            <div style={{ position: 'relative', height: u(600) }}>
               <MapResult style={{ left: u(0), top: u(50), width: u(410), transform: 'rotate(-3deg)' }} />
               <ResourceResult style={{ left: u(110), top: u(370), width: u(290), transform: 'rotate(2.5deg)' }} />
               <NewsResult style={{ right: u(2), top: u(40), width: u(382), transform: 'rotate(3deg)' }} />
@@ -106,7 +106,7 @@ export default function ActOnReply() {
         </div>
         <div className={styles.onPhone}>
           <Mini w={440} max={560}>
-            <div className={styles.flock} style={{ position: 'relative', height: u(1030) }}>
+            <div style={{ position: 'relative', height: u(1030) }}>
               <MapResult style={{ left: u(6), top: u(452), width: u(400), transform: 'rotate(-2.5deg)' }} />
               <NewsResult style={{ right: u(4), top: u(672), width: u(330), transform: 'rotate(2.5deg)' }} />
               <ResourceResult style={{ left: u(4), top: u(912), transform: 'rotate(-3deg)' }} />

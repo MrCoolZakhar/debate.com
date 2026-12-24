@@ -79,7 +79,8 @@ import { DraftStatusCard, DraftSavedNote, DraftNotice } from './DraftChrome';
 import { ExistingConferencePrompt } from './ExistingConferencePrompt';
 import SocialLinksRow from './SocialLinksRow';
 import DelegateFeePanel, { parseFee } from './DelegateFeePanel';
-import { WizardMotionStyles, WizardProgress, fadePreview } from './wizardMotion';
+import { WizardMotionStyles, WizardProgress, WIZARD_CARD, fadePreview } from './wizardMotion';
+import CrispButton from '@/components/CrispButton';
 
 /** conferences.expected_delegates is a 32-bit integer; a typed phone number overflowed it (4 Dec 2026). */
 const MAX_EXPECTED_DELEGATES = 20000;
@@ -205,10 +206,10 @@ function recallCreateMode(): CreateMode {
 // tier (all four asset paths verified to resolve; Emoji3D falls back to a
 // lucide glyph if a CDN image ever 404s).
 const DELEGATE_RANGES = [
-  { key: '50', label: 'Up to 50', sub: 'Intimate', emoji: 'Bust in silhouette' },
-  { key: '100', label: '~100', sub: 'Mid-size', emoji: 'Busts in silhouette' },
-  { key: '250', label: '~250', sub: 'Large', emoji: 'People hugging' },
-  { key: '500', label: '500+', sub: 'Flagship', emoji: 'Stadium' },
+  { key: '50', label: 'Up to 50', emoji: 'Bust in silhouette' },
+  { key: '100', label: '~100', emoji: 'Busts in silhouette' },
+  { key: '250', label: '~250', emoji: 'People hugging' },
+  { key: '500', label: '500+', emoji: 'Stadium' },
 ];
 
 /** A committee as collected by the wizard: EXACTLY what the organiser
@@ -236,12 +237,8 @@ function committeeKey(name: string): string {
 
 // ── Small shared bits ──────────────────────────────────────────────────────
 
-// Taste board (CLAUDE.md §8): a label above a white box, never a pressed-in
-// well; white cards with a soft forest-tinted shadow, never neumorphic; the
-// main button is the forest gradient rounded rectangle in sentence case.
+// A plain label above a white box, on a white card; the look of the shared cards is in wizardMotion.tsx.
 const FIELD_BORDER = 'rgba(27,56,40,0.22)';
-const CARD_SHADOW = '0 1px 2px rgba(27,56,40,0.06), 0 6px 20px -6px rgba(27,56,40,0.16)';
-const FOREST_BUTTON = 'linear-gradient(90deg,#1B3828 0%,#2A5A3C 55%,#1E4A31 100%)';
 
 const bigInputStyle: React.CSSProperties = {
   width: '100%',
@@ -281,36 +278,11 @@ function ErrorNote({ children }: { children: React.ReactNode }) {
   return (
     <p
       className="flex items-center gap-1.5"
-      style={{ color: NEU.amber, fontFamily: OUTFIT, fontSize: 13, fontWeight: 600, marginTop: 8 }}
+      style={{ color: '#8B2020', fontFamily: OUTFIT, fontSize: 14, fontWeight: 600, marginTop: 8 }}
     >
       <AlertTriangle size={14} />
       {children}
     </p>
-  );
-}
-
-/** Subtle third choice under a TwoTabPick (hybrid / both). */
-function TertiaryPick({ label, selected, onClick }: { label: string; selected: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="focus:outline-none"
-      style={{
-        marginTop: 14,
-        padding: '10px 20px',
-        borderRadius: 10,
-        border: selected ? `2px solid ${NEU.forest}` : `2px solid ${FIELD_BORDER}`,
-        backgroundColor: '#FFFFFF',
-        boxShadow: selected ? CARD_SHADOW : 'none',
-        color: selected ? NEU.forest : NEU.ink,
-        fontFamily: OUTFIT, fontSize: 14, fontWeight: 700,
-        cursor: 'pointer',
-        transition: `border-color 220ms ${EASE}, box-shadow 220ms ${EASE}, color 220ms ${EASE}`,
-      }}
-    >
-      {label}
-    </button>
   );
 }
 
@@ -365,35 +337,10 @@ function CommitteeEmblem({ committee, size }: { committee: DraftCommittee; size:
   );
 }
 
-/** The main action: the Airbnb-style forest gradient rounded rectangle,
- *  sentence case, white text (taste board two, CLAUDE.md §8). */
-function PrimaryButton({ children, disabled, onClick, style }: {
-  children: React.ReactNode; disabled?: boolean; onClick: () => void; style?: React.CSSProperties;
-}) {
+function ContinueButton({ label = 'Next step', disabled, onClick }: { label?: string; disabled?: boolean; onClick: () => void }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      className="inline-flex items-center justify-center gap-2 focus:outline-none focus-visible:shadow-[0_0_0_3px_#EED98A] transition-[transform,filter,opacity] duration-200 enabled:hover:brightness-110 enabled:active:scale-[0.98]"
-      style={{
-        background: FOREST_BUTTON, color: '#FFFFFF', border: 'none', borderRadius: 11,
-        padding: '13px 30px', fontFamily: OUTFIT, fontSize: 15, fontWeight: 700,
-        cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? 0.45 : 1,
-        ...style,
-      }}
-    >
-      {children}
-    </button>
-  );
-}
-
-function ContinueButton({ label = 'Continue', disabled, onClick }: { label?: string; disabled?: boolean; onClick: () => void }) {
-  return (
-    <div className="flex justify-center" style={{ marginTop: 24 }}>
-      <PrimaryButton onClick={onClick} disabled={disabled}>
-        {label}
-      </PrimaryButton>
+    <div className="flex justify-center" style={{ marginTop: 28 }}>
+      <CrispButton size={52} onClick={onClick} disabled={disabled} style={{ minWidth: 200 }}>{label}</CrispButton>
     </div>
   );
 }
@@ -747,7 +694,15 @@ export default function NewConferencePage() {
     return null;
   }
 
+  /** A Publish press whose account pop-up was closed must not publish on a later sign-in. */
+  function dropPendingCreate() {
+    draft.clearPendingCreate();
+    createModeRef.current = null;
+    rememberCreateMode(null);
+  }
+
   function goTo(next: number) {
+    dropPendingCreate();
     setStepError('');
     setStepDir(next >= step ? 'fwd' : 'back');
     setStep(next);
@@ -781,6 +736,7 @@ export default function NewConferencePage() {
   async function handleLogoUpload(file: File) {
     if (!session) {
       setLogoError('Sign in to upload your logo. Your answers are saved.');
+      dropPendingCreate();
       if (draft.available) openAuth();
       return;
     }
@@ -797,6 +753,7 @@ export default function NewConferencePage() {
   async function handleBannerUpload(file: File) {
     if (!session) {
       setBannerError('Sign in to upload a banner, or pick one of ours. Your answers are saved.');
+      dropPendingCreate();
       if (draft.available) openAuth();
       return;
     }
@@ -909,8 +866,8 @@ export default function NewConferencePage() {
             // `expectedDelegates > 0` and offers SET AN EXPECTED HEAD COUNT,
             // and admin's isShortOnSeats() skips it.
             expected_delegates: expectedDelegates ? Math.min(MAX_EXPECTED_DELEGATES, Math.max(0, parseInt(expectedDelegates) || 0)) : 0,
-            // How delegates pay, step 7. An EMPTY spread for "I'll set this up
-            // later", so that answer writes no payment column at all.
+            // How delegates pay, step 7. An EMPTY spread for 'paid', so that
+            // answer writes no payment column at all.
             ...paymentColumns,
             // The organiser's delegate-fee currency (step 7), only when they gave one.
             ...(writtenCurrency ? { fee_currency: writtenCurrency } : {}),
@@ -1043,11 +1000,11 @@ export default function NewConferencePage() {
         if (rollbackError) {
           // The row survived the rollback. It is a real conference and they own
           // it, so don't strand them behind a button that can only fail: keep
-          // the id and slug, and let Create again retry just the committees.
+          // the id and slug, and let the next press retry just the committees.
           createdSlugRef.current = slug;
           setError(
             friendlyError(committeesError, "Your conference was saved, but its committees were not.") +
-            ' Tap Create conference again to add them.'
+            ' Press Publish or Save as draft again to add them.'
           );
           return;
         }
@@ -1260,8 +1217,6 @@ export default function NewConferencePage() {
     advance(5);
   }
 
-  // Acronyms where there is one, so the row reads "UNSC, DISEC, WHO" rather
-  // than three wrapped sentences. ReviewRow wraps a long list, never cuts it.
   /** The Ready to Publish step edits in place (owner, 22 Nov 2026): each key goes to its own setter. */
   function applyReviewPatch(patch: Partial<ReviewValues>) {
     if (patch.fullName !== undefined) setFullName(patch.fullName);
@@ -1286,14 +1241,9 @@ export default function NewConferencePage() {
   }
 
   const chairsToInvite = committees.reduce((n, c) => n + (c.chairInvites?.length ?? 0), 0);
-  // The logo, banner, description and socials steps are skippable and none of
-  // them gates creation. Everything else does: the head count is a real
-  // positive number, at least one committee exists (one is the minimum a
-  // conference needs to be applied to at all), the payment question has an
-  // answer ("later" counts), and the intent question has an answer. Each of
-  // those four has a step with no skip link, so a review screen that could not
-  // submit would mean an editable row is empty — hence a ReviewRow for every
-  // one of them.
+  // The logo, banner, description and socials are optional and none of them
+  // gates creation. What does: the name and acronym, format, level, country and
+  // city, a head count above zero, the payment question and the intent question.
   // Signed out, the contact email is not asked yet (it becomes the account's
   // address once they sign in), so it is the one answer the sign-in press
   // does not need.
@@ -1304,6 +1254,19 @@ export default function NewConferencePage() {
     paymentAnswered &&
     intentKeys.length > 0;
   const readyToCreate = answersComplete && contactEmail.trim();
+  // What the Publish dock names while something is still missing.
+  const headCount = parseInt(expectedDelegates);
+  const missingAnswer = answersComplete ? ''
+    : !fullName.trim() ? 'Add your full name'
+    : !acronym.trim() ? 'Add your acronym'
+    : acronymProblem(acronym) ? 'Fix your acronym'
+    : !country ? 'Pick your country'
+    : !city.trim() ? 'Add your city'
+    : !format ? 'Pick a format'
+    : !studentLevel ? 'Pick a level'
+    : !(headCount > 0) ? 'Add your expected delegates'
+    : headCount > MAX_EXPECTED_DELEGATES ? 'Lower your expected delegates'
+    : 'Finish the rows marked Not answered';
 
   // Signed in after Publish / Save as draft opened the account pop-up: create it now, once the pop-up has
   // closed (a new account first answers its questions there) and the contact
@@ -1321,7 +1284,7 @@ export default function NewConferencePage() {
   // needs signing in): say so instead of an empty wizard.
   if (!loading && !draft.booting && (draft.status === 'needs_sign_in' || draft.status === 'not_yours' || draft.status === 'load_failed')) {
     return (
-      <div className="min-h-screen flex flex-col" style={{ backgroundColor: NEU.base }}>
+      <div className="min-h-screen flex flex-col" style={{ backgroundColor: '#E9E1D1' }}>
         <SiteNav hideLanguage />
         <main className="flex-1 flex justify-center px-5 py-10">
           <DraftStatusCard
@@ -1339,27 +1302,15 @@ export default function NewConferencePage() {
   // Loading / auth spinner
   if (loading || draft.booting || (!user && draft.available !== true)) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: NEU.base }}>
+      <div className="min-h-screen flex items-center justify-center" style={{ backgroundColor: '#E9E1D1' }}>
         <Loader size={72} label="Loading" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col relative gv-wz-root" style={{ backgroundColor: NEU.base }}>
+    <div className="min-h-screen flex flex-col relative gv-wz-root" style={{ backgroundColor: '#E9E1D1' }}>
       <WizardMotionStyles />
-      {/* Grain */}
-      <div
-        className="pointer-events-none fixed inset-0 z-0"
-        style={{
-          backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23grain)' opacity='1'/%3E%3C/svg%3E")`,
-          backgroundRepeat: 'repeat',
-          backgroundSize: '300px 300px',
-          mixBlendMode: 'multiply',
-          opacity: 0.18,
-        }}
-      />
-
       <div className="relative z-10 flex flex-col min-h-screen">
         <SiteNav hideLanguage />
 
@@ -1385,7 +1336,6 @@ export default function NewConferencePage() {
                 step={1} total={TOTAL_STEPS}
                 maxWidth={1080}
                 title="Your Conference"
-                sub="Its name, its look and its dates. You can change any of it later."
                 onBack={returnToReview ? back : undefined}
               >
                 <IdentityStep
@@ -1441,21 +1391,19 @@ export default function NewConferencePage() {
             {step === 2 && (
               <WizardShell
                 step={2} total={TOTAL_STEPS}
+                maxWidth={860}
                 title="In Person or Online?"
-                sub="How will delegates attend your conference?"
                 onBack={back}
               >
                 <TwoTabPick
                   options={[
-                    { key: 'in-person', label: 'In Person', image: '/onboarding/hall-01.webp', sub: 'A real venue, real gavels' },
-                    { key: 'online', label: 'Online', image: '/onboarding/laptop-01.webp', sub: 'Fully remote committees' },
+                    { key: 'in-person', label: 'In person', image: '/onboarding/hall-01.webp' },
+                    { key: 'online', label: 'Online', image: '/onboarding/laptop-01.webp' },
+                    { key: 'hybrid', label: 'Hybrid', image: '/onboarding/hall-02.webp' },
                   ]}
                   value={format || null}
-                  onChange={(k) => { setFormat(k as 'in-person' | 'online'); setStepError(''); }}
+                  onChange={(k) => { setFormat(k as 'in-person' | 'online' | 'hybrid'); setStepError(''); }}
                 />
-                <div className="flex justify-center">
-                  <TertiaryPick label="A bit of both, it's hybrid" selected={format === 'hybrid'} onClick={() => { setFormat('hybrid'); setStepError(''); }} />
-                </div>
                 {stepError && <ErrorNote>{stepError}</ErrorNote>}
                 <ContinueButton onClick={() => (format ? advance(2) : setStepError('Pick how delegates will attend.'))} disabled={!format} />
               </WizardShell>
@@ -1465,21 +1413,19 @@ export default function NewConferencePage() {
             {step === 3 && (
               <WizardShell
                 step={3} total={TOTAL_STEPS}
-                title="High School or University Level?"
-                sub="Who is your conference for?"
+                maxWidth={860}
+                title="High School or University?"
                 onBack={back}
               >
                 <TwoTabPick
                   options={[
-                    { key: 'school', label: 'High School', image: '/onboarding/classroom-01.webp', sub: 'Secondary-school delegates' },
-                    { key: 'university', label: 'University', image: '/onboarding/campus-01.webp', sub: 'University students and above' },
+                    { key: 'school', label: 'High school', image: '/onboarding/classroom-01.webp' },
+                    { key: 'university', label: 'University', image: '/onboarding/campus-01.webp' },
+                    { key: 'both', label: 'Both', image: '/onboarding/lecture-01.webp' },
                   ]}
                   value={studentLevel || null}
-                  onChange={(k) => { setStudentLevel(k as 'school' | 'university'); setStepError(''); }}
+                  onChange={(k) => { setStudentLevel(k as 'school' | 'university' | 'both'); setStepError(''); }}
                 />
-                <div className="flex justify-center">
-                  <TertiaryPick label="Open to both" selected={studentLevel === 'both'} onClick={() => { setStudentLevel('both'); setStepError(''); }} />
-                </div>
                 {stepError && <ErrorNote>{stepError}</ErrorNote>}
                 <ContinueButton onClick={() => (studentLevel ? advance(3) : setStepError('Pick your delegate level.'))} disabled={!studentLevel} />
               </WizardShell>
@@ -1490,7 +1436,6 @@ export default function NewConferencePage() {
               <WizardShell
                 step={4} total={TOTAL_STEPS}
                 title="Where Is It Happening?"
-                sub="Country first, then the city."
                 onBack={back}
               >
                 <CardSelect
@@ -1502,7 +1447,7 @@ export default function NewConferencePage() {
                   // Country names wrap rather than end in an ellipsis.
                   wrapText
                 />
-                <div style={{ marginTop: 18 }}>
+                <div style={{ ...WIZARD_CARD, marginTop: 18 }}>
                   <FieldLabel>City</FieldLabel>
                   <input
                     type="text"
@@ -1524,22 +1469,20 @@ export default function NewConferencePage() {
               <WizardShell
                 step={5} total={TOTAL_STEPS}
                 title="How Many Delegates?"
-                sub="A rough number is fine, you can change it any time in Settings."
                 onBack={back}
               >
                 <CardSelect
                   options={DELEGATE_RANGES.map((r) => ({
                     key: r.key,
                     label: r.label,
-                    sub: r.sub,
                     icon: <Emoji3D name={r.emoji} size={48} />,
                   }))}
                   value={delegateRange || null}
                   onChange={(k) => { setDelegateRange(k); setExpectedDelegates(k); setStepError(''); }}
                   columns={4}
                 />
-                <div style={{ marginTop: 18 }}>
-                  <FieldLabel>Or an exact number</FieldLabel>
+                <div style={{ ...WIZARD_CARD, marginTop: 18 }}>
+                  <FieldLabel>Or type a rough number</FieldLabel>
                   <input
                     type="number"
                     min={1}
@@ -1566,12 +1509,11 @@ export default function NewConferencePage() {
               <WizardShell
                 step={6} total={TOTAL_STEPS}
                 title="Tell Delegates About It"
-                sub="A short description and your social links for the public page. All optional, skip if you'd rather add them later."
                 onBack={back}
               >
                 <div className="flex flex-col gap-5">
-                  <div style={{ padding: '20px 22px 16px', borderRadius: 18, backgroundColor: '#FFFFFF', boxShadow: CARD_SHADOW }}>
-                    <label htmlFor="gv-wz-description" style={{ display: 'block', fontFamily: OUTFIT, fontSize: 18, fontWeight: 800, color: NEU.ink, marginBottom: 10 }}>
+                  <div style={WIZARD_CARD}>
+                    <label htmlFor="gv-wz-description" style={{ display: 'block', fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, color: NEU.ink, marginBottom: 8 }}>
                       Description
                     </label>
                     <RichDescriptionEditor
@@ -1586,12 +1528,12 @@ export default function NewConferencePage() {
                       onAccent="#FFFFFF"
                       style={{ ...bigInputStyle, padding: 0, fontWeight: 500, lineHeight: 1.6, borderWidth: 2, borderColor: 'rgba(27,56,40,0.30)', backgroundColor: '#FFFDF8' }}
                     />
-                    <div style={{ textAlign: 'right', marginTop: 6, fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 600, color: NEU.muted, fontVariantNumeric: 'tabular-nums' }}>
+                    <div style={{ textAlign: 'right', marginTop: 6, fontFamily: OUTFIT, fontSize: 12, fontWeight: 600, color: NEU.inkSoft, fontVariantNumeric: 'tabular-nums' }}>
                       {descriptionVisibleLength(description)} / 1500
                     </div>
                   </div>
 
-                  <div style={{ padding: '20px 22px 18px', borderRadius: 18, backgroundColor: '#FFFFFF', boxShadow: CARD_SHADOW }}>
+                  <div style={WIZARD_CARD}>
                     <FieldLabel>Social links</FieldLabel>
                     <div style={{ marginTop: 14 }}>
                       <SocialLinksRow
@@ -1610,14 +1552,7 @@ export default function NewConferencePage() {
 
                 <ContinueButton onClick={() => advance(6)} />
                 <div className="flex justify-center" style={{ marginTop: 12 }}>
-                  <SkipLink
-                    onClick={() => {
-                      setDescription('');
-                      setInstagram(''); setFacebook(''); setTiktok(''); setWhatsapp(''); setWebsite('');
-                      advance(6);
-                    }}
-                    label="Do this later"
-                  />
+                  <SkipLink onClick={() => advance(6)} label="Do this later" />
                 </div>
               </WizardShell>
             )}
@@ -1627,13 +1562,12 @@ export default function NewConferencePage() {
               <WizardShell
                 step={7} total={TOTAL_STEPS}
                 title="How Do Delegates Pay?"
-                sub="Your dashboard walks you through prices and payments next"
                 onBack={back}
               >
                 <CardSelect
                   options={[
-                    { key: 'free', label: "It's free", sub: 'No delegate fee at all', icon: <Gift size={80} strokeWidth={1.4} style={{ color: NEU.forest }} /> },
-                    { key: 'paid', label: 'Delegates pay a fee', sub: 'The money goes straight to you', icon: <Banknote size={80} strokeWidth={1.4} style={{ color: NEU.forest }} /> },
+                    { key: 'free', label: "It's free", icon: <Gift size={80} strokeWidth={1.4} style={{ color: NEU.forest }} /> },
+                    { key: 'paid', label: 'Delegates pay a fee', icon: <Banknote size={80} strokeWidth={1.4} style={{ color: NEU.forest }} /> },
                   ]}
                   value={payChoice || null}
                   onChange={(k) => { setPayChoice(k as PayChoice); setStepError(''); }}
@@ -1667,7 +1601,6 @@ export default function NewConferencePage() {
                 step={8} total={TOTAL_STEPS}
                 maxWidth={960}
                 title="What Will You Use Gavelling For?"
-                sub="Pick everything that applies. Your dashboard puts those first."
                 onBack={back}
               >
                 {/* Six compact cards that always fit one screen (owner, 22 Nov 2026): IntentStep.tsx. */}
@@ -1684,7 +1617,7 @@ export default function NewConferencePage() {
                     onClick={toggleAllIntents}
                     className="flex items-center gap-2.5 focus:outline-none"
                     style={{
-                      padding: '6px 14px', borderRadius: 999, border: 'none',
+                      minHeight: 44, padding: '6px 14px', borderRadius: 12, border: 'none',
                       background: 'none', cursor: 'pointer',
                     }}
                   >
@@ -1699,7 +1632,7 @@ export default function NewConferencePage() {
                     >
                       {allIntentsPicked && <Check size={13} strokeWidth={3} style={{ color: NEU.gold }} />}
                     </span>
-                    <span style={{ fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 700, color: NEU.inkSoft }}>
+                    <span style={{ fontFamily: OUTFIT, fontSize: 15, fontWeight: 700, color: NEU.ink }}>
                       Select all
                     </span>
                   </button>
@@ -1720,7 +1653,6 @@ export default function NewConferencePage() {
                 step={REVIEW_STEP} total={TOTAL_STEPS}
                 maxWidth={1180}
                 title="Ready to Publish?"
-                sub="Everything in one place, and how your page will look."
                 onBack={back}
               >
                 <ReviewStep
@@ -1739,10 +1671,13 @@ export default function NewConferencePage() {
                   bannerPresets={BANNER_PRESETS}
                   logoUploading={logoUploading}
                   bannerUploading={bannerUploading}
+                  logoError={logoError}
+                  bannerError={bannerError}
                   onPickLogo={(f) => setLogoCropFile(f)}
                   onPickBanner={(f) => { void handleBannerUpload(f); }}
                   autoDescription={buildWizardDescription({ fullName, acronym, format, studentLevel, country, city, expectedDelegates })}
                   feeLabel={feeValue > 0 ? formatFee(feeValue, shownCurrency) : ''}
+                  delegateOpen={payChoice === 'free' || feeValue > 0}
                   feeEditor={<DelegateFeePanel amount={feeAmount} currency={shownCurrency} onAmount={setFeeAmount} onCurrency={setFeeCurrency} />}
                   onEditCommittee={openEditCommittee}
                   onAddCommittee={openNewCommittee}
@@ -1754,7 +1689,7 @@ export default function NewConferencePage() {
                     publishLabel: 'Publish',
                     draftLabel: 'Save as draft',
                     disabled: submitting || (user ? !readyToCreate : !answersComplete),
-                    need: submitting ? '' : !answersComplete ? 'Finish the rows marked Not answered' : user && !contactEmail.trim() ? 'Add your contact email to publish' : '',
+                    need: submitting ? '' : !answersComplete ? missingAnswer : user && !contactEmail.trim() ? 'Add your contact email to publish' : '',
                     busy: submitting ? submittingMode : null,
                   }}
                   extra={<>
@@ -1762,8 +1697,8 @@ export default function NewConferencePage() {
                     profile. Signed out it is not asked: the account's address
                     fills it once they sign in. */}
                 {user && (
-                <div style={{ marginTop: 20 }}>
-                  <FieldLabel>Organizer contact email</FieldLabel>
+                <div style={{ ...WIZARD_CARD, marginTop: 20 }}>
+                  <FieldLabel>Organiser contact email</FieldLabel>
                   <div className="relative">
                     <span className="absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" style={{ color: NEU.muted }}>
                       <Mail size={16} />
@@ -1773,7 +1708,7 @@ export default function NewConferencePage() {
                       value={contactEmail}
                       onChange={(e) => setContactEmail(e.target.value)}
                       placeholder="conference@example.com"
-                      style={{ ...bigInputStyle, paddingLeft: 42, fontSize: 14 }}
+                      style={{ ...bigInputStyle, paddingLeft: 42 }}
                       onFocus={focusForest}
                       onBlur={blurClear}
                     />
@@ -1787,7 +1722,7 @@ export default function NewConferencePage() {
                     until it is published from the dashboard. */}
                 <div
                   style={{
-                    fontFamily: OUTFIT, fontSize: 12.5, color: NEU.muted, lineHeight: 1.6,
+                    fontFamily: OUTFIT, fontSize: 13, color: NEU.inkSoft, lineHeight: 1.6,
                     textAlign: 'center', marginTop: 22, padding: '0 12px',
                   }}
                 >
@@ -1871,5 +1806,5 @@ function formatDateRange(start: string, end: string): string {
   if (!start || !end) return '';
   const fmt = (d: string) =>
     new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-  return start === end ? fmt(start) : `${fmt(start)} – ${fmt(end)}`;
+  return start === end ? fmt(start) : `${fmt(start)} to ${fmt(end)}`;
 }

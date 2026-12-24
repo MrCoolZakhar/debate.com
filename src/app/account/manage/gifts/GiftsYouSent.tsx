@@ -56,7 +56,7 @@ export default function GiftsYouSent({ sent, error }: { sent: SentGift[] | null;
   const filtered = tab === 'all' ? rows : rows.filter((g) => g.state === tab);
   const visible = filtered.slice(0, shown);
 
-  const th: React.CSSProperties = { padding: '12px 16px', fontWeight: W.section, fontSize: T.caption, color: DEEP_GOLD, letterSpacing: '0.1em', textTransform: 'uppercase', whiteSpace: 'nowrap', textAlign: 'left' };
+  const th: React.CSSProperties = { padding: '12px 16px', fontWeight: W.section, fontSize: T.caption, color: INK_SOFT, whiteSpace: 'nowrap', textAlign: 'left' };
   const td: React.CSSProperties = { padding: '12px 16px', verticalAlign: 'top', lineHeight: 1.45 };
 
   return (

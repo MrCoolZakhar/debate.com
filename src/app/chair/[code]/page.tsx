@@ -34,8 +34,8 @@ import ConferencePromoDialog from '@/components/ConferencePromoDialog';
 import { AlertTriangle, Ban, Check, ClockPlus, DoorOpen, FileSpreadsheet, FileText, Gavel, ListOrdered, Maximize2, MessageCircle, MessageSquareReply, Pause, Play, RotateCcw, Settings, Square, Timer, Trophy, Users } from 'lucide-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { CaucusState, Committee, Delegate, DelegateStatus } from '@/lib/types';
-import RollCallPanel, { FlagCircle } from '@/components/RollCallPanel';
+import { CaucusState, Committee, Delegate, DelegateStatus, PendingMotion } from '@/lib/types';
+import RollCallPanel from '@/components/RollCallPanel';
 import MotionsModal from '@/components/MotionsModal';
 import MotionFlightNotice from '@/components/MotionFlightNotice';
 import { logFloorSpeech, logTimedSpeech, cowTurnKey, floorSpeechSeconds, creditRoomOrderTour, logYield, cowFloorStartOf, cowHolderSecondsOf, logCowHolder } from '@/lib/floorSpeech';
@@ -113,7 +113,6 @@ import {
   getCommitteeByCodeResult,
   getCommitteeByCodeWithRetry,
   logEvent,
-  setPhase as setPhaseInDB,
   setDelegateStatus as setDelegateStatusInDB,
   setDelegateStatusesBulk as setDelegateStatusesBulkInDB,
   addToSpeakersList as addToSpeakersListInDB,
@@ -142,7 +141,6 @@ import {
   denyJoinRequest,
   approveGslRequest,
   denyGslRequest,
-  resumeSession as resumeSessionInDB,
   claimResumeSession as claimResumeSessionInDB,
   startResumeRollCall as startResumeRollCallInDB,
   releaseResumeClaim as releaseResumeClaimInDB,
@@ -374,7 +372,7 @@ function AddSpeakerInput({ committee, onAdd, showAbsent = false }: { committee: 
       </div>
       {query && matches.length > 0 && (
         <div data-tutorial="speakers-autocomplete" className="absolute bottom-full left-0 right-0 mb-1 bg-[#FAF8F3] border border-[#DDD4C0] rounded-xl overflow-hidden shadow-xl z-10 max-h-48 overflow-y-auto">
-          {matches.slice(0, 6).map((d, i) => {
+          {matches.slice(0, 6).map((d) => {
             const alreadyOnList = onList.has(d.id);
             if (alreadyOnList) {
               return (
@@ -561,13 +559,12 @@ const UNMOD_GAP_CLOCK = 'clamp(8px, 4cqh, 24px)';
 const UNMOD_GAP_BAR = 'clamp(8px, 5.4cqh, 32px)';
 const UNMOD_GAP_BOARD = 'clamp(4px, 4cqh, 24px)';
 
-function DraggableSpeakersQueue({ list, onReorder, onRemove, onRemoveCurrent, lastSpeakerDelegateId, currentSpeakerDelegateId, onDeckDelegateId, header, isRoomOrderTdT }: {
+function DraggableSpeakersQueue({ list, onReorder, onRemove, onRemoveCurrent, currentSpeakerDelegateId, onDeckDelegateId, header, isRoomOrderTdT }: {
   list: { delegateId: string; country: string }[];
   onReorder?: (newList: { delegateId: string; country: string }[]) => void;
   onRemove?: (delegateId: string) => void;
   /** X on the speaker holding the floor: log the speech, pause, clear the floor. */
   onRemoveCurrent?: () => void;
-  lastSpeakerDelegateId?: string | null;
   currentSpeakerDelegateId?: string | null;
   onDeckDelegateId?: string | null;
   header?: StripHeader | null;
@@ -582,73 +579,12 @@ function DraggableSpeakersQueue({ list, onReorder, onRemove, onRemoveCurrent, la
       onReorder={onReorder}
       onRemove={onRemove}
       onRemoveCurrent={onRemoveCurrent}
-      lastSpeakerDelegateId={lastSpeakerDelegateId}
       currentSpeakerDelegateId={currentSpeakerDelegateId}
       onDeckDelegateId={onDeckDelegateId}
       header={header}
       isRoomOrderTdT={isRoomOrderTdT}
       formatName={(country) => getCountryDisplayName(country, language)}
     />
-  );
-}
-
-// ── Caucus Queue Sidebar (numbered list view for sidebar) ─────────────────────
-function CaucusQueueSidebar({ committee, onRemove, onReorder, lastSpeakerDelegateId }: {
-  committee: Committee;
-  onRemove: (delegateId: string) => void;
-  onReorder: (newList: { delegateId: string; country: string }[]) => void;
-  lastSpeakerDelegateId?: string | null;
-}) {
-  const { language } = useLanguage();
-  const t = useT();
-  const dragIndexRef = useRef<number | null>(null);
-  const queue = committee.caucusQueue ?? [];
-  return (
-    <div className="flex flex-col h-full overflow-hidden">
-      <div className="px-4 pt-4 pb-3 border-b border-[#DDD4C0] shrink-0">
-        <span className="text-sm font-bold text-[#1C1410]">{t('gsl_speaker_queue')}</span>
-        <span className="text-xs text-[color:color-mix(in_srgb,var(--gv-on-surface)_72%,var(--gv-surface))] ms-2 font-mono">{queue.length} speakers</span>
-      </div>
-      <div className="flex-1 overflow-y-auto px-2 py-2 space-y-0.5">
-        {queue.length === 0 ? (
-          <div className="px-4 py-8 text-center text-[color:color-mix(in_srgb,var(--gv-on-surface)_72%,var(--gv-surface))] text-sm">{t('gsl_no_speakers_queued')}</div>
-        ) : (
-          queue.map((s, i) => {
-            return (
-              <div
-                key={s.delegateId}
-                draggable
-                onDragStart={() => { dragIndexRef.current = i; }}
-                onDragOver={(e) => e.preventDefault()}
-                onDrop={() => {
-                  const from = dragIndexRef.current;
-                  if (from === null || from === i) return;
-                  const newList = [...queue];
-                  const [moved] = newList.splice(from, 1);
-                  newList.splice(i, 0, moved);
-                  onReorder(newList);
-                  dragIndexRef.current = null;
-                }}
-                className="flex items-center gap-2.5 px-3 py-2.5 rounded-xl transition-all bg-[#FAF8F3] border border-[#DDD4C0] hover:border-[#1B3828]/40 cursor-grab group"
-              >
-                <span className="text-xs text-[color:color-mix(in_srgb,var(--gv-on-surface)_72%,var(--gv-surface))] font-mono w-5 text-end shrink-0">{i + 1}</span>
-                <span className="shrink-0 w-6 h-6 inline-flex items-center justify-center">
-                  <SeatCircleFlag country={s.country} size={20} decorative fallback="initials" />
-              </span>
-                <SeatName name={getCountryDisplayName(s.country, language)} max={20} className="flex-1 text-sm text-[#1C1410] whitespace-normal leading-tight" />
-                {lastSpeakerDelegateId && s.delegateId === lastSpeakerDelegateId && (
-                  <span className="text-xs font-bold text-[color:color-mix(in_srgb,var(--gv-on-surface)_72%,var(--gv-surface))] bg-[#DDD4C0] px-1.5 py-0.5 rounded shrink-0">Last</span>
-                )}
-                <button
-                  onClick={() => onRemove(s.delegateId)}
-                  className="text-[#9A8A78] hover:text-[#8B2020] transition-colors text-xs opacity-0 group-hover:opacity-100 shrink-0"
-                >✕</button>
-              </div>
-            );
-          })
-        )}
-      </div>
-    </div>
   );
 }
 
@@ -1890,9 +1826,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
   const [sidebarWidth, setSidebarWidth] = useState<number | null>(null);
   /** The sidebar folded to its floating flag column (per reader, localStorage). Same isolation as the width. */
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
-  const [showSliders, setShowSliders] = useState(false);
-  // The mid-session Roll Call is a pop-up now (RollCallDialog, chair console R5, Nov 2026);
-  // the sidebar no longer switches into status mode, so `showSliders` stays false.
+  // The mid-session Roll Call is a pop-up (RollCallDialog, chair console R5, Nov 2026).
   const [showRollCallDialog, setShowRollCallDialog] = useState(false);
   const [showMotions, setShowMotions] = useState(false);
   const [showDocuments, setShowDocuments] = useState(false);
@@ -2082,9 +2016,6 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
   // and folded into the slot when Start seats them (`handleStartOnDeck`). Nothing is written,
   // logged or started by the grant. A different delegation coming on deck ignores it.
   const [onDeckGrant, setOnDeckGrant] = useState<{ id: string; secs: number } | null>(null);
-  // Mutable map of delegateId → current status — updated immediately on each cycle
-  // so rapid clicks read the post-click status, not the pre-re-render (stale) status.
-  const delegateStatusRef = useRef<Map<string, DelegateStatus>>(new Map());
   // ── Notification plumbing ────────────────────────────────────────────────
   // The GSL card's buttons must call the SAME approve/deny handlers as the banner,
   // but those are declared after the loading early-return while the effect that
@@ -2247,6 +2178,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
       setCommittee(found ?? null);
       if (found) {
         setSpeakerTimeLimitLocal(found.speakerTimeLimit);
+        setSpeakerTimeLimitInput(String(found.speakerTimeLimit));
         if (found.speakerStartedAt) {
           // Timer was running when the chair left — compute real elapsed time and resume.
           // The base is current_speaker.time_remaining (the value AT the anchor), NOT the
@@ -2589,8 +2521,8 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
     const channel = supabase.channel(`chair-presence-${committee.id}`, {
       config: { presence: { key: myChairName } },
     });
-    // Presence tells the join page which chairs are active, and feeds the GavelChip's
-    // live dots. Head-chair status is NOT decided here — it's a persisted, claim-at-will
+    // Presence tells the join page which chairs are active, and feeds the gavel
+    // controls' online list. Head-chair status is NOT decided here — it's a persisted, claim-at-will
     // setting derived from committee.dbHeadChair (see the effect below). Presence must
     // NEVER auto-transfer the gavel: a 5s network blip would hand the session away
     // mid-speech. It only surfaces "this chair looks offline" so a human decides.
@@ -2656,7 +2588,8 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
     if (gavelPinTimerRef.current) clearTimeout(gavelPinTimerRef.current);
     gavelPinTimerRef.current = setTimeout(() => { gavelPinTimerRef.current = null; setGavelPinTick((n) => n + 1); }, 4100);
     updateLocal(setCommittee, (prev) => ({ ...prev, dbHeadChair: name, dbHeadChairDevice: gavelDeviceId }));
-    updateCommitteeHeadChairInDB(c.id, name, c.code, c.dbChairJoinSuffix ?? undefined, gavelDeviceId);
+    void updateCommitteeHeadChairInDB(c.id, name, c.code, c.dbChairJoinSuffix ?? undefined, gavelDeviceId)
+      .then((ok) => { if (!ok) syncRef.current?.mark('row'); });   // refused: show who really holds it
   }, [gavelDeviceId, myChairName]);
   useEffect(() => {
     if (!committee?.id || accessState !== 'allowed' || !myChairName) return;
@@ -2815,6 +2748,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
       // already carries the incoming value that caused this flip, so it is identical.
       setCommittee((prev) => prev ? { ...fresh, dbHeadChair: prev.dbHeadChair, dbHeadChairDevice: prev.dbHeadChairDevice } : fresh);
       setSpeakerTimeLimitLocal(fresh.speakerTimeLimit);
+      setSpeakerTimeLimitInput(String(fresh.speakerTimeLimit));
       // Anchor base is current_speaker.time_remaining, not the committee limit — see H5.
       const remaining = speakerRemainingNow(fresh.speakerTimeRemaining, fresh.speakerStartedAt);
       seatSpeakerClock(fresh.speakerTimeRemaining, fresh.speakerStartedAt);
@@ -2858,7 +2792,8 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
     if (!committee || !name) return;
     if (name === myChairName) { claimGavelForThisDevice(committee, name); return; }
     updateLocal(setCommittee, (c) => ({ ...c, dbHeadChair: name, dbHeadChairDevice: null }));
-    updateCommitteeHeadChairInDB(committee.id, name, committee.code, committee.dbChairJoinSuffix ?? undefined, null);
+    void updateCommitteeHeadChairInDB(committee.id, name, committee.code, committee.dbChairJoinSuffix ?? undefined, null)
+      .then((ok) => { if (!ok) syncRef.current?.mark('row'); });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [committee?.id, committee?.code, committee?.dbChairJoinSuffix, myChairName, claimGavelForThisDevice]);
 
@@ -2933,8 +2868,6 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
   // state is only ever changed by an explicit chair action that also writes the DB, so the
   // local pair and the persisted pair stay identical by construction.
   const [caucusSeconds, setCaucusSeconds] = useState(0);
-  const caucusSecondsRef = useRef(0);
-  caucusSecondsRef.current = caucusSeconds;
   const caucusAnchor = committee?.caucus?.totalStartedAt ?? null;
   const caucusAnchoredRemaining = committee?.caucus?.remainingTime ?? null;
   useEffect(() => {
@@ -3318,34 +3251,6 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
   useGavelCue(caucusSeconds, committee?.caucus?.type === 'unmoderated' && !!caucusAnchor, gavelCue, `${caucusAnchor}|${caucusAnchoredRemaining}`);
   useGavelCue(rtrTimeRemaining, rtrTimerActive, gavelCue, rtrCountry);
 
-  // ── A speech starts → leave the Roll Call tab for the queue ─────────────────
-  // The Roll Call tab (showSliders) sorts A-Z; the owner's rule is that any speech start
-  // (GSL Start / Next / call first, moderated-caucus Next, Tour de Table advance) goes back
-  // to the queue, and RollCallPanel then scrolls to the top. One effect over press-driven
-  // values covers every path: the floor speaker, the caucus speaker and the clock's
-  // running BOOLEAN (false → true only). Nothing per second, no setCommittee, no
-  // updateLocal, no localUpdateTime (RULES 3 and 4). Right of Reply touches none of them.
-  const speechStartKey = `${committee?.currentSpeaker?.delegateId ?? ''}|${committee?.caucus?.currentSpeaker ?? ''}`;
-  const prevSpeechStartRef = useRef<{ key: string; running: boolean } | null>(null);
-  useEffect(() => {
-    const prev = prevSpeechStartRef.current;
-    prevSpeechStartRef.current = { key: speechStartKey, running: timerRunning };
-    if (!prev) return;                                         // first pass: baseline only
-    const newSpeaker = speechStartKey !== prev.key && speechStartKey !== '|';
-    const clockStarted = timerRunning && !prev.running;
-    if (newSpeaker || clockStarted) setShowSliders(false);
-  }, [speechStartKey, timerRunning]);
-
-  // Keep delegateStatusRef in sync with DB truth (realtime events, initial load).
-  // Cycles update the ref immediately; this effect reconciles external changes.
-  useEffect(() => {
-    if (!committee?.delegates) return;
-    const incoming = new Map(committee.delegates.map((d) => [d.id, d.status]));
-    // Only overwrite entries that have NOT been dirtied by a pending cycle
-    // (i.e. entries not currently "in flight"). Simplest safe approach: full replace.
-    delegateStatusRef.current = incoming;
-  }, [committee?.delegates]);
-
   const prevPhaseRef = useRef<string | null>(null);
 
   // Tutorial — fires once on first pre-session → speakers-list transition
@@ -3401,31 +3306,6 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
       if (pendingStatusWrites.current[delegateId]?.value === status) delete pendingStatusWrites.current[delegateId];
       syncRef.current?.mark('delegates', 0);
     });
-  }, []);
-
-  // Cycle a delegate's roll-call status using a mutable ref so rapid clicks always
-  // read the post-previous-click status, not a stale render closure.
-  const handleCycleStatus = useCallback((delegateId: string) => {
-    const current = delegateStatusRef.current.get(delegateId);
-    if (current === undefined) return;
-    const next: DelegateStatus =
-      current === 'absent' ? 'present' : current === 'present' ? 'present-voting' : 'absent';
-    delegateStatusRef.current.set(delegateId, next); // Update ref immediately before re-render
-    updateLocal(setCommittee, (c) => ({
-      ...c,
-      delegates: c.delegates.map((d) => d.id === delegateId ? { ...d, status: next } : d),
-      ...(next === 'absent' && c.phase !== 'pre-session' ? {
-        speakersList: c.speakersList.filter((s) => s.delegateId !== delegateId),
-        caucusQueue: (c.caucusQueue ?? []).filter((s) => s.delegateId !== delegateId),
-      } : {}),
-    }), true);
-    if (OFFLINE_RESILIENCE) writeDelegateStatusPinned(delegateId, next);
-    else setDelegateStatusInDB(delegateId, next, committeeCodeRef.current, chairSuffixRef.current);
-    if (next === 'absent' && committeePhaseRef.current !== 'pre-session') {
-      removeFromSpeakersListInDB(committeeIdRef.current, delegateId, committeeCodeRef.current, chairSuffixRef.current);
-      removeFromCaucusListInDB(committeeIdRef.current, delegateId, committeeCodeRef.current, chairSuffixRef.current);
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const handleAddToSpeakersList = useCallback((delegateId: string) => {
@@ -3716,9 +3596,18 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
 
   useEffect(() => {
     if (!sessionEnded && !sessionSuspended) return;
-    const handler = (e: KeyboardEvent) => { if (e.key === 'Escape') router.push('/sessions'); };
-    window.addEventListener('keydown', handler);
-    return () => window.removeEventListener('keydown', handler);
+    // Escape typed in a field, or meant for something open on top (Settings, Scoreboard, Chat),
+    // stays there. Capture phase: the dialog is still on screen when this looks for it.
+    const handler = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable)) return;
+      const open = document.querySelectorAll<HTMLElement>('[aria-modal="true"], [role="dialog"], [role="alertdialog"]');
+      if (Array.from(open).some((d) => d.getClientRects().length > 0)) return;
+      router.push('/sessions');
+    };
+    window.addEventListener('keydown', handler, true);
+    return () => window.removeEventListener('keydown', handler, true);
   }, [sessionEnded, sessionSuspended, router]);
 
   // Previous lifecycle stamps, so a stamp that goes BACK to null (MotionsModal rolling back a
@@ -4586,7 +4475,6 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
     || (!!committee.caucus?.isConsultation && !!committee.caucus.currentSpeaker && !!committee.caucus.totalStartedAt)
     || committee.phase === 'pre-session' || committee.phase === 'voting' || sessionSuspended || !!committee.suspendedAt;
 
-  const present = committee.delegates.filter((d) => d.status !== 'absent' && !d.isObserver).length;
   const progress = committee.currentSpeaker ? (speakerTimeRemaining / committee.speakerTimeLimit) * 100 : 0;
   const isPreSession = committee.phase === 'pre-session';
 
@@ -4618,7 +4506,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
 
   // The committee's identity, stated ONCE at the top of the roster column: emblem, name,
   // topic and the quorum rings (CommitteeIdentityBadge). Used by the full-height sidebar
-  // and by the pre-session roll-call card, so RollCallPanel gets `hideIdentity` in both.
+  // and by the pre-session roll-call card, so RollCallPanel draws no heading of its own.
   // Match and derive against the RAW stored name: the preset aliases are English, so a
   // localised display name would never match them. A standalone session has no
   // `abbreviation`, so the acronym is derived, or the acronym-plus-full-name UI RULE could
@@ -4964,7 +4852,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
     // In a moderated caucus a speaker can never be given more than the caucus has left:
     // the last speaker's clock is capped to the remaining total when they start.
     // Read BEFORE the speaker anchor is reseated below, and derived rather than taken from
-    // caucusSecondsRef, which is 0 for the first flush after a mount.
+    // `caucusSeconds`, which is 0 for the first flush after a mount.
     const totalLeft = committee.phase === 'moderated-caucus' && committee.caucus
       ? moderatedCaucusRemainingNow(committee.caucus, speakerAnchorRef.current.base, speakerAnchorRef.current.startedAt)
       : 0;
@@ -5016,7 +4904,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
       const live = speakerRemainingNow(anchorBase, anchorStarted);
       const spentSeconds = Math.max(0, (slot + extra) - live);
       // Derived total, not caucus.remainingTime (the value AT the anchor, which would refund
-      // seconds already burnt) and not caucusSecondsRef (0 for the first flush after mount).
+      // seconds already burnt) and not `caucusSeconds` (0 for the first flush after mount).
       const newRemainingTime = moderatedCaucusRemainingNow(committee.caucus, anchorBase, anchorStarted) + spentSeconds;
       const speakTime = capSpeakerSlot(committee.caucus.speakingTime, newRemainingTime);
       seatSpeakerClock(speakTime, null);
@@ -5061,7 +4949,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
     // The LIVE total, derived from the anchor — `caucus.remainingTime` is only the value at
     // the anchor instant, so re-anchoring off it here would silently refund the whole
     // speech to the caucus.
-    // Derived, not read off `caucusSecondsRef`. That ref mirrors `caucusSeconds`, which is
+    // Derived, not read off `caucusSeconds`, which is
     // useState(0) raised by an effect — so for the window between mount and the first clock
     // flush it reads 0, and the `newRemaining <= 0` branch below would END THE CAUCUS
     // instead of advancing the speaker. Same root cause as the expiry effect above.
@@ -5272,12 +5160,6 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
     updateSpeakerTimeLimit(committee.id, seconds, committee.code, committee.dbChairJoinSuffix ?? undefined);
   };
 
-  const handleResumeSession = () => {
-    try { localStorage.setItem('gavelling_tutorial_seen_' + committee.id, '1'); } catch {}
-    updateLocal(setCommittee, (c) => ({ ...c, phase: 'speakers-list' }));
-    setPhaseInDB(committee.id, 'speakers-list', committee.code, committee.dbChairJoinSuffix ?? undefined);
-  };
-
   // Resuming is TWO writes against the one-shot `resuming_chair` latch: claim it, then clear
   // it by starting the roll call. If the second write fails and the latch is left set, the
   // committee can NEVER be resumed again — `claimResumeSession` only writes when the column
@@ -5434,7 +5316,10 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
         delegates: c.delegates.map((d) => d.id === delegateId ? { ...d, status: desiredStatus } : d),
       }));
     }
-    await approveJoinRequest(committee.id, motionId, delegateId, desiredStatus, committee.code, committee.dbChairJoinSuffix ?? undefined);
+    const approved = await approveJoinRequest(committee.id, motionId, delegateId, desiredStatus, committee.code, committee.dbChairJoinSuffix ?? undefined);
+    // Not saved (the toast says so): the request stays for another press, and the roster is read
+    // back so nobody looks admitted who is not.
+    if (!approved) { syncRef.current?.mark('delegates', 0); return; }
     updateLocal(setCommittee, (c) => ({
       ...c,
       delegates: c.delegates.map((d) => d.id === delegateId ? { ...d, status: desiredStatus } : d),
@@ -5443,11 +5328,23 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
   };
 
   const handleDenyJoinRequest = async (motionId: string) => {
-    await denyJoinRequest(motionId, committee.code, committee.dbChairJoinSuffix ?? undefined);
+    if (!(await denyJoinRequest(motionId, committee.code, committee.dbChairJoinSuffix ?? undefined))) return;
     updateLocal(setCommittee, (c) => ({
       ...c,
       pendingMotions: c.pendingMotions.filter((m) => m.id !== motionId),
     }));
+  };
+
+  /** An answer that did not save: the request goes back on screen, and with `offList` the
+   *  delegation comes off the list it never reached. Then both are read from the database. */
+  const restoreGslRequest = (request: PendingMotion | undefined, offList: string | null) => {
+    updateLocal(setCommittee, (c) => ({
+      ...c,
+      ...(offList ? { speakersList: c.speakersList.filter((s) => s.delegateId !== offList) } : {}),
+      pendingMotions: !request || c.pendingMotions.some((m) => m.id === request.id) ? c.pendingMotions : [...c.pendingMotions, request],
+    }), true);
+    syncRef.current?.mark('motions');
+    if (offList) syncRef.current?.mark('lists');
   };
 
   const handleApproveGslRequest = async (motionId: string, delegateId: string, country: string) => {
@@ -5476,17 +5373,22 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
       speakersList: [...c.speakersList, { delegateId, country }],
       pendingMotions: c.pendingMotions.filter((m) => m.id !== motionId),
     }), true);
-    await approveGslRequest(committee.id, motionId, delegateId, country, committee.code, committee.dbChairJoinSuffix ?? undefined);
+    const request = committee.pendingMotions.find((m) => m.id === motionId);
+    const result = await approveGslRequest(committee.id, motionId, delegateId, country, committee.code, committee.dbChairJoinSuffix ?? undefined);
     localUpdateTime.current = Date.now();
+    // Not saved (the toast says so): the request is still in the database, so its card comes back.
+    if (result !== 'ok') restoreGslRequest(request, result === 'not-added' ? delegateId : null);
   };
 
   const handleDenyGslRequest = async (motionId: string) => {
+    const request = committee.pendingMotions.find((m) => m.id === motionId);
     updateLocal(setCommittee, (c) => ({
       ...c,
       pendingMotions: c.pendingMotions.filter((m) => m.id !== motionId),
     }), true);
-    await denyGslRequest(motionId, committee.code, committee.dbChairJoinSuffix ?? undefined);
+    const denied = await denyGslRequest(motionId, committee.code, committee.dbChairJoinSuffix ?? undefined);
     localUpdateTime.current = Date.now();
+    if (!denied) restoreGslRequest(request, null);
   };
 
   // The notification card reuses these EXACT handlers — no second DB path.
@@ -5766,7 +5668,6 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
           <div className="flex-1 min-h-0 overflow-hidden">
           {(caucusPanelLocked || committee.caucus?.type === 'moderated') ? (
             <RollCallPanel committee={caucusRollCallCommittee ?? { ...committee, speakersList: committee.caucusQueue ?? [], currentSpeaker: null }}
-              isTdT={committee.caucus?.purpose?.startsWith('Tour de Table') ?? false}
               isRoomOrderTdT={committee.caucus?.purpose?.includes('Room Order') ?? false}
               onAddToList={(delegateId) => {
                 const delegate = committee.delegates.find((d) => d.id === delegateId);
@@ -5779,7 +5680,6 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
                 updateLocal(setCommittee, (c) => ({ ...c, caucusQueue: [...(c.caucusQueue ?? []), { delegateId, country: delegate.country }] }), true);
                 addToCaucusListInDB(committee.id, delegateId, delegate.country, committee.code, committee.dbChairJoinSuffix ?? undefined, 'end');
               }}
-              hideIdentity
               speechRunning={timerRunning}
               onJoinRequestResolved={handleJoinRequestResolved}
               canAddToList={canAddToCaucusQueue}
@@ -5791,32 +5691,24 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
               onReorderList={handleReorderCaucusQueue}
               readyDelegateId={caucusReadyDelegateId}
               onRemoveCurrentSpeaker={stableRemoveCurrentSpeaker}
-              onCycleStatus={handleCycleStatus}
               onStatusChange={handleStatusChange}
-              showStatusSliders={showSliders}
               isReadOnly={sessionEnded}
               isViewOnly={isViewOnly} onCommenterAttempt={isCommenter ? notifyCommenter : undefined} />
           ) : (committee.phase === 'unmoderated-caucus' && committee.caucus) ? (
             <RollCallPanel committee={committee}
-              hideIdentity
-              onCycleStatus={handleCycleStatus}
               onStatusChange={handleStatusChange}
-              showStatusSliders={showSliders}
               onJoinRequestResolved={handleJoinRequestResolved}
               isReadOnly={sessionEnded}
               isViewOnly={isViewOnly} onCommenterAttempt={isCommenter ? notifyCommenter : undefined} />
           ) : (
             <RollCallPanel committee={committee}
-              hideIdentity
               onAddToList={handleAddToSpeakersList}
               onListIds={gslListIds}
               onRemoveFromList={handleRemoveFromSpeakersList}
               onRemoveCurrentSpeaker={stableRemoveCurrentSpeaker}
-              onCycleStatus={handleCycleStatus}
               onStatusChange={handleStatusChange}
               onPhaseChange={handlePhaseChange}
               onReorderList={handleReorderSpeakersList}
-              showStatusSliders={showSliders}
               speechRunning={timerRunning}
               readyDelegateId={gslReadyDelegateId}
               onJoinRequestResolved={handleJoinRequestResolved}
@@ -5901,8 +5793,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
             gets the session code with a small "Moderator" tag on its top edge; the tag opens
             the gavel menu (hand the gavel to another chair). A Commenter gets no session code:
             in its place the take-the-gavel switch (CommenterGavelSwitch, option 1 of R5Switch,
-            its own file so it can be swapped). Both call the SAME handleSetHeadChair the
-            GavelChip called. The secretariat's silent view and an ended session keep the plain
+            its own file so it can be swapped). Both call handleSetHeadChair. The secretariat's silent view and an ended session keep the plain
             code button. */}
         {!sessionEnded && !silentViewer && !isViewOnly ? (
           <ModeratorCodeButton
@@ -5991,8 +5882,8 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
           text={gavelToast.text}
           // NotificationStack owns the slot directly under the header now and publishes
           // its measured height as `--dgn-stack-shift` on <html> (0 / absent when the
-          // stack is empty or suppressed). The toast and the GavelChip both add it, so
-          // they slide down out of the way together and keep their spacing.
+          // stack is empty or suppressed). The toast adds it, so
+          // it slides down out of the way.
           style={{ top: 'calc(6.6rem + var(--dgn-stack-shift, 0px))', insetInlineEnd: '0.85rem' }}
         />
       )}
@@ -6197,9 +6088,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
               <div className="relative z-[2] shrink-0">{identityBadge}</div>
               <div className="flex-1 min-h-0">
               <RollCallPanel committee={committee}
-                hideIdentity
                 onListIds={gslListIds}
-                onCycleStatus={handleCycleStatus}
                 onStatusChange={handleStatusChange}
                 onBulkStatusChange={handleBulkStatusChange}
                 onPhaseChange={handlePhaseChange}
@@ -6540,7 +6429,6 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
           committee={committee}
           onClose={() => setShowRollCallDialog(false)}
           onStatusChange={handleStatusChange}
-          onCycleStatus={handleCycleStatus}
           onJoinRequestResolved={handleJoinRequestResolved}
           onRemoveDelegate={isViewOnly || sessionEnded ? undefined : handleDelegateRemove}
           isViewOnly={isViewOnly}

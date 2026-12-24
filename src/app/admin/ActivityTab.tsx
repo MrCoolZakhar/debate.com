@@ -32,7 +32,7 @@ import { NEU, OUTFIT } from '@/components/neu';
 import { UserDrawer } from './UsersTab';
 import { NUM, RED, WHITE_CARD } from './staffBits';
 import { useAuth } from '@/components/AuthProvider';
-import { getAuthedClient } from '@/lib/supabase-auth';
+import { getFreshAuthedClient } from '@/lib/supabase-auth';
 
 const PAGE_SIZE = 60;
 
@@ -108,6 +108,7 @@ function dayLabel(iso: string): string {
 
 export default function ActivityTab() {
   const { session, loading: authLoading } = useAuth();
+  const userId = session?.user?.id ?? null;
   const [events, setEvents] = useState<Event[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [more, setMore] = useState(false);
@@ -118,10 +119,11 @@ export default function ActivityTab() {
   const [openPerson, setOpenPerson] = useState<string | null>(null);
 
   const load = useCallback(async (cursor: { at: string; id: string } | null) => {
-    if (!session) { setError('Not signed in.'); setEvents([]); return; }
+    if (!userId) { setError('Not signed in.'); setEvents([]); return; }
     if (cursor) setMore(true); else setLoading(true);
     setError(null);
-    const supabase = getAuthedClient(session.access_token);
+    const supabase = await getFreshAuthedClient();
+    if (!supabase) { setLoading(false); setMore(false); setError('Not signed in.'); return; }
     const { data, error: e } = await supabase.rpc('admin_activity_feed', {
       p_kinds: active.size ? Array.from(active) : null,
       p_before: cursor?.at ?? null,
@@ -140,7 +142,7 @@ export default function ActivityTab() {
     const page = (data ?? []) as Event[];
     setDone(page.length < PAGE_SIZE);
     setEvents(prev => (cursor && prev ? [...prev, ...page] : page));
-  }, [session, active]);
+  }, [userId, active]);
 
   useEffect(() => {
     if (authLoading) return;

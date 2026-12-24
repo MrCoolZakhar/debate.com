@@ -3,9 +3,10 @@
 import Loader from '@/components/Loader';
 import { leaveVotingPhaseKeepalive, markVotingTabAlive } from '@/lib/votingPhaseUnload';
 import { openAuth } from '@/lib/authModal';
-import { use, useEffect, useRef, useState } from 'react';
+import { use, useEffect, useMemo, useRef, useState } from 'react';
 import FitToScreen from '@/components/FitToScreen';
 import Portal from '@/components/Portal';
+import SaveStatusToast from '@/components/notifications/SaveStatusToast';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useT, useLanguage } from '@/contexts/LanguageContext';
@@ -259,24 +260,6 @@ function VotingBanner({ tone, text, actionLabel, onAction, onDismiss }: {
         )}
       </div>
     </div>
-  );
-}
-
-/** An observer write that the DB never confirmed. Portaled above the roll call
- *  modal so it is visible whether or not that modal is still open. */
-function ObserverWriteFailedBanner({ onDismiss }: { onDismiss: () => void }) {
-  const t = useT();
-  return (
-    <Portal>
-      <div
-        className="fixed top-3 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-2rem)] max-w-md rounded-xl px-4 py-3 flex items-start gap-3 shadow-2xl"
-        style={{ backgroundColor: '#8B2020', color: 'white' }}
-        role="alert"
-      >
-        <span className="flex-1 text-sm font-semibold leading-snug">{t('voting_observer_write_failed')}</span>
-        <button onClick={onDismiss} aria-label={t('voting_dismiss')} className="shrink-0 opacity-80 hover:opacity-100 focus:outline-none inline-flex"><X size={18} strokeWidth={1.5} aria-hidden /></button>
-      </div>
-    </Portal>
   );
 }
 
@@ -615,7 +598,6 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
   useEffect(() => { committeeRef.current = committee; });
   const [observerOverrides, setObserverOverrides] = useState<Record<string, boolean>>({});
   const [observerReconcileTick, setObserverReconcileTick] = useState(0);
-  const [observerWriteFailed, setObserverWriteFailed] = useState(false);
   /**
    * The room as it stood when this ballot opened.
    *
@@ -1019,6 +1001,24 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
     });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [loading, accessGranted, committee?.id]);
+
+  // Chat off: only the Secretariat's messages (organiser broadcasts) under their own read key.
+  // The unread mark is counted only when the chat changes, not on every tick of the right of
+  // reply clock. Above the early returns (hooks).
+  const chatOff = !!committee && getCommitteeFlags(committee).disableChat;
+  const secretariatChatShown = committee?.sessionOrigin === 'conference' || broadcastHistory.length > 0;
+  const chatEnded = !!committee?.endedAt;
+  const chatMessages = committee?.messages;
+  const chatChairNames = committee?.chairNames;
+  const chatDelegates = committee?.delegates;
+  const chatUnread = useMemo(() => {
+    if (chatEnded || !chatMessages) return 0;
+    if (chatOff) return secretariatChatShown ? secretariatUnread(broadcastHistory, chatReadCounts) : 0;
+    return chatUnreadTotal(
+      withBroadcastMessages(chatMessages, broadcastHistory), urlChairName || 'Chair', true,
+      chatChairNames ?? [], chatReadCounts, (chatDelegates ?? []).map((d) => d.country),
+    );
+  }, [chatEnded, chatOff, secretariatChatShown, chatMessages, chatChairNames, chatDelegates, broadcastHistory, chatReadCounts, urlChairName]);
 
   if (
     loading || authLoading || confAccess === 'checking' ||
@@ -1786,12 +1786,6 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
   // hosts therefore keeps its open state while votes are being cast.
   const drPlural = docName(committee, 'draft-resolution', 'plural', t('documents_draft_resolutions_tab'));
   const drSingular = docName(committee, 'draft-resolution', 'singular', t('documents_draft_resolution_type'));
-  // Chat off: only the Secretariat's messages (organiser broadcasts) under their own read key.
-  const chatOff = getCommitteeFlags(committee).disableChat;
-  const secretariatChatShown = committee.sessionOrigin === 'conference' || broadcastHistory.length > 0;
-  const chatUnread = committee.endedAt ? 0
-    : chatOff ? (secretariatChatShown ? secretariatUnread(broadcastHistory, chatReadCounts) : 0)
-    : chatUnreadTotal(withBroadcastMessages(committee.messages, broadcastHistory), urlChairName || 'Chair', true, committee.chairNames ?? [], chatReadCounts, committee.delegates.map((d) => d.country));
   const headerProps = {
     onBack: () => { void handleBackToSession(); },
     backBusy,
@@ -1896,7 +1890,6 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
     const seq = ++observerSeqRef.current;
     observerWriteRef.current[d.id] = { value: next, at: nowMs(), seq, landed: false };
     setObserverOverrides((prev) => ({ ...prev, [d.id]: next }));
-    setObserverWriteFailed(false);
     void setDelegateObserverInDB(d.id, next, committee.code, suffix).then((ok) => {
       const entry = observerWriteRef.current[d.id];
       if (!entry || entry.seq !== seq) return;   // a newer tap owns the placard now
@@ -1912,7 +1905,6 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
         delete rest[d.id];
         return rest;
       });
-      setObserverWriteFailed(true);
     });
     // An observer holds no voting placard, so present-voting drops to present.
     if (next && seatStatus(d) === 'present-voting') setRollCallStatus(d.id, 'present');
@@ -2026,9 +2018,9 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
   const headerFor = (screen: Partial<VotingHeaderProps>): VotingHeaderProps =>
     ({ ...headerProps, ...screen, ...(rollCallHeader ?? {}) });
 
-  const observerFailBanner = observerWriteFailed
-    ? <ObserverWriteFailedBanner onDismiss={() => setObserverWriteFailed(false)} />
-    : null;
+  // Roll call, observer placards and rule changes made here report like the chair page's own
+  // writes. Portaled, so it sits above the roll call.
+  const saveToast = <Portal><SaveStatusToast /></Portal>;
 
   const rosterNotice = newSeats.length > 0 && !isViewOnly ? (
     <RosterNotice
@@ -2173,7 +2165,7 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
       <div className="h-[100dvh] bg-[#EDE7D8] flex flex-col overflow-hidden">
         <VotingHeader {...headerFor({ docsLabel: drPlural })} />
         {rollCallModal}
-        {observerFailBanner}
+        {saveToast}
         {endDebateModal}
         {showSettings && <SettingsPanel committee={committee} onClose={() => setShowSettings(false)} isViewOnly={isViewOnly} myChairName={urlChairName} />}
         {headerDialogs}
@@ -2305,7 +2297,7 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
         })}
       />
       {rollCallModal}
-      {observerFailBanner}
+      {saveToast}
       {rosterNotice}
       {statusBanners}
 

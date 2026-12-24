@@ -1,13 +1,12 @@
 'use client';
-// The hero dashboard in 3D: wherever the mouse is in the hero, the picture leans toward it (perspective rotateX / rotateY), a soft
-// light follows it, and the pieces in `front` float closer to the viewer, so they move further than the dashboard behind them. Written straight to the node through a ref and one rAF loop that eases toward the target and stops when it
+// The hero dashboard in 3D: wherever the mouse is in the hero, the picture leans toward it (perspective rotateX / rotateY), and the pieces in `front` float closer to the viewer, so they move further than the dashboard behind them. Written straight to the node through a ref and one rAF loop that eases toward the target and stops when it
 // arrives; no React state per move. Resets on leave. Off for prefers-reduced-motion and for touch screens.
 
 import { useEffect, useRef, type ReactNode } from 'react';
 import styles from './landing.module.css';
 
-const MAX_Y = 8; // degrees, left and right
-const MAX_X = 6; // degrees, up and down
+const MAX_Y = 4; // degrees, left and right
+const MAX_X = 3; // degrees, up and down
 
 export default function TiltStage({ children, front }: { children: ReactNode; front?: ReactNode }) {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -44,14 +43,10 @@ export default function TiltStage({ children, front }: { children: ReactNode; fr
       // The side under the pointer comes toward the viewer: a positive rotateY sends the right edge away, a negative
       // rotateX sends the top edge toward us.
       target = { rx: (py - 0.5) * 2 * MAX_X, ry: -(px - 0.5) * 2 * MAX_Y };
-      dash.style.setProperty('--gx', `${(px * 100).toFixed(1)}%`);
-      dash.style.setProperty('--gy', `${(py * 100).toFixed(1)}%`);
-      dash.style.setProperty('--go', '1');
       run();
     };
     const onLeave = () => {
       target = { rx: 0, ry: 0 };
-      dash.style.setProperty('--go', '0');
       run();
     };
 
@@ -68,10 +63,7 @@ export default function TiltStage({ children, front }: { children: ReactNode; fr
   return (
     <div ref={stageRef} className={styles.stage}>
       <div ref={dashRef} className={styles.rig}>
-        <div className={styles.dash}>
-          {children}
-          <span className={styles.glare} aria-hidden="true" />
-        </div>
+        <div className={styles.dash}>{children}</div>
         {front}
       </div>
     </div>

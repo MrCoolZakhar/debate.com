@@ -53,7 +53,7 @@ export default function BlogShelfNav({ counts }: { counts: Record<BlogCategory, 
     // anything sticking at 0 would slide underneath it.
     <div
       className="sticky top-0 z-20 -mx-4 mt-12 px-4 py-2.5 sm:-mx-8 sm:px-8 md:top-[72px]"
-      style={{ background: 'rgba(237,231,216,0.92)', backdropFilter: 'blur(8px)', borderBottom: '1.5px solid #DDD4C0' }}
+      style={{ background: 'rgba(237,231,216,0.92)', backdropFilter: 'blur(8px)' }}
     >
       <nav
         aria-label="Guide shelves"
@@ -78,7 +78,7 @@ export default function BlogShelfNav({ counts }: { counts: Record<BlogCategory, 
             >
               <Icon size={16} strokeWidth={2.3} aria-hidden="true" style={{ color: on ? shelf.accent : '#9A8A78' }} />
               {shelf.label}
-              <span className="tabular-nums font-normal" style={{ color: '#9A8A78' }}>
+              <span className="tabular-nums font-normal" style={{ color: '#6B5F52' }}>
                 {counts[key] ?? 0}
               </span>
             </a>
