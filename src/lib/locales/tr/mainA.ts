@@ -51,6 +51,7 @@ export const trMainA: LocaleStrings = {
   sl_h1_accent: 'kusursuz.',
   sl_lede: 'Yoklama, Önergeler, Oylama, Puanlama.\nHepsi tek bir Oturumda.',
   sl_start: 'Komiteyi başlat',
+  sl_start_crisis: 'Krizi başlat',
   sl_code_placeholder: 'Oturum kodu',
   sl_join: 'Katıl',
   sl_free: 'Ücretsiz, hesap gerekmez',

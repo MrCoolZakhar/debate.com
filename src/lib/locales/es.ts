@@ -94,6 +94,7 @@ const es: LocaleStrings = {
     sl_h1_accent: "como se debe.",
     sl_lede: "Pase de lista, mociones, votación, puntuación.\nTodo en una sola sesión.",
     sl_start: "Crear comité",
+    sl_start_crisis: "Crear crisis",
     sl_code_placeholder: "Código de sesión",
     sl_join: "Unirse",
     sl_free: "Gratis, sin cuenta",

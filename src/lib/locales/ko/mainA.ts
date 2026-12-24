@@ -51,6 +51,7 @@ export const koMainA: LocaleStrings = {
   sl_h1_accent: '제대로.',
   sl_lede: '출석 확인, 동의, 투표, 채점.\n모두 하나의 회의에서.',
   sl_start: '위원회 시작',
+  sl_start_crisis: '위기 시작',
   sl_code_placeholder: '회의 코드',
   sl_join: '참가',
   sl_free: '무료, 계정 필요 없음',

@@ -51,6 +51,7 @@ export const deMainA: LocaleStrings = {
   sl_h1_accent: 'richtig gemacht.',
   sl_lede: 'Anwesenheit, Anträge, Abstimmung, Punkte.\nAlles in einer Sitzung.',
   sl_start: 'Gremium starten',
+  sl_start_crisis: 'Krise starten',
   sl_code_placeholder: 'Sitzungscode',
   sl_join: 'Beitreten',
   sl_free: 'Kostenlos, ohne Konto',

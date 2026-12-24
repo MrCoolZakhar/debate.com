@@ -94,6 +94,7 @@ const ar: LocaleStrings = {
     sl_h1_accent: "كما ينبغي.",
     sl_lede: "تسجيل الحضور، الاقتراحات، التصويت، التقييم.\nكل ذلك في جلسة واحدة.",
     sl_start: "ابدأ اللجنة",
+    sl_start_crisis: "ابدأ أزمة",
     sl_code_placeholder: "رمز الجلسة",
     sl_join: "انضم",
     sl_free: "مجاني، بلا حساب",

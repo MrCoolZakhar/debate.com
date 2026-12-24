@@ -51,6 +51,7 @@ export const skMainA: LocaleStrings = {
   sl_h1_accent: 'funguje.',
   sl_lede: 'Prezencia, procedurálne návrhy, hlasovanie, bodovanie.\nVšetko v jednom zasadnutí.',
   sl_start: 'Založiť výbor',
+  sl_start_crisis: 'Založiť krízu',
   sl_code_placeholder: 'Kód zasadnutia',
   sl_join: 'Pripojiť sa',
   sl_free: 'Zadarmo, bez účtu',

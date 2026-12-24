@@ -23,6 +23,7 @@ import CodeFromLink from './CodeFromLink';
 import Tools from './Tools';
 import ActOnReply from './ActOnReply';
 import { ContactButton, ContactHost } from './ContactCrisis';
+import { StartCrisisButton, StartCrisisHost } from './StartCrisis';
 import HeroVideo from './HeroVideo';
 import { FeatureAlerts, FeatureDirectives, FeatureMap, FeatureMeetings, FeatureResources } from './Features';
 import Guide from './Guide';
@@ -32,6 +33,7 @@ function Ctas() {
   return (
     <div className={styles.ctas}>
       <Link href={DEMO_HREF} className={styles.cta}>Try it now</Link>
+      <StartCrisisButton className={styles.ctaGhost}>Start a crisis</StartCrisisButton>
       <ContactButton className={styles.ctaGhost}>Get in touch</ContactButton>
       <PriceLine />
     </div>
@@ -180,6 +182,7 @@ The #1 MUN Crisis Tool in the World
 
       <SiteFooter />
       <ContactHost />
+      <StartCrisisHost />
     </div>
   );
 }

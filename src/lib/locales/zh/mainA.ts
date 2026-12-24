@@ -51,6 +51,7 @@ export const zhMainA: LocaleStrings = {
   sl_h1_accent: '轻松做好。',
   sl_lede: '点名、动议、表决、计分。\n尽在一场会议。',
   sl_start: '创建委员会',
+  sl_start_crisis: '创建危机',
   sl_code_placeholder: '会议代码',
   sl_join: '加入',
   sl_free: '免费，无需账号',
