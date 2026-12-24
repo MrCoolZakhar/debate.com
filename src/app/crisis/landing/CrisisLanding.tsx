@@ -1,6 +1,6 @@
 // /crisis: the public page of Gavelling Crisis (owner, 14 Dec 2026; reworked 15 Dec 2026). Server-rendered; only the visitor's own
 // crises, the price and the hero's tilt run on the client.
-//   1. Hero, one screen on the launch film's dark red set (the site nav floats over it): the title, Try a demo, Start a crisis, Get in touch and
+//   1. Hero, one screen on the launch film's dark red set (the site nav floats over it): the title, Try a demo, Get in touch to set up a crisis and
 //      what it costs today beside them, then Crisis Command redrawn (CommandRedraw), leaning toward the
 //      pointer (TiltStage). It runs on past the first screen on purpose. The ten rules the page follows: decisions.md, Part 67.
 //      CodeFromLink opens the personal code card for /crisis?next= and ?code= links.
@@ -23,7 +23,6 @@ import CodeFromLink from './CodeFromLink';
 import Tools from './Tools';
 import ActOnReply from './ActOnReply';
 import { ContactButton, ContactHost } from './ContactCrisis';
-import { StartCrisisButton, StartCrisisHost } from './StartCrisis';
 import HeroVideo from './HeroVideo';
 import { FeatureAlerts, FeatureDirectives, FeatureMap, FeatureMeetings, FeatureResources } from './Features';
 import Guide from './Guide';
@@ -33,8 +32,7 @@ function Ctas() {
   return (
     <div className={styles.ctas}>
       <Link href={DEMO_HREF} className={styles.cta}>Try a demo</Link>
-      <StartCrisisButton className={styles.ctaGhost}>Start a crisis</StartCrisisButton>
-      <ContactButton className={styles.ctaGhost}>Get in touch</ContactButton>
+      <ContactButton className={styles.ctaGhost}>Get in touch to set up a crisis</ContactButton>
       <PriceLine />
     </div>
   );
@@ -182,7 +180,6 @@ The #1 MUN Crisis Tool in the World
 
       <SiteFooter />
       <ContactHost />
-      <StartCrisisHost />
     </div>
   );
 }
