@@ -509,7 +509,7 @@ function AssignModal({ committee, moveTargets, onMoveTarget, unassigned, preSele
             <span style={{ fontSize: 13, color: NEU.ink, fontFamily: OUTFIT }}>
               Email them their committee and country now
               {!conference?.allocation_email_auto && (
-                <span style={{ color: NEU.inkSoft }}> (allocation emails are on manual release)</span>
+                <span style={{ color: NEU.inkSoft }}> (on Manual, they cannot see it until you press Send)</span>
               )}
             </span>
           </label>
@@ -1677,7 +1677,7 @@ export default function AssignmentPage() {
       if (dontShowAgain) markAssignIntroSeen(session.user.id);
       setConfirmSuggestion(null);
       quickAssign(sug, false);
-      showFlash('ok', 'Nobody is notified until you release allocations.');
+      showFlash('ok', 'You are on Manual. Delegates cannot see their allocation until you press Send.');
       await refreshConferenceQuiet();
       setPendingAuto(null);
     })().catch(() => {
@@ -1780,8 +1780,17 @@ export default function AssignmentPage() {
       .finally(() => setTurningOnAllocTemplate(false));
   }
 
-  function handleToggleAutoAllocationEmail(next: boolean) {
+  async function handleToggleAutoAllocationEmail(next: boolean) {
     if (!session || !conference || pendingAuto !== null) return;
+    // Manual hides every new allocation until Send, and organisers forgot (Christian, 23 Dec 2026).
+    if (!next) {
+      const { confirmed } = await confirm({
+        title: 'Switch to Manual?',
+        body: 'Delegates will not see their allocation, on Gavelling or by email, until you press Send. On Automatic they see it the moment you allocate them.',
+        confirmLabel: 'Switch to manual',
+      });
+      if (!confirmed) return;
+    }
     setPendingAuto(next);
     const supabase = getAuthedClient(session.access_token);
     const conferenceId = conference.id;
@@ -2288,10 +2297,11 @@ export default function AssignmentPage() {
         >
           <p className="flex flex-wrap items-baseline gap-x-2.5" style={{ margin: 0, fontSize: 16.5, fontWeight: 700, lineHeight: 1.3 }}>
             <span style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.1, color: '#8B2020', fontVariantNumeric: 'tabular-nums' }}>{neverTold}</span>
-            {neverTold === 1 ? 'delegate has a country and was never told' : 'delegates have a country and were never told'}
+            {neverTold === 1 ? 'delegate cannot see their allocation yet' : 'delegates cannot see their allocation yet'}
+            {!autoAllocationEmail && <span style={{ fontWeight: 500, fontSize: 14.5 }}>You are on Manual, so nobody sees it until you press Send</span>}
           </p>
           <CrispButton size={42} onClick={() => setReleaseFromDashboard(true)} disabled={sendingAllocationEmails}>
-            {neverTold === 1 ? 'Tell them' : 'Choose who to tell'}
+            {neverTold === 1 ? 'Send it now' : `Send to ${neverTold}`}
           </CrispButton>
         </section>
       )}

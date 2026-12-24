@@ -134,7 +134,7 @@ export function AssignConfirmDialog({
               color: NEU.ink, textDecoration: 'underline', textUnderlineOffset: 3, cursor: switching ? 'wait' : 'pointer',
             }}
           >
-            {switching ? 'Switching…' : 'Send allocation emails manually instead'}
+            {switching ? 'Switching…' : 'Use Manual: nobody sees it until I press Send'}
           </button>
         </div>
       </div>
