@@ -8,6 +8,7 @@
 
 import PageTitle from '@/app/manage/[slug]/PageTitle';
 import { useCallback, useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Check, ShieldAlert } from 'lucide-react';
 import { NEU, NeuCard, OUTFIT } from '@/components/neu';
@@ -209,10 +210,10 @@ export default function ManageCrisisPage() {
       )}
       {failed && <p role="alert" style={{ fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 700, color: '#A3412F', marginTop: 22 }}>Could not load your crisis committees. Refresh the page to try again.</p>}
       {cards !== null && cards.length === 0 && (
-        <div style={{ fontFamily: OUTFIT, color: NEU.ink, marginTop: 22 }}>
-          <p style={{ margin: '0 0 14px', fontSize: 16 }}>Add a committee with the type Crisis, then set it up here.</p>
-          <CrispButton size={48} href={`/manage/${slug}/committees?add=1`}>Add a crisis committee</CrispButton>
-        </div>
+        <p style={{ fontFamily: OUTFIT, fontSize: 15, color: NEU.ink, marginTop: 22 }}>
+          You have no crisis committee yet. Add one in{' '}
+          <Link href={`/manage/${slug}/committees`} style={{ fontWeight: 700, color: FOREST, textDecoration: 'underline' }}>Committees</Link>.
+        </p>
       )}
 
       {active.length > 0 && (

@@ -150,14 +150,6 @@ export default function CommitteesPage() {
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const [showAdd, setShowAdd] = useState(false);
-  // "Add a crisis committee" on the Crisis Set-Up page lands here with ?add=1: open the pop-up once and clean the address.
-  useEffect(() => {
-    const url = new URL(window.location.href);
-    if (url.searchParams.get('add') !== '1') return;
-    url.searchParams.delete('add');
-    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
-    void Promise.resolve().then(() => setShowAdd(true));
-  }, []);
   const [editTarget, setEditTarget] = useState<Committee | null>(null);
   const [addChairTarget, setAddChairTarget] = useState<Committee | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
