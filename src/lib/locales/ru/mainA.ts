@@ -51,6 +51,7 @@ export const ruMainA: LocaleStrings = {
   sl_h1_accent: 'надо.',
   sl_lede: 'Перекличка, предложения, голосование, баллы.\nВсё в одном заседании.',
   sl_start: 'Создать комитет',
+  sl_start_crisis: 'Создать кризис',
   sl_code_placeholder: 'Код заседания',
   sl_join: 'Войти',
   sl_free: 'Бесплатно, без аккаунта',

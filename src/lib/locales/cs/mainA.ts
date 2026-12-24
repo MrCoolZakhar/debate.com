@@ -51,6 +51,7 @@ export const csMainA: LocaleStrings = {
   sl_h1_accent: 'být.',
   sl_lede: 'Prezence, procedurální návrhy, hlasování, bodování.\nVše v jednom zasedání.',
   sl_start: 'Založit výbor',
+  sl_start_crisis: 'Založit krizi',
   sl_code_placeholder: 'Kód zasedání',
   sl_join: 'Připojit se',
   sl_free: 'Zdarma, bez účtu',

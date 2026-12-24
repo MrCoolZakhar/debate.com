@@ -51,6 +51,7 @@ export const jaMainA: LocaleStrings = {
   sl_h1_accent: 'もっと快適に。',
   sl_lede: '点呼、動議、投票、採点。\nすべてひとつの会議で。',
   sl_start: '委員会を始める',
+  sl_start_crisis: 'クライシスを始める',
   sl_code_placeholder: '会議コード',
   sl_join: '参加',
   sl_free: '無料、アカウント不要',

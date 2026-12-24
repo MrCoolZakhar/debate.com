@@ -97,6 +97,7 @@ export const enTranslations = {
     sl_h1_accent: "right.",
     sl_lede: "Roll Call, Motions, Voting, Scoring.\nAll in one Session.",
     sl_start: "Start committee",
+    sl_start_crisis: "Start crisis",
     sl_code_placeholder: "Session code",
     sl_join: "Join",
     sl_free: "Free, no account needed",

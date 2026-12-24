@@ -94,6 +94,7 @@ const fr: LocaleStrings = {
     sl_h1_accent: "fait.",
     sl_lede: "Appel, motions, vote, notation.\nTout en une seule session.",
     sl_start: "Créer un comité",
+    sl_start_crisis: "Créer une crise",
     sl_code_placeholder: "Code de session",
     sl_join: "Rejoindre",
     sl_free: "Gratuit, sans compte",

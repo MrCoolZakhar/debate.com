@@ -7,6 +7,7 @@
 // backdrop) and sessionCommitteeClient (the header client a live room's RLS accepts).
 
 import CrispButton from '@/components/CrispButton';
+import CrisisNextStep from '@/app/crisis/components/manage/CrisisNextStep';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { X, UserPlus, Send } from 'lucide-react';
 import { NEU, OUTFIT } from '@/components/neu';
@@ -564,6 +565,8 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
   // furnished). Save is locked afterwards so a retry cannot mint a duplicate
   // committee on top of the one that already exists.
   const [createHalted, setCreateHalted] = useState(false);
+  // A Crisis committee just created: the pop-up becomes "Now Set Up the Crisis" instead of closing (Christian, 24 Dec 2026).
+  const [newCrisisId, setNewCrisisId] = useState<string | null>(null);
   // A selected preset can force the roster path (ICC/ICJ/Crisis/HoC/Senate/Press
   // roster free-text seats even under a non-crisis type). Null → fall back to the
   // committee_type default. Cleared to 'country'/'character' on preset select.
@@ -673,7 +676,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
   // (CommitteeSetupFields, 23 Sep 2026): they are local to that control and
   // nothing else in this file read them.
 
-  async function doCreate(supabase: ReturnType<typeof getAuthedClient>): Promise<boolean> {
+  async function doCreate(supabase: ReturnType<typeof getAuthedClient>): Promise<string | null> {
     const { data: created, error: err } = await supabase.from('conference_committees').insert({
       conference_id: conferenceId,
       name: name.trim(),
@@ -688,7 +691,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
       groups: isCustom ? groups : [],
       working_language: normaliseCommitteeLanguage(workingLanguage) ?? DEFAULT_COMMITTEE_LANGUAGE,
     }).select('id').single();
-    if (err || !created) { setError(friendlyError(err, "Couldn't create the committee. Please try again.")); return false; }
+    if (err || !created) { setError(friendlyError(err, "Couldn't create the committee. Please try again.")); return null; }
     // The seats go in FIRST: `start_my_chair_session` seats the room from these rows.
     // Checked, because a refused insert used to pass silently and the room came up empty.
     const { error: slotErr } = await supabase.from('committee_country_slots').insert(
@@ -716,7 +719,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
       // next action is Close. Its chair can start the room from their page.
       setCreateHalted(true);
       setError(`"${name.trim()}" was created, but ${why}. Close this dialog. Its chair can start the room from their page with "Start your committee room", or delete and re-add the committee.`);
-      return false;
+      return null;
     };
     if (slotErr) return halt('its places were not saved, so its live room was not started');
     type StartAnswer = { ok?: boolean; code?: string; session_id?: string; message?: string };
@@ -766,7 +769,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
       const res = await sessionCommitteeClient(supabase, started.session_id);
       if (!('error' in res)) await syncSeatGroupsToRoom(res.client, started.session_id, grouped.filter((g) => g.group));
     }
-    return true;
+    return created.id as string;
   }
 
   async function doEdit(supabase: ReturnType<typeof getAuthedClient>, forceRemoval: boolean, forceDoubleOff = false, forceLive = false): Promise<'ok' | 'needs_confirm_removal' | 'needs_confirm_double_off' | 'needs_confirm_live' | 'fail'> {
@@ -1218,9 +1221,10 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
       if (res === 'needs_confirm_removal' || res === 'needs_confirm_double_off' || res === 'needs_confirm_live') return;
       if (res !== 'ok') return;
     } else {
-      const ok = await doCreate(supabase);
+      const createdId = await doCreate(supabase);
       setSaving(false);
-      if (!ok) return;
+      if (!createdId) return;
+      if (committeeType === 'crisis') { setNewCrisisId(createdId); return; }
     }
     onSaved();
     onClose();
@@ -1257,6 +1261,8 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
     if (missingName) { document.getElementById('ced-name')?.focus(); return; }
     void handleSave(false);
   };
+
+  if (newCrisisId) return <CrisisNextStep committeeId={newCrisisId} committeeName={name.trim()} onDone={() => { onSaved(); onClose(); }} />;
 
   return (
     <>

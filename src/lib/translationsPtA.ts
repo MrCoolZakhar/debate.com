@@ -62,6 +62,7 @@ export const ptTranslationsA = {
   sl_h1_accent: 'do jeito certo.',
   sl_lede: 'Chamada, Moções, Votação, Pontuação.\nTudo em uma só Sessão.',
   sl_start: 'Criar comitê',
+  sl_start_crisis: 'Criar crise',
   sl_code_placeholder: 'Código da sessão',
   sl_join: 'Entrar',
   sl_free: 'Grátis, sem precisar de conta',

@@ -128,9 +128,15 @@ export default function SessionsLanding() {
               <p className="sl-lede" style={{ color: INK_SOFT }}>{t('sl_lede')}</p>
 
               {/* The one big action */}
-              <button type="button" onClick={() => router.push('/create/sessions')} className="sl-start focus:outline-none">
-                {t('sl_start')}
-              </button>
+              <div className="sl-starts">
+                <button type="button" onClick={() => router.push('/create/sessions')} className="sl-start focus:outline-none">
+                  {t('sl_start')}
+                </button>
+                {/* A crisis belongs to a conference: /crisis asks which one (Christian, 24 Dec 2026). */}
+                <button type="button" onClick={() => router.push('/crisis?start=1')} className="sl-start sl-start-crisis focus:outline-none">
+                  {t('sl_start_crisis')}
+                </button>
+              </div>
 
               {/* Joining: a smaller, quieter second path */}
               <form
@@ -219,10 +225,12 @@ const CSS = `
 .sl-copy { grid-area: copy; padding-top: clamp(14px, 1.4vw, 22px); }
 /* Two lines by the text itself ("Roll Call, Motions, Voting, Scoring." / "All in one Session."), never wrapped under the devices. */
 .sl-lede { font-size: clamp(22px, 1.95vw, 31px); font-weight: 500; line-height: 1.35; margin: 0; max-width: 24em; letter-spacing: -0.005em; white-space: pre-line; }
-.sl-start { display: inline-flex; align-items: center; justify-content: center; margin-top: 34px; min-height: 76px; padding: 0 52px;
+.sl-starts { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 34px; }
+.sl-start { display: inline-flex; align-items: center; justify-content: center; min-height: 76px; padding: 0 44px;
   border: 0; border-radius: 16px; background: ${CTA_GRADIENT}; color: ${WHITE}; font: 700 clamp(20px, 1.55vw, 25px)/1 ${BRAND}; cursor: pointer;
   box-shadow: 0 10px 24px -14px rgba(27,56,40,.8);
   transition: transform 160ms cubic-bezier(.22,1,.36,1), filter 200ms ease; }
+.sl-start-crisis { background: linear-gradient(180deg, #A83030, #741C1C); box-shadow: 0 10px 24px -14px rgba(116,28,28,.8); }
 .sl-start:hover { filter: brightness(1.08); }
 .sl-start:active { transform: scale(.97); }
 .sl-start:focus-visible { outline: 2px solid ${GOLD}; outline-offset: 3px; }
@@ -261,7 +269,7 @@ const CSS = `
 @media (max-width: 520px) {
   .sl-start { width: 100%; }
   .sl-join { width: 100%; }
-  .sl-join-box { flex: 1; }
+  .sl-join-box { flex: 1; min-width: 0; }
   .sl-join-box input { flex: 1; min-width: 0; width: auto; }
 }
 @media (prefers-reduced-motion: reduce) { .sl-film { display: none; } .sl-start, .sl-join-box button { transition: none; } }
