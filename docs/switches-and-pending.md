@@ -83,3 +83,7 @@ Client constants:
 - **Conference page, three drawings (23 Dec 2026)** were not chosen: Peter said "build none" the same day. The page keeps its look. https://claude.ai/artifact/EmtkBNZBxcg9p4iJTXCuFV#page-r6
 - `check:indexability` also lists `/conferences/onyxmun2026/awards`: no other page links to it.
 - `public/ambassador-photos/*.png`: 14 of the old PNG copies stay because profiles store them as profile pictures (`profiles.avatar_url`, 23 Dec 2026). Before deleting any file in `public/`, search the picture columns in the database too, not only the code.
+
+## Production is behind feature on Explore only (23 Dec 2026, 21:00 New York)
+- The evening release (`fb96344c`) is ONE commit holding everything on feature up to `f0663942` except the Explore page: Christian has not approved it yet. In production `src/app/conferences/explore` is as in `29ebd738`, there is no `/explore`, and prompts 131 and 138 are left out. `git log --cherry-pick` therefore still lists the shipped commits: compare the two trees instead (`git diff production feature`).
+- Ship Explore only on Christian's yes: take `src/app/conferences/explore`, `src/app/explore` and the files of `899479aa` from feature.
