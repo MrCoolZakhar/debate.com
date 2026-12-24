@@ -29,7 +29,7 @@ const STATUS_COPY: Record<string, { title: string; body: string }> = {
   revoked: { title: 'This Invitation Was Withdrawn', body: 'The organiser withdrew it before it was answered.' },
 };
 
-const NOT_VALID = "This invite link isn't valid. It may have been mistyped or removed.";
+const NOT_VALID = 'The organiser may have removed this invite, or the link was cut off when it was copied. Open the full link from your email again, or ask them for a new one.';
 
 export default function OrganizerInvitePage() {
   const router = useRouter();
@@ -122,7 +122,19 @@ export default function OrganizerInvitePage() {
     return <InviteCard conference={null} title="Invite Not Opened" line={error || 'Could not load this invite.'} primary={{ label: 'Try again', onClick: () => { void load(); } }} />;
   }
   if (!invite.ok) {
-    return <InviteCard conference={null} title="Invite Not Found" line={plainOrFallback(invite.error, NOT_VALID)} primary={{ label: 'Go to my conferences', href: '/account/conferences' }} />;
+    return <InviteCard conference={null} title="This Link Doesn't Work" line={NOT_VALID} primary={{ label: 'My conferences', href: '/account/conferences' }} />;
+  }
+
+  // Accepted by another account: never tell this one the place is theirs.
+  if (invite.status === 'accepted' && emailMismatch) {
+    return (
+      <InviteCard
+        conference={conference} title="This Invitation Has Been Used"
+        line="Someone already accepted it with another account. If that was you, switch to that account."
+        primary={{ label: switching ? 'Signing out…' : 'Switch account', onClick: () => { void switchAccount(); }, disabled: switching }}
+        secondary={{ label: 'My conferences', href: '/account/conferences' }}
+      />
+    );
   }
 
   const closed = invite.status && invite.status !== 'pending' ? STATUS_COPY[invite.status] : null;
