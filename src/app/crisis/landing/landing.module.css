@@ -61,6 +61,14 @@
 @media (max-width: 440px) {
   .cta, .ctaGhost { width: 100%; }
 }
+/* Get in touch and the i that says why. */
+.contactWithHint { display: inline-flex; align-items: center; gap: 8px; }
+.contactWithHint > button:not(.ctaGhost) { padding: 8px !important; color: #FFF4E6 !important; }
+.contactWithHint > button:not(.ctaGhost) svg { width: 22px; height: 22px; }
+@media (max-width: 440px) {
+  .contactWithHint { width: 100%; }
+  .contactWithHint .ctaGhost { flex: 1; width: auto; }
+}
 
 /* ─────────── Hero: one screen of the dark red set, from the very top (the nav floats over it) ─────────── */
 .hero {

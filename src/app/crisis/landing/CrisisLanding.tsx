@@ -1,6 +1,6 @@
 // /crisis: the public page of Gavelling Crisis (owner, 14 Dec 2026; reworked 15 Dec 2026). Server-rendered; only the visitor's own
 // crises, the price and the hero's tilt run on the client.
-//   1. Hero, one screen on the launch film's dark red set (the site nav floats over it): the title, Try a demo, Get in touch to set up a crisis and
+//   1. Hero, one screen on the launch film's dark red set (the site nav floats over it): the title, Try a demo, Get in touch (an i says why) and
 //      what it costs today beside them, then Crisis Command redrawn (CommandRedraw), leaning toward the
 //      pointer (TiltStage). It runs on past the first screen on purpose. The ten rules the page follows: decisions.md, Part 67.
 //      CodeFromLink opens the personal code card for /crisis?next= and ?code= links.
@@ -14,6 +14,7 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';
+import { InfoHint } from '@/components/HoverHint';
 import styles from './landing.module.css';
 import { DEMO_HREF, EXCOMM_PEOPLE, PRESIDIUM_PEOPLE, face } from './demo';
 import CommandRedraw, { NewsFloat } from './CommandRedraw';
@@ -32,7 +33,10 @@ function Ctas() {
   return (
     <div className={styles.ctas}>
       <Link href={DEMO_HREF} className={styles.cta}>Try a demo</Link>
-      <ContactButton className={styles.ctaGhost}>Get in touch to set up a crisis</ContactButton>
+      <span className={styles.contactWithHint}>
+        <ContactButton className={styles.ctaGhost}>Get in touch</ContactButton>
+        <InfoHint text="Get in touch with us today so we can help you set up the crisis for your conference." label="Why get in touch" side="bottom" />
+      </span>
       <PriceLine />
     </div>
   );
