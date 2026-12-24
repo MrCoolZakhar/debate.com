@@ -132,8 +132,8 @@ export default function SessionsLanding() {
                 <button type="button" onClick={() => router.push('/create/sessions')} className="sl-start focus:outline-none">
                   {t('sl_start')}
                 </button>
-                {/* A crisis belongs to a conference: /crisis asks which one (Christian, 24 Dec 2026). */}
-                <button type="button" onClick={() => router.push('/crisis?start=1')} className="sl-start sl-start-crisis focus:outline-none">
+                {/* The way into Gavelling Crisis (Christian, 24 Dec 2026). */}
+                <button type="button" onClick={() => router.push('/crisis')} className="sl-start sl-start-crisis focus:outline-none">
                   {t('sl_start_crisis')}
                 </button>
               </div>
