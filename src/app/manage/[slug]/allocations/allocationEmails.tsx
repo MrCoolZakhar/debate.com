@@ -696,6 +696,7 @@ function AllocationPicker({
             onClick={() => onSend(Array.from(picked))}
             disabled={busy || picked.size === 0}
             gradient={NEU_GRADIENTS.gold}
+            textColor={NEU.ink}
             icon={Send}
             style={{ flex: 1, padding: '11px 22px', letterSpacing: 0 }}
           >

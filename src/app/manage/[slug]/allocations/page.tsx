@@ -718,6 +718,7 @@ function DelegationConflictModal({
                 onClick={handleAddIncomingToSibling}
                 disabled={busy !== null || !siblingSocId}
                 gradient={NEU_GRADIENTS.gold}
+                textColor={NEU.ink}
                 style={{ width: '100%', letterSpacing: 0 }}
               >
                 {busy === 'add' ? 'Adding…' : 'Add them to the delegation'}
@@ -733,6 +734,7 @@ function DelegationConflictModal({
                 onClick={handleAddSiblingToIncoming}
                 disabled={busy !== null || !incomingSocId}
                 gradient={NEU_GRADIENTS.gold}
+                textColor={NEU.ink}
                 style={{ width: '100%', letterSpacing: 0 }}
               >
                 {busy === 'add' ? 'Adding…' : `Add ${siblingHolderName} to ${incomingDelegationName}`}
