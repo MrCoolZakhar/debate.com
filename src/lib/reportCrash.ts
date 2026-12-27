@@ -408,6 +408,8 @@ export function reportUserError(input: {
   code: string | null;
   branch: string;
   expected: boolean;
+  /** The caller's own fallback sentence: it names what was being done, e.g. "Could not load your gifts". */
+  doing?: string;
 }): void {
   try {
     if (typeof window === 'undefined') return;
@@ -427,6 +429,7 @@ export function reportUserError(input: {
       digest: null,
       url: window.location.href,
       kind: 'user_error',
+      action: input.doing,
       shown: input.shown,
       raw: input.raw,
       code: input.code,

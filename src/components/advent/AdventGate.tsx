@@ -30,6 +30,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { loadPopup } from '@/lib/loadPopup';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { setAdventGateStatus, useBasicsGateBlocking } from '@/lib/basicsGateState';
@@ -42,7 +43,7 @@ import {
   type AdventDraw, type AdventPreview,
 } from '@/lib/advent';
 
-const AdventDialog = dynamic(() => import('./AdventDialog'), { ssr: false });
+const AdventDialog = dynamic(loadPopup(() => import('./AdventDialog'), 'extra'), { ssr: false });
 
 const CHECK_GIVE_UP_MS = 8000;
 const POLL_MS = 600;

@@ -25,13 +25,14 @@ import { useAuthModal } from '@/lib/authModal';
 import { usePurchasePopup } from '@/lib/purchasePopup';
 import { useGiftPopup } from '@/lib/giftVouchers';
 import { useOutsidePreviewFrame } from '@/lib/usePreviewFrame';
+import { loadPopup } from '@/lib/loadPopup';
 import SiteNotifications from '@/components/notifications/SiteNotifications';
 
-const SignedInGates = dynamic(() => import('./SignedInGates'), { ssr: false });
-const AdventGate = dynamic(() => import('@/components/advent/AdventGate'), { ssr: false });
-const AuthModalHost = dynamic(() => import('@/components/auth/AuthModal'), { ssr: false });
-const PurchasePopupHost = dynamic(() => import('@/components/purchase/PurchasePopupHost'), { ssr: false });
-const GiftHost = dynamic(() => import('@/components/gifts/GiftHost'), { ssr: false });
+const SignedInGates = dynamic(loadPopup(() => import('./SignedInGates'), 'extra'), { ssr: false });
+const AdventGate = dynamic(loadPopup(() => import('@/components/advent/AdventGate'), 'extra'), { ssr: false });
+const AuthModalHost = dynamic(loadPopup(() => import('@/components/auth/AuthModal'), 'asked'), { ssr: false });
+const PurchasePopupHost = dynamic(loadPopup(() => import('@/components/purchase/PurchasePopupHost'), 'asked'), { ssr: false });
+const GiftHost = dynamic(loadPopup(() => import('@/components/gifts/GiftHost'), 'asked'), { ssr: false });
 
 /** True from the first moment `now` is true, for the rest of the visit (a host stays mounted once loaded). */
 function useLatch(now: boolean): boolean {

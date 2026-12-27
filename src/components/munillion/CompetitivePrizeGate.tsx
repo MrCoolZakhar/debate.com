@@ -14,6 +14,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import dynamic from 'next/dynamic';
+import { loadPopup } from '@/lib/loadPopup';
 import { usePathname } from 'next/navigation';
 import { Press_Start_2P, VT323 } from 'next/font/google';
 import { ArrowLeft, X } from 'lucide-react';
@@ -32,7 +33,7 @@ const pixel = Press_Start_2P({ subsets: ['latin'], weight: '400', variable: '--f
 // The game's own body font, so the final board reads exactly as it does on /munillion.
 const pixelBody = VT323({ subsets: ['latin'], weight: '400', variable: '--font-pixel-body', display: 'swap', preload: false });
 
-const PrizeBoardStep = dynamic(() => import('./PrizeBoardStep'), { ssr: false });
+const PrizeBoardStep = dynamic(loadPopup(() => import('./PrizeBoardStep'), 'extra'), { ssr: false });
 
 const POLL_MS = 600;
 // "No prize" is remembered per account in this browser, so finished games are not asked about on every page.

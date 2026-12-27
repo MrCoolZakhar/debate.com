@@ -28,6 +28,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { loadPopup } from '@/lib/loadPopup';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { usePopupGatesBlocking } from '@/lib/basicsGateState';
@@ -35,7 +36,7 @@ import { useLiveRooms } from '@/lib/liveRooms';
 import { isLiveRoomsExcludedPath } from '@/components/liveRooms/liveRoomsExcluded';
 import { fetchAllocationReveal, markRevealSeen, type AllocationReveal } from '@/lib/allocationReveal';
 
-const AllocationRevealDialog = dynamic(() => import('./AllocationRevealDialog'), { ssr: false });
+const AllocationRevealDialog = dynamic(loadPopup(() => import('./AllocationRevealDialog'), 'extra'), { ssr: false });
 
 const REVEAL_ATTR = 'data-allocation-reveal';
 const POLL_MS = 700;

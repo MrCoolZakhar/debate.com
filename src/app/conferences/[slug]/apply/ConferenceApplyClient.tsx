@@ -2948,11 +2948,11 @@ function ConferenceApplyInner() {
       conference_name: d.conference_name, committee: d.committee, allocation: d.allocation,
       event_date: d.event_date, awards: d.awards, description: d.description, logo_url: null,
     });
-    if (previewing) {
+    // Signed out (applying before making an account): kept on the application, like one added by hand.
+    if (previewing || !session || !user) {
       setExperienceEntries(prev => [...prev, ...drafts.map(d => toEntry(d, null))]);
       return drafts.length;
     }
-    if (!session || !user) throw new UserFacingError('Your session has expired, please refresh and sign in again.');
     const rows = drafts.map(d => ({ ...draftToInsert(d), user_id: user.id }));
     const { data, error } = await getAuthedClient(session.access_token).from('mun_cv_entries').insert(rows).select('id');
     if (error) throw error;
