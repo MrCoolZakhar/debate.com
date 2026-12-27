@@ -5,7 +5,7 @@
 // full-width green gradient button. Every step of AuthModal and its
 // questionnaire is built from these, so the whole flow reads as one dialog.
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from '@/app/conferences/IntentLink';
 import { EyeIcon, EyeOffIcon } from '@/app/auth/authUi';
 
@@ -97,7 +97,10 @@ export function GreenButton({
 }
 
 export function ErrorLine({ children, id }: { children: React.ReactNode; id?: string }) {
-  return <p id={id} role="alert" className="gv-err">{children}</p>;
+  // On a phone the main button sticks to the foot of the form and covered the message under it.
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { ref.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [children]);
+  return <p ref={ref} id={id} role="alert" className="gv-err">{children}</p>;
 }
 
 export function Hint({ children, id }: { children: React.ReactNode; id?: string }) {

@@ -1379,11 +1379,22 @@ function FilterPanel({
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const show = open || pinned;
+  // On a phone the panel hangs from the screen's edges, not the button's: it ran off the left side.
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const [phoneLeft, setPhoneLeft] = useState<number | null>(null);
+  useEffect(() => {
+    if (!show) return;
+    const measure = () => setPhoneLeft(window.innerWidth < 640 && wrapRef.current ? 12 - wrapRef.current.getBoundingClientRect().left : null);
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [show]);
   const clearTimer = () => { if (closeTimer.current) { clearTimeout(closeTimer.current); closeTimer.current = null; } };
   const scheduleClose = () => { clearTimer(); closeTimer.current = setTimeout(() => setOpen(false), 160); };
 
   return (
     <div
+      ref={wrapRef}
       className="relative"
       onMouseEnter={() => { clearTimer(); setOpen(true); }}
       onMouseLeave={scheduleClose}
@@ -1421,8 +1432,8 @@ function FilterPanel({
         <div
           className="absolute z-40"
           style={{
-            top: 'calc(100% + 10px)', right: 0, left: 'auto',
-            width: 'min(340px, calc(100vw - 40px))',
+            top: 'calc(100% + 10px)', right: phoneLeft === null ? 0 : 'auto', left: phoneLeft ?? 'auto',
+            width: phoneLeft === null ? 'min(340px, calc(100vw - 40px))' : 'calc(100vw - 24px)',
             maxHeight: 'calc(100vh - 150px)', overflowY: 'auto',
             backgroundColor: NEU.surface, borderRadius: 20, boxShadow: NEU.out,
             padding: 18,

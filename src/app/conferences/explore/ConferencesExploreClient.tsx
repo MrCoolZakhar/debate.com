@@ -1180,7 +1180,7 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
         ) : (
           <header>
             <h1 className="sr-only">Explore Model UN Conferences</h1>
-            <ExploreHero items={heroItems} isOpen={heroIsOpen} onOpen={heroOpen} />
+            <ExploreHero items={heroItems} isOpen={heroIsOpen} onOpen={heroOpen} still={!!spotPreview.preview} />
             <div className="gx-wrap gx-bar">
               {pill(920)}
             </div>

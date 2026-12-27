@@ -359,6 +359,8 @@ export default function LaunchDashboard({
   const goNext = useCallback((k: LaunchStepKey) => {
     if (k === 'share' && conference.is_public) markShared(); else markPassed(k);
     const i = STEP_KEYS.indexOf(k);
+    // The next step starts at its top, not where the last one's button was (Christian's test run, 26 Dec 2026).
+    window.scrollTo({ top: 0 });
     if (i < STEPS.length - 1) { go(STEPS[i + 1].k); return; }
     const open = STEPS.find(s => s.k !== k && !done[s.k] && !passedAll.has(s.k));
     if (open) go(open.k);

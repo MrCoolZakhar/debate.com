@@ -230,7 +230,8 @@ const BAR_CSS = `
 .gv-spv-close:focus{outline:none}
 .gv-spv-close:focus-visible{outline:2px solid #1B3828;outline-offset:2px}
 @media (max-width:600px){
-  .gv-spv-bar{top:calc(8px + env(safe-area-inset-top, 0px));border-radius:18px;align-items:flex-start;flex-wrap:wrap;padding:10px 10px 10px 12px}
+  /* At the foot on a phone, above the tab bar: at the top it covered the banner being previewed. */
+  .gv-spv-bar{top:auto;bottom:calc(102px + env(safe-area-inset-bottom, 0px));width:calc(100vw - 24px);border-radius:18px;align-items:flex-start;flex-wrap:wrap;padding:10px 10px 10px 12px}
   .gv-spv-text{flex:1 1 180px;font-size:13px}
 }
 `;

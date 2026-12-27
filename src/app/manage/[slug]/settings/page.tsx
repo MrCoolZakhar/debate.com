@@ -3967,17 +3967,18 @@ export default function SettingsPage() {
                   className="py-3"
                   style={{ borderBottom: isLast ? 'none' : '1px solid #F0EDE6' }}
                 >
-                <div className="flex items-center gap-3">
+                {/* On a phone the star, the kind and the buttons go to a line of their own, so a name is never squeezed. */}
+                <div className="flex flex-wrap items-center gap-3">
                   <PartnerDisc
                     logoUrl={isCompany ? link.company_logo_url : (conf?.logo_url ?? null)}
                     acronym={partnerLabel(link)}
                   />
-                  <div className="flex-1 min-w-0">
+                  <div className="min-w-0" style={{ flex: '1 1 200px' }}>
                     <p
                       className="[overflow-wrap:anywhere]"
                       style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", fontWeight: 800, fontSize: TYPE_PX.body, fontVariantNumeric: 'tabular-nums' }}
                     >
-                      {partnerLabel(link)}{!isCompany && year ? ` ${year}` : ''}
+                      {partnerLabel(link)}{!isCompany && year && !partnerLabel(link).includes(String(year)) ? ` ${year}` : ''}
                     </p>
                     {subLine && (
                       <p className="text-xs [overflow-wrap:anywhere]" style={{ color: '#6E6152', fontFamily: "var(--font-brand), sans-serif" }}>
@@ -4643,6 +4644,7 @@ export default function SettingsPage() {
               <Row
                 label={<span className="inline-flex items-center gap-2.5"><EmojiDisc emoji="Credit card" icon={CreditCard} size={32} tint={TINT_GOLD_BG} />Payment method</span>}
                 align="end"
+                stack
                 on={ready}
                 need={!ready}
                 desc={ready ? method : 'Set this up when you want to take payments.'}

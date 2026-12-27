@@ -930,8 +930,10 @@ const SPOT_CSS = `
   .gv-sp-tabs{display:none}
   .gv-sp-tabs-row{display:block}
   .gv-sp-tabs-row .gv-sp-tabs{display:flex;flex-direction:row;align-self:flex-start;margin:0;gap:6px}
-  .gv-sp-tabs-row .gv-sp-tab{border-radius:14px;box-shadow:none;background:#FFFFFF}
-  .gv-sp-tabs-row .gv-sp-tab[data-active]{background:${FOREST};color:${GOLD}}
+  .gv-sp-tabs-row .gv-sp-tabs{gap:4px}
+  .gv-sp-tabs-row .gv-sp-tab{flex:none;width:42px;height:44px;padding:0;justify-content:center;border-radius:13px;box-shadow:none;background:#FFFFFF}
+  .gv-sp-tabs-row .gv-sp-tab-name{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .gv-sp-tabs-row .gv-sp-tab[data-active]{width:42px;background:${FOREST};color:${GOLD}}
   .gv-sp-price{margin-top:0}
   .gv-sp-total{margin:0 -20px;padding-left:20px;padding-right:20px}
 }

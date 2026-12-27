@@ -57,8 +57,10 @@ export const EXPLORE_HERO_CSS = `
 @media (prefers-reduced-motion: reduce) { .gx-hero-pic, .gx-hero-pick { transition: none; } }
 `;
 
-export default function ExploreHero({ items, isOpen, onOpen }: {
+export default function ExploreHero({ items, isOpen, onOpen, still = false }: {
   items: ExploreConference[];
+  /** A preview stays on its own conference. */
+  still?: boolean;
   isOpen: (c: ExploreConference) => boolean;
   onOpen: (c: ExploreConference) => void;
 }) {
@@ -69,7 +71,7 @@ export default function ExploreHero({ items, isOpen, onOpen }: {
   const n = items.length;
   const i = n ? at % n : 0;
   useEffect(() => {
-    if (n < 2 || held || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (n < 2 || held || still || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     // An interval, not a timeout: one turn skipped while the tab was hidden must not stop it for good.
     const t = window.setInterval(() => {
       if (document.hidden) return;
@@ -77,7 +79,7 @@ export default function ExploreHero({ items, isOpen, onOpen }: {
       setSeen((v) => Math.max(v, i + 2));
     }, TURN_MS);
     return () => window.clearInterval(t);
-  }, [n, held, i]);
+  }, [n, held, still, i]);
 
   const c = items[i];
   if (!c) return <div className="gx-hero" aria-hidden />;
