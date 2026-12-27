@@ -2,7 +2,7 @@
 
 // The band at the top of /store and /store/credits while the Christmas discount (advent gift 6) runs
 // (canvas "Advent Door 6: Big Discount Day", boards Store and Badges). With the person's %: "30% off all
-// credits until Christmas"; before they open gift 6: the teaser to open it (signed out: to sign up).
+// credits until New Year's Eve"; before they open gift 6: the teaser to open it (signed out: to sign up).
 // Otherwise nothing renders. The calendar is gifts, never doors, in every word a person reads (owner,
 // 5 Dec 2026). No odds or caps in any copy.
 
@@ -34,7 +34,7 @@ export default function ChristmasDiscountStrip() {
     return (
       <div style={BAND} role="note">
         <DiscountTag pct={pct} size="lg" />
-        <span style={WORDS}>{pct}% off all credits until Christmas</span>
+        <span style={WORDS}>{pct}% off all credits until New Year&apos;s Eve</span>
         <span className={pixel.className} style={{ fontSize: 10, color: '#EED98A' }}>ENDS 24 DEC</span>
       </div>
     );

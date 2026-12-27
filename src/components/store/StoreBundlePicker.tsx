@@ -235,7 +235,7 @@ export default function StoreBundlePicker({ bogo, known = true, christmas = fals
             {known && bogo && !asGift && <p className="gv-sbp-fine">Free credits never expire</p>}
             {xp && priced ? (
               <p className="gv-sbp-fine" style={{ color: '#F3DCD3', fontWeight: 500 }}>
-                Was <s>{formatUsd(priced.normal)}</s>. Your {xp}% is on every credit purchase until Christmas.
+                Was <s>{formatUsd(priced.normal)}</s>. Your {xp}% is on every credit purchase until New Year&apos;s Eve.
               </p>
             ) : null}
 

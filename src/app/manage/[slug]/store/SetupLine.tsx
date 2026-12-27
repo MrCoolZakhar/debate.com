@@ -47,10 +47,10 @@ export default function SetupLine({ pending, saleOpen, countdown, usedOn, onSetU
       {right ? (
         <span className="gv-sl-right">
           {saleOpen ? (
-            // The offer ends 06:00 UTC on 25 December: the last day to order is 24 December.
+            // The offer ends 06:00 UTC on 1 January: the last day to order is 31 December (Christian, 27 Dec 2026).
             <span className="gv-sl-chip">
               <Gift size={16} strokeWidth={1.5} aria-hidden />
-              75% off one whole order until 24 December{countdown ? ` · ${countdown} left` : ''}
+              75% off one whole order until 31 December{countdown ? ` · ${countdown} left` : ''}
             </span>
           ) : (
             <span className="gv-sl-used">Your 75% off was used on {usedOn}</span>

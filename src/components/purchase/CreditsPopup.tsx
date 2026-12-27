@@ -250,7 +250,7 @@ export default function CreditsPopup({ request }: { request: CreditsPopupRequest
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10, flexWrap: 'wrap', paddingRight: 48 }}>
               <h3 className="gv-buy-rtitle">{context === 'organizer' && purpose === 'store' ? 'Credits for your conference' : RIGHT_TITLE[context]}</h3>
               {xmasPct ? (
-                <DiscountTag pct={xmasPct} size="sm" tilt={-3}>{xmasPct}% off until Christmas</DiscountTag>
+                <DiscountTag pct={xmasPct} size="sm" tilt={-3}>{xmasPct}% off until New Year&apos;s Eve</DiscountTag>
               ) : xmasKnown && doorSixTeaserLive() ? (
                 <button
                   type="button"
@@ -354,7 +354,7 @@ export default function CreditsPopup({ request }: { request: CreditsPopupRequest
             {busy && !EMBEDDED_CHECKOUT_AVAILABLE ? (
               <p className="gv-buy-wait"><Loader2 size={15} className="animate-spin" aria-hidden /> Taking you to Stripe…</p>
             ) : null}
-            <SwapLine lead={xmasPct ? `Your ${xmasPct}% is on every credit purchase until Christmas. Need more Gavelling?` : 'Need more Gavelling?'} action="Go Unlimited" onClick={swapToUnlimited} />
+            <SwapLine lead={xmasPct ? `Your ${xmasPct}% is on every credit purchase until New Year’s Eve. Need more Gavelling?` : 'Need more Gavelling?'} action="Go Unlimited" onClick={swapToUnlimited} />
           </>
         )}
       </div>

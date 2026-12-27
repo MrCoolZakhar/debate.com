@@ -1,7 +1,7 @@
 'use client';
 
 // The Christmas discount (advent gift 6, owners, 5 Dec 2026): the person's own % off every credit purchase
-// for themselves until 23:59 UTC on 24 December. The server is the truth: my_credit_discount() gives the %,
+// for themselves until 06:00 UTC on 1 January (Christian, 27 Dec 2026). The server is the truth: my_credit_discount() gives the %,
 // credit_price_cents_for(qty, pct) the price and create-credit-checkout charges it; the client never sends
 // a price or a %. Read ONCE per browser session per user (sessionStorage), re-read only when gift 6 lands
 // its spin ('gv-credit-discount-changed', fired by announceCreditDiscountChanged in src/lib/advent.ts).
@@ -109,8 +109,8 @@ export function discountedCents(normalCents: number, pct: number | null): number
   return Math.max(50, Math.round((normalCents * (100 - pct)) / 100));
 }
 
-/** Gift 6's teaser window: 06:00 UTC 6 Dec 2026 to 23:59:59 UTC 24 Dec 2026 (the client clock is fine here). */
+/** Gift 6's teaser window: 06:00 UTC 6 Dec 2026 to 06:00 UTC 1 Jan 2027 (the client clock is fine here). */
 export function doorSixTeaserLive(): boolean {
   const now = Date.now();
-  return now >= Date.UTC(2026, 11, 6, 6, 0, 0) && now <= Date.UTC(2026, 11, 24, 23, 59, 59);
+  return now >= Date.UTC(2026, 11, 6, 6, 0, 0) && now <= Date.UTC(2027, 0, 1, 6, 0, 0);
 }

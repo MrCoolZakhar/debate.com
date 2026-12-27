@@ -296,7 +296,7 @@ export default function DiscountWheelDoorCard({ draw, uid, onClose }: { draw: Ad
             <div className="dw-col">
               <p className="av-px">EVERYONE WINS</p>
               <p className="dw-big">Up to 80% off credits</p>
-              <p className="dw-p">Spin once. Your discount comes off every credit purchase, any bundle, until Christmas.</p>
+              <p className="dw-p">Spin once. Your discount comes off every credit purchase, any bundle, until New Year&apos;s Eve.</p>
               <button type="button" className="dw-btn" onClick={spin} disabled={phase !== 'ready' || k < 0}>
                 {phase === 'spinning' ? 'Spinning...' : 'Spin the wheel'}
               </button>
@@ -322,19 +322,19 @@ export default function DiscountWheelDoorCard({ draw, uid, onClose }: { draw: Ad
                   <div className="dw-off">off credits</div>
                 </div>
                 <p className="dw-p">
-                  On every credit purchase, any bundle, until Christmas.
+                  On every credit purchase, any bundle, until New Year&apos;s Eve.
                   {normal !== null && discounted !== null ? <> 100 credits: <s>{formatUsd(normal)}</s> <b>{formatUsd(discounted)}</b></> : null}
                 </p>
                 {ended ? (
-                  <p className="dw-p"><b>This discount ended on 24 December</b></p>
+                  <p className="dw-p"><b>This discount ended on 31 December</b></p>
                 ) : (
                   <Link className="dw-btn" href="/store/credits" onClick={onClose}>
                     Use it in the store
                     <ArrowRight size={18} strokeWidth={2.2} aria-hidden />
                   </Link>
                 )}
-                <div className="dw-small">Ends 24 December at 23:59 UTC</div>
-                <div className="dw-small m">Ends 24 December</div>
+                <div className="dw-small">Ends 31 December</div>
+                <div className="dw-small m">Ends 31 December</div>
               </div>
             </>
           )}
