@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { Check, Camera, Globe2, Sparkles, Cake, Mail, User, MapPin, GraduationCap, School, Layers, Infinity as InfinityIcon } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, TOO_BIG_MESSAGE, shrinkImage } from '@/lib/shrinkImage';
-import { getAuthedClient } from '@/lib/supabase-auth';
+import { getAuthedClient, supabaseAuthClient } from '@/lib/supabase-auth';
 import { UN_COUNTRIES, getCountryByName, countryMatchRank } from '@/lib/countries';
 import { CircleFlag } from '@/components/CircleFlag';
 import { deriveExperienceLevel, experienceProgress } from '@/lib/munExperience';
@@ -435,6 +435,15 @@ export default function ProfilePage() {
       if (error) {
         let body: { ok?: boolean; reason?: string; conferences?: { slug: string; full_name: string }[]; message?: string } | null = null;
         const ctx = (error as { context?: Response }).context;
+        // Already deleted (a second press, or another tab): the account is gone, so sign out here too.
+        if (ctx?.status === 401) {
+          const { error: who } = await supabaseAuthClient.auth.getUser();
+          if (who?.code === 'user_not_found') {
+            await signOut();
+            window.location.href = '/?accountDeleted=1';
+            return;
+          }
+        }
         if (ctx && typeof ctx.json === 'function') {
           try { body = await ctx.json(); } catch { /* non-JSON error body */ }
         }

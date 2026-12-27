@@ -51,7 +51,7 @@ export async function signedPositionPaperUrlOrNull(
  *  Returns false (and closes the empty tab) when the paper cannot be opened. */
 export async function openPositionPaper(supabase: SupabaseLike, fileUrl: string | null | undefined): Promise<boolean> {
   const tab = typeof window !== 'undefined' ? window.open('about:blank', '_blank') : null;
-  const url = await signedPositionPaperUrlOrNull(supabase, fileUrl, 10 * 60);
+  const url = await signedPositionPaperUrlOrNull(supabase, fileUrl, 24 * 60 * 60);
   if (!url) {
     tab?.close();
     return false;

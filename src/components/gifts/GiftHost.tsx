@@ -10,6 +10,7 @@
 
 import { Suspense, useEffect } from 'react';
 import dynamic from 'next/dynamic';
+import { loadPopup } from '@/lib/loadPopup';
 import { useSearchParams } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { closeGiftPopup, useGiftPopup } from '@/lib/giftVouchers';
@@ -18,7 +19,7 @@ import { notifyOk } from '@/lib/appNotify';
 import { refreshCreditsEverywhere } from '@/hooks/useCredits';
 import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
 
-const SendGiftPopup = dynamic(() => import('./SendGiftPopup'), { ssr: false });
+const SendGiftPopup = dynamic(loadPopup(() => import('./SendGiftPopup'), 'asked'), { ssr: false });
 
 export default function GiftHost() {
   const st = useGiftPopup();

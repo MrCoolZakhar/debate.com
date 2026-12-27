@@ -40,12 +40,13 @@ export async function signedStudyGuideUrl(
   }
 }
 
-/** Opens a guide in a new tab from a click. The tab is opened INSIDE the click,
+/** Opens a guide in a new tab from a click. The link lasts a day: phones reload a tab they put away, and a
+ *  10 minute link then showed an error page in place of the guide (27 Dec 2026). The tab is opened INSIDE the click,
  *  before any await, so browsers never block it, then pointed at the signed URL.
  *  Returns false (and closes the empty tab) when the guide cannot be opened. */
 export async function openStudyGuide(supabase: SupabaseLike, fileUrl: string | null | undefined): Promise<boolean> {
   const tab = typeof window !== 'undefined' ? window.open('about:blank', '_blank') : null;
-  const url = await signedStudyGuideUrl(supabase, fileUrl, 10 * 60);
+  const url = await signedStudyGuideUrl(supabase, fileUrl, 24 * 60 * 60);
   if (!url) {
     tab?.close();
     return false;

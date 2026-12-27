@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import dynamic from 'next/dynamic';
+import { loadPopup } from '@/lib/loadPopup';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { usePopupGatesBlocking } from '@/lib/basicsGateState';
@@ -15,7 +16,7 @@ import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { activateMyGift, giftLength, parseGift, type OpenGift } from '@/lib/gifts';
 import { isLiveRoomsExcludedPath } from '@/components/liveRooms/liveRoomsExcluded';
 
-const GiftCard = dynamic(() => import('@/app/crisis/components/delegate/GiftPrompt').then((m) => m.GiftCard), { ssr: false });
+const GiftCard = dynamic(loadPopup(() => import('@/app/crisis/components/delegate/GiftPrompt').then((m) => m.GiftCard), 'extra'), { ssr: false });
 
 export default function CrisisGiftGate() {
   const { user } = useAuth();

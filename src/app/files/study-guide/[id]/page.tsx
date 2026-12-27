@@ -52,7 +52,7 @@ export default function StudyGuideFilePage() {
       if (cancelled) return;
       if (error) { setView('failed'); return; }
       if (!data) { setView('unavailable'); return; }
-      const url = await signedStudyGuideUrl(client, (data as { file_url: string | null }).file_url, 10 * 60);
+      const url = await signedStudyGuideUrl(client, (data as { file_url: string | null }).file_url, 24 * 60 * 60);
       if (cancelled) return;
       if (!url) { setView('failed'); return; }
       window.location.replace(url);

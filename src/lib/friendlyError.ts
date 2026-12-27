@@ -225,9 +225,9 @@ function looksTechnical(msg: string): boolean {
  *  refusing someone exactly as designed) are recorded and never emailed; the
  *  rules for what is worth an email live in the alert-crash edge function, not
  *  here. Returns the sentence unchanged, always. */
-function say(sentence: string, branch: string, expected: boolean, message: string, code: string): string {
+function say(sentence: string, branch: string, expected: boolean, message: string, code: string, doing?: string): string {
   try {
-    reportUserError({ shown: sentence, raw: message, code: code || null, branch, expected });
+    reportUserError({ shown: sentence, raw: message, code: code || null, branch, expected, doing });
   } catch {
     /* a report must never change what the user is told */
   }
@@ -239,7 +239,7 @@ export function friendlyError(error: unknown, fallback: string = DEFAULT_FALLBAC
 
   // A message we wrote ourselves, for a person, at the point it was thrown.
   // Nothing generic below can improve on it.
-  if (error instanceof UserFacingError) return say(error.message, 'user_facing', true, error.message, '');
+  if (error instanceof UserFacingError) return say(error.message, 'user_facing', true, error.message, '', fallback);
 
   const message = extractMessage(error);
   const code = extractCode(error);
