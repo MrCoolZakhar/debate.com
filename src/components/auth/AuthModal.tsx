@@ -734,13 +734,16 @@ function SignupStep({
 
   return (
     <form className="gv-auth-screen" onSubmit={submit} noValidate>
+      {/* Pairs side by side, so the whole step fits one screen with no scroll (Christian, 27 Dec 2026). */}
+      <div className="gv-pair">
       <FloatInput id="gv-auth-first" label="First name" value={firstName} onChange={(e) => { setFirstName(e.target.value); setNameErr(null); }} autoComplete="given-name" data-autofocus invalid={!!nameErr?.first} aria-describedby="gv-auth-name-note" />
       <FloatInput id="gv-auth-last" label="Last name" value={lastName} onChange={(e) => { setLastName(e.target.value); setNameErr(null); }} autoComplete="family-name" invalid={!!nameErr?.last} aria-describedby="gv-auth-name-note" />
+      </div>
       {nameErr ? (
         <ErrorLine id="gv-auth-name-note">{nameErr.text}</ErrorLine>
       ) : (
         <Hint id="gv-auth-name-note">
-          Your own name, the way it should read on a certificate. Your MUN society goes in your delegation later.
+          Your own name, as on a certificate. Not your society&apos;s
           {caseSuggestion && (
             <>
               {' '}
@@ -757,22 +760,23 @@ function SignupStep({
         </Hint>
       )}
 
-      <div className="gv-static gv-dp" style={{ marginTop: 8 }}>
+      <div className="gv-pair">
+      <div className="gv-static gv-dp">
         <label className="gv-static-label" htmlFor="gv-auth-dob">Date of birth</label>
-        <DatePicker id="gv-auth-dob" value={dob} onChange={setDob} max={todayIso()} pickAll placeholder="Select your date of birth" />
+        <DatePicker id="gv-auth-dob" value={dob} onChange={setDob} max={todayIso()} pickAll placeholder="Pick a date" />
       </div>
-      <Hint>You must be at least 13. Conferences only ever see your age.</Hint>
-
-      <div className="gv-static" style={{ marginTop: 8 }}>
+      <div className="gv-static">
         <label className="gv-static-label" htmlFor="gv-auth-nat">Nationality</label>
-        <CountryField id="gv-auth-nat" value={nationality} onChange={setNationality} placeholder="Start typing a country" inputStyle={COUNTRY_INPUT} />
+        <CountryField id="gv-auth-nat" value={nationality} onChange={setNationality} placeholder="Country" inputStyle={COUNTRY_INPUT} />
       </div>
-      {guessed ? <GeoGuessNote countryName={guessed} /> : <Hint>Conferences allocate countries by nationality</Hint>}
+      </div>
+      {guessed && <GeoGuessNote countryName={guessed} />}
+      <Hint>You must be at least 13. Conferences only see your age</Hint>
 
-      <div style={{ marginTop: 8 }} className="gv-auth-screen">
+      <div className="gv-auth-screen">
         <FloatInput id="gv-auth-email-ro" label="Email" value={email} readOnly aria-readonly />
         <FloatPassword id="gv-auth-new-password" value={password} onChange={setPassword} autoComplete="new-password" />
-        <Hint>At least 8 characters.</Hint>
+        <Hint>At least 8 characters</Hint>
       </div>
 
       {error && <ErrorLine>{error}</ErrorLine>}

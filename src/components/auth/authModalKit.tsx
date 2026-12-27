@@ -187,6 +187,7 @@ export const KIT_CSS = `
 .gv-fl input[readonly]{background:#F7F7F7;color:${INK_SOFT}}
 .gv-fl-bad input{border-color:${DANGER};box-shadow:inset 0 0 0 1px ${DANGER};background:#FFF8F6}
 .gv-fl-eye{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border:none;background:none;color:${INK_SOFT};border-radius:8px;cursor:pointer}
+.gv-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
 .gv-static{position:relative}
 .gv-static-label{display:block;margin:0 0 6px 2px;font-size:13px;font-weight:600;color:${INK}}
 .gv-dp>div>button{height:56px!important;background:#FFFFFF!important;border:1px solid ${BORDER}!important;border-radius:12px!important;font-size:16px!important;padding:0 14px!important}
@@ -226,6 +227,10 @@ export const KIT_CSS = `
 .gv-opt-on{border-color:${INK};box-shadow:inset 0 0 0 1px ${INK};background:#F7FAF8}
 .gv-opt-title{display:block;font-size:16px;font-weight:600}
 .gv-opt-sub{display:block;margin-top:2px;font-size:13.5px;color:${INK_SOFT}}
+.gv-end{position:sticky;bottom:0;z-index:4;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:12px 0 4px;background:#FFFFFF;box-shadow:0 -14px 18px #FFFFFF}
+.gv-end .gv-green{position:relative!important;bottom:auto!important;margin:0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4)!important}
+.gv-skip{height:52px;padding:0 20px;border:none;border-radius:15px;background:#FFFFFF;color:${INK};font-family:${OUTFIT};font-size:16px;font-weight:700;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(28,20,16,0.18)}
+.gv-skip:hover{background:#FAF8F3}.gv-skip:disabled{opacity:0.5;cursor:default}
 .gv-list{max-height:280px;overflow-y:auto;border:1px solid ${HAIR};border-radius:12px}
 .gv-list-row{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border:none;border-bottom:1px solid #F0F0F0;background:#FFFFFF;font-family:${OUTFIT};font-size:15px;color:${INK};text-align:left;cursor:pointer}
 .gv-list-row:last-child{border-bottom:none}

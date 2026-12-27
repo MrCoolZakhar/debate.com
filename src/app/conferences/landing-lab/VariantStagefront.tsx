@@ -4,7 +4,7 @@
 // V1 · "Stagefront", the full composition (owner-approved evolution, restructured).
 //
 // Composition, top to bottom (Peter's Round 4, 22 Dec 2026):
-//   1. Hero: the photo fills the screen, two buttons, up to three promoted conferences
+//   1. Hero: the photo fills the screen, the search, up to three promoted conferences
 //   2. "Chairing today?"        (HomeTop.tsx)
 //   3. MUNillion, today's game  (HomeTop.tsx; on a phone it comes before 2)
 //   4. "Running a conference?"  (HomeTop.tsx)
@@ -14,10 +14,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
-// Hover, tap or focus prefetch, never on sight (Vercel cost, 3 Dec 2026).
-import Link from '@/app/conferences/IntentLink';
 import Image from 'next/image';
-import { Search } from 'lucide-react';
 import SiteNav from '@/components/SiteNav';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
@@ -27,7 +24,7 @@ import SiteFooter from '@/components/SiteFooter';
 import { GoldWord } from '@/components/BrandHeading';
 import {
   LabConference,
-  PALE_GOLD, SANS,
+  SANS,
   isConcluded,
 } from './shared';
 import { recordSpotlightClick, recordSpotlightView, type FeaturedRow } from '@/lib/spotlight';
@@ -61,7 +58,6 @@ interface GeoResult {
 
 export default function VariantStagefront({
   conferences,
-  stats,
   guides = [],
   featured = [],
   jobs = [],
@@ -74,7 +70,6 @@ export default function VariantStagefront({
   spotlights?: { id: string; booking: string | null }[];
   /** Platform-wide totals (all conferences, not just the published ones the
    *  cards are drawn from). Null until the RPC lands. */
-  stats?: { total_conferences: number; published_conferences: number; countries: number } | null;
   /** The "Learn MUN" guides, picked from the blog manifest on the server. */
   guides?: HomeGuide[];
   /** job_homepage(): up to 6 job cards in the owner's order, read on the server. */
@@ -128,6 +123,7 @@ export default function VariantStagefront({
   const spotPreview = useSpotlightPreview('homepage');
   const previewing = spotPreview.status === 'checking' || spotPreview.status === 'active';
   const previewId = spotPreview.preview?.conference.id ?? null;
+  const upcomingTotal = useMemo(() => conferences.filter(c => !isConcluded(c)).length, [conferences]);
   const upcomingTrio = useMemo(() => {
     const byId = new Map(conferences.map(c => [c.id, c]));
     const rows = spotPreview.preview
@@ -227,11 +223,8 @@ export default function VariantStagefront({
           .sf-hero h1 { font-size: min(calc(118 * var(--u)), 17svh); line-height: 1.02; letter-spacing: -0.037em; }
           .sf-hero-lead { display: block; margin-top: 24px; max-width: calc(560 * var(--u)); font-size: clamp(18px, calc(21 * var(--u)), 27px); font-weight: 500; line-height: 1.45; }
           .sf-hero-lead.is-phone { display: none; }
-          .sf-hero-go { display: flex; align-items: center; gap: 26px; margin-top: 36px; }
-          .sf-hero-link { color: #FFFFFF; font-size: 17px; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; border-radius: 6px; padding: 10px 2px; }
-          .sf-hero-link:hover { color: ${PALE_GOLD}; }
-          .sf-hero-link:focus { outline: none; }
-          .sf-hero-link:focus-visible { outline: 2px solid ${PALE_GOLD}; outline-offset: 3px; }
+          .sf-hero-go { display: block; margin-top: 34px; }
+          .sf-search { width: min(100%, calc(560 * var(--u))); }
           .sf-hero-rail { flex: 0 0 auto; width: calc(356 * var(--u)); flex-direction: column; gap: 14px; overflow: visible; padding: 0; }
           .sf-hero-rail > * { flex: 1 1 0; min-height: 0; }
           .sf-find { display: none; }
@@ -245,9 +238,8 @@ export default function VariantStagefront({
       `}</style>
 
       <div className="relative z-10">
-        {/* ── The hero: the photo from edge to edge (Peter, 23 Dec 2026), two buttons, the promoted
-            conferences (Peter's Round 4 drawing, 22 Dec 2026). The search lives in
-            Explore; a phone keeps a small one that opens it. */}
+        {/* ── The hero: the photo from edge to edge (Peter, 23 Dec 2026), the search and the promoted
+            conferences (Peter's Round 4 drawing, 22 Dec 2026). */}
         <section className="sf-hero">
           <div className="sf-hero-photo" aria-hidden="true">
             <Image src="/landing/podium-speaker.webp" alt="" fill priority sizes="100vw" style={{ objectFit: 'cover', objectPosition: 'center 24%' }} />
@@ -262,14 +254,12 @@ export default function VariantStagefront({
               <h1>Go where<br />the <GoldWord tone="dark">debate</GoldWord> is</h1>
               <p className="sf-hero-lead">Real conferences, real committee rooms, from London to San Salvador. Pick your weekend</p>
               <p className="sf-hero-lead is-phone">
-                {stats?.total_conferences && stats?.countries
-                  ? `${stats.total_conferences.toLocaleString('en-US')} conferences in ${stats.countries} countries. Pick your weekend`
+                {/* The conferences still to come, the same number Explore shows. */}
+                {upcomingTotal > 0
+                  ? `${upcomingTotal.toLocaleString('en-US')} upcoming conferences, real committee rooms. Pick your weekend`
                   : 'Real conferences, real committee rooms. Pick your weekend'}
               </p>
-              <div className="sf-hero-go">
-                <CrispButton size={58} href="/explore">Explore conferences</CrispButton>
-                <Link href="/join" className="sf-hero-link">Join with a code</Link>
-              </div>
+              <div className="sf-hero-go"><HeroSearch /></div>
             </div>
 
             {upcomingTrio.length > 0 && (
@@ -293,7 +283,7 @@ export default function VariantStagefront({
               </aside>
             )}
           </div>
-          <PhoneSearch />
+          <HeroSearch phone />
         </section>
 
         {/* Chairing today?, MUNillion, Running a conference? (HomeTop.tsx). On a
@@ -322,29 +312,29 @@ export default function VariantStagefront({
 // ── Local pieces ─────────────────────────────────────────────────────────────
 
 
-/** The phone's search, over the hero's lower edge: it opens Explore with what was typed. */
-function PhoneSearch() {
+/** The hero's search (back on every size: Christian, 27 Dec 2026). Its button says where it goes and
+ *  opens the whole list, with what was typed; an empty field opens all of it. */
+function HeroSearch({ phone = false }: { phone?: boolean }) {
   const router = useRouter();
   const [q, setQ] = useState('');
+  const id = phone ? 'gv-home-q-phone' : 'gv-home-q';
   return (
     <form
       role="search"
-      className="sf-find flex items-center"
+      className={`flex items-center ${phone ? 'sf-find' : 'sf-search'}`}
       onSubmit={(e) => { e.preventDefault(); router.push(q.trim() ? `/explore/conferences?search=${encodeURIComponent(q.trim())}` : '/explore/conferences'); }}
-      style={{ height: 72, borderRadius: 36, background: '#FFFFFF', padding: '0 9px 0 26px', boxShadow: '0 1px 2px rgba(27,56,40,0.10), 0 12px 28px rgba(27,56,40,0.16)' }}
+      style={{ height: 72, borderRadius: 22, background: '#FFFFFF', padding: '0 8px 0 24px', gap: 12, boxShadow: '0 1px 2px rgba(27,56,40,0.10), 0 12px 28px rgba(27,56,40,0.16)' }}
     >
-      <label className="flex-1 min-w-0" style={{ fontSize: 14, fontWeight: 800, color: INK, lineHeight: 1.3 }}>
+      <label htmlFor={id} className="flex-1 min-w-0" style={{ fontSize: 14, fontWeight: 800, color: INK, lineHeight: 1.3 }}>
         Where
         <input
-          type="text" name="gv-home-q" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search"
+          id={id} type="text" name="gv-home-q" autoComplete="off" autoCorrect="off" spellCheck={false} enterKeyHint="search"
           value={q} onChange={(e) => setQ(e.target.value)} placeholder="Conference or city"
           className="block w-full focus:outline-none placeholder:text-[#5C5248] placeholder:opacity-100"
           style={{ border: 0, background: 'none', padding: 0, fontFamily: SANS, fontSize: 17, fontWeight: 500, color: INK }}
         />
       </label>
-      <button type="submit" aria-label="Search conferences" className="inline-flex flex-shrink-0 items-center justify-center rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={{ width: 54, height: 54, border: 0, background: PALE_GOLD, color: INK }}>
-        <Search size={21} strokeWidth={2.5} aria-hidden />
-      </button>
+      <CrispButton type="submit" size={56} ariaLabel="Explore conferences" style={{ flexShrink: 0, padding: phone ? '0 18px' : '0 24px' }}>{phone ? 'Explore' : 'Explore conferences'}</CrispButton>
     </form>
   );
 }

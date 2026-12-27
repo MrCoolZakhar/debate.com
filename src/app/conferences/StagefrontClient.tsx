@@ -22,7 +22,6 @@ export interface PlatformStats {
 
 export default function StagefrontClient({
   conferences,
-  stats,
   guides,
   featured = [],
   jobs = [],
@@ -34,12 +33,11 @@ export default function StagefrontClient({
   /** Every Spotlight running today, so the near-you row can lead with the ones near the visitor. */
   spotlights?: { id: string; booking: string | null }[];
   conferences: LabConference[];
-  stats: PlatformStats | null;
   guides: HomeGuide[];
   /** The hero rail from featured_conferences('homepage'), read on the server. */
   featured?: FeaturedRow[];
   /** The homepage Job Board cards from job_homepage(), read on the server. */
   jobs?: JobCard[];
 }) {
-  return <VariantStagefront conferences={conferences} counts={counts} spotlights={spotlights} stats={stats} guides={guides} featured={featured} jobs={jobs} />;
+  return <VariantStagefront conferences={conferences} counts={counts} spotlights={spotlights} guides={guides} featured={featured} jobs={jobs} />;
 }

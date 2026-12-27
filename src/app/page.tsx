@@ -154,8 +154,6 @@ export default async function HomePage() {
   const conferences = all.filter(c => inHero.has(c.id) || isUpcoming(c)).map(({ listing_meta, ...c }) => ({
     ...c, updated_at: null, is_demo: null, listing_meta: listing_meta ? { checked_at: '', delegates_known: !!listingMeta({ listing_meta })?.delegates_known } : null,
   }));
-  // The numbers come from siteCounts.ts, the same on every page.
-  const homeStats = site && { total_conferences: site.conferences, published_conferences: all.length, countries: site.countries };
   return (
     <>
       <script
@@ -166,7 +164,7 @@ export default async function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
       />
-      <StagefrontClient conferences={conferences} counts={counts} spotlights={spots.map(s => ({ id: s.id, booking: s.booking_id }))} stats={homeStats} guides={homeGuides()} featured={featured} jobs={jobs} />
+      <StagefrontClient conferences={conferences} counts={counts} spotlights={spots.map(s => ({ id: s.id, booking: s.booking_id }))} guides={homeGuides()} featured={featured} jobs={jobs} />
     </>
   );
 }

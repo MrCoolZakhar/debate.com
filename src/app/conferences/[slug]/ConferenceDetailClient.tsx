@@ -67,7 +67,7 @@ import { reportCrash } from '@/lib/reportCrash';
  *  sits looking at a spinner wondering whether it is broken. */
 const LOAD_WATCHDOG_MS = 12_000;
 import { useServerNow } from '@/lib/applicationWindow';
-import { RoleApplyCards, type RoleTile } from './RoleApplyCards';
+import { RoleApplyCards, applyAsLabel, type RoleTile } from './RoleApplyCards';
 import OtherRolesBlock from './OtherRolesBlock';
 import { useFitSticky } from './useFitSticky';
 import { ContactOrganisers, conferenceContactEmails, copyEmailWithToast } from './ContactOrganisers';
@@ -344,7 +344,8 @@ function fmtReviewDate(iso: string): string {
 /** The white card of the page's top: the three facts and Apply. */
 const APPLY_CARD: React.CSSProperties = {
   backgroundColor: '#FFFFFF', borderRadius: 20,
-  boxShadow: '0 1px 2px rgba(90,67,32,0.08), 0 14px 34px -16px rgba(90,67,32,0.32)',
+  // The conference's own colour round every white card (Christian, 27 Dec 2026).
+  border: '1.5px solid var(--gv-main)', boxShadow: '0 14px 34px -16px rgba(90,67,32,0.32)',
 };
 
 const DAY_WORDS = ['', 'one day', 'two days', 'three days', 'four days', 'five days', 'six days', 'seven days'];
@@ -2932,14 +2933,12 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                     ) : isOrganizerViewer ? (
                       /* 1, Organizer/secretariat: manage affordances, never apply buttons */
                       <>
-                        <p style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, fontSize: '14px', color: '#1C1410', margin: '0 0 8px 0' }}>
-                          {capitalize(organizerRole ?? 'owner')}
-                        </p>
-                        <p className="font-bold text-base mb-1" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>
+                        {/* The type and the button of "Apply as" (RoleApplyCards). */}
+                        <p className="font-bold" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", margin: 0, fontSize: 22, letterSpacing: '-0.015em', lineHeight: 1.2 }}>
                           You run this conference
                         </p>
-                        <p className="text-xs mb-4" style={{ color: '#5C5248', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.6 }}>
-                          Manage applications, committees, and your public page
+                        <p style={{ color: '#5C5248', fontFamily: "var(--font-brand), sans-serif", fontSize: 15, fontWeight: 500, lineHeight: 1.45, margin: '6px 0 16px' }}>
+                          {capitalize(organizerRole ?? 'owner')}. Manage applications, committees and your public page
                         </p>
                         {myApp && (
                           <div
@@ -2963,12 +2962,12 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                         )}
                         <Link
                           href={`/manage/${slug}`}
-                          className="flex items-center justify-center gap-2 w-full rounded-xl py-3 font-bold text-sm transition-colors focus:outline-none"
-                          style={{ backgroundColor: 'var(--gv-accent-light)', color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.6), 0 1px 2px rgba(60,44,10,0.25)', textDecoration: 'none' }}
+                          className="flex items-center justify-center gap-2.5 w-full font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1C1410]"
+                          style={{ minHeight: 58, borderRadius: 16, fontSize: 18, backgroundColor: 'var(--gv-accent-light)', color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.6), 0 1px 2px rgba(60,44,10,0.25)', textDecoration: 'none' }}
                           onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.filter = 'brightness(1.04)'; }}
                           onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.filter = ''; }}
                         >
-                          <LayoutDashboard size={15} strokeWidth={2.2} />
+                          <LayoutDashboard size={20} strokeWidth={2.1} />
                           Manage conference
                         </Link>
                       </>
@@ -3154,7 +3153,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                           <RoleApplyCards
                             tiles={externalLinks.map((l, i): RoleTile => ({ role: `delegate:${i}`, label: l.label, state: 'open', price: l.price, note: l.note }))}
                             onPick={(key) => window.open(externalLinks[Number(key.split(':')[1])].url, '_blank', 'noopener,noreferrer')}
-                            goLabel="Apply on their website"
+                            goLabel={(t) => applyAsLabel(t.label)}
                           />
                         ) : <RoleApplyCards
                           tiles={enabledRoles.map((r): RoleTile => {
@@ -3206,7 +3205,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                     </p>
                     {regFee && heroPrice !== null && (
                       <p className="text-center" style={{ margin: '12px 0 0', fontFamily: "var(--font-brand), sans-serif", fontSize: '12.5px', fontWeight: 600, color: 'var(--gv-muted)', overflowWrap: 'anywhere' }}>
-                        + {regFee.label}
+                        + {formatFeeCompact(regFee.amount_cents / 100, regFee.currency)} {regFee.label}{regFee.applies_to === 'per_delegate' ? '' : ' per delegation'}
                       </p>
                     )}
                     {medallionOptions.map((o, oi) => (
@@ -3801,11 +3800,13 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                 <div className="px-5 pb-5 pt-4">
                                   <button
                                     onClick={() => setExpandedRoster(c.id)}
-                                    className="w-full rounded-xl py-2.5 text-[11px] font-bold transition-colors focus:outline-none gv-lift min-h-11 sm:min-h-0"
+                                    className="w-full font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1C1410] gv-lift"
                                     style={{
+                                      // The site's button shape (CrispButton), in the conference's own colour.
+                                      height: 44, borderRadius: 12, fontSize: 15,
                                       backgroundColor: 'transparent',
                                       color: 'var(--gv-main)',
-                                      border: '1.5px solid color-mix(in srgb, var(--gv-main) 35%, transparent)',
+                                      border: '1.5px solid var(--gv-main)',
                                       fontFamily: "var(--font-brand), sans-serif",
                                       cursor: 'pointer',
                                     }}

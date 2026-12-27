@@ -155,7 +155,7 @@ export default function ConferencePicker({
   chosen: ChosenPick[];
   onChange: (next: ChosenPick[]) => void;
   /** The offer could not be read at all (the parent then lets the person move on). */
-  onLoadFailed: (failed: boolean) => void;
+  onLoadFailed?: (failed: boolean) => void;
 }) {
   const [tab, setTab] = useState<PickKind>('want');
   const [offers, setOffers] = useState<Partial<Record<PickKind, PickConference[] | 'failed'>>>({});
@@ -174,7 +174,7 @@ export default function ConferencePicker({
     void fetchPickSuggestions(supabaseAuthClient, names, tab).then((rows) => {
       if (cancelled) return;
       setOffers((p) => ({ ...p, [tab]: rows ?? 'failed' }));
-      onLoadFailed(rows === null);
+      onLoadFailed?.(rows === null);
     });
     return () => { cancelled = true; };
   }, [offer, tab, names, attempt, onLoadFailed]);

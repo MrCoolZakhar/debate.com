@@ -627,14 +627,13 @@ export default function JobBoardClient({ initialQuery, initialPage, initialError
           <section className="gv-jobs-col gv-jobs-col-left" aria-label="Roles">
             <button type="button" className="gv-jobs-backall" onClick={back}>
               <ChevronLeft size={18} strokeWidth={2.2} aria-hidden />
-              Back to all
+              All roles
             </button>
             {tabRow}
             {filters}
             {tabExtras}
-            <div className="gv-jobs-count" aria-live="polite">{countLine}</div>
+            <div className={`gv-jobs-count${tab === 'applications' ? ' gv-jobs-count-big' : ''}`} style={tab === 'applications' ? { marginTop: 36 } : undefined} aria-live="polite">{countLine}</div>
             {appFilters && <div style={{ marginBottom: 12 }}>{appFilters}</div>}
-            {tab === 'all' && ambassadorOpen ? <AmbassadorJobCard /> : null}
             {cards}
             {showMore}
           </section>
@@ -672,8 +671,8 @@ export default function JobBoardClient({ initialQuery, initialPage, initialError
             {tabRow}
             {filters}
             {tabExtras}
-            <div className="gv-jobs-countrow">
-              <div className="gv-jobs-count" aria-live="polite">{countLine}</div>
+            <div className="gv-jobs-countrow" style={tab === 'applications' ? { marginTop: 44 } : undefined}>
+              <div className={`gv-jobs-count${tab === 'applications' ? ' gv-jobs-count-big' : ''}`} aria-live="polite">{countLine}</div>
               <div className="gv-jobs-countacts">
                 {/* Save the current filters as a job alert (Unlimited). */}
                 {tab === 'all' && <SaveAlertAction query={query} />}
@@ -767,6 +766,8 @@ const PAGE_CSS = `
 .gv-jobs-countacts{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px 14px}
 .gv-jobs-count{min-height:34px;display:flex;align-items:flex-end;margin:14px 0 12px;font-size:15px;font-weight:600;color:${INK_SOFT}}
 .gv-jobs-count-n{font-size:24px;font-weight:800;letter-spacing:-0.02em;color:${INK};font-variant-numeric:tabular-nums}
+/* My Applications: "0 invitations" and "0 applications" are two titles, as big as "Going as a Delegate?". */
+.gv-jobs-count-big{font-size:24px;line-height:1.15;font-weight:800;letter-spacing:-0.02em;color:${INK}}
 .gv-jobs-cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;transition:opacity 160ms ease}
 .gv-jobs-cards > li{display:flex;min-width:0}
 .gv-jobs-cards > li > *{flex:1;min-width:0}
@@ -797,7 +798,7 @@ const PAGE_CSS = `
 .gv-jobs-split{display:grid;grid-template-columns:minmax(340px,0.62fr) minmax(0,1.38fr);gap:28px;overflow:hidden}
 @media (min-width:1600px){.gv-jobs-split{grid-template-columns:minmax(400px,0.6fr) minmax(0,1.4fr);gap:36px}}
 .gv-jobs-col{min-width:0;min-height:0;height:100%;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:12px 8px 32px;margin:0 -8px}
-.gv-jobs-backall{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin-bottom:6px;padding:0 4px;background:none;border:none;cursor:pointer;font-family:${FONT};font-size:15px;font-weight:700;color:${INK};text-decoration:underline;text-underline-offset:3px}
+.gv-jobs-backall{display:inline-flex;align-items:center;gap:6px;min-height:40px;margin-bottom:6px;padding:0 4px;background:none;border:none;cursor:pointer;font-family:${FONT};font-size:15px;font-weight:700;color:${INK};text-decoration:none}
 .gv-jobs-backall:hover{color:${FOREST}}
 /* The server draws the split view; until the script has measured the screen, a narrow one shows the listing alone. */
 @media (max-width:1023px){.gv-jobs-split{display:block;height:auto!important;overflow:visible}.gv-jobs-col{height:auto;overflow:visible}.gv-jobs-col-left{display:none}}

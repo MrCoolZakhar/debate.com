@@ -11,7 +11,7 @@
 // listed. Applied invites read "You applied".
 
 import { useState } from 'react';
-import { Check, Mail } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { respondToInvite, type JobInvite } from '@/lib/jobBoard';
 import JobCard from './JobCard';
 import InvitePopup from './InvitePopup';
@@ -36,7 +36,6 @@ export default function InvitesBlock({ invites, onChange, onSelect }: {
   const shown = invites.filter((i) => i.invite_status !== 'not_interested');
   const openInvite = openId ? shown.find((i) => i.invite_id === openId) ?? null : null;
 
-  if (shown.length === 0) return null;
 
   const open = (inv: JobInvite) => {
     setOpenId(inv.invite_id);
@@ -48,11 +47,10 @@ export default function InvitesBlock({ invites, onChange, onSelect }: {
 
   return (
     <section aria-label="Invites" style={{ fontFamily: FONT, marginBottom: 18 }}>
-      <h2 style={{ margin: '0 0 10px', fontSize: 16, fontWeight: 800, color: INK, display: 'flex', alignItems: 'center', gap: 8 }}>
-        <Mail size={16} strokeWidth={2.4} aria-hidden style={{ color: FOREST }} />
-        Invites
+      <h2 style={{ margin: '8px 0 10px', fontSize: 24, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.15, color: INK, fontVariantNumeric: 'tabular-nums' }}>
+        {shown.length} {shown.length === 1 ? 'invitation' : 'invitations'}
       </h2>
-      <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
+      {shown.length > 0 && <ul style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 12 }}>
         {shown.map((inv) => {
           const applied = inv.invite_status === 'applied';
           const short = inv.conference.short || inv.conference.name || 'the conference';
@@ -79,7 +77,7 @@ export default function InvitesBlock({ invites, onChange, onSelect }: {
             </li>
           );
         })}
-      </ul>
+      </ul>}
       {openInvite && (
         <InvitePopup
           invite={openInvite}
