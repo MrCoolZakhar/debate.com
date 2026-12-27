@@ -69,7 +69,7 @@ const organizationSchema = {
 };
 
 // WebSite schema lives on the site root (one per site). The SearchAction
-// mirrors the landing search bar, which hands the query to /conferences/explore
+// mirrors the landing search bar, which hands the query to /explore/conferences
 // via its ?search= param.
 const websiteSchema = {
   '@context': 'https://schema.org',
@@ -81,7 +81,7 @@ const websiteSchema = {
     '@type': 'SearchAction',
     target: {
       '@type': 'EntryPoint',
-      urlTemplate: 'https://gavelling.com/conferences/explore?search={search_term_string}',
+      urlTemplate: 'https://gavelling.com/explore/conferences?search={search_term_string}',
     },
     'query-input': 'required name=search_term_string',
   },

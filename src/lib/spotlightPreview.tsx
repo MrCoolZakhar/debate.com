@@ -60,9 +60,9 @@ export function spotlightPreviewHref(
   const flag = `${SPOTLIGHT_PREVIEW_PARAM}=${encodeURIComponent(conferenceId)}`;
   if (placement === 'banner') return `/explore?${flag}`;
   if (placement === 'homepage') return `/?${flag}`;
-  if (placement === 'region' && opts.continent) return `/conferences/explore?continent=${encodeURIComponent(opts.continent)}&${flag}`;
-  if (placement === 'country' && opts.country?.trim()) return `/conferences/explore?country=${encodeURIComponent(opts.country.trim())}&${flag}`;
-  return `/conferences/explore?${flag}`;
+  if (placement === 'region' && opts.continent) return `/explore/conferences?continent=${encodeURIComponent(opts.continent)}&${flag}`;
+  if (placement === 'country' && opts.country?.trim()) return `/explore/conferences?country=${encodeURIComponent(opts.country.trim())}&${flag}`;
+  return `/explore/conferences?${flag}`;
 }
 
 /** The flag in the address bar now, read synchronously (no render needed). */

@@ -65,7 +65,6 @@ export default function VariantStagefront({
   guides = [],
   featured = [],
   jobs = [],
-  counts,
   spotlights = [],
 }: {
   conferences: LabConference[];
@@ -216,13 +215,14 @@ export default function VariantStagefront({
         .sf-hero-rail { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: 16px; scrollbar-width: none; padding: 92px 16px 22px; }
         .sf-hero-rail > * { flex: 0 0 300px; scroll-snap-align: start; }
         .sf-hero-rail .ht-prom { width: 100%; }
+        .sf-hero-fade { display: none; }
         .sf-find { position: absolute; left: 16px; right: 16px; top: 322px; }
         .sf-top { display: flex; flex-direction: column; padding-bottom: 40px; }
         .sf-top-mun { order: -1; }
         @media (min-width: 1024px) {
           .sf-hero { --u: clamp(0.72px, calc(100vw / 1440), 1.34px); padding: 0; }
           .sf-hero-photo { bottom: 0; height: auto; }
-          .sf-hero-body { display: flex; align-items: stretch; justify-content: space-between; gap: 40px; height: 100svh; min-height: 600px; max-height: calc(980 * var(--u)); padding: 88px 56px 32px 56px; box-sizing: border-box; }
+          .sf-hero-body { display: flex; align-items: stretch; justify-content: space-between; gap: 40px; height: 100svh; min-height: 560px; padding: 88px 56px 64px 56px; box-sizing: border-box; }
           .sf-hero-copy { padding: 0 0 24px; height: auto; display: flex; flex-direction: column; justify-content: center; }
           .sf-hero h1 { font-size: min(calc(118 * var(--u)), 17svh); line-height: 1.02; letter-spacing: -0.037em; }
           .sf-hero-lead { display: block; margin-top: 24px; max-width: calc(560 * var(--u)); font-size: clamp(18px, calc(21 * var(--u)), 27px); font-weight: 500; line-height: 1.45; }
@@ -235,6 +235,9 @@ export default function VariantStagefront({
           .sf-hero-rail { flex: 0 0 auto; width: calc(356 * var(--u)); flex-direction: column; gap: 14px; overflow: visible; padding: 0; }
           .sf-hero-rail > * { flex: 1 1 0; min-height: 0; }
           .sf-find { display: none; }
+          /* The hero is exactly one screen on every size; the page's own cream fades in at its foot,
+             so people see there is more below (Christian, 27 Dec 2026). */
+          .sf-hero-fade { display: block; position: absolute; left: 0; right: 0; bottom: 0; height: 96px; background: linear-gradient(rgba(233,225,209,0), rgba(233,225,209,0.5) 62%, #E9E1D1); }
           .sf-top { padding-bottom: 24px; }
           .sf-top-mun { order: 0; }
           .sf-top-run { margin-top: 20px; }
@@ -249,6 +252,7 @@ export default function VariantStagefront({
           <div className="sf-hero-photo" aria-hidden="true">
             <Image src="/landing/podium-speaker.webp" alt="" fill priority sizes="100vw" style={{ objectFit: 'cover', objectPosition: 'center 24%' }} />
             <div className="absolute inset-0" style={{ background: 'linear-gradient(90deg, rgba(8,18,13,0.72), rgba(8,18,13,0.40) 55%, rgba(8,18,13,0.45)), linear-gradient(180deg, rgba(8,18,13,0.45), rgba(8,18,13,0) 20%)' }} />
+            <div className="sf-hero-fade" />
           </div>
 
           <SiteNav overlay />
@@ -303,9 +307,7 @@ export default function VariantStagefront({
         {/* ── The wall of what is on (Peter's pick, 23 Dec 2026): everything below the first three
             sections. Spotlights near the visitor lead the conference tiles. ── */}
         <HomeWall
-          conferences={conferences}
           near={nearby.picks}
-          countries={stats?.countries ?? (counts.countries || null)}
           jobs={jobs}
           guides={guides}
           onOpenConference={(id) => { recordSpotlightClick(spotlights.find(s => s.id === id)?.booking); }}
@@ -328,7 +330,7 @@ function PhoneSearch() {
     <form
       role="search"
       className="sf-find flex items-center"
-      onSubmit={(e) => { e.preventDefault(); router.push(q.trim() ? `/conferences/explore?search=${encodeURIComponent(q.trim())}` : '/conferences/explore'); }}
+      onSubmit={(e) => { e.preventDefault(); router.push(q.trim() ? `/explore/conferences?search=${encodeURIComponent(q.trim())}` : '/explore/conferences'); }}
       style={{ height: 72, borderRadius: 36, background: '#FFFFFF', padding: '0 9px 0 26px', boxShadow: '0 1px 2px rgba(27,56,40,0.10), 0 12px 28px rgba(27,56,40,0.16)' }}
     >
       <label className="flex-1 min-w-0" style={{ fontSize: 14, fontWeight: 800, color: INK, lineHeight: 1.3 }}>

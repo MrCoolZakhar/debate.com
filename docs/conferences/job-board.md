@@ -2,11 +2,11 @@
 
 ## What it is
 
-Conferences post titled listings for chair, secretariat and staff roles ("UNSC Chair", "USG Crisis", "Press Team"). A listing either applies through the conference's own Gavelling application, or links to another site (a Google Form, for example). Seekers browse `/jobs`, answer a listing's screening questions, then continue into that conference's normal application.
+Conferences post titled listings for chair, secretariat and staff roles ("UNSC Chair", "USG Crisis", "Press Team"). A listing either applies through the conference's own Gavelling application, or links to another site (a Google Form, for example). Seekers browse `/explore/jobs`, answer a listing's screening questions, then continue into that conference's normal application.
 
 Prompt 1 built the seeker side. Prompts 2 to 5 build the organizer panel, the Team tab, the homepage and conference-page sections, standalone listings and the Unlimited perks.
 
-`/conferences/roles` is a permanent redirect to `/jobs`.
+`/conferences/roles` is a permanent redirect to `/explore/jobs`.
 
 ## The server
 
@@ -46,8 +46,8 @@ Linking is automatic: a database trigger links the normal application to the lis
 - `src/app/jobs/JobApplyPopup.tsx`: the screening pop-up.
 - `src/app/conferences/[slug]/apply/ListingApplyLine.tsx`: the "Applying for" line and the committee prefill.
 - `src/components/SiteNav.tsx`: Job Board in the top strip (desktop pill from 1200px, the phone menu below).
-- `src/app/conferences/roles/page.tsx`: permanent redirect to `/jobs`.
-- `src/app/sitemap.ts`: `/jobs` replaces `/conferences/roles`.
+- `src/app/conferences/roles/page.tsx`: permanent redirect to `/explore/jobs`.
+- `src/app/sitemap.ts`: `/explore/jobs` replaces `/conferences/roles`.
 
 ## Prompt 2: the organizer panel
 
@@ -255,7 +255,7 @@ Organizer side (/manage/<slug>/jobs):
 
 - **More from this conference** (`src/app/jobs/MoreFromConference.tsx`): under a conference listing's body, "More from <short>" from job_conference_listings, the listing being read left out, hidden when there are none. Owner's rule (20 Oct 2026): exactly 3 compact JobCards at a time (fewer only when fewer exist); Next and Previous slide by ONE and wrap around (a transform, none with reduced motion); the arrows hide with 3 or fewer. On phones it is a swipe row with no arrows. Each card opens that listing in the same pane.
 - **No results** (`src/app/jobs/NoMatches.tsx`): when All roles has no results, the laptop's right pane shows "No matches found", "Save this search as an alert to know when roles that match it are posted.", SaveAlertAction for the current query and "Clear filters"; on phones the same offer sits under "No roles match these filters." With results and nothing chosen the pane is unchanged. With no filter or search set (`hasActiveFilters` in `jobQuery.ts`, prompt 18) an empty All roles says "There are no open roles yet" (the pane's heading; the phone's sentence), then "Save an alert to know when new roles are posted." and SaveAlertAction, with no "Clear filters".
-- **An unavailable listing** (`/jobs?listing=<id>` that `job_listing_get` answers not ok: gone, hidden or closed to this viewer) shows the server's sentence and a "See all roles" link that closes the listing and shows the board; "Try again" stays only when the read itself failed (`fetchJobListing` marks a server answer `answered: true`).
+- **An unavailable listing** (`/explore/jobs?listing=<id>` that `job_listing_get` answers not ok: gone, hidden or closed to this viewer) shows the server's sentence and a "See all roles" link that closes the listing and shows the board; "Try again" stays only when the read itself failed (`fetchJobListing` marks a server answer `answered: true`).
 
 ## Set-up step and first-time onboarding (prompt 14)
 
@@ -269,7 +269,7 @@ Organizer side (/manage/<slug>/jobs):
 
 ## Prompt 50: grid first, split view on click (owner, 18 Nov 2026)
 
-- `/jobs` without `?listing=` is the landing: the heading with Post a listing and the gold Promote listing (each with an InfoHint), the tabs, one row of search and filter chips, the count with Save as alert and the grid / list toggle (`localStorage gavelling-jobs-view`), then the roles 4 a row at 1440 and up, 3 from 1100, 2 on tablets, 1 on a phone. 32 a page. Every tab uses the same view.
+- `/explore/jobs` without `?listing=` is the landing: the heading with Post a listing and the gold Promote listing (each with an InfoHint), the tabs, one row of search and filter chips, the count with Save as alert and the grid / list toggle (`localStorage gavelling-jobs-view`), then the roles 4 a row at 1440 and up, 3 from 1100, 2 on tablets, 1 on a phone. 32 a page. Every tab uses the same view.
 - A click or `?listing=` opens the split view from 1024px: Back to all, the filters and the list on the left, the listing on the right; the page does not scroll, both columns fill the viewport under the measured nav and scroll on their own, and the footer is not drawn. Back to all returns to the landing at the same scroll position. Phones open the listing full width with Back to all.
 - The "Under 10 applicants" chip is gone; `?under10=1` is ignored. The ranking explainer lives in the Promote listing hint and on the Promoted tag.
 - Cards: 40 px logo, 16 px title, at most 2 offer chips then "+n", the date range never breaks inside itself, the urgency line only when the server sends one (null under 5 applicants).

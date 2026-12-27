@@ -1,9 +1,9 @@
 'use client';
 
 // ── Explore's opening picture (Peter's Round 4, 22 Dec 2026) ────────────────
-// One photo from edge to edge behind the site's top bar, half as tall since 23 Dec
-// 2026 (Christian: a row of conferences must show on a laptop): the name, the logos
-// that pick another one and Apply share one row. Its places are the Banner
+// One photo from edge to edge behind the site's top bar, low enough that the
+// conferences show on a laptop. The name with Apply under it on the left, and on Apply's level, on the
+// right, the logos that pick another one: gold round the one showing (Christian, 27 Dec 2026). Its places are the Banner
 // Spotlights, then the best recommended conferences (ExploreShell.tsx). It stands still while pointed at or focused, and for
 // people who asked for less motion. The search pill sits over its lower edge
 // (the page draws it).
@@ -20,15 +20,16 @@ import { cityAndCode } from '../landing-lab/HomeTop';
 import { placeOf } from './ExploreCard';
 import type { ExploreConference } from './ExploreFeed';
 
-const TURN_MS = 6500;
+const TURN_MS = 10_000;
 
 export const EXPLORE_HERO_CSS = `
-.gx-hero { position: relative; height: clamp(222px, 16.4vw, 290px); overflow: hidden; background: #1B3828; color: #FFFFFF; font-family: var(--font-brand), sans-serif; }
+.gx-hero { position: relative; height: clamp(284px, 20vw, 350px); overflow: hidden; background: #1B3828; color: #FFFFFF; font-family: var(--font-brand), sans-serif; }
 .gx-hero-pic { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 900ms ease; }
 .gx-hero-pic.is-on { opacity: 1; }
 .gx-hero-shade { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(8,18,13,0.74) 0%, rgba(8,18,13,0.46) 46%, rgba(8,18,13,0.12) 78%), linear-gradient(180deg, rgba(8,18,13,0.62) 0, rgba(8,18,13,0) 110px); }
-.gx-hero-in { position: relative; height: 100%; max-width: 1688px; margin: 0 auto; padding: 72px 56px 38px; display: flex; align-items: center; gap: 28px; }
-.gx-hero-row { display: flex; align-items: center; gap: 20px; flex: 1 1 auto; min-width: 0; }
+.gx-hero-in { position: relative; height: 100%; max-width: 1688px; margin: 0 auto; padding: 78px 56px 48px; display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
+.gx-hero-low { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.gx-hero-row { display: flex; align-items: center; gap: 20px; min-width: 0; }
 .gx-hero-name { margin: 0; font-size: clamp(32px, 3.1vw, 56px); font-weight: 800; letter-spacing: -0.035em; line-height: 1; overflow-wrap: anywhere; text-shadow: 0 2px 18px rgba(0,0,0,0.3); }
 .gx-hero-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-top: 6px; font-size: clamp(16px, 1.15vw, 20px); font-weight: 700; line-height: 1.2; }
 .gx-hero-facts i { width: 2px; height: 1em; background: rgba(255,255,255,0.6); }
@@ -39,20 +40,18 @@ export const EXPLORE_HERO_CSS = `
 .gx-hero-pick.is-on { box-shadow: 0 0 0 3px #EED98A; }
 .gx-hero-pick:focus-visible { outline: 3px solid #EED98A; outline-offset: 4px; }
 .gx-hero-phone { display: none; }
-@media (max-width: 1023px) { .gx-hero-in { padding: 72px 28px 38px; gap: 18px; } .gx-hero-picks { gap: 8px; } .gx-hero-pick > * { width: 34px !important; height: 34px !important; } }
+@media (max-width: 1023px) { .gx-hero-in { padding: 74px 28px 46px; } .gx-hero-picks { gap: 8px; } .gx-hero-pick > * { width: 34px !important; height: 34px !important; } }
 @media (max-width: 639px) {
-  .gx-hero { height: 214px; }
-  .gx-hero-in { padding: 60px 16px 52px; gap: 12px; }
+  .gx-hero { height: 250px; }
+  .gx-hero-in { padding: 62px 16px 44px; gap: 10px; }
   .gx-hero-row { gap: 12px; }
   .gx-hero-row > span:first-child > * { width: 54px !important; height: 54px !important; }
   .gx-hero-name { font-size: 23px; letter-spacing: -0.02em; line-height: 1.05; }
   .gx-hero-facts { margin-top: 4px; font-size: 14px; gap: 2px 7px; }
   .gx-hero-facts i, .gx-hero-wide { display: none; } .gx-hero-phone { display: inline; }
   .gx-hero-go { position: relative; z-index: 1; }
-  .gx-hero-picks { position: absolute; left: 0; right: 0; bottom: 38px; justify-content: center; gap: 2px; z-index: 1; }
-  .gx-hero-pick, .gx-hero-pick.is-on { width: 20px; height: 18px; display: grid; place-items: center; box-shadow: none; }
-  .gx-hero-pick > * { display: none !important; }
-  .gx-hero-pick::after { content: ''; width: 7px; height: 7px; border-radius: 9px; background: rgba(255,255,255,0.75); transition: width 200ms ease; } .gx-hero-pick.is-on::after { width: 18px; background: #EED98A; }
+  .gx-hero-picks { position: relative; gap: 9px; z-index: 1; }
+  .gx-hero-pick > * { width: 32px !important; height: 32px !important; }
   .gx-hero-tap { position: absolute; inset: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .gx-hero-pic, .gx-hero-pick { transition: none; } }
@@ -71,12 +70,13 @@ export default function ExploreHero({ items, isOpen, onOpen }: {
   const i = n ? at % n : 0;
   useEffect(() => {
     if (n < 2 || held || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const t = window.setTimeout(() => {
+    // An interval, not a timeout: one turn skipped while the tab was hidden must not stop it for good.
+    const t = window.setInterval(() => {
       if (document.hidden) return;
       setAt((v) => (v + 1) % n);
       setSeen((v) => Math.max(v, i + 2));
     }, TURN_MS);
-    return () => window.clearTimeout(t);
+    return () => window.clearInterval(t);
   }, [n, held, i]);
 
   const c = items[i];
@@ -88,7 +88,7 @@ export default function ExploreHero({ items, isOpen, onOpen }: {
     <section
       className="gx-hero" aria-label="Featured conferences"
       onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)}
-      onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}
+      onFocus={(e) => { if (e.target.matches(':focus-visible')) setHeld(true); }} onBlur={() => setHeld(false)}
     >
       {items.map((x, k) => {
         const src = k <= seen || k === i ? conferenceImageSrc(x, 'banner', x.banner_url) : null;
@@ -119,6 +119,12 @@ export default function ExploreHero({ items, isOpen, onOpen }: {
             </p>
           </div>
         </div>
+        <div className="gx-hero-low">
+        <div className="gx-hero-go">
+          <CrispButton tone={apply ? 'gold' : 'line'} size={48} href={`/conferences/${c.slug}`} onClick={() => onOpen(c)} ariaLabel={`${apply ? 'Apply to' : 'View'} ${name}`} style={{ padding: '0 26px' }}>
+            {apply ? 'Apply' : 'View'}
+          </CrispButton>
+        </div>
         {n > 1 && (
           <div className="gx-hero-picks" role="group" aria-label="Show another conference">
             {items.map((x, k) => (
@@ -132,10 +138,6 @@ export default function ExploreHero({ items, isOpen, onOpen }: {
             ))}
           </div>
         )}
-        <div className="gx-hero-go">
-          <CrispButton tone={apply ? 'gold' : 'line'} size={48} href={`/conferences/${c.slug}`} onClick={() => onOpen(c)} ariaLabel={`${apply ? 'Apply to' : 'View'} ${name}`}>
-            {apply ? 'Apply' : 'View'}
-          </CrispButton>
         </div>
       </div>
       {/* On a phone the whole picture opens the conference. */}

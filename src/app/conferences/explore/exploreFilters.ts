@@ -163,6 +163,30 @@ export function matchesDateBucket(startDate: string | null | undefined, filter: 
   return start > in90;
 }
 
+/** 'YYYY-MM' of today plus n months. */
+export function monthKey(n: number, now = new Date()): string {
+  const d = new Date(now.getFullYear(), now.getMonth() + n, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+}
+/** The first and last day of a run of months, both 'YYYY-MM'. */
+export function monthsToRange(a: string, b: string): { from: string; to: string } {
+  const [lo, hi] = a <= b ? [a, b] : [b, a];
+  const [y, m] = hi.split('-').map(Number);
+  return { from: `${lo}-01`, to: toDateOnly(new Date(y, m, 0)) };
+}
+/** The months a from / to range covers whole, or null when it is any other range. */
+export function rangeToMonths(from: string, to: string): { a: string; b: string } | null {
+  if (!from || !to) return null;
+  const a = from.slice(0, 7), b = to.slice(0, 7);
+  const r = monthsToRange(a, b);
+  return r.from === from && r.to === to ? { a, b } : null;
+}
+/** "Jun 2027" or "Jun 2027 to Aug 2027". */
+export function monthsLabel(m: { a: string; b: string }): string {
+  const word = (k: string) => (parseDateOnly(`${k}-01`) as Date).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' });
+  return m.a === m.b ? word(m.a) : `${word(m.a)} to ${word(m.b)}`;
+}
+
 /** A custom from / to range on the START day, both ends inclusive; either end may be empty. */
 export function matchesDateRange(startDate: string | null | undefined, from: string, to: string): boolean {
   if (!from && !to) return true;
@@ -240,10 +264,11 @@ export function readExploreQuery(sp: { get(name: string): string | null }): Expl
 
 /** The query string for the current filters, '' when nothing is set. Keeps
  *  the region keys the page already owns (`continent`, `country`). */
-export function writeExploreQuery(q: ExploreQuery & { continent?: string | null; country?: string | string[] | null }): string {
+export function writeExploreQuery(q: ExploreQuery & { continent?: string | string[] | null; country?: string | string[] | null }): string {
   const p = new URLSearchParams();
   if (q.search) p.set('search', q.search);
-  if (q.continent) p.set('continent', q.continent);
+  // Several regions: one ?continent= per region, like the countries below.
+  for (const c of Array.isArray(q.continent) ? q.continent : q.continent ? [q.continent] : []) p.append('continent', c);
   // Several countries: one ?country= per country, in the order chosen.
   for (const c of Array.isArray(q.country) ? q.country : q.country ? [q.country] : []) p.append('country', c);
   if (q.format) p.set('format', q.format);

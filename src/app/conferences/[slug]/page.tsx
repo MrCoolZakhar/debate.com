@@ -543,7 +543,7 @@ function eventSchema(
 function breadcrumbSchema(slug: string, conf: ConfMeta, hub: Hub | null): object {
   const items = [
     { name: 'Home', item: 'https://gavelling.com' },
-    { name: 'Conferences', item: 'https://gavelling.com/conferences/explore' },
+    { name: 'Conferences', item: 'https://gavelling.com/explore/conferences' },
     ...(hub ? [{ name: hub.name, item: `https://gavelling.com${hubPath(hub.slug)}` }] : []),
     { name: conferenceShortName(conf), item: `https://gavelling.com/conferences/${slug}` },
   ];

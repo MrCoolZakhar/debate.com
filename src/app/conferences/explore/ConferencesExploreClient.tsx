@@ -2,8 +2,8 @@
 
 // ── Explore, Peter's Round 4 (22 Dec 2026), in two pages since 23 Dec (Christian) ──
 //   /explore (mode "home"): the banner, twelve conferences taking applications and
-//   the open roles. Any filter or a search carries on to /conferences/explore.
-//   /conferences/explore (mode "all"): All Conferences, the whole list.
+//   the open roles. Any filter or a search carries on to /explore/conferences.
+//   /explore/conferences (mode "all"): All Conferences, the whole list.
 //   1. ExploreHero (home only): the Banner Spotlights, then the best recommended
 //      conferences, with the search pill over its lower edge.
 //   2. The pill holds Where, When, Role and Filters (AllFilters: every filter in
@@ -70,7 +70,7 @@ import SpotlightPlacePopup, { claimPlacePopup, fetchSpotlightPopups, type PlaceP
 
 type PlacePopup = { placement: PlacePopupPlacement; target: string; rows: PlacePopupRow[] };
 import {
-  ROLE_OPTIONS, SIZE_OPTIONS, matchesDateBucket, matchesDateRange, matchesPriceIn, matchesRoles, priceSteps, sizeOf,
+  ROLE_OPTIONS, SIZE_OPTIONS, monthsLabel, rangeToMonths, matchesDateBucket, matchesDateRange, matchesPriceIn, matchesRoles, priceSteps, sizeOf,
   parseDateOnly, parseFacets, readExploreQuery, writeExploreQuery, toDateOnly,
   type DateFilter, type ExploreSort, type FacetMap, type PriceFilter, type RoleKey, type SizeKey,
 } from './exploreFilters';
@@ -181,25 +181,24 @@ function localeCountry(): string | null {
 
 
 /** The whole list; /explore is the opening page. */
-const ALL_PATH = '/conferences/explore';
+const ALL_PATH = '/explore/conferences';
 const EMPTY_QUERY = readExploreQuery(new URLSearchParams());
 
 const PAGE_CSS = `
 .gx-wrap { width: 100%; max-width: 1784px; margin: 0 auto; padding: 0 56px; }
 .gx-bar { position: relative; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-top: -31px; }
-.gx-bar .gx-list { flex: none; margin-bottom: -20px; }
+.gx-head-acts { display: flex; align-items: center; gap: 10px; flex: none; }
 .gx-phonebar { display: none; }
 .gx-two { display: grid; grid-template-columns: minmax(0, 1fr) clamp(290px, 23vw, 360px); gap: 28px; align-items: stretch; }
-.gx-results, .gx-side { padding-top: 32px; min-width: 0; display: flex; flex-direction: column; }
+.gx-results, .gx-side { padding-top: 24px; min-width: 0; display: flex; flex-direction: column; }
 .gx-side .gx-roles { flex: 1 1 auto; }
 .gx-end { width: 100%; margin-top: 18px; flex: none; }
 .gx-head2 { display: flex; align-items: center; min-height: 36px; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
 .gx-head2 h2 { margin: 0; font-size: clamp(22px, 1.9vw, 30px); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; color: #1C1410; font-variant-numeric: tabular-nums; }
 .gx-back:focus-visible, .gx-switch button:focus-visible, .gx-filters:focus-visible { outline: 3px solid #B6871F; outline-offset: 2px; }
-.gx-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
-.gx-grid.is-wide { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-@media (min-width: 1700px) { .gx-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); } .gx-grid.is-wide { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-@media (max-width: 1379px) { .gx-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } .gx-grid.is-wide { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.gx-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+/* Three a row on Explore, four on All Conferences, on every desktop size (Christian, 27 Dec 2026). */
+.gx-grid.is-wide { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
 .gx-back { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 0; cursor: pointer; text-decoration: none; font: 700 15px/1 var(--font-brand), sans-serif; color: #1C1410; border-radius: 6px; }
 .gx-allhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 4px 0 18px; }
 .gx-acts { display: flex; flex-wrap: wrap; gap: 10px 20px; } .gx-acts > span { display: inline-flex; align-items: center; gap: 8px; }
@@ -213,8 +212,6 @@ const PAGE_CSS = `
 .gv-place-chip { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 6px 0 14px; border-radius: 9999px; background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(28,20,16,0.14); font-size: 15px; font-weight: 700; color: #1C1410; }
 .gv-place-chip-x { width: 28px; height: 28px; border-radius: 9999px; border: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: #5C5248; }
 .gv-place-chip-x:hover { background: #F1ECE0; color: #1C1410; }
-.gv-place-clear { background: none; border: none; cursor: pointer; padding: 0 6px; font: 700 15px/1.2 var(--font-brand), sans-serif; color: #1C1410; text-decoration: underline; text-underline-offset: 4px; }
-@media (max-width: 1279px) { .gx-list { display: none !important; } }
 @media (max-width: 1179px) {
   .gx-two { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .gx-grid, .gx-grid.is-wide { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -294,6 +291,7 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
   const [checkmarkFilter, setCheckmarkFilter] = useState(initialQuery.checkmark);
   const [committeeFilter, setCommitteeFilter] = useState<string[]>(initialQuery.committees);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [pillOpen, setPillOpen] = useState(false);
   // Committees of every upcoming conference (/api/explore-committees, cached for everyone):
   // asked for once, when All Filters opens or a shared link filters by one.
   const [committeeIndex, setCommitteeIndex] = useState<CommitteeIndex | null>(null);
@@ -350,14 +348,11 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
     });
   }
 
-  // Region (one continent key, ?continent=) and countries (ISO identities,
-  // several, ?country=Name&country=Name). Both AND with every other filter.
+  // Regions (?continent=a&continent=b) and countries (ISO identities, ?country=Name&country=Name),
+  // several of each: a conference in ANY of them matches (Christian, 27 Dec 2026). Both AND with every other filter.
   // Only a ?continent= or ?country= URL param (or the visitor) sets them;
   // nothing is applied from the visitor's location (owner, 18 Nov 2026).
-  const [continent, setContinent] = useState<string | null>(() => {
-    const c = searchParams.get('continent');
-    return c && CONTINENT_LABELS[c] ? c : null;
-  });
+  const [continents, setContinents] = useState<string[]>(() => [...new Set(searchParams.getAll('continent').filter(c => CONTINENT_LABELS[c]))]);
   const [countryIds, setCountryIds] = useState<string[]>(() => {
     const out: string[] = [];
     for (const v of searchParams.getAll('country')) {
@@ -366,10 +361,9 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
     }
     return out;
   });
-  function changeContinent(k: string | null) {
-    setContinent(k);
-    // A region replaces any countries (27 Sep 2026).
-    if (k) setCountryIds([]);
+  function toggleContinent(k: string) {
+    setContinents(prev => (prev.includes(k) ? prev.filter(x => x !== k) : [...prev, k]));
+    setCityFilter('');
   }
   function addCountry(id: string) {
     // At most MAX_PLACE_COUNTRIES countries (27 Sep 2026).
@@ -474,21 +468,21 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
     const next = writeExploreQuery({
       search: searchQuery, format: formatFilter, level: levelFilter,
       roles: [...roleFilter], price: priceFilter, when: dateFilter, from: dateFrom, to: dateTo,
-      sort: dateSort, continent, country, sponsored: sponsoredFilter,
+      sort: dateSort, continent: continents, country, sponsored: sponsoredFilter,
       max: maxPrice, currency, city: cityFilter, size: sizeFilter, experience, crisis: crisisFilter,
       checkmark: checkmarkFilter, committees: committeeFilter,
     });
     if (home) {
       // The opening page keeps no filters: choosing one carries on to All Conferences. It waits for an
-      // open panel, and a moment for a second choice. A typed search goes with Search or Enter.
-      if (!next || next === writeExploreQuery({ ...EMPTY_QUERY, search: searchQuery }) || filtersOpen) return;
+      // open panel (several places, months or roles can be chosen first). A typed search goes with Search or Enter.
+      if (!next || next === writeExploreQuery({ ...EMPTY_QUERY, search: searchQuery }) || filtersOpen || pillOpen) return;
       const t = window.setTimeout(() => router.push(`${ALL_PATH}${next}`), 500);
       return () => window.clearTimeout(t);
     }
     const current = window.location.search;
     if (next === current) return;
     window.history.replaceState(window.history.state, '', window.location.pathname + next + window.location.hash);
-  }, [searchQuery, formatFilter, levelFilter, roleFilter, priceFilter, dateFilter, dateFrom, dateTo, dateSort, continent, countryIds, sponsoredFilter, maxPrice, currency, cityFilter, sizeFilter, experience, crisisFilter, checkmarkFilter, committeeFilter, home, filtersOpen, router]);
+  }, [searchQuery, formatFilter, levelFilter, roleFilter, priceFilter, dateFilter, dateFrom, dateTo, dateSort, continents, countryIds, sponsoredFilter, maxPrice, currency, cityFilter, sizeFilter, experience, crisisFilter, checkmarkFilter, committeeFilter, home, filtersOpen, pillOpen, router]);
 
   // Near you (27 Sep 2026, owner: "the country that the IP is geographically"):
   // where the visitor IS, never where they are from (Peter, in Indonesia, was
@@ -560,8 +554,8 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
     [memberIds, user],
   );
 
-  const continentKey = continent;
-  const continentLabel = continentKey ? (CONTINENT_LABELS[continentKey] ?? null) : null;
+  /** The first chosen region leads the Region Spotlight, as the first country does for its own. */
+  const continentKey = continents[0] ?? null;
   const nearId = userCountry ? countryIdentity(userCountry) : null;
   const nearActive = !!nearId && countryIds.includes(nearId);
   // Only the near-you country is chosen: the "N conferences in {country}" view.
@@ -718,7 +712,6 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
     return out;
   }, [conferences, searchQuery]);
   function pickCountry(id: string) {
-    setContinent(null);
     addCountry(id);
     setSearchQuery('');
   }
@@ -726,18 +719,15 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
   const filtered = useMemo(() => preRegion.filter(c => {
     // Compared by ISO identity, not by string: a row saved under an older
     // spelling ("Turkey", "Czechia", "Holland") must still count as local.
-    if (countryIdSet.size > 0 && !countryIdSet.has(countryIdentity(c.country))) return false;
-    if (cityFilter && fold(c.city?.trim() ?? '') !== fold(cityFilter)) return false;
-    if (continentKey) {
-      // CONTINENT_COUNTRIES is hand-written and uses several non-canonical
-      // names ("Ivory Coast", "Cape Verde", "East Timor", "Democratic Republic
-      // of the Congo"), so a raw `.includes(c.country)` dropped those rows out
-      // of their own continent. Both sides go through countryIdentity.
-      const codes = continentIdentities[continentKey];
-      return !!codes && codes.has(countryIdentity(c.country));
+    // CONTINENT_COUNTRIES is hand-written and uses several non-canonical names ("Ivory Coast",
+    // "Cape Verde"), so both sides go through countryIdentity.
+    if (countryIdSet.size > 0 || continents.length > 0) {
+      const id = countryIdentity(c.country);
+      if (!countryIdSet.has(id) && !continents.some(k => continentIdentities[k]?.has(id))) return false;
     }
+    if (cityFilter && fold(c.city?.trim() ?? '') !== fold(cityFilter)) return false;
     return true;
-  }), [preRegion, countryIdSet, cityFilter, continentKey, continentIdentities]);
+  }), [preRegion, countryIdSet, cityFilter, continents, continentIdentities]);
 
   // The spotlight row in force: the country's Country Spotlight under a
   // country filter, the continent's Region Spotlight under a continent, else
@@ -918,7 +908,7 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
     setDateFrom('');
     setDateTo('');
     setSponsoredFilter(false);
-    setContinent(null);
+    setContinents([]);
     setCountryIds([]);
     setSearchQuery('');
     setMaxPrice(null);
@@ -984,8 +974,10 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
     { key: 'quarter', label: 'Next 3 months', active: dateFilter === 'quarter' && !dateFrom && !dateTo, onClick: () => pickBucket(dateFilter === 'quarter' ? '' : 'quarter') },
     { key: 'later', label: 'Later', active: dateFilter === 'later' && !dateFrom && !dateTo, onClick: () => pickBucket(dateFilter === 'later' ? '' : 'later') },
   ];
+  const pickRange = (from: string, to: string) => { setDateFilter(''); setDateFrom(from); setDateTo(to); };
   const shortDate = (iso: string) => parseDateOnly(iso)?.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) ?? '';
-  const rangeSummary = customRange ? `${dateFrom ? shortDate(dateFrom) : 'Any'} to ${dateTo ? shortDate(dateTo) : 'Any'}` : null;
+  const months = rangeToMonths(dateFrom, dateTo);
+  const rangeSummary = customRange ? months ? monthsLabel(months) : `${dateFrom ? shortDate(dateFrom) : 'Any'} to ${dateTo ? shortDate(dateTo) : 'Any'}` : null;
 
   // The banner (/explore only): the server's places stand from the first moment and nothing swaps under
   // the visitor; worked out here only when it had none.
@@ -1029,25 +1021,24 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
     [allCountries],
   );
   const cityOptions = useMemo(() => {
-    const codes = continentKey ? continentIdentities[continentKey] : null;
     const by = new Map<string, { name: string; count: number }>();
     for (const c of upcoming) {
       const city = c.city?.trim();
       const id = countryIdentity(c.country);
-      if (!city || (countryIdSet.size > 0 && !countryIdSet.has(id)) || (codes && !codes.has(id))) continue;
+      if (!city || ((countryIdSet.size > 0 || continents.length > 0) && !countryIdSet.has(id) && !continents.some(k => continentIdentities[k]?.has(id)))) continue;
       const hit = by.get(fold(city));
       if (hit) hit.count += 1; else by.set(fold(city), { name: city, count: 1 });
     }
     return [...by.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-  }, [upcoming, countryIdSet, continentKey, continentIdentities]);
+  }, [upcoming, countryIdSet, continents, continentIdentities]);
 
   const filterValues: FilterValues = {
-    continent: continentKey, countries: countryIds, city: cityFilter, roles: roleFilter, price: priceFilter, max: maxPrice,
+    continents, countries: countryIds, city: cityFilter, roles: roleFilter, price: priceFilter, max: maxPrice,
     currency, experience, crisis: crisisFilter, checkmark: checkmarkFilter, sponsored: sponsoredFilter,
     level: levelFilter, format: formatFilter, size: sizeFilter, committees: committeeFilter,
   };
   const setFilters = (p: Partial<FilterValues>) => {
-    if (p.continent !== undefined) setContinent(p.continent);
+    if (p.continents !== undefined) setContinents(p.continents);
     if (p.countries !== undefined) setCountryIds(p.countries);
     if (p.city !== undefined) setCityFilter(p.city);
     if (p.roles !== undefined) setRoleFilter(new Set(p.roles));
@@ -1066,7 +1057,7 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
 
   // Everything chosen, as removable chips under the pill. Nothing chosen = no row at all.
   const chips: { key: string; label: string; icon?: React.ReactNode; off: () => void }[] = [];
-  if (continentKey && continentLabel) chips.push({ key: 'continent', label: continentLabel, icon: <Globe size={15} strokeWidth={2.2} aria-hidden />, off: () => { changeContinent(null); setCityFilter(''); } });
+  for (const k of continents) chips.push({ key: `g-${k}`, label: CONTINENT_LABELS[k], icon: <Globe size={15} strokeWidth={2.2} aria-hidden />, off: () => toggleContinent(k) });
   for (const c of chosenFacets) chips.push({ key: `c-${c.id}`, label: c.name, icon: c.code ? <CircleFlag code={c.code} size={20} decorative /> : <MapPin size={15} strokeWidth={2.2} aria-hidden />, off: () => { removeCountry(c.id); setCityFilter(''); } });
   if (cityFilter) chips.push({ key: 'city', label: cityFilter, icon: <MapPin size={15} strokeWidth={2.2} aria-hidden />, off: () => setCityFilter('') });
   const when = dateTabs.find(t => t.active && t.key !== 'any')?.label ?? rangeSummary;
@@ -1079,7 +1070,7 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
   }
   for (const x of EXPERIENCE_OPTIONS) if (experience.includes(x.key)) chips.push({ key: `e-${x.key}`, label: x.label, off: () => setExperience(v => v.filter(k => k !== x.key)) });
   if (crisisFilter) chips.push({ key: 'crisis', label: 'Has a crisis', off: () => setCrisisFilter(false) });
-  if (checkmarkFilter) chips.push({ key: 'checkmark', label: 'Checkmark', off: () => setCheckmarkFilter(false) });
+  if (checkmarkFilter) chips.push({ key: 'checkmark', label: 'Gavelling verified', off: () => setCheckmarkFilter(false) });
   if (sponsoredFilter) chips.push({ key: 'sponsored', label: 'Pays your credit', off: () => setSponsoredFilter(false) });
   if (levelFilter) chips.push({ key: 'level', label: levelFilter === 'school' ? 'High school' : 'University', off: () => setLevelFilter('') });
   if (formatFilter) chips.push({ key: 'format', label: formatFilter === 'online' ? 'Online' : 'In person', off: () => setFormatFilter('') });
@@ -1121,7 +1112,8 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
   const pill = (max: number) => (
     <SearchPill
       search={searchQuery} onSearch={setSearchQuery}
-      continent={continentKey} continentLabels={CONTINENT_LABELS} onContinent={changeContinent}
+      continents={continents} continentLabels={CONTINENT_LABELS} onToggleContinent={toggleContinent}
+      onRange={pickRange} resultCount={loading ? null : total} onOpenChange={setPillOpen}
       nearCountry={userCountry} nearCode={userCode} nearActive={nearActive} onToggleNear={toggleNear}
       chosenCountryNames={chosenFacets.map(c => c.name)}
       dateFilter={dateFilter} dateFrom={dateFrom} dateTo={dateTo}
@@ -1136,7 +1128,7 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
       countrySuggestions={countrySuggestions}
       conferenceSuggestions={conferenceSuggestions}
       onPickCountry={pickCountry}
-      countryLimitReached={!continentKey && countryIds.length >= MAX_PLACE_COUNTRIES}
+      countryLimitReached={countryIds.length >= MAX_PLACE_COUNTRIES}
     />
   );
   const placeSwitch = (
@@ -1191,7 +1183,6 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
             <ExploreHero items={heroItems} isOpen={heroIsOpen} onOpen={heroOpen} />
             <div className="gx-wrap gx-bar">
               {pill(920)}
-              <CrispButton tone="forest" size={48} href="/conferences/new" className="gx-list"><Plus size={18} strokeWidth={2.6} aria-hidden /> List your conference</CrispButton>
             </div>
             {phoneBar}
           </header>
@@ -1200,7 +1191,7 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
         {chips.length > 0 && (
           <ul aria-label="Chosen filters" className="gx-wrap gv-place-chips">
             {chips.map(c => <li key={c.key}><PlaceChip label={c.label} icon={c.icon} onRemove={c.off} /></li>)}
-            <li><button type="button" onClick={clearFilters} className="gv-place-clear focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] rounded">Clear all</button></li>
+            <li><CrispButton tone="line" size={40} onClick={clearFilters}>Clear all</CrispButton></li>
           </ul>
         )}
 
@@ -1216,7 +1207,12 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
               {(home || hasActiveFilters) && (
                 <div className="gx-head2">
                   <h2>{loading ? 'Conferences' : `${total.toLocaleString('en-GB')} ${conferenceWord}`}</h2>
-                  {home && <CrispButton tone="line" size={36} href={allHref}>See all</CrispButton>}
+                  {home && (
+                    <span className="gx-head-acts">
+                      <CrispButton tone="forest" size={36} href="/conferences/new" style={{ padding: '0 22px' }}><Plus size={16} strokeWidth={2.8} aria-hidden /> List conference</CrispButton>
+                      <CrispButton tone="line" size={36} href={allHref}>See all</CrispButton>
+                    </span>
+                  )}
                 </div>
               )}
               {loading ? (
@@ -1296,10 +1292,10 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
               <section aria-label="Open roles" className="gx-side">
                 <div className="gx-head2">
                   <h2>{jobTotal ? `${jobTotal} open ${jobTotal === 1 ? 'role' : 'roles'}` : 'Open roles'}</h2>
-                  <CrispButton tone="line" size={36} href="/jobs">See all</CrispButton>
+                  <CrispButton tone="line" size={36} href="/explore/jobs">See all</CrispButton>
                 </div>
                 <OpenRoles jobs={jobs?.items ?? null} limit={9} />
-                <CrispButton tone="line" size={50} href="/jobs" className="gx-end">{jobTotal ? `See all ${jobTotal} roles` : 'See all roles'}</CrispButton>
+                <CrispButton tone="line" size={50} href="/explore/jobs" className="gx-end">{jobTotal ? `See all ${jobTotal} roles` : 'See all roles'}</CrispButton>
               </section>
             )}
           </div>
@@ -1322,7 +1318,7 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
           values={filterValues} set={setFilters} onClear={clearFilters} onClose={() => setFiltersOpen(false)}
           resultCount={total} continentLabels={CONTINENT_LABELS} countries={placeCountries} cities={cityOptions}
           counts={filterCounts} committees={committeeIndex} committeesFailed={committeesFailed} facetsFailed={facetsFailed}
-          dateTabs={dateTabs} sort={dateSort} onSort={setDateSort}
+          dateTabs={dateTabs} from={thisWeek ? '' : dateFrom} to={thisWeek ? '' : dateTo} onRange={pickRange} countryLimit={MAX_PLACE_COUNTRIES} sort={dateSort} onSort={setDateSort}
         />
       )}
 

@@ -10,8 +10,8 @@ import { cleanFilters } from '@/lib/jobBoard';
 import { readJobShare } from '@/lib/jobShare';
 import { jobOgImageUrl } from '@/lib/ogVersion';
 import { warmOgImage } from '@/lib/ogWarm';
-import JobBoardClient from './JobBoardClient';
-import { jobFiltersOf, paramSource, readJobQuery } from './jobQuery';
+import JobBoardClient from '../../jobs/JobBoardClient';
+import { jobFiltersOf, paramSource, readJobQuery } from '../../jobs/jobQuery';
 
 // /jobs, the Job Board (docs/conferences/job-board.md). The first page of
 // job_board() for the filters in the URL is read HERE, signed out, so the
@@ -25,7 +25,7 @@ const SIZE = { width: 1200, height: 630 };
 const BOARD: Metadata = pageMetadata({
   title: 'MUN Job Board: Chair, Secretariat and Staff Roles',
   description: 'Open chair, secretariat and staff roles at Model UN conferences worldwide. Apply in minutes with your Gavelling profile.',
-  path: '/jobs',
+  path: '/explore/jobs',
   image: 'https://gavelling.com/og/jobs.jpg?v=1',
   imageAlt: 'MUN Job Board: chair, secretariat and staff roles',
   imageSize: SIZE,
@@ -47,11 +47,11 @@ export async function generateMetadata({ searchParams }: {
       title: name,
       description: `${name}. Read the role and apply on the MUN Job Board.`,
       // Its own og:url: preview apps keep one picture per og:url, so /jobs here would show the board's.
-      path: `/jobs?listing=${listing}`,
+      path: `/explore/jobs?listing=${listing}`,
       image, imageAlt: name, imageSize: SIZE,
     }),
     // Search engines still file every listing under the board.
-    alternates: { canonical: absoluteUrl('/jobs') },
+    alternates: { canonical: absoluteUrl('/explore/jobs') },
   };
 }
 

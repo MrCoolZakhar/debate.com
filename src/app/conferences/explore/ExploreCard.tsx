@@ -2,7 +2,8 @@
 
 // ── Explore's conference card and phone row (Peter's Round 4, 22 Dec 2026) ──
 //
-// A white card (Peter, 23 Dec 2026: "they don't feel like cards anymore"): the
+// No white ground: one dark line round the photo and the words together, gold for a
+// Spotlight (Christian, 27 Dec 2026, over Peter's white card of 23 Dec): the
 // photo on top with the logo on its lower right edge, then the name over two
 // columns: place and dates on the left, the price (or the delegates expected)
 // and Apply on the right ("lots of rows of things that could be columns", 23 Dec
@@ -49,11 +50,11 @@ export function placeOf(c: { city?: string | null; country?: string | null }): s
 }
 
 export const EXPLORE_CARD_CSS = `
-.gx-card { position: relative; display: flex; flex-direction: column; height: 100%; color: #1C1410; text-decoration: none; font-family: var(--font-brand), sans-serif; border-radius: 20px; background: #FFFFFF; box-shadow: 0 1px 2px rgba(60,44,20,0.10), 0 10px 24px -12px rgba(60,44,20,0.26); transition: transform 180ms ease, box-shadow 180ms ease; }
-.gx-card:hover { transform: translateY(-3px); box-shadow: 0 2px 4px rgba(60,44,20,0.10), 0 20px 34px -14px rgba(60,44,20,0.36); }
+.gx-card { position: relative; display: flex; flex-direction: column; height: 100%; color: #1C1410; text-decoration: none; font-family: var(--font-brand), sans-serif; border-radius: 20px; box-shadow: 0 0 0 1.5px #1C1410; transition: transform 180ms ease, box-shadow 180ms ease; }
+.gx-card:hover { transform: translateY(-3px); box-shadow: 0 0 0 2.5px #1C1410; }
 .gx-card:focus-visible { outline: 3px solid #1B3828; outline-offset: 3px; }
-.gx-card.is-spot { box-shadow: 0 0 0 3px #EED98A, 0 14px 30px -10px rgba(182,135,31,0.5); }
-.gx-photo { position: relative; aspect-ratio: 2 / 1; flex: none; }
+.gx-card.is-spot { box-shadow: 0 0 0 3px #E0B94A, 0 0 22px 2px rgba(224,185,74,0.45); }
+.gx-photo { position: relative; aspect-ratio: 5 / 2; flex: none; }
 .gx-photo-in { position: absolute; inset: 0; border-radius: 20px 20px 0 0; overflow: hidden; }
 .gx-photo-in img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .gx-logo { position: absolute; right: 12px; bottom: -12px; }
@@ -70,7 +71,7 @@ export const EXPLORE_CARD_CSS = `
 .gx-card:hover .gx-go:not(.is-done) { background: #F3E3A1; }
 @media (max-width: 639px) {
   .gx-card { flex-direction: row; gap: 12px; padding: 8px; height: auto; }
-  .gx-card.is-spot { box-shadow: 0 0 0 2px #EED98A, 0 8px 20px -10px rgba(182,135,31,0.5); }
+  .gx-card.is-spot { box-shadow: 0 0 0 2.5px #E0B94A, 0 0 14px 1px rgba(224,185,74,0.4); }
   .gx-photo { width: 92px; min-height: 76px; aspect-ratio: auto; align-self: stretch; }
   .gx-photo-in { border-radius: 13px; }
   .gx-logo { right: -6px; bottom: 2px; }

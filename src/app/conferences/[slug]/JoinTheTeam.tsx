@@ -209,7 +209,7 @@ function TeamCard({ card, link }: { card: JobCard; link: { url: string | null; p
   // it lands, a premium listing reads as a Gavelling one and links to /jobs.
   const outside = jobAppliesOutside({ kind: card.kind, premium_apply: link?.premiumApply ?? null });
   const outsideUrl = outside ? link?.url ?? null : null;
-  const href = `/jobs?listing=${encodeURIComponent(card.id)}`;
+  const href = `/explore/jobs?listing=${encodeURIComponent(card.id)}`;
   const conf = card.conference;
   const dates = conf.start_date ? formatConferenceDates(conf.start_date, conf.end_date, { style: 'dmy-end-year' }) : DATES_TO_BE_DECIDED;
   const roleLabel = JOB_ROLE_LABEL[card.role] ?? 'Role';

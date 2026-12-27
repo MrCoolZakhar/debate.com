@@ -18,7 +18,7 @@ On 22 Dec 2026 Peter asked for a **fresh visual direction** and approved Round 4
 - The chair console and the delegate phone keep their layout.
 
 **He hates**
-- Forest-green bands or cards; white fades over photos; empty bands and half-empty cards.
+- Forest-green bands or cards; white fades over photos (the homepage hero is the exception: its foot fades into the page so people scroll, Christian, 27 Dec 2026); empty bands and half-empty cards.
 - Icons inside rounded square tiles; native emoji; count or status pills; status dots.
 - All-capitals or serif headings; captions under titles; rows of three short phrases.
 - Dense tables and rows split only by hairlines.
@@ -29,7 +29,7 @@ On 22 Dec 2026 Peter asked for a **fresh visual direction** and approved Round 4
 
 ## Always
 - **Names are never cut off.** No `truncate`, ellipsis or `line-clamp` on a person, committee, country, delegation, conference or email. Two rows instead: the short form big, the full name smaller beneath, wrapping. Use `SeatName` and `committeeDisplayName`. A country's usual short form ("USA") may stand alone.
-- **Explore cards are compact** (Peter, 23 Dec 2026: "lots of rows of things that could be columns"): a 2:1 photo, the name, then two lines of two columns (place and price, dates and Apply), four across beside the open roles. No View button: the whole card is the link.
+- **Explore cards** (Christian, 27 Dec 2026, over the white card of 23 Dec): no white ground, one dark line round the photo and the words together, gold for a Spotlight. A 5:2 photo, the name, then two lines of two columns (place and price, dates and Apply). Three a row on `/explore`, four on `/explore/conferences`, on every desktop size. No View button: the whole card is the link.
 - A country name has its flag beside it, a committee its round logo. Circles use `CircleFlag` / `SeatCircleFlag`, rectangles `getFlagUrl`; never mix them.
 - A person's avatar opens their public MUN CV (`ProfileLink`, `CvAvatar`).
 - Delegations list advisors first, then head delegates, then delegates.

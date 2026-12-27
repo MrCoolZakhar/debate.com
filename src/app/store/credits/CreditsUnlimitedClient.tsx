@@ -38,7 +38,7 @@ import { isUnlimited, useUnlimitedStatus } from '@/lib/unlimitedStatus';
 import { useMySubscription } from '@/lib/mySubscription';
 import { useLifetimeOffer } from '@/lib/lifetimeOffer';
 
-const JOBS_ROUTE = '/jobs';
+const JOBS_ROUTE = '/explore/jobs';
 
 // The lists from the old subscription page, kept in step with BENEFITS in the Unlimited pop-up.
 const INCLUDED: { label: string; href?: string; soon?: boolean }[] = [

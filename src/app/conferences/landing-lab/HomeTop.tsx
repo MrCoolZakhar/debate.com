@@ -87,7 +87,7 @@ export function PromotedCard({ conf, promoted, applied, member, onOpen, priority
       )}
       <span className="absolute flex items-end justify-between" style={{ left: 18, right: 14, bottom: 14, gap: 10 }}>
         <span style={{ minWidth: 0, textShadow: '0 1px 8px rgba(0,0,0,0.45)' }}>
-          <span style={{ display: 'block', fontSize: 'clamp(18px, 1.65vw, 25px)', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.1, overflowWrap: 'anywhere' }}>
+          <span style={{ display: 'block', fontSize: 'clamp(18px, 1.5vw, 25px)', fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.1, overflowWrap: 'anywhere' }}>
             {conferenceAcronymLabel(conf)}
             {conf.is_verified && <VerifiedCheck verified size={19} noTooltip style={{ marginLeft: 7, verticalAlign: '-2px' }} />}
           </span>

@@ -84,7 +84,7 @@ export default function PublishModal({
       )}
     >
       <p style={{ margin: 0, padding: '0 6px 8px', fontSize: 14.5, lineHeight: 1.55, color: '#5A5046' }}>
-        Your conference will appear publicly on gavelling.com/conferences/explore and delegates will be able to apply
+        Your conference will appear publicly on gavelling.com/explore/conferences and delegates will be able to apply
       </p>
       {publishError && (
         <p role="alert" style={{ margin: 0, padding: '0 6px 8px', fontSize: 14, color: RED }}>{publishError}</p>

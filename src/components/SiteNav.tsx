@@ -69,14 +69,14 @@ function navWord(words: { en: string }, language: string, more?: string): string
 }
 
 /** SESSIONS lights on every sessions path (isSessionsPath), CREATE on the
- *  chooser and the creator under it, EXPLORE on /explore and /conferences/explore
+ *  chooser and the creator under it, EXPLORE on /explore and /explore/conferences
  *  (owner, 12 Oct 2026: it stayed lit on a conference's own page; a
  *  conference page, /conferences/all and /conferences/in/* light nothing),
  *  and on the open roles at /jobs, GAMES on /munillion and under it, STORE on /store and /store/credits,
  *  CONTACT on /contact only. */
 function isExplorePath(pathname: string): boolean {
-  return pathname === '/explore' || pathname === '/conferences/explore' || pathname.startsWith('/conferences/explore/')
-    || pathname === '/jobs' || pathname.startsWith('/jobs/');
+  return pathname === '/explore' || pathname === '/explore/conferences' || pathname.startsWith('/explore/conferences/')
+    || pathname === '/explore/jobs' || pathname.startsWith('/explore/jobs/');
 }
 
 function isNavLinkActive(pathname: string | null, href: string | null): boolean {

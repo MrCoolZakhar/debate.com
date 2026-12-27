@@ -108,7 +108,7 @@ export default function Article() {
         <p>
           <Link href="/conferences/worldmun">Harvard WorldMUN 2027</Link> (Riga, Latvia, 14 to 18 March 2027) had Assistant
           Chair applications open on Gavelling until 23 November, for all ten committees (applications closed on 23
-          November). Every one of them was listed on the <Link href="/jobs">Job Board</Link>.
+          November). Every one of them was listed on the <Link href="/explore/jobs">Job Board</Link>.
         </p>
         <Figure
           src={`${IMG}/worldmun-apply.jpg`}

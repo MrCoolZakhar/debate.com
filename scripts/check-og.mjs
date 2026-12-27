@@ -64,7 +64,7 @@ const ROUTES = [
   { path: '/create/sessions' },
   { path: '/join' },
   { path: '/explore' },
-  { path: '/jobs' },
+  { path: '/explore/jobs' },
   { path: '/organisers' },
   { path: '/guides' },
   { path: '/conferences/new' },

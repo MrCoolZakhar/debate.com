@@ -15,7 +15,7 @@ import Loader from '@/components/Loader';
 
 // The two Explore pages (Christian, 23 Dec 2026), one shell:
 //   /explore               the opening page: the banner, twelve conferences taking applications, the open roles
-//   /conferences/explore   All Conferences: the whole list with every filter in its address
+//   /explore/conferences   All Conferences: the whole list with every filter in its address
 // The browse grid (ConferencesExploreClient) renders
 // client-side (useSearchParams), so in production its raw HTML is only the
 // Suspense fallback. Everything a crawler needs is therefore rendered HERE, on
@@ -41,7 +41,7 @@ function seasonLabel(now = new Date()): string {
 }
 
 export type ExploreMode = 'home' | 'all';
-export const EXPLORE_PATH: Record<ExploreMode, string> = { home: '/explore', all: '/conferences/explore' };
+export const EXPLORE_PATH: Record<ExploreMode, string> = { home: '/explore', all: '/explore/conferences' };
 
 export async function exploreMetadata(mode: ExploreMode): Promise<Metadata> {
   const { upcoming } = await load();
@@ -202,7 +202,7 @@ export default async function ExploreShell({ mode }: { mode: ExploreMode }) {
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Home', item: SITE_URL },
       { '@type': 'ListItem', position: 2, name: 'Explore conferences', item: `${SITE_URL}/explore` },
-      ...(mode === 'all' ? [{ '@type': 'ListItem', position: 3, name: 'All conferences', item: `${SITE_URL}/conferences/explore` }] : []),
+      ...(mode === 'all' ? [{ '@type': 'ListItem', position: 3, name: 'All conferences', item: `${SITE_URL}/explore/conferences` }] : []),
     ],
   };
 

@@ -1,8 +1,9 @@
 'use client';
 
 // The lower half of the homepage (Peter's pick, 23 Dec 2026): one wall of what is on.
-// Conferences near the visitor, an open role, today's guide, the premium guide, this month's
-// update and the MUN CV, each a tile with its own picture. It took the place of the numbers
+// Conferences near the visitor, today's guide, the Job Board with one open role, Unlimited, the
+// premium guide, this month's update and the MUN CV, each a tile with its own picture (the order
+// and the buttons: Christian, 27 Dec 2026). It took the place of the numbers
 // strip, the Job Board band, Learn MUN, the role carousel, the near-you row and the two
 // "What is" cards. Every tile is one link, and all of it is in the server's HTML.
 
@@ -11,12 +12,14 @@ import Image from 'next/image';
 import IntentLink from '@/app/conferences/IntentLink';
 import AwardMedal from '@/components/AwardMedal';
 import { PHOTOS, type PhotoId } from '@/components/blog/photos';
-import { CircleFlag } from '@/components/CircleFlag';
 import CrispButton from '@/components/CrispButton';
 import { LogoDisc } from '@/components/LogoDisc';
 import { conferenceAcronymLabel } from '@/lib/conferenceLabels';
 import type { JobCard } from '@/lib/jobBoard';
 import { conferenceImageSrc } from '@/lib/listingImage';
+import { unlimitedPricing } from '@/lib/payments';
+import { openUnlimitedPopup } from '@/lib/purchasePopup';
+import { isUnlimited, useUnlimitedStatus } from '@/lib/unlimitedStatus';
 import { useGuideAccessMap } from '@/lib/useGuideAccess';
 import { shortDates } from './HomeTop';
 import { SANS, type LabConference } from './shared';
@@ -74,12 +77,14 @@ function ConferenceTile({ c, area, big = false, onOpen }: { c: LabConference; ar
   );
 }
 
-export default function HomeWall({ conferences, near, countries, jobs, guides, onOpenConference }: {
-  /** Every conference the page holds, for the flags. */
-  conferences: LabConference[];
+/** The whole tile opens its main address; the buttons sit above that link. */
+function TileLink({ href, label }: { href: string; label: string }) {
+  return <IntentLink href={href} className="hw-cover" aria-label={label} tabIndex={-1} aria-hidden="true" />;
+}
+
+export default function HomeWall({ near, jobs, guides, onOpenConference }: {
   /** The nearest first, Spotlights leading. */
   near: LabConference[];
-  countries: number | null;
   jobs: JobCard[];
   guides: HomeGuide[];
   onOpenConference: (id: string) => void;
@@ -95,18 +100,16 @@ export default function HomeWall({ conferences, near, countries, jobs, guides, o
       return true;
     }).slice(0, 3);
   }, [near]);
-  const flags = useMemo(() => {
-    const n = new Map<string, number>();
-    for (const c of conferences) if (c.country) n.set(c.country, (n.get(c.country) ?? 0) + 1);
-    return [...n].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 6).map(x => x[0]);
-  }, [conferences]);
   const job = jobs.find(j => j.promoted) ?? jobs[0] ?? null;
+  /** Conferences recruiting now, for the Job Board tile. */
+  const hiring = [...new Map(jobs.filter(j => j.id !== job?.id && j.conference.logo_url).map(j => [j.conference.logo_url, j])).values()].slice(0, 3);
   const jobAt = job?.conference.short || job?.conference.name || 'A conference';
   const guide = guides.find(g => !g.premium && !g.update) ?? null;
   const update = guides.find(g => g.update) ?? null;
   const premium = guides.find(g => g.premium) ?? null;
   const access = useGuideAccessMap(premium ? [premium.slug] : []);
   const owned = !!premium && !!access[premium.slug]?.can_read;
+  const member = isUnlimited(useUnlimitedStatus());
 
   return (
     <section className="hw" aria-label="What is on">
@@ -114,91 +117,110 @@ export default function HomeWall({ conferences, near, countries, jobs, guides, o
       <div className="hw-grid">
         {picks[0] && <ConferenceTile c={picks[0]} area="a" big onOpen={onOpenConference} />}
 
-        {job ? (
-          <IntentLink href={`/jobs?listing=${encodeURIComponent(job.id)}`} className="hw-t hw-white" style={{ gridArea: 'b' }}>
-            <span className="hw-in">
-              <b className="hw-h">{jobAt} needs {NEEDS[job.role] ?? 'people'}</b>
-              <span className="hw-u">See the role</span>
-            </span>
-            <LogoDisc src={job.conference.logo_url} alt="" size={150} fallbackText={jobAt.slice(0, 3).toUpperCase()} className="hw-joblogo" />
-          </IntentLink>
-        ) : (
-          <IntentLink href="/jobs" className="hw-t hw-white" style={{ gridArea: 'b' }}>
-            <span className="hw-in"><b className="hw-h">Want to chair?</b><span className="hw-u">See open roles</span></span>
-          </IntentLink>
-        )}
-
-        <IntentLink href="/explore" className="hw-t hw-gold" style={{ gridArea: 'c' }}>
-          <span className="hw-in">
-            <b className="hw-num">{countries ?? ''}</b>
-            <b className="hw-h2">countries on Gavelling</b>
-            <span className="hw-flags">{flags.map(f => <CircleFlag key={f} country={f} size={38} decorative />)}</span>
-            <span className="hw-u hw-low">See every conference</span>
-          </span>
-        </IntentLink>
-
         {guide && (
-          <a href={`/blog/${guide.slug}`} className="hw-t hw-pic" style={{ gridArea: 'd' }}>
+          <div className="hw-t hw-pic" style={{ gridArea: 'd' }}>
             {guide.photo && <Image src={PHOTOS[guide.photo].src} alt={PHOTOS[guide.photo].alt} fill sizes="(min-width: 1024px) 60vw, 100vw" loading="lazy" className="hw-img" />}
             <span className="hw-shade hw-deep" />
             {guide.photo && <span className="hw-credit">Photo: {PHOTOS[guide.photo].author}, {PHOTOS[guide.photo].license}</span>}
+            <TileLink href={`/blog/${guide.slug}`} label={guide.title} />
             <span className="hw-foot hw-col">
               <b className="hw-place">{shortTitle(guide.homeTitle ?? guide.title)}</b>
-              <span className="hw-u" style={{ color: '#EED98A' }}>Read the guide</span>
+              <span className="hw-btns">
+                <CrispButton size={46} href={`/blog/${guide.slug}`}>Read the guide</CrispButton>
+                <CrispButton size={46} tone="line" href="/guides">Unlock all guides</CrispButton>
+              </span>
             </span>
-          </a>
+          </div>
+        )}
+
+        <div className="hw-t hw-white" style={{ gridArea: 'j' }}>
+          <TileLink href="/explore/jobs" label="View the job board" />
+          <span className="hw-in">
+            <b className="hw-h">Looking for chair opportunities?</b>
+            <CrispButton size={46} tone="forest" href="/explore/jobs" className="hw-b">View job board</CrispButton>
+            {hiring.length > 1 && <span className="hw-hiring">{hiring.map(j => <LogoDisc key={j.id} src={j.conference.logo_url} alt="" size={58} fallbackText={(j.conference.short || j.conference.name || '').slice(0, 3).toUpperCase()} style={{ border: '3px solid #fff', boxSizing: 'border-box' }} />)}</span>}
+          </span>
+        </div>
+
+        {job && (
+          <div className="hw-t hw-white" style={{ gridArea: 'k' }}>
+            <TileLink href={`/explore/jobs?listing=${encodeURIComponent(job.id)}`} label={`${jobAt} needs ${NEEDS[job.role] ?? 'people'}`} />
+            <LogoDisc src={job.conference.logo_url} alt="" size={150} fallbackText={jobAt.slice(0, 3).toUpperCase()} className="hw-joblogo" />
+            <span className="hw-in">
+              <b className="hw-h">{jobAt} needs {NEEDS[job.role] ?? 'people'}</b>
+              <CrispButton size={46} href={`/explore/jobs?listing=${encodeURIComponent(job.id)}`} className="hw-b">See the role</CrispButton>
+            </span>
+          </div>
         )}
 
         {picks[1] && <ConferenceTile c={picks[1]} area="e" onOpen={onOpenConference} />}
 
-        {premium && (
-          <a href={`/guides/${premium.slug}`} className="hw-t hw-white hw-wide" style={{ gridArea: 's' }}>
+        <div className="hw-mid" style={{ gridArea: 'm' }}>
+          {/* Someone who already has Unlimited sees the marketing side of the Store in its place. */}
+          <div className="hw-t hw-gold">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={premium.slug === 'sponsorship-playbook' ? '/onboarding/handshake-01.webp' : premium.cover ?? '/landing/organiser-desk.webp'} alt="" loading="lazy" className="hw-cut" />
+            <img src={member ? '/store/email-packs.jpg' : '/onboarding/globe-01.webp'} alt="" loading="lazy" className="hw-cut" />
             <span className="hw-in hw-half">
-              <b className="hw-h">{premium.homeTitle ?? premium.title}</b>
-              <span className="hw-go">{owned ? 'Read the guide' : 'Unlock the guide'}</span>
+              <b className="hw-h">{member ? 'Get your conference seen' : `Unlock Gavelling Unlimited for $${unlimitedPricing(null).monthly} a month`}</b>
+              {member
+                ? <CrispButton size={46} tone="forest" href="/store?pick=marketing" className="hw-b">See marketing packs</CrispButton>
+                : <CrispButton size={46} tone="forest" onClick={() => openUnlimitedPopup()} className="hw-b">Go Unlimited</CrispButton>}
             </span>
-          </a>
-        )}
+          </div>
 
-        <IntentLink href="/account/cv" className="hw-t hw-white" style={{ gridArea: 'f' }}>
+          {premium && (
+            <div className="hw-t hw-white">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={premium.slug === 'sponsorship-playbook' ? '/onboarding/handshake-01.webp' : premium.cover ?? '/landing/organiser-desk.webp'} alt="" loading="lazy" className="hw-cut is-left" />
+              <TileLink href={`/guides/${premium.slug}`} label={premium.title} />
+              <span className="hw-in hw-half is-right">
+                <b className="hw-h">{premium.homeTitle ?? premium.title}</b>
+                <CrispButton size={46} href={`/guides/${premium.slug}`} className="hw-b">{owned ? 'Read the guide' : 'Unlock the guide'}</CrispButton>
+              </span>
+            </div>
+          )}
+
+          {update?.update && (
+            <div className="hw-t hw-forest">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={update.update.image} alt="" loading="lazy" decoding="async" className="hw-cut" />
+              <TileLink href={`/blog/${update.slug}`} label={update.title} />
+              <span className="hw-in hw-half">
+                <b className="hw-h">New on Gavelling</b>
+                <CrispButton size={46} href={`/blog/${update.slug}`} className="hw-b">See the latest</CrispButton>
+              </span>
+            </div>
+          )}
+        </div>
+
+        <div className="hw-t hw-white" style={{ gridArea: 'f' }}>
+          <TileLink href="/account/cv" label="Your MUN CV" />
           <span className="hw-in">
             <AwardMedal size={76} />
-            <b className="hw-h" style={{ marginTop: 10 }}>Won something?</b>
-            <span className="hw-u">Add it to your CV</span>
+            <b className="hw-h" style={{ marginTop: 10 }}>Attended a conference?<br />Won something?</b>
+            <CrispButton size={46} href="/account/cv" className="hw-b">Add it to your CV</CrispButton>
           </span>
-        </IntentLink>
+        </div>
 
         {picks[2] && <ConferenceTile c={picks[2]} area="g" onOpen={onOpenConference} />}
 
-        {update?.update && (
-          <a href={`/blog/${update.slug}`} className="hw-t hw-forest hw-wide" style={{ gridArea: 'u' }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={update.update.image} alt="" loading="lazy" decoding="async" className="hw-cut" />
-            <span className="hw-in hw-half">
-              <b className="hw-h">New on Gavelling</b>
-              <span className="hw-u">{update.update.label}</span>
-            </span>
-          </a>
-        )}
-
-        <IntentLink href="/blog/mun-for-beginners" className="hw-t hw-white" style={{ gridArea: 'n' }}>
+        <div className="hw-t hw-white" style={{ gridArea: 'n' }}>
+          <TileLink href="/blog/mun-for-beginners" label="What is Model United Nations?" />
           <span className="hw-in">
             <h2 className="hw-h">What is Model United Nations?</h2>
             <span className="hw-p">Students play countries, debate the world&rsquo;s problems and write a resolution together. No experience needed</span>
-            <span className="hw-u">Your first conference</span>
+            <CrispButton size={46} tone="line" href="/blog/mun-for-beginners" className="hw-b">Your first conference</CrispButton>
           </span>
-        </IntentLink>
+        </div>
       </div>
-      <div className="hw-all"><CrispButton tone="line" size={52} href="/conferences/explore">See every conference</CrispButton></div>
+      <div className="hw-all"><CrispButton tone="line" size={52} href="/explore/conferences">See every conference</CrispButton></div>
     </section>
   );
 }
 
 const CSS = `
 .hw{padding:18px 8px 44px;font-family:${SANS};color:#1C1410}
-.hw-grid{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(186px,auto);grid-template-areas:"a a" "a a" "b c" "d e" "d g" "s s" "f n" "u u"}
+.hw-grid{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(186px,auto);grid-template-areas:"a a" "a a" "d d" "d d" "j k" "e g" "m m" "f f" "n n"}
 .hw-t{position:relative;display:block;overflow:hidden;border-radius:20px;color:inherit;text-decoration:none;box-shadow:0 1px 2px rgba(90,67,32,.08),0 14px 30px -18px rgba(90,67,32,.4)}
 .hw-t:focus{outline:none}.hw-t:focus-visible{outline:3px solid #1B3828;outline-offset:3px}
 .hw-white{background:#fff}.hw-gold{background:#EED98A}
@@ -219,37 +241,35 @@ const CSS = `
 .hw-big .hw-place{font-size:30px;letter-spacing:-.035em}.hw-big .hw-sub{font-size:16px}
 .hw-in{position:relative;display:flex;flex-direction:column;align-items:flex-start;padding:16px;height:100%;box-sizing:border-box}
 .hw-h{margin:0;font-size:18px;font-weight:800;letter-spacing:-.02em;line-height:1.18;overflow-wrap:anywhere;text-wrap:balance}
-.hw-h2{font-size:16px;font-weight:700;line-height:1.2;margin-top:2px}
 .hw-p{margin-top:8px;font-size:14px;line-height:1.45;color:#5C5248}
-.hw-u{margin-top:9px;font-size:15px;font-weight:700;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}
-.hw-col .hw-u{margin-top:0}
-.hw-low{display:none}
-.hw-num{font-size:52px;font-weight:900;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}
-.hw-flags{display:flex;margin-top:14px}
-.hw-flags>*{margin-left:-14px;box-shadow:0 0 0 2px #EED98A;border-radius:50%}.hw-flags>*:first-child{margin-left:0}
+.hw-cover{position:absolute;inset:0;z-index:1}
+.hw-in,.hw-foot{pointer-events:none}.hw-in>a,.hw-in>button,.hw-btns>*{pointer-events:auto}
+.hw-b{margin-top:14px;flex:none}
+.hw-in,.hw-col{z-index:2}
+.hw-btns{display:flex;flex-wrap:wrap;gap:10px}
+.hw-hiring{display:none}.hw-hiring>*{margin-left:-12px}.hw-hiring>*:first-child{margin-left:0}
+.hw-mid{display:grid;gap:10px;grid-auto-rows:minmax(150px,auto)}
 .hw-joblogo{position:absolute!important;right:-22px;bottom:-26px;transform:scale(.66);transform-origin:100% 100%}
-.hw-half{width:60%}
+.hw-half{width:60%;justify-content:center}.hw-half.is-right{margin-left:40%;padding-left:22px}
 .hw-cut{position:absolute;right:0;top:0;width:44%;height:100%;object-fit:cover;clip-path:polygon(18% 0,100% 0,100% 100%,0 100%)}
-.hw-go{margin-top:14px;display:inline-flex;align-items:center;height:46px;padding:0 18px;border-radius:13px;background:#EED98A;font-size:15.5px;font-weight:700;white-space:nowrap;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(120,88,10,.22),0 1px 2px rgba(90,66,10,.28)}
+.hw-cut.is-left{right:auto;left:0;width:40%;clip-path:polygon(0 0,100% 0,82% 100%,0 100%)}
 .hw-all{display:flex;justify-content:center;margin-top:22px}
 @media (min-width:1024px){
   .hw{padding:32px 16px 64px}
-  .hw-grid{gap:16px;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(clamp(236px,19.6vw,340px),auto);grid-template-areas:"a a b d" "a a c d" "e s s f" "g u u n"}
+  .hw-grid{gap:16px;grid-template-columns:repeat(4,minmax(0,1fr));grid-auto-rows:minmax(clamp(236px,19.6vw,340px),auto);grid-template-areas:"a a d j" "a a d k" "e m m f" "g m m n"}
   .hw-t{border-radius:24px}
   .hw-in{padding:26px}
   .hw-foot{left:26px;right:22px;bottom:24px;gap:18px}
   .hw-place{font-size:clamp(23px,1.95vw,32px)}.hw-sub{font-size:16px}
   .hw-big .hw-place{font-size:clamp(38px,3.3vw,58px)}.hw-big .hw-sub{font-size:19px;margin-top:6px}
   .hw-h{font-size:clamp(22px,1.8vw,30px)}
-  .hw-h2{font-size:clamp(19px,1.55vw,25px)}
   .hw-p{font-size:clamp(15px,1.15vw,18px)}
-  .hw-u{font-size:16px;margin-top:12px}
-  .hw-num{font-size:clamp(66px,5.6vw,96px)}
-  .hw-low{display:inline;margin-top:auto}
-  .hw-flags{margin-top:16px}
+  .hw-b{margin-top:18px}
+  .hw-hiring{display:flex;margin-top:auto}
+  .hw-mid{gap:16px;grid-auto-rows:minmax(0,1fr)}
+  .hw-mid .hw-in{padding:18px 26px}.hw-mid .hw-half.is-right{padding-left:8px}.hw-mid .hw-b{margin-top:14px}
   .hw-joblogo{right:-24px;bottom:-34px;transform:none}
-  .hw-half{width:56%}
-  .hw-go{height:52px;margin-top:22px;padding:0 22px;font-size:16.5px;border-radius:15px}
+  .hw-half{width:58%}.hw-half.is-right{margin-left:44%;width:56%}
   .hw-all{margin-top:30px}
 }
 @media (prefers-reduced-motion:reduce){.hw-img{transition:none}.hw-pic:hover .hw-img{transform:none}}

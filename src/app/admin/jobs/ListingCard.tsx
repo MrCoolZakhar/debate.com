@@ -147,7 +147,7 @@ export default function ListingCard({ listing: l, onChanged, onEdit }: { listing
 
         {/* Actions */}
         <div className="flex gap-2 flex-wrap" style={{ flex: '0 1 auto', maxWidth: 330, justifyContent: 'flex-end' }}>
-          <SoftButton icon={ExternalLink} href={`/jobs?listing=${encodeURIComponent(l.id)}`}>View</SoftButton>
+          <SoftButton icon={ExternalLink} href={`/explore/jobs?listing=${encodeURIComponent(l.id)}`}>View</SoftButton>
           {l.hidden_at
             ? <SoftButton icon={Eye} onClick={() => void hide(false)} busy={busy}>Unhide</SoftButton>
             : <SoftButton icon={EyeOff} onClick={() => setMode(mode === 'hide' ? null : 'hide')} danger>Hide</SoftButton>}

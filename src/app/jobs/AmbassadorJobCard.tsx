@@ -30,20 +30,26 @@ const CSS = `
 .gv-amb-txt h3{margin:0;font-size:19px;font-weight:800;line-height:1.25}
 .gv-amb-txt p{margin:0;font-size:14px;line-height:1.5;color:#F4D9D2}
 .gv-amb-txt small{font-size:12.5px;font-weight:700;color:#EED98A}
+.gv-amb-card.is-compact{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 12px;margin:0 -4px 6px;padding:14px;border-radius:16px}
+.gv-amb-card.is-compact img{height:20px;align-self:center}
+.gv-amb-card.is-compact .gv-amb-txt{grid-column:1/-1;grid-row:2;gap:3px}
+.gv-amb-card.is-compact h3{font-size:16px}.gv-amb-card.is-compact p{font-size:13.5px;line-height:1.4}
+.gv-amb-card.is-compact .gv-amb-btn{grid-column:2;grid-row:1;min-height:38px;padding:0 15px;font-size:14px;border-radius:11px}
 .gv-amb-btn{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:0 22px;border-radius:13px;background:#EED98A;color:#1C1410;font-size:15px;font-weight:700;text-decoration:none;box-shadow:inset 0 1px 0 rgba(255,255,255,0.6),inset 0 -1px 0 rgba(120,88,10,0.22),0 1px 2px rgba(90,66,10,0.28)}
 .gv-amb-btn:focus{outline:none}
 .gv-amb-btn:focus-visible{outline:2px solid #FFF8EE;outline-offset:3px}
 `;
 
-export default function AmbassadorJobCard() {
+/** `compact` is the same card for a narrow column (Explore's open roles, Christian, 27 Dec 2026). */
+export default function AmbassadorJobCard({ compact = false }: { compact?: boolean }) {
   return (
-    <div className="gv-amb-card" role="note" aria-label="Gavelling Ambassador Applications">
+    <div className={`gv-amb-card${compact ? ' is-compact' : ''}`} role="note" aria-label="Gavelling Ambassador Applications">
       <style>{CSS}</style>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src="/gavelling-lockup.webp" alt="Gavelling" />
       <div className="gv-amb-txt">
-        <h3>Gavelling Ambassador Applications</h3>
-        <p>Help MUNers in your part of the world find, run and enjoy conferences on Gavelling. Free Unlimited, merch and a network from over 70 countries.</p>
+        <h3>{compact ? 'Ambassador Applications' : 'Gavelling Ambassador Applications'}</h3>
+        <p>{compact ? 'Free Unlimited, merch and a network from over 70 countries' : 'Help MUNers in your part of the world find, run and enjoy conferences on Gavelling. Free Unlimited, merch and a network from over 70 countries.'}</p>
         <small>Closes 15 January</small>
       </div>
       <Link href="/ambassadors/apply" className="gv-amb-btn">Apply<ArrowRight size={16} strokeWidth={2} aria-hidden /></Link>

@@ -15,7 +15,7 @@
 // range never breaks inside itself, and no native title tooltips: the tags
 // carry the site's HoverHint, the role icon only its aria-label.
 //
-// The card is a real <a href="/jobs?listing=<id>"> so the server-rendered list
+// The card is a real <a href="/explore/jobs?listing=<id>"> so the server-rendered list
 // is crawlable; `onSelect` takes the click in place on /jobs.
 
 // Hover, tap or focus prefetch, never on sight (Vercel cost, 3 Dec 2026).
@@ -166,7 +166,7 @@ export default function JobCard({
   href?: string;
 }) {
   const conf = card.conference;
-  const target = href ?? `/jobs?listing=${encodeURIComponent(card.id)}`;
+  const target = href ?? `/explore/jobs?listing=${encodeURIComponent(card.id)}`;
   // The last part is the date range, which never breaks inside itself.
   const meta = [
     conf.short || conf.name,
