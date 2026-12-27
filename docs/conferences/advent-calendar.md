@@ -60,3 +60,7 @@ On phones the card stage scrolls (the prize list sits under the card) and the re
 ## Open questions for the owners
 
 - What the later doors hold (days 2 to 24).
+
+## Gifts 6, 8 and 14 run to the end of the calendar (Christian, 27 Dec 2026)
+
+The credit discount (6), the credit to give away (8) and the 75% marketing sale (14) end at 06:00 UTC on 1 January 2027, with the calendar. Migration `advent_gifts_6_8_14_until_new_year`: discounts already won were extended, unsent gift credits came back, and people who opened 6 or 8 on 25 to 27 December got the real gift. Gift 15 (WorldMUN) ended on 24 December; one-day gifts stay ended.

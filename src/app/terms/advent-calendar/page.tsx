@@ -84,7 +84,7 @@ export default function AdventCalendarTermsPage() {
           <li>
             Each gift opens at 06:00 UTC on its own date, for everyone in the world at once. Each account can open every gift once. A gift you did not open on its date
             stays open for you until the calendar closes at 06:00 UTC on 1 January 2027. No new gift comes out after 24
-            December, and gifts 6, 8 and 15 end on 24 December.
+            December, and gift 15 ended on 24 December.
           </li>
           <li>
             The result is decided by our server at the moment the gift is opened. Scratching the card only shows it;
@@ -271,7 +271,7 @@ export default function AdventCalendarTermsPage() {
           </li>
           <li>
             The discount applies to every purchase of Gavelling credits for your own account, of any amount, until
-            23:59 UTC on 24 December 2026. It comes off the normal price of the bundle you buy, after the bundle saving,
+            06:00 UTC on 1 January 2027. It comes off the normal price of the bundle you buy, after the bundle saving,
             and the lowest card payment is USD 0.50.
           </li>
           <li>
@@ -292,7 +292,7 @@ export default function AdventCalendarTermsPage() {
         <ul className={UL}>
           <li>Everyone who opens gift 8 gets 1 Gavelling credit to give to someone else, by email or to a Gavelling account.</li>
           <li>It cannot be kept or sent to yourself.</li>
-          <li>It waits in Gifts and Codes until 23:59 UTC on 24 December 2026, and it is gone if it is not sent by then.</li>
+          <li>It waits in Gifts and Codes until 06:00 UTC on 1 January 2027, and it is gone if it is not sent by then.</li>
           <li>Once the person you send it to opens it, it is added to their account and follows the normal credit rules in section 5.</li>
         </ul>
       </LegalSection>
@@ -314,7 +314,7 @@ export default function AdventCalendarTermsPage() {
 
       <LegalSection n={15} id="marketing-days" title="Marketing Days (Gift 14)">
         <ul className={UL}>
-          <li>From 06:00 UTC on 14 December 2026 to 06:00 UTC on 25 December 2026, the Store&apos;s marketing items and bundles are 75% off: email packs, Instagram packs, spotlights and bundles.</li>
+          <li>From 06:00 UTC on 14 December 2026 to 06:00 UTC on 1 January 2027, the Store&apos;s marketing items and bundles are 75% off: email packs, Instagram packs, spotlights and bundles.</li>
           <li>Each conference gets one discounted order in that time, and everything in that order is 75% off.</li>
           <li>Discounted prices are rounded up to the whole credit.</li>
           <li>If an item of a discounted order is cancelled or rejected, that item comes back to be used or its credits are returned; the discount itself is used once the order is placed.</li>

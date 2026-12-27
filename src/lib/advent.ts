@@ -101,7 +101,7 @@ function parseGiftCredit(raw: unknown): GiftCreditDoor {
     giftId: typeof o.gift_id === 'string' ? o.gift_id : null,
     state: st,
     to: typeof o.gift_to === 'string' && o.gift_to.trim() ? o.gift_to : null,
-    expiresAt: typeof o.expires_at === 'string' ? o.expires_at : '2026-12-25T00:00:00Z',
+    expiresAt: typeof o.expires_at === 'string' ? o.expires_at : '2027-01-01T06:00:00Z',
   };
 }
 
@@ -228,7 +228,7 @@ function parseDraw(raw: unknown): AdventDraw | null {
     return { day: a.day, prize: 'none', cells: [], gavelName, kind, special: null, closesAt: typeof o.closes_at === 'string' ? o.closes_at : AMBASSADORS_CLOSES_FALLBACK };
   }
   if (kind === 'marketing_sale') {
-    return { day: a.day, prize: 'none', cells: [], gavelName, kind, special: null, window: parseWindow(a.special, { startsAt: '2026-12-14T06:00:00Z', endsAt: '2026-12-25T06:00:00Z' }) };
+    return { day: a.day, prize: 'none', cells: [], gavelName, kind, special: null, window: parseWindow(a.special, { startsAt: '2026-12-14T06:00:00Z', endsAt: '2027-01-01T06:00:00Z' }) };
   }
   if (kind === 'unlimited_lifetime') {
     return { day: a.day, prize: 'none', cells: [], gavelName, kind, special: null, window: parseWindow(a.special, LIFETIME_WINDOW) };
@@ -428,7 +428,7 @@ export type AdventPreview = {
 export function giftCreditPreviewDraw(mode: 'ready' | 'sent' | 'email'): AdventDraw {
   return {
     day: 8, prize: 'none', cells: [], gavelName: null, kind: 'gift_credit', special: null, preview: true,
-    giftCredit: { giftId: null, state: mode === 'ready' ? 'ready' : 'sent', to: mode === 'sent' ? 'Maya' : null, expiresAt: '2026-12-25T00:00:00Z' },
+    giftCredit: { giftId: null, state: mode === 'ready' ? 'ready' : 'sent', to: mode === 'sent' ? 'Maya' : null, expiresAt: '2027-01-01T06:00:00Z' },
   };
 }
 
@@ -466,7 +466,7 @@ export function ambassadorsPreviewDraw(): AdventDraw {
 export function marketingSalePreviewDraw(): AdventDraw {
   return {
     day: 14, prize: 'none', cells: [], gavelName: null, kind: 'marketing_sale', special: null, preview: true,
-    window: { startsAt: '2026-12-14T06:00:00Z', endsAt: '2026-12-25T06:00:00Z' },
+    window: { startsAt: '2026-12-14T06:00:00Z', endsAt: '2027-01-01T06:00:00Z' },
   };
 }
 

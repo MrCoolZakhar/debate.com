@@ -29,7 +29,7 @@ paths:
 - Credits are always the signed-in person's own balance.
 - Edge functions are called with a token read fresh at call time (`src/lib/purchaseCheckout.ts`), never one held in React state.
 - Stripe's form colours come from the Stripe Dashboard.
-- The Christmas discount (advent door 6, until 23:59 UTC 24 Dec 2026): a person's % (my_credit_discount, src/lib/creditDiscount.ts) comes off every credit purchase for themselves; the price is credit_price_cents_for(qty, pct) on the server, mirrored by discountedCents, and create-credit-checkout v7 charges it; gifts are never discounted; no odds or caps in any copy.
+- The Christmas discount (advent door 6, until 06:00 UTC 1 Jan 2027, Christian, 27 Dec 2026): a person's % (my_credit_discount, src/lib/creditDiscount.ts) comes off every credit purchase for themselves; the price is credit_price_cents_for(qty, pct) on the server, mirrored by discountedCents, and create-credit-checkout v7 charges it; gifts are never discounted; no odds or caps in any copy.
 
 - **The delegation pool** (`fund_delegation_pool` 1..500): a leader moves their OWN credits in; members are covered at insert by the credit-gate trigger; the client charges nothing.
 - **The Store:** spotlight prices live only in `spotlight_placements`.
@@ -41,7 +41,7 @@ paths:
 - **The marketing Store** (6 Dec 2026, gift 14): the Store's first tab is Marketing and visibility.
 - Every price and bundle comes from marketing_catalog (email packs 20/45/100, Instagram story 50, post 80, reel 100, social bundles, marketing bundles in marketing_bundles); bundles that include an email or Instagram pieces leave entitlements used later for free.
 - Instagram orders are social_orders (order_social; the database emails info@gavelling.com; /admin Instagram Orders).
-- Gift 14: 75% off one marketing purchase per conference, 14 Dec 06:00 UTC to 25 Dec 06:00 UTC (marketing_sale_live, marketing_sale_uses; store_flags.marketing_sale_preview opens it early; demo conferences always see it).
+- Gift 14: 75% off one marketing purchase per conference, 14 Dec 06:00 UTC to 1 Jan 06:00 UTC (marketing_sale_live, marketing_sale_uses; store_flags.marketing_sale_preview opens it early; demo conferences always see it).
 - A paid announcement repeats to a person only after 60 days.
 
 - **Imports.** Rows need email, name and role; a blank or unknown role or payment value is an error, never defaulted; allocation problems are warnings.

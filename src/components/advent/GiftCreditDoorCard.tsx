@@ -2,7 +2,7 @@
 
 // Gift 8 of the advent calendar (Christian, 6 Dec 2026): A Credit to Give. Opening it gives the person a
 // ready-to-send 1-credit gift (a draft in gifts, source platform, listed as Ready in Gifts and Codes); the
-// database cancels an unsent one at 00:00 UTC 25 Dec. "Send it to a friend" closes the calendar first
+// database cancels an unsent one at 06:00 UTC 1 Jan. "Send it to a friend" closes the calendar first
 // (a pop-up never opens on top of another), then opens Send a Gift with this credit. Every mount reads the
 // person's draw again, so a gift sent from Gifts and Codes shows as sent here. Design canvas "Advent Gifts
 // 8 to 20", gift 8 boards. Never odds, limits or counts.
@@ -56,7 +56,7 @@ const CSS = `
 `;
 
 export default function GiftCreditDoorCard({ draw, onClose }: { draw: AdventDraw; onClose: () => void }) {
-  const [gc, setGc] = useState<GiftCreditDoor>(() => draw.giftCredit ?? { giftId: null, state: 'ready', to: null, expiresAt: '2026-12-25T00:00:00Z' });
+  const [gc, setGc] = useState<GiftCreditDoor>(() => draw.giftCredit ?? { giftId: null, state: 'ready', to: null, expiresAt: '2027-01-01T06:00:00Z' });
   const [narrow, setNarrow] = useState(false);
 
   // Read the draw again on every mount: a gift sent from Gifts and Codes shows as sent here.
@@ -144,7 +144,7 @@ export default function GiftCreditDoorCard({ draw, onClose }: { draw: AdventDraw
           <>
             <p className="av-px" style={{ color: '#EED98A' }}>A CREDIT TO GIVE</p>
             <h3 className="gf-h">This credit has gone</h3>
-            <p className="gf-p" style={{ color: '#D6E6DA' }}>It was not sent by 25 December.</p>
+            <p className="gf-p" style={{ color: '#D6E6DA' }}>It was not sent by 31 December.</p>
             <div className="gf-btns">
               <Link className="gf-btn" href="/account/manage/gifts" onClick={onClose} style={gold}>See your gifts</Link>
             </div>
@@ -176,7 +176,7 @@ export default function GiftCreditDoorCard({ draw, onClose }: { draw: AdventDraw
               </button>
               <button type="button" className="gf-btn ghost" style={ring} onClick={() => thenGift({ kind: 'credits' })}>Buy more gifts</button>
             </div>
-            <p className="gf-small" style={{ color: '#B9CDBF' }}>It waits in Gifts and Codes. Send it by 25 December.</p>
+            <p className="gf-small" style={{ color: '#B9CDBF' }}>It waits in Gifts and Codes. Send it by 31 December.</p>
           </>
         )}
         <TermsLine id="gift-day" />
