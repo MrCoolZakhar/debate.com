@@ -1,24 +1,30 @@
 'use client';
 
 // Share, from the gold button in the console's top bar and on the dashboard
-// (22 Dec 2026). The link first, then a story caption. Copying the link of a
-// public conference counts as sharing it (the launch track's Share step).
+// (22 Dec 2026). The link first, then the delegate badge and QR poster to download
+// (27 Dec 2026: they were only in the set-up, which closes at the blue checkmark), then a
+// story caption. Any of them counts as sharing a public conference (the launch track's Share step).
 
 import { useState } from 'react';
-import { Check, Copy, Camera, MessageCircle, X } from 'lucide-react';
+import dynamic from 'next/dynamic';
+import { Check, Copy, Camera, Image as ImageIcon, MessageCircle, X } from 'lucide-react';
 import GrowDialog from '@/components/GrowDialog';
 import CrispButton from '@/components/CrispButton';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { notifyErr } from '@/lib/appNotify';
 import { markOrganiserVisit } from '@/lib/organiserVisits';
 import { useConferencePublicUrl } from '@/components/conferences/ShareConferenceLink';
+import type { Conference } from './layout';
+
+// This pop-up is part of every manage page: the drawing code is fetched only when it opens.
+const SharePictures = dynamic(() => import('./sharePictures'), { ssr: false, loading: () => <div style={{ height: 197 }} /> });
 
 const FONT = 'var(--font-brand), sans-serif';
 const INK = '#1C1410';
 const SOFT = '#5C5248';
 
 export default function ShareModal({ conference, onClose }: {
-  conference: { id: string; slug: string; full_name: string; acronym: string; is_public: boolean };
+  conference: Conference;
   onClose: () => void;
 }) {
   useScrollLock(true);
@@ -64,6 +70,13 @@ export default function ShareModal({ conference, onClose }: {
               <MessageCircle size={18} />WhatsApp
             </CrispButton>
           </div>
+
+          {conference.is_public && (
+            <div style={{ marginTop: 24, paddingTop: 20, borderTop: '1px solid rgba(28,20,16,0.10)' }}>
+              <h3 className="flex items-center gap-2" style={{ margin: '0 0 14px', fontSize: 17, fontWeight: 800 }}><ImageIcon size={19} strokeWidth={1.9} />Pictures to download</h3>
+              <SharePictures conference={conference} publicUrl={url} onShared={counted} />
+            </div>
+          )}
 
           <div style={{ marginTop: 24, paddingTop: 20, borderTop: '1px solid rgba(28,20,16,0.10)' }}>
             <h3 className="flex items-center gap-2" style={{ margin: 0, fontSize: 17, fontWeight: 800 }}><Camera size={19} strokeWidth={1.9} />For your story</h3>
