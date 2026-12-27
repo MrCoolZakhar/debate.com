@@ -62,3 +62,4 @@ On 22 Dec 2026 Peter asked for a **fresh visual direction** and approved Round 4
 - The font is Inter, loaded as `var(--font-brand)`. Never name a font that is not loaded.
 - URL-only changes use `replaceUrlInPlace`. Never `location.reload()` to refresh data.
 - Every button gets `focus:outline-none` and a visible focus state of our own.
+- Every pressed button and link already shows a loading circle after 200 ms of waiting (`src/lib/pressFeedback.ts`, site-wide except the live rooms; Christian, 27 Dec 2026). A screen with its own busy text or spinner keeps it. Never add a second one.
