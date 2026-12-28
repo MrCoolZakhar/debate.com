@@ -4,12 +4,13 @@
 //   /explore (mode "home"): the banner, twelve conferences taking applications and
 //   the open roles. Any filter or a search carries on to /explore/conferences.
 //   /explore/conferences (mode "all"): All Conferences, the whole list.
-//   1. ExploreHero (home only): the Banner Spotlights, then the best recommended
-//      conferences, with the search pill over its lower edge.
+//   1. ExploreHero (home only): the conferences with a Spotlight running today
+//      and no others, with the search pill over its lower edge.
 //   2. The pill holds Where, When, Role and Filters (AllFilters: every filter in
 //      one panel). Sort sits beside it. No row of filter buttons; what is chosen
-//      shows as removable chips only when something is chosen.
-//   3. Conferences as photos (ExploreCard) beside the open roles (OpenRoles, the
+//      shows as removable chips only when something is chosen. ViewToggle (cards or
+//      a list by month) is on both pages, in sight.
+//   3. Conferences as white cards (ExploreCard) beside the open roles (OpenRoles, the
 //      Job Board's own read: it left the top bar).
 //   Phones: the photo, the pill, a Conferences / Roles switch with Filters, then
 //      one white row per conference.
@@ -18,7 +19,7 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Globe, MapPin, Plus, SlidersHorizontal, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, Globe, LayoutGrid, MapPin, Plus, Rows3, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 
 /** Country names are matched in English, Spanish, French and Portuguese (localised names
  *  and aliases through countryMatchRank), best rank wins. */
@@ -51,7 +52,7 @@ import { experienceBit, EXPERIENCE_OPTIONS, type CommitteeIndex, type Experience
 import { useFxRates } from '@/lib/fxRates';
 import { currencySymbol } from '@/lib/currencies';
 import {
-  SearchPill, SortMenu, useIsNarrow,
+  SearchPill, SortMenu, ViewToggle, useIsNarrow,
   type DateTab, type ExploreView, type SuggestConference, type SuggestCountry,
 } from './ExploreChrome';
 import {
@@ -188,8 +189,10 @@ const PAGE_CSS = `
 .gx-wrap { width: 100%; max-width: 1784px; margin: 0 auto; padding: 0 56px; }
 .gx-bar { position: relative; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-top: -31px; }
 .gx-head-acts { display: flex; align-items: center; gap: 10px; flex: none; }
+.gx-sortview { display: flex; align-items: center; gap: 16px; flex: none; }
 .gx-phonebar { display: none; }
 .gx-two { display: grid; grid-template-columns: minmax(0, 1fr) clamp(290px, 23vw, 360px); gap: 28px; align-items: stretch; }
+.gx-two.is-list { align-items: start; }
 .gx-results, .gx-side { padding-top: 24px; min-width: 0; display: flex; flex-direction: column; }
 .gx-side .gx-roles { flex: 1 1 auto; }
 .gx-end { width: 100%; margin-top: 18px; flex: none; }
@@ -222,8 +225,9 @@ const PAGE_CSS = `
   .gx-wrap { padding: 0 16px; }
   .gx-bar { margin-top: -30px; } .gx-acts { display: none; }
   .gx-phonebar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; }
-  .gx-switch { flex: 1 1 auto; } .gx-switch button { flex: 1 1 auto; height: 38px; padding: 0 9px; font-size: 14px; }
+  .gx-switch { flex: 1 1 auto; } .gx-switch button { flex: 1 1 auto; height: 38px; padding: 0 9px; font-size: 14px; } .gx-switch em { display: none; }
   .gx-filters { flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 13px; border: 0; border-radius: 9999px; background: #FFFFFF; font: 700 14.5px/1 var(--font-brand), sans-serif; color: #1C1410; box-shadow: 0 1px 3px rgba(60,44,20,0.18); cursor: pointer; }
+  .gx-filters.is-view { width: 46px; padding: 0; justify-content: center; }
   .gx-results, .gx-side { padding-top: 14px; }
   .gx-head2 { margin-bottom: 12px; } .gx-results > .gx-head2:first-child { display: none; }
   .gx-grid, .gx-grid.is-wide { grid-template-columns: minmax(0, 1fr); gap: 9px; }
@@ -244,7 +248,7 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
   hero: HeroSeed[];
   /** The opening cards in the Recommended order (page.tsx): they stand in until the whole list is read. */
   first: FirstCard[];
-  /** All: every Spotlight running today, wherever it was booked. Home: today's Banner Spotlights. */
+  /** Every Spotlight running today, wherever it was booked. */
   running: FeaturedRow[];
 }) {
   const router = useRouter();
@@ -979,8 +983,7 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
   const months = rangeToMonths(dateFrom, dateTo);
   const rangeSummary = customRange ? months ? monthsLabel(months) : `${dateFrom ? shortDate(dateFrom) : 'Any'} to ${dateTo ? shortDate(dateTo) : 'Any'}` : null;
 
-  // The banner (/explore only): the server's places stand from the first moment and nothing swaps under
-  // the visitor; worked out here only when it had none.
+  // The banner (/explore only): the running Spotlights the server found, never a filler (Peter, 28 Dec 2026).
   const heroItems = useMemo(() => {
     if (!home) return [];
     // "Preview Spotlight": the banner with only this conference first in it.
@@ -989,14 +992,8 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
       const conf: Conference = conferences.find(c => c.id === p.id) ?? { ...p, format: p.format ?? '', student_level: '', is_public: true, organizer_id: null } as Conference;
       return [conf, ...hero.filter(h => h.id !== p.id)].slice(0, HERO_PLACES);
     }
-    if (hero.length > 0) return hero.filter(h => !hasConcluded(h));
-    const now = Date.now();
-    const today = new Date(now).toISOString().slice(0, 10);
-    return conferences
-      .filter(c => c.is_verified && c.banner_url && c.logo_url && !hasNoDates(c) && (c.start_date ?? '') > today && isOpen(c))
-      .sort((x, y) => recommendedScore(y, true, now) - recommendedScore(x, true, now))
-      .slice(0, HERO_PLACES);
-  }, [home, conferences, isOpen, hero, spotPreview.preview]);
+    return hero.filter(h => !hasConcluded(h));
+  }, [home, conferences, hero, spotPreview.preview]);
   const heroIsOpen = (c: Conference) => (loading ? hero.find(h => h.id === c.id)?.open ?? false : isOpen(c));
   const heroOpen = (c: Conference) => {
     const spot = running.find(r => r.conference_id === c.id);
@@ -1084,7 +1081,7 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
   // The opening page is twelve conferences beside the roles; All Conferences and phones use the whole
   // width and load more as they scroll.
   const wide = !home || narrow;
-  const grid = home || view === 'grid';
+  const grid = view === 'grid';
   const total = filtered.length;
   const [limit, setLimit] = useState(PAGE);
   const moreRef = useRef<HTMLDivElement>(null);
@@ -1094,7 +1091,13 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
     [spotItems, displayed, home, searchQuery, isOpen],
   );
   const cards = wide ? ordered.slice(0, limit) : ordered.slice(0, OPENING);
-  const hasMore = wide && grid && limit < ordered.length;
+  // The opening page's list holds the same conferences as its cards, by month.
+  const homeMonths = useMemo(() => {
+    if (!home || grid) return [];
+    const all = (wide ? ordered : ordered.slice(0, OPENING)).map(x => x.conf);
+    return groupByMonth(all.sort((a, b) => compareStartDate(a.start_date, b.start_date, 'asc')).slice(0, limit));
+  }, [home, grid, wide, ordered, limit]);
+  const hasMore = wide && (grid || home) && limit < ordered.length;
   useEffect(() => {
     const el = moreRef.current;
     if (!hasMore || !el) return;
@@ -1140,6 +1143,11 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
   const phoneBar = (
     <div className="gx-wrap gx-phonebar">
       {placeSwitch}
+      {phoneTab === 'conferences' && (
+        <button type="button" className="gx-filters is-view" aria-label={grid ? 'Show as a list by month' : 'Show as cards'} onClick={() => changeView(grid ? 'list' : 'grid')}>
+          {grid ? <Rows3 size={19} strokeWidth={2.3} aria-hidden /> : <LayoutGrid size={19} strokeWidth={2.3} aria-hidden />}
+        </button>
+      )}
       <button type="button" className="gx-filters" data-explore-filters onClick={() => setFiltersOpen(true)}>
         <SlidersHorizontal size={18} strokeWidth={2.3} aria-hidden /> Filters{chips.length > 0 && <em>{chips.length}</em>}
       </button>
@@ -1172,7 +1180,10 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
               </div>
               <div className="gx-allbar">
                 {pill(1060)}
-                <SortMenu sort={dateSort} onChange={setDateSort} view={view} onView={changeView} />
+                <span className="gx-sortview">
+                  <SortMenu sort={dateSort} onChange={setDateSort} />
+                  {!narrow && <ViewToggle view={view} onChange={changeView} />}
+                </span>
               </div>
             </div>
             {phoneBar}
@@ -1202,13 +1213,14 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
               <OpenRoles jobs={jobs?.items ?? null} />
             </section>
           ) : (
-          <div className={wide ? undefined : 'gx-two'}>
+          <div className={wide ? undefined : `gx-two${grid ? '' : ' is-list'}`}>
             <section ref={resultsRef} aria-label="Conferences" className="gx-results">
               {(home || hasActiveFilters) && (
                 <div className="gx-head2">
                   <h2>{loading ? 'Conferences' : `${total.toLocaleString('en-GB')} ${conferenceWord}`}</h2>
                   {home && (
                     <span className="gx-head-acts">
+                      <ViewToggle view={view} onChange={changeView} />
                       <CrispButton tone="forest" size={36} href="/conferences/new" style={{ padding: '0 22px' }}><Plus size={16} strokeWidth={2.8} aria-hidden /> List conference</CrispButton>
                       <CrispButton tone="line" size={36} href={allHref}>See all</CrispButton>
                     </span>
@@ -1243,7 +1255,7 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
               ) : (
                 <div className="flex flex-col" style={{ gap: 'clamp(8px, 1vw, 14px)' }}>
                   {/* The list is plain date order: a Spotlight keeps its own date place. */}
-                  {listMonths.map(g => (
+                  {(home ? homeMonths : listMonths).map(g => (
                     <section key={g.key} aria-label={g.label}>
                       <MonthHeader label={g.label} count={g.items.length} />
                       <FeedRows

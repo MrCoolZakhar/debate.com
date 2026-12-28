@@ -121,17 +121,11 @@ function ld(obj: object): string {
   return JSON.stringify(obj).replace(/</g, '\\u003c');
 }
 
-/** The banner of /explore, ready before the list is read: today's Banner Spotlights, then the best
- *  recommended conferences taking applications, so its five places are never empty (Christian, 23 Dec 2026). */
+/** The banner of /explore, ready before the list is read: the conferences with a Spotlight running today
+ *  and nobody else (Peter, 28 Dec 2026), Banner Spotlights first. None running: the banner is a still photo. */
 function heroSeed(upcoming: ListedConference[], spots: FeaturedRow[], isOpen: (c: ListedConference) => boolean): HeroSeed[] {
-  const today = new Date().toISOString().slice(0, 10);
-  const now = Date.now();
-  const pictured = upcoming.filter(c => c.banner_url && !isGavellingListing(c));
-  const booked = spots.flatMap(s => pictured.find(c => c.id === s.conference_id) ?? []);
-  const ready = pictured
-    .filter(c => c.is_verified && c.logo_url && !hasNoDates(c) && (c.start_date ?? '') > today && isOpen(c))
-    .sort((a, b) => recommendedScore(b, true, now) - recommendedScore(a, true, now));
-  return [...new Set([...booked, ...ready])].slice(0, HERO_PLACES).map(c => ({
+  const booked = spots.flatMap(s => upcoming.find(c => c.id === s.conference_id && !isGavellingListing(c)) ?? []);
+  return booked.slice(0, HERO_PLACES).map(c => ({
     ...c, format: c.format ?? '', student_level: '', is_public: true, organizer_id: null, open: isOpen(c),
   } as HeroSeed));
 }
@@ -170,10 +164,14 @@ export default async function ExploreShell({ mode }: { mode: ExploreMode }) {
   // Events need a start date (Google's minimum for the type): public
   // conferences whose dates are to be decided are never an Event.
   const dated = upcoming.filter(c => !hasNoDates(c));
-  const [spots, openIds] = await Promise.all([
-    mode === 'home' ? fetchFeatured(supabase, 'banner') : fetchRunningSpotlights(supabase),
+  const [running, banner, openIds] = await Promise.all([
+    // Read twice when it comes back empty: a failed read looks the same, and the page keeps the answer for an hour.
+    fetchRunningSpotlights(supabase).then(r => (r.length ? r : fetchRunningSpotlights(supabase))),
+    mode === 'home' ? fetchFeatured(supabase, 'banner') : Promise.resolve([]),
     openConferences(dated).catch(() => null),
   ]);
+  const inBanner = new Set(banner.map(r => r.conference_id));
+  const spots = [...running.filter(r => inBanner.has(r.conference_id)), ...running.filter(r => !inBanner.has(r.conference_id))];
   const isOpen = (c: ListedConference) => !isGavellingListing(c) && !!openIds?.has(c.id);
   const hero = mode === 'home' ? heroSeed(upcoming, spots, isOpen) : [];
   // Without the open roles the order would be wrong: the grey cards stand in.

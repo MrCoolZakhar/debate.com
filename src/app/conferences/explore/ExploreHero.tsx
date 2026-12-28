@@ -3,8 +3,8 @@
 // ── Explore's opening picture (Peter's Round 4, 22 Dec 2026) ────────────────
 // One photo from edge to edge behind the site's top bar, low enough that the
 // conferences show on a laptop. The name with Apply under it on the left, and on Apply's level, on the
-// right, the logos that pick another one: gold round the one showing (Christian, 27 Dec 2026). Its places are the Banner
-// Spotlights, then the best recommended conferences (ExploreShell.tsx). It stands still while pointed at or focused, and for
+// right, the logos that pick another one: gold round the one showing (Christian, 27 Dec 2026). Its places are the
+// conferences with a Spotlight running today, never a filler (Peter, 28 Dec 2026; ExploreShell.tsx); none running, one still photo with the page's name. It stands still while pointed at or focused, and for
 // people who asked for less motion. The search pill sits over its lower edge
 // (the page draws it).
 
@@ -82,7 +82,15 @@ export default function ExploreHero({ items, isOpen, onOpen, still = false }: {
   }, [n, held, still, i]);
 
   const c = items[i];
-  if (!c) return <div className="gx-hero" aria-hidden />;
+  if (!c) return (
+    // The page's h1 says the same words to a screen reader.
+    <div className="gx-hero" aria-hidden>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/landing/podium-speaker.webp" alt="" className="gx-hero-pic is-on" />
+      <span className="gx-hero-shade" />
+      <div className="gx-hero-in" style={{ justifyContent: 'center' }}><p className="gx-hero-name">Explore Conferences</p></div>
+    </div>
+  );
   const name = conferenceAcronymLabel(c) || c.full_name;
   const dates = c.dates_tbd || !c.start_date ? '' : formatConferenceDates(c.start_date, c.end_date, { style: 'dmy' });
   const apply = isOpen(c);
@@ -101,8 +109,9 @@ export default function ExploreHero({ items, isOpen, onOpen, still = false }: {
       <div className="gx-hero-in">
         <div className="gx-hero-row">
           <span style={{ flexShrink: 0, lineHeight: 0 }}>
+            {/* Keyed: without it the last conference's logo stays under the next one's name while its own loads. */}
             <LogoDisc
-              src={conferenceImageSrc(c, 'logo', c.logo_url)} alt="" size={76} fallbackText={(c.acronym || name).slice(0, 3).toUpperCase()}
+              key={c.id} src={conferenceImageSrc(c, 'logo', c.logo_url)} alt="" size={76} fallbackText={(c.acronym || name).slice(0, 3).toUpperCase()}
               style={{ border: '3px solid #FFFFFF', boxSizing: 'border-box', boxShadow: '0 8px 22px rgba(0,0,0,0.35)' }}
             />
           </span>

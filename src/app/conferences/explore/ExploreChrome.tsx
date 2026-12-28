@@ -650,7 +650,7 @@ export function CheckBox({ on }: { on: boolean }) {
 
 // ── Sort: a plain text menu ─────────────────────────────────────────────────
 
-export function SortMenu({ sort, onChange, view, onView }: { sort: ExploreSort; onChange: (v: ExploreSort) => void; view: ExploreView; onView: (v: ExploreView) => void }) {
+export function SortMenu({ sort, onChange }: { sort: ExploreSort; onChange: (v: ExploreSort) => void }) {
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -705,22 +705,6 @@ export function SortMenu({ sort, onChange, view, onView }: { sort: ExploreSort; 
                 {o.key === sort && <Check size={15} strokeWidth={2.6} style={{ color: FOREST }} aria-hidden />}
               </button>
             ))}
-            {/* Photos or a list by month: kept here so the page has one control, not two. */}
-            <div aria-hidden style={{ height: 1, background: 'rgba(28,20,16,0.10)', margin: '6px 10px' }} />
-            {([['grid', 'Photos', LayoutGrid], ['list', 'List by month', Rows3]] as const).map(([k, label, Icon]) => (
-              <button
-                key={k}
-                type="button"
-                role="menuitemradio"
-                aria-checked={view === k}
-                onClick={() => { onView(k); setOpen(false); btn.current?.focus(); }}
-                className="w-full flex items-center focus:outline-none"
-                style={{ gap: 9, padding: '9px 12px', borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: FONT, fontSize: 14, fontWeight: view === k ? 800 : 500, color: INK, backgroundColor: view === k ? '#EEF3EC' : 'transparent' }}
-              >
-                <Icon size={16} strokeWidth={2.2} aria-hidden />
-                {label}
-              </button>
-            ))}
           </div>
         </Portal>
       )}
@@ -735,8 +719,8 @@ export type ExploreView = 'grid' | 'list';
 export function ViewToggle({ view, onChange }: { view: ExploreView; onChange: (v: ExploreView) => void }) {
   const options: { key: ExploreView; icon: typeof LayoutGrid; label: string }[] = [
     // The grid is the default, so its icon comes first (27 Sep 2026).
-    { key: 'grid', icon: LayoutGrid, label: 'Grid view' },
-    { key: 'list', icon: Rows3, label: 'List view' },
+    { key: 'grid', icon: LayoutGrid, label: 'Cards' },
+    { key: 'list', icon: Rows3, label: 'List by month' },
   ];
   return (
     <div
