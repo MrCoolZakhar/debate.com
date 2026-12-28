@@ -48,8 +48,8 @@ import { type FormBlock, normalizeBlocks } from '@/lib/customQuestions';
 import { type FeeDeleteAsk } from '@/components/QuestionBuilder';
 import { conferencePaymentsReady } from '@/lib/payments';
 import { friendlyError } from '@/lib/friendlyError';
-import { checkPublishReady } from '@/lib/publishReadiness';
-import { ensureRealName, openNameGateOnRefusal } from '@/lib/requireName';
+import PublishModal from '../PublishModal';
+import { openNameGateOnRefusal } from '@/lib/requireName';
 import { useConferenceTimezone } from './timelineUi';
 import ProfileLink from '@/components/ProfileLink';
 import { useNow } from '@/lib/useNow';
@@ -748,6 +748,7 @@ export default function SettingsPage() {
   const [minAgeSaving, setMinAgeSaving] = useState(false);
   const [swapModeSaving, setSwapModeSaving] = useState(false);
   const [publicToggleSaving, setPublicToggleSaving] = useState(false);
+  const [publishAsk, setPublishAsk] = useState(false);
   const [withdrawingClaim, setWithdrawingClaim] = useState(false);
   const [soloSaving, setSoloSaving] = useState(false);
 
@@ -1739,6 +1740,8 @@ export default function SettingsPage() {
 
   function handlePublicToggle(next: boolean) {
     if (!conference || publicToggleSaving) return;
+    // Going public is the same pop-up as the Publish button: it asks for a picture first.
+    if (next) { setPublishAsk(true); return; }
     // Dates to be decided no longer block publishing (owner, 12 Oct 2026):
     // Explore lists such a conference under "Dates to Be Decided". Until the
     // owner drops the CHECK conferences_tbd_not_public (scratch-tbd-public.sql)
@@ -1752,20 +1755,6 @@ export default function SettingsPage() {
         notifyErr('Your session has expired, please refresh and sign in again.', 'settings-privacy');
         return;
       }
-      // Going public needs a banner (src/lib/publishReadiness.ts; logo and committees optional since 4 Dec 2026).
-      if (next) {
-        const ready = await checkPublishReady(supabase, conference.id, conference);
-        if (ready.error || ready.sentence) {
-          setPublicToggleSaving(false);
-          notifyErr(ready.sentence ?? friendlyError(ready.error, 'Could not check your conference. Try again in a moment.'), 'settings-privacy');
-          return;
-        }
-        // And the publisher a real first and last name.
-        if (user && !(await ensureRealName(supabase, user.id, 'publish'))) {
-          setPublicToggleSaving(false);
-          return;
-        }
-      }
       const { data, error } = await supabase.from('conferences').update({
         is_public: next,
         status: next ? 'public' : 'private',
@@ -1775,15 +1764,6 @@ export default function SettingsPage() {
         if (user && openNameGateOnRefusal(error, supabase, user.id, 'publish')) return;
         notifyErr(saveFailMessage(error), 'settings-privacy');
         return;
-      }
-      if (next) {
-        // Fire-and-forget: ping search engines (IndexNow) so the newly public
-        // conference page gets crawled right away.
-        void fetch('/api/indexnow', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ slug: conference.slug }),
-        }).catch(() => {});
       }
       await refreshConferenceQuiet();
       setPublicToggleSaving(false);
@@ -3231,6 +3211,13 @@ export default function SettingsPage() {
           </button>
         </Row>
       </div>
+      {publishAsk && conference && (
+        <PublishModal
+          conference={conference}
+          onClose={() => setPublishAsk(false)}
+          onPublished={() => { void refreshConferenceQuiet().then(() => setPublishAsk(false)); }}
+        />
+      )}
     </Group>
   );
 

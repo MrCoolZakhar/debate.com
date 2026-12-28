@@ -48,6 +48,7 @@ On 22 Dec 2026 Peter asked for a **fresh visual direction** and approved Round 4
 ## Use these, never a native or new one
 | Need | Component |
 |---|---|
+| Icon with character (empty page, step, tab) | `GavelIcon` (`public/icons/gv/`, made in Blender; the source is `~/Documents/Gavelling/Icons/source/`). `Emoji3D` draws from the same set. A delegate is a lanyard badge, never a placard (Peter, 28 Dec 2026) |
 | Date | `DatePicker` |
 | Dropdown | `GSelect` |
 | Popover, menu | `Portal`, at fixed coordinates, flipped near edges, never clipped |

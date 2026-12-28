@@ -499,8 +499,8 @@ export const ROLE_EMOJI: Record<string, string> = {
   'faculty-advisor': 'Graduation cap',
   observer: 'Eyes',
   chair: 'Hammer',
-  secretariat: 'Clipboard',
-  staff: 'Name badge',
+  secretariat: 'Briefcase',
+  staff: 'Clipboard',
 };
 export const ROLE_ICON: Record<string, LucideIcon> = {
   'head-delegate': Crown,

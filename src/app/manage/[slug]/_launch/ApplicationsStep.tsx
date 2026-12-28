@@ -35,6 +35,9 @@ export const APPS_CSS = `
 .lt-apx-tab:focus{outline:none}
 .lt-apx-tab:focus-visible{outline:2px solid #B6871F;outline-offset:2px}
 @media (max-width:699px){.lt-apx-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.lt-apx-tab{justify-content:center;padding:0 8px;font-size:13px}}
+.lt-apx-panel{min-width:0}
+@media (min-width:1101px){.lt-body>.lt-apx-panel{flex:1 1 0;min-height:340px;display:flex;flex-direction:column}}
+@media (min-width:1101px) and (max-height:839px){.lt-body>.lt-apx-panel{min-height:290px}}
 .lt-apx-word{font-weight:500;color:#6B5F52}
 .lt-apx-empty{font-size:14px;line-height:1.5;margin:8px 0 0}
 `;
@@ -115,7 +118,7 @@ export function ApplicationsStep({ data, onDone, renderFooter }: {
         })}
       </div>
 
-      <div id="lt-apx-panel" role="tabpanel" aria-labelledby={`lt-apx-tab-${role}`}>
+      <div id="lt-apx-panel" className="lt-apx-panel" role="tabpanel" aria-labelledby={`lt-apx-tab-${role}`}>
         {missing && setupFailed === role ? (
           <p className="lt-apx-empty lt-soft">
             We could not set up {tabLabel(role).toLowerCase()} just now.{' '}

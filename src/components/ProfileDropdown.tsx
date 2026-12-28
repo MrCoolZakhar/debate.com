@@ -94,8 +94,8 @@ interface NavConference {
    *  vanish from this menu until somebody accepted you), and says APPLIED
    *  rather than claiming a role nobody has given yet. */
   pending?: boolean;
-  /** An organiser's conference that is not public yet (Save as draft, or
-   *  unpublished later). The row says DRAFT and still opens the dashboard,
+  /** An organiser's conference that is not public yet (listed privately, or
+   *  unpublished later). The row says PRIVATE and still opens the dashboard,
    *  where it is published. */
   isDraft?: boolean;
   /** Something here is waiting on this person. One short phrase, shown as a
@@ -902,7 +902,7 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
                           >
                             {conf.standing?.kind === 'unpaid' ? 'UNPAID'
                               : conf.standing?.kind === 'approved' ? 'APPROVED'
-                              : conf.pending ? 'APPLIED' : conf.isDraft ? 'DRAFT' : conf.role}
+                              : conf.pending ? 'APPLIED' : conf.isDraft ? 'PRIVATE' : conf.role}
                           </span>
                         )}
                       </Link>

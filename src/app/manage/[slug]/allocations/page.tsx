@@ -10,6 +10,7 @@ import {
 import { useManage } from '@/app/manage/[slug]/layout';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { reportBlocked } from '@/lib/reportCrash';
+import { GavelIcon } from '@/components/GavelIcon';
 import { useAuth } from '@/components/AuthProvider';
 import { StackedName, committeeShortName } from '@/app/manage/[slug]/allocations/displayNames';
 import { friendlyError } from '@/lib/friendlyError';
@@ -2284,7 +2285,7 @@ export default function AssignmentPage() {
         <NeuCard style={{ padding: '48px 24px' }}>
           <div className="text-center">
             <div className="flex justify-center mb-3">
-              <NeuIconDisc gradient={NEU_GRADIENTS.forest} icon={Layers} size={48} />
+              <GavelIcon name="gavel" size={84} />
             </div>
             <p className="font-black text-base mb-1" style={{ color: NEU.ink, fontFamily: OUTFIT }}>No committees yet</p>
             <p className="text-sm" style={{ color: NEU.muted, fontFamily: OUTFIT }}>Add committees first before allocating delegates.</p>

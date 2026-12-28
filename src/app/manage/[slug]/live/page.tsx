@@ -3,8 +3,7 @@
 import PageTitle from '@/app/manage/[slug]/PageTitle';
 import CrispButton from '@/components/CrispButton';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import Link from 'next/link';
-import { RefreshCw, PauseCircle, Megaphone, Newspaper } from 'lucide-react';
+import { Plus, RefreshCw, PauseCircle, Megaphone, Newspaper } from 'lucide-react';
 import { useManage } from '@/app/manage/[slug]/layout';
 import { useAuth } from '@/components/AuthProvider';
 import { getFreshAuthedClient, refreshSessionNow } from '@/lib/supabase-auth';
@@ -28,7 +27,9 @@ import {
   mapBroadcastRow, deleteBroadcastGroup, applyDueBroadcast,
   type BroadcastRow, type BroadcastGroup, type BroadcastRoomState,
 } from './BroadcastComposer';
-import { CommitteeCard } from './CommitteeCard';
+import { CommitteeCard, AddCommitteeCard } from './CommitteeCard';
+import { CommitteeEditorModal } from '@/components/CommitteeEditorModal';
+import { GavelIcon } from '@/components/GavelIcon';
 import { FloorDetail, useNowTick } from './PhaseVariants';
 import { SeatArtProvider } from '@/components/SeatFlag';
 import { mergedSeatRoster } from './CommitteeCard';
@@ -104,6 +105,7 @@ export default function LiveStatusPage() {
   const [scoreboardLoading, setScoreboardLoading] = useState(false);
   const [scoreboardError, setScoreboardError] = useState('');
   const [composerOpen, setComposerOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [broadcasts, setBroadcasts] = useState<BroadcastRow[]>([]);
   const [broadcastBusyKey, setBroadcastBusyKey] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -721,7 +723,7 @@ export default function LiveStatusPage() {
   return (
     <div className="gv-page" style={{ fontFamily: OUTFIT }}>
       {/* Header */}
-      <style>{`.gv-live-door{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0;border:0;background:none;color:#1B3828;font:700 14px var(--font-brand),sans-serif;text-decoration:none;cursor:pointer}.gv-live-door:hover{text-decoration:underline;text-underline-offset:3px}.gv-live-door:focus{outline:none}.gv-live-door:focus-visible{outline:2px solid #B6871F;outline-offset:3px;border-radius:6px}`}</style>
+      <style>{`.gv-live-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;border:2px dashed rgba(27,56,40,.28);background:rgba(255,255,255,.35);color:#1B3828;cursor:pointer;font-size:17px;transition:background .16s,border-color .16s}.gv-live-add:hover{background:#fff;border-color:#1B3828}.gv-live-add:focus{outline:none}.gv-live-add:focus-visible{outline:3px solid #B6871F;outline-offset:3px}.gv-live-add-plus{display:grid;place-items:center;width:68px;height:68px;border-radius:50%;background:#EED98A;color:#1C1410;box-shadow:0 1px 2px rgba(60,44,20,.14),0 10px 20px -10px rgba(120,86,10,.5)}.gv-live-door{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0;border:0;background:none;color:#1B3828;font:700 14px var(--font-brand),sans-serif;text-decoration:none;cursor:pointer}.gv-live-door:hover{text-decoration:underline;text-underline-offset:3px}.gv-live-door:focus{outline:none}.gv-live-door:focus-visible{outline:2px solid #B6871F;outline-offset:3px;border-radius:6px}`}</style>
       <PageTitle title="Live Status">
         {loadError && secondsAgo !== null && <span style={{ color: SOFT, fontSize: 14, fontVariantNumeric: 'tabular-nums' }}>Last read {secondsAgo}s ago</span>}
         <CrispButton tone="line" onClick={loadAll} disabled={refreshing}><RefreshCw size={17} className={refreshing ? 'animate-spin' : ''} aria-hidden />Refresh</CrispButton>
@@ -756,6 +758,7 @@ export default function LiveStatusPage() {
           {[[rows?.length ?? 0, 'committees'], [counts.live, 'live now'], [presentTotal, 'delegates present']].map(([n, w]) => (
             <span key={w}><b style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-.03em', color: NEU.ink, marginInlineEnd: 6 }}>{n}</b>{w}</span>
           ))}
+          {rows && <CrispButton tone="line" onClick={() => setAdding(true)}><Plus size={18} aria-hidden />Add a committee</CrispButton>}
         </span>
       </section>
 
@@ -785,14 +788,9 @@ export default function LiveStatusPage() {
         </div>
       ) : rows.length === 0 ? (
         <NeuCard style={{ padding: 40, textAlign: 'center' }}>
-          <p className="text-sm font-bold mb-1" style={{ color: NEU.ink, fontFamily: OUTFIT }}>No committees yet</p>
-          <Link
-            href={conference ? `/manage/${conference.slug}/committees` : '#'}
-            className="text-sm font-bold transition-colors"
-            style={{ color: NEU.forest, fontFamily: OUTFIT, textDecoration: 'underline', textUnderlineOffset: 3 }}
-          >
-            Create them in Committees
-          </Link>
+          <GavelIcon name="gavel" size={96} style={{ margin: '0 auto 14px' }} />
+          <p className="mb-4" style={{ color: NEU.ink, fontFamily: OUTFIT, fontSize: 20, fontWeight: 800 }}>No committees yet</p>
+          <CrispButton tone="forest" onClick={() => setAdding(true)}><Plus size={18} aria-hidden />Add a committee</CrispButton>
         </NeuCard>
       ) : (
         // There is no "nothing matches your filter" state any more, because
@@ -828,11 +826,16 @@ export default function LiveStatusPage() {
                 seatArt={seatArt}
               />
             ))}
+            <AddCommitteeCard onAdd={() => setAdding(true)} />
           </div>
         </>
       )}
 
       {/* Modals */}
+      {/* The Committees tab's own editor: the new room is made by the database with the committee. */}
+      {adding && conference && (
+        <CommitteeEditorModal conference={conference} committee={null} onClose={() => setAdding(false)} onSaved={() => { setAdding(false); void loadAll(); }} />
+      )}
       {recapData && conference && (
         <RecapModal
           // Keyed on the committee AND on the section it was asked to open,
@@ -848,7 +851,7 @@ export default function LiveStatusPage() {
           awardsConfig={getAwardsConfig(conference.awards_config)}
           awardsPublishedAt={conference.awards_published_at}
           conferenceEndDate={conference.end_date}
-          // The recap's Scoreboard, History and Documents tabs read the session
+          // The recap's Scores and History and Documents tabs read the session
           // itself (useSessionCommittee), exactly the way the chair's console does.
           onClose={() => setRecapFor(null)}
           // The caucus clock, ballot breakdown and unmod countdown moved OFF the

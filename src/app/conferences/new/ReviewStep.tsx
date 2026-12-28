@@ -12,7 +12,7 @@
 // writing straight to the wizard's state through `set`, so the preview follows every keystroke;
 // committees (only a draft saved before 4 Dec 2026 has any) open the dashboard's committee pop-up. The Publish dock is fixed to the
 // bottom of the window, always in view: the large gold button with the 3D gavel that swings on
-// hover, strikes on press and keeps tapping while it publishes, with Save as draft beside it.
+// hover, strikes on press and keeps tapping while it publishes, with List it privately for now beside it.
 // Hovering or editing a row lights the matching part of the preview.
 
 import { useRef, useState, type ReactNode } from 'react';
@@ -29,7 +29,8 @@ import { committeeDisplayName } from '@/lib/presetNames';
 import { descriptionPlainText } from '@/lib/richDescription';
 import RichDescriptionEditor from '@/components/RichDescriptionEditor';
 import type { CommitteeDraft } from '@/components/CommitteeEditorModal';
-import { BRAND, bannerThumb } from './brandMarks';
+import { hasOwnPicture } from '@/lib/publishReadiness';
+import { BRAND } from './brandMarks';
 import { acronymProblem } from '@/lib/conferenceLabels';
 import PagePreview from './PagePreview';
 
@@ -71,7 +72,6 @@ export interface ReviewStepProps {
   year: string;
   slug: string;
   todayISO: string;
-  bannerPresets: string[];
   logoUploading: boolean;
   bannerUploading: boolean;
   /** Why the last upload did not happen, or ''. */
@@ -143,9 +143,6 @@ const CSS = `
 .gv-seg button[aria-pressed="true"]{background:#FFFFFF;color:#1C1410;box-shadow:0 2px 6px rgba(27,56,40,0.12)}
 .gv-seg button:focus{outline:none}.gv-seg button:focus-visible{box-shadow:0 0 0 2px #EED98A}
 .gv-ed-presets{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.gv-ed-presets > button.gv-pre{width:62px;height:36px;border-radius:9px;border:2px solid transparent;background:#1B3828 center/cover no-repeat;cursor:pointer;padding:0}
-.gv-ed-presets > button.gv-pre[aria-pressed="true"]{border-color:#1B3828;box-shadow:0 0 0 2px #EED98A}
-.gv-ed-presets > button.gv-pre:focus{outline:none}.gv-ed-presets > button.gv-pre:focus-visible{box-shadow:0 0 0 3px #EED98A}
 .gv-ed-btn{display:inline-flex;align-items:center;gap:6px;font-family:inherit;font-size:13px;font-weight:700;color:#1C1410;background:#FFFFFF;border:1.5px solid #D9CFBA;border-radius:10px;padding:7px 12px;cursor:pointer}
 .gv-ed-btn:focus{outline:none}.gv-ed-btn:focus-visible{box-shadow:0 0 0 2px #EED98A}
 .gv-ed-tick{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:#1C1410;background:none;border:0;cursor:pointer;padding:2px 0;font-family:inherit;width:fit-content}
@@ -226,6 +223,7 @@ export default function ReviewStep(p: ReviewStepProps) {
   const [hover, setHover] = useState<Row | null>(null);
   const logoInput = useRef<HTMLInputElement>(null);
   const bannerInput = useRef<HTMLInputElement>(null);
+  const own = hasOwnPicture(p.values.bannerUrl);
 
   const code = UN_COUNTRIES.find((c) => c.name.toLowerCase() === v.country.trim().toLowerCase())?.code;
   const place = [v.city.trim(), v.country.trim()].filter(Boolean).join(', ');
@@ -310,13 +308,10 @@ export default function ReviewStep(p: ReviewStepProps) {
                   {p.logoError && <div className="gv-ed-err" role="alert">{p.logoError}</div>}
                 </div>
                 <div>
-                  <label>Banner</label>
+                  <label>Picture</label>
                   <div className="gv-ed-presets">
-                    {p.bannerPresets.map((src) => (
-                      <button key={src} type="button" className="gv-pre" aria-label="Use this banner" aria-pressed={v.bannerUrl === src} style={{ backgroundImage: `url("${bannerThumb(src)}")` }} onClick={() => p.set({ bannerUrl: src })} />
-                    ))}
                     <button type="button" className="gv-ed-btn" onClick={() => bannerInput.current?.click()} disabled={p.bannerUploading}>
-                      <Upload size={15} strokeWidth={1.8} />{p.bannerUploading ? 'Uploading' : 'Upload your own'}
+                      <Upload size={15} strokeWidth={1.8} />{p.bannerUploading ? 'Uploading' : own ? 'Change picture' : 'Add a picture'}
                     </button>
                   </div>
                   {p.bannerError && <div className="gv-ed-err" role="alert">{p.bannerError}</div>}
@@ -446,7 +441,7 @@ export default function ReviewStep(p: ReviewStepProps) {
       <div className="gv-dock" role="region" aria-label="Publish your conference">
         <div className={`gv-dock-text${p.publish.need ? ' gv-need' : ''}`}>
           <b>{p.publish.need || `${v.fullName.trim() || 'Your conference'} is ready`}</b>
-          <span>Goes live at gavelling.com/conferences/{p.slug}</span>
+          <span>{own ? `Goes live at gavelling.com/conferences/${p.slug}` : 'Add a picture to publish it'}</span>
         </div>
         <CrispButton tone="line" size={52} className="gv-draft" onClick={p.publish.onDraft} disabled={p.publish.disabled}>
           {p.publish.busy === 'draft' ? 'Saving' : p.publish.draftLabel}

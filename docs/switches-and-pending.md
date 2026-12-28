@@ -89,3 +89,7 @@ Client constants:
 ## Production is behind feature (28 Dec 2026)
 - The release of 23 Dec (`fb96344c`) is ONE commit, so `git log --cherry-pick` lists commits that already shipped. Compare the two trees instead: `git diff production feature`.
 - Christian said yes to the new Explore (Peter passed it on, 28 Dec 2026). The whole branch goes live together, only when Peter says "push to production".
+
+## Publishing needs a picture (29 Dec 2026)
+- Built on the branch in the screens only. Waiting for Peter's yes: (a) a database rule that refuses publishing an organiser conference without its own picture, switched on WITH or after the production push, never before (the live site cannot explain the refusal yet); (b) stopping the old three-day clock (`conferences_set_auto_publish`, `publish_due_conferences`): 54 private conferences still carry one.
+- Sign-up pop-up: three drawings waiting for Peter's pick (29 Dec 2026), https://claude.ai/artifact/W5Tipt4rwEQ3vN8GrFEB3T

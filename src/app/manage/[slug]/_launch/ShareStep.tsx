@@ -11,17 +11,25 @@
  */
 
 import { useState } from 'react';
-import { Copy, Download, MessageCircle, Link2, Lock } from 'lucide-react';
+import { Copy, Download, MessageCircle, Link2 } from 'lucide-react';
+import { GavelIcon, type GavelIconName } from '@/components/GavelIcon';
 import { useManage } from '@/app/manage/[slug]/layout';
 import PublishModal from '@/app/manage/[slug]/PublishModal';
-import { getFreshAuthedClient } from '@/lib/supabase-auth';
-import { checkPublishReady } from '@/lib/publishReadiness';
 import { notifyOk, notifyErr } from '@/lib/appNotify';
 import { friendlyError } from '@/lib/friendlyError';
 import type { LaunchData } from './launchTypes';
 import { BadgeThumb, PICTURE_CSS, PosterThumb, Thumb, WaThumb, useSharePictures } from '../sharePictures';
 
 export const SHARE_CSS = `${PICTURE_CSS}
+.lt-sh-pv{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+.lt-sh-pv>span{flex:1 1 220px;font-size:16px;line-height:1.45;color:#5C5248}
+.lt-sh-pv>span b{display:block;font-size:20px;font-weight:800;letter-spacing:-.02em;color:#1C1410}
+.lt-sh-then{margin:22px 0 12px;font-size:18px;font-weight:800;letter-spacing:-.015em}
+.lt-sh-get{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.lt-sh-get .lt-box{display:flex;flex-direction:column;align-items:center;text-align:center;font-size:14.5px;line-height:1.4;color:#5C5248}
+.lt-sh-get b{margin:12px 0 2px;font-size:17px;font-weight:800;color:#1C1410}
+@media (min-width:1101px) and (max-height:839px){.lt-sh-get .lt-box>img{width:68px!important;height:68px!important}.lt-sh-then{margin:16px 0 10px}.lt-sh-get b{margin-top:8px}}
+@media (max-width:899px){.lt-sh-get{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .lt-sh-lnk{display:flex;align-items:center;gap:8px;max-width:560px;background:#EDE7D8;box-shadow:var(--lt-inSm);border-radius:12px;padding:6px 6px 6px 12px;font-size:13px;font-weight:600;color:#1C1410}
 .lt-sh-lnk>svg{width:15px;height:15px;color:#1B3828;flex:none}
 .lt-sh-lnk>span{min-width:0;overflow-wrap:anywhere}
@@ -39,33 +47,30 @@ export const SHARE_CSS = `${PICTURE_CSS}
  * then PublishModal, which makes the one verified write). Nothing here copies,
  * downloads or stamps the step.
  */
+const GET: { art: GavelIconName; t: string; s: string }[] = [
+  { art: 'chain', t: 'Your link', s: 'For your bio and group chats' },
+  { art: 'badge', t: 'Delegate badge', s: 'A picture delegates can post' },
+  { art: 'bubble', t: 'WhatsApp message', s: 'Written for you, ready to send' },
+  { art: 'scroll', t: 'QR poster', s: 'To print for your school' },
+];
+
 function PrivateCard({ conference }: { conference: LaunchData['conference'] }) {
   const { refreshConferenceQuiet } = useManage();
-  const [checking, setChecking] = useState(false);
   const [open, setOpen] = useState(false);
-
-  const publish = async () => {
-    if (checking) return;
-    setChecking(true);
-    try {
-      const client = await getFreshAuthedClient();
-      if (!client) { notifyErr('Your session has expired. Please sign in again.', 'publish'); return; }
-      const ready = await checkPublishReady(client, conference.id, conference);
-      if (ready.error) { notifyErr(friendlyError(ready.error, 'Could not check your conference. Try again in a moment.'), 'publish'); return; }
-      if (ready.sentence) { notifyErr(ready.sentence, 'publish'); return; }
-      setOpen(true);
-    } finally { setChecking(false); }
-  };
 
   return (
     <div>
-      <div className="lt-stat" style={{ maxWidth: 560, marginBottom: 16 }}>
-        <Lock size={16} strokeWidth={1.5} color="#B6871F" aria-hidden />
-        <span><b>Your page is private.</b> Publish it so people can open the link.</span>
-      </div>
-      <button type="button" className="lt-go" onClick={() => void publish()} disabled={checking}>
-        {checking ? 'Checking' : 'Publish'}
+      <div className="lt-box lt-sh-pv">
+        <GavelIcon name="padlock" size={76} />
+        <span><b>Your page is private</b>Publish it so people can open the link.</span>
+      <button type="button" className="lt-go big" onClick={() => setOpen(true)}>
+        Publish
       </button>
+      </div>
+      <h3 className="lt-sh-then">Then You Can Share</h3>
+      <div className="lt-sh-get">
+        {GET.map(g => <div key={g.t} className="lt-box"><GavelIcon name={g.art} size={88} /><b>{g.t}</b><span>{g.s}</span></div>)}
+      </div>
       {open && (
         <PublishModal
           conference={conference}

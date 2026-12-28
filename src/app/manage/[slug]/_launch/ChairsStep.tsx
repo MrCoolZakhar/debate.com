@@ -14,7 +14,8 @@
  */
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ExternalLink, FileText, Globe, Plus, Send, Sparkles, Users, X } from 'lucide-react';
+import { ExternalLink, FileText, Globe, Plus, Send, Sparkles, X } from 'lucide-react';
+import { GavelIcon } from '@/components/GavelIcon';
 import { MonogramMedallion } from '@/components/MonogramMedallion';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
@@ -35,13 +36,14 @@ interface InviteRow { id: number; email: string; name: string; committeeId: stri
 
 export const CHAIRS_CSS = `
 .lt-inv{display:grid;gap:10px}
-.lt-cg{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:start;padding:12px 14px;border-radius:16px;background:#FAF8F3;box-shadow:var(--lt-outSm)}
+.lt-cg{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:start;padding:14px 16px;border-radius:18px;background:#fff;box-shadow:0 1px 2px rgba(60,44,20,.10),0 8px 22px -10px rgba(60,44,20,.22)}
 @media (max-width:760px){.lt-cg{grid-template-columns:1fr}}
 .lt-cg .id{display:flex;align-items:center;gap:10px;min-width:0}
 .lt-cg .id .d{width:44px;height:44px;flex:none;display:grid;place-items:center}
 .lt-cg .id .d img{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(27,56,40,.22))}
 .lt-cg .id b{display:block;font-size:14px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
 .lt-cg .id small{display:block;font-size:11px;font-weight:500;color:var(--lt-soft);line-height:1.3;overflow-wrap:anywhere}
+@media (min-width:1101px) and (max-width:1399px){.lt-duo:has(.lt-cg){grid-template-columns:minmax(0,1fr) 210px}.lt-cg{grid-template-columns:136px minmax(0,1fr);gap:8px;padding-inline:12px}.lt-fact .lt-link{text-align:start}.lt-cg .r{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 32px;gap:8px}}
 .lt-cg .rows{display:grid;gap:8px;min-width:0}
 .lt-cg .r{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 32px;gap:10px;align-items:start}
 @media (max-width:900px){.lt-cg .r{grid-template-columns:minmax(0,1fr) 32px}.lt-cg .r>*:nth-child(2){grid-column:1}.lt-cg .r>.lt-rm{grid-column:2;grid-row:1}}
@@ -64,13 +66,13 @@ export const CHAIRS_CSS = `
 .lt-cfm li span{color:var(--lt-soft)}
 .lt-cfm .f{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .lt-jbl{display:grid;gap:8px;margin-bottom:12px}
-.lt-jbl .r{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:#FAF8F3;box-shadow:var(--lt-outSm);font-size:13px;font-weight:700}
+.lt-jbl .r{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:#fff;box-shadow:var(--lt-outSm);font-size:13px;font-weight:700}
 .lt-jbl .r .t{min-width:0;overflow-wrap:anywhere}
 .lt-jbl .r small{display:block;font-weight:500;color:var(--lt-soft);font-size:11px}
 .lt-jbl .r .dr{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#8A6614}
 .lt-jbl .r .dr svg{width:14px;height:14px}
 .lt-jbl .r .dr.live{color:#1d6b3c}
-.lt-chsw{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border-radius:16px;background:#FAF8F3;box-shadow:var(--lt-outSm);margin-bottom:12px;font-size:14px;font-weight:700}
+.lt-chsw{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border-radius:16px;background:#fff;box-shadow:var(--lt-outSm);margin-bottom:12px;font-size:14px;font-weight:700}
 .lt-chsw small{display:block;font-size:12px;font-weight:500;color:var(--lt-soft);margin-top:2px}
 .lt-ext{display:inline-flex;align-items:center;gap:4px}
 .lt-ext svg{width:13px;height:13px}
@@ -283,7 +285,7 @@ export function ChairsStep({ data, slug, onDone, onAddCommittee, onProgress, ren
             </span>
           </div>
         ) : (
-          <>
+          <div className="lt-duo"><div>
             {sentTotal > 0 && (
               <div className="lt-stat" style={{ marginBottom: 10 }}>
                 <Send aria-hidden strokeWidth={1.5} size={16} style={{ color: LT.forest, flex: 'none' }} />
@@ -345,7 +347,11 @@ export function ChairsStep({ data, slug, onDone, onAddCommittee, onProgress, ren
                 ? 'Rows you leave empty are skipped.'
                 : `${toSend} ${toSend === 1 ? 'invite' : 'invites'} will be sent. Rows you leave empty are skipped.`}
             </p>
-          </>
+          </div>
+          <div className="lt-aside">
+            <div className="lt-fact"><GavelIcon name="megaphone" size={58} /><span><b>Still looking for chairs?</b><button type="button" className="lt-link" style={{ fontSize: 15 }} onClick={() => setView('recruit')}>Post it on the Job Board</button></span></div>
+            <div className="lt-fact"><GavelIcon name="briefcase" size={58} /><span><b>Secretariat and staff</b><a href={`/manage/${slug}/team`} target="_blank" rel="noopener noreferrer" className="lt-link lt-ext" style={{ fontSize: 15 }}>Add them in Team<ExternalLink aria-hidden strokeWidth={1.8} /></a></span></div>
+          </div></div>
         )}
         {confirming && (
           <div className="lt-cfm" role="group" aria-label="Confirm the invites">
@@ -361,17 +367,13 @@ export function ChairsStep({ data, slug, onDone, onAddCommittee, onProgress, ren
             </div>
           </div>
         )}
-        <div className="lt-soft" style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12.5, marginTop: 12 }}>
-          <Users aria-hidden strokeWidth={1.5} size={16} style={{ color: LT.forest, flex: 'none' }} />
-          <span>Secretariat and staff are added in Team Members. <a href={`/manage/${slug}/team`} target="_blank" rel="noopener noreferrer" className="lt-link lt-ext">Open Team<ExternalLink aria-hidden strokeWidth={1.8} /></a></span>
-        </div>
         {renderFooter(
           toSend > 0 && !confirming
             ? <GoButton onClick={review} disabled={busy} aria-disabled={busy}><Send aria-hidden strokeWidth={1.8} />{toSend === 1 ? 'Send invite' : `Send ${toSend} invites`}</GoButton>
             : nextBtn,
           <>
             {toSend > 0 && !confirming && <button type="button" className="lt-link" onClick={onDone}>Next step without sending</button>}
-            <button type="button" className="lt-link" onClick={() => setView('recruit')}>I still need to recruit</button>
+            {none && <button type="button" className="lt-link" onClick={() => setView('recruit')}>I still need to recruit</button>}
           </>,
         )}
       </>

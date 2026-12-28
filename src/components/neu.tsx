@@ -16,6 +16,7 @@
  */
 
 import { useId, useState } from 'react';
+import { EMOJI_TO_ICON, GavelIcon } from '@/components/GavelIcon';
 import Link from 'next/link';
 import { Check, ChevronRight } from 'lucide-react';
 
@@ -145,7 +146,8 @@ const darkStop = (g: NeuGradient): string => {
   return KNOWN_DARKER_STOP[g.join('|')] ?? g[0];
 };
 
-// ── Emoji3D, Microsoft Fluent 3D emoji from jsDelivr (same CDN family as ──
+// ── Emoji3D: Gavelling's own icon where there is one (EMOJI_TO_ICON, 29 Dec 2026), ──
+// else the Microsoft Fluent 3D emoji from jsDelivr (same CDN family as
 // the Twemoji flags in countries.ts). Peter explicitly asked for colourful
 // 3D emoji icons on the organiser dashboard, this deliberately overrides
 // the lucide-only rule for THAT dashboard only. Falls back to a lucide
@@ -172,6 +174,8 @@ export function Emoji3D({
   style?: React.CSSProperties;
 }) {
   const [failed, setFailed] = useState(false);
+  const ours = EMOJI_TO_ICON[name];
+  if (ours) return <GavelIcon name={ours} size={size} style={style} />;
   if (failed) {
     return Fallback
       ? <Fallback size={size} strokeWidth={2.2} style={{ color: fallbackColor, ...style }} />

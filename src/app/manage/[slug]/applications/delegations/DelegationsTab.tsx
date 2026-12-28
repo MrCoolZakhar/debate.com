@@ -46,6 +46,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
 import { useManage } from '@/app/manage/[slug]/layout';
+import { GavelIcon } from '@/components/GavelIcon';
 import { DatePicker } from '@/components/DatePicker';
 import GSelect from '@/components/GSelect';
 import { CircleFlag } from '@/components/CircleFlag';
@@ -237,8 +238,9 @@ export default function DelegationsTab<M extends DelegationMemberLite>(props: De
         )}
 
         {!data.loading && !data.loadFailed && data.rows.length === 0 && (
-          <div style={{ ...cardStyle, padding: '28px 24px' }}>
-            <p style={{ fontFamily: FONT, fontSize: 16, fontWeight: 600, color: INK }}>No delegations yet</p>
+          <div style={{ ...cardStyle, padding: '32px 24px', textAlign: 'center' }}>
+            <GavelIcon name="badges" size={84} style={{ margin: '0 auto 12px' }} />
+            <p style={{ fontFamily: FONT, fontSize: 18, fontWeight: 700, color: INK }}>No delegations yet</p>
             <p style={{ fontFamily: FONT, fontSize: 14, color: INK_SOFT, marginTop: 4 }}>A head delegate or a faculty advisor creates one when they apply.</p>
           </div>
         )}

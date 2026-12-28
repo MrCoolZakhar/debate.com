@@ -513,7 +513,7 @@ export function nowPlaying(lc: LiveCommittee, now: number): NowPlaying {
       kind: 'not-started', context: 'No session', contextTopic: null,
       headline: 'No live session linked yet', flag: null, glyph: 'dormant',
       tone: 'off', dim: true, pct: null,
-      left: 'never opened', right: 'nothing to show', next: null,
+      left: 'no room yet', right: '', next: null,
     };
   }
 
@@ -551,25 +551,20 @@ export function nowPlaying(lc: LiveCommittee, now: number): NowPlaying {
     };
   }
 
-  // ── Never opened ──
+  // ── Not started: what has been put into the room (Peter, 29 Dec 2026: "already have the
+  // committee as if it was going on but like not yet started, so that they can see what's put") ──
   if (base === 'no-session' || base === 'not-started') {
-    // Three states, not two. "Chairs have the code" is only ever true of an
-    // ACCEPTED chair — a pending invitee is not on `chair_user_ids`, has no
-    // access to the conference and has not been given the session code — so
-    // pending chairs get their own honest headline rather than being counted
-    // into `conf.chairs`. See LiveModals' `pendingChairs`.
-    const pending = lc.conf.pendingChairs.length;
+    const topics = (lc.conf.topics ?? []).map((t) => t.trim()).filter(Boolean);
+    const countries = lc.delegates.map((d) => d.country);
+    const waiting = lc.conf.pendingChairs.length;
     return {
-      kind: 'not-started', context: 'Not opened yet', contextTopic: null,
-      headline: lc.conf.chairs.length > 0
-        ? 'Chairs have the code'
-        : pending > 0
-          ? `Invite${pending === 1 ? '' : 's'} not accepted yet`
-          : 'No chair assigned yet',
-      flag: null, glyph: 'dormant', tone: 'off', dim: true, pct: null,
-      left: 'never opened',
-      right: lc.conf.sessionCode ? `code ${lc.conf.sessionCode}` : 'no session code',
-      next: null,
+      kind: 'not-started', context: topics.length > 1 ? 'First topic' : 'Topic', contextTopic: null,
+      headline: topics[0] ?? 'No topic added yet',
+      flag: null, glyph: 'dormant', tone: 'off', dim: topics.length === 0, pct: null,
+      left: topics.length > 1 ? `Then ${topics.slice(1).join(', then ')}` : '',
+      right: lc.conf.chairs.length > 0 ? 'Ready to open'
+        : waiting > 0 ? `Chair ${waiting === 1 ? 'invite' : 'invites'} not accepted yet` : '',
+      next: countries.length > 0 ? upNext(`${countries.length} ${countries.length === 1 ? 'place' : 'places'}`, countries, 0) : null,
     };
   }
 

@@ -31,6 +31,7 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Camera, Loader2 } from 'lucide-react';
 import { DatePicker } from '@/components/DatePicker';
+import { hasOwnPicture } from '@/lib/publishReadiness';
 import RichDescriptionEditor from '@/components/RichDescriptionEditor';
 import { LogoDisc, discLetters } from '@/components/LogoDisc';
 import { LogoCropModal } from '@/components/LogoCropModal';
@@ -59,16 +60,20 @@ const ACCENT_COLOURS = [
 ];
 
 export const PAGE_CSS = `
-.lt-pg2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+.lt-pg2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
 @media (max-width:900px){.lt-pg2{grid-template-columns:minmax(0,1fr)}}
-.lt-bub{background:#fff;border-radius:22px;box-shadow:0 1px 2px color-mix(in srgb,#1B3828 8%,transparent),0 14px 34px -14px color-mix(in srgb,#1B3828 28%,transparent);padding:18px 18px 12px}
+.lt-bub{background:#fff;border-radius:18px;box-shadow:0 1px 2px rgba(60,44,20,.10),0 8px 22px -10px rgba(60,44,20,.22);padding:18px 18px 12px}
 .lt-bub-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:10px}
 .lt-bub-h b{font-size:17px;font-weight:800}
 .lt-bub-h span{font-size:11.5px;font-weight:600;color:var(--lt-soft);font-variant-numeric:tabular-nums}
 .lt-bub .lt-desc{min-height:190px}
-.lt-bub+.lt-cf2{margin-top:14px}
-@media (min-width:901px) and (max-height:860px){.lt-pg2 .lt-bnp{height:84px}}
-.lt-bnp{height:104px;position:relative;margin-bottom:34px;border-radius:14px}
+.lt-bub .lt-desc [contenteditable]{min-height:190px!important}
+.lt-pg2>div{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
+.lt-when{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media (min-width:1400px){.lt-when{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.25fr);gap:10px}.lt-when button[id^=lt-]{padding-inline:12px!important;font-size:14px!important;min-height:42px!important;height:42px!important}.lt-when #lt-start svg,.lt-when #lt-end svg{display:none}}
+@media (min-width:901px) and (max-height:860px){.lt-pg2 .lt-bnp{height:100px}.lt-bub .lt-desc,.lt-bub .lt-desc [contenteditable]{min-height:104px!important}.lt-bub{padding-top:14px}.lt-box>h3{margin-bottom:10px}}
+@media (min-width:1101px) and (max-width:1399px) and (max-height:860px){.lt-bub .lt-desc,.lt-bub .lt-desc [contenteditable]{min-height:72px!important}.lt-pg2,.lt-pg2>div{gap:10px}.lt-when{gap:6px 10px}.lt-whenh{margin-bottom:6px}.lt-pg2 .lt-box{padding-block:12px}.lt-bub{padding-bottom:6px}}
+.lt-bnp{height:150px;position:relative;margin-bottom:34px;border-radius:14px}
 .lt-bnp .lt-bi{position:absolute;inset:0;border-radius:14px;overflow:hidden;background:linear-gradient(135deg,#1B3828,#2A5A3C)}
 .lt-bnp .lt-bi img{width:100%;height:100%;object-fit:cover}
 .lt-bnp .lt-cam{position:absolute;right:8px;top:8px;height:30px;padding:0 11px;border-radius:9px;background:rgba(255,255,255,.94);font:600 12px var(--font-brand),sans-serif;display:flex;gap:6px;align-items:center;border:0;cursor:pointer;color:#1C1410}
@@ -81,19 +86,20 @@ export const PAGE_CSS = `
 .lt-bnp .lt-lgb>i{position:absolute;right:-3px;bottom:-3px;width:24px;height:24px;border-radius:50%;background:#1B3828;color:#EED98A;display:grid;place-items:center;box-shadow:0 0 0 2px #fff}
 .lt-bnp .lt-lgb>i svg{width:13px;height:13px}
 .lt-bmeta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:-22px 0 14px 90px}
-.lt-pre{display:flex;gap:6px}
+.lt-pre{display:flex;flex-wrap:wrap;gap:6px}
 .lt-pre button{width:44px;height:26px;border-radius:7px;overflow:hidden;border:0;padding:0;cursor:pointer;box-shadow:0 0 0 1px rgba(27,56,40,.14)}
 .lt-pre button[aria-pressed="true"]{box-shadow:0 0 0 2px #FAF8F3,0 0 0 4px #1C1410}
 .lt-pre button:focus{outline:none}
 .lt-pre img{width:100%;height:100%;object-fit:cover}
 .lt-sws{display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
 .lt-sws>span{font-size:12px;color:var(--lt-soft);width:52px;font-weight:600}
-.lt-sws button{width:26px;height:26px;border-radius:50%;border:0;padding:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1);flex:none}
+.lt-sws button{width:32px;height:32px;border-radius:50%;border:0;padding:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,.1);flex:none}
 .lt-sws button[aria-pressed="true"]{box-shadow:0 0 0 2px #FAF8F3,0 0 0 4px #1C1410}
 .lt-sws button:focus{outline:none}
 .lt-sws button:focus-visible{box-shadow:0 0 0 2px #FAF8F3,0 0 0 4px #B6871F}
-.lt-cf2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-bottom:12px}
-.lt-tbd{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12.5px;font-weight:600;margin:0 0 12px}
+.lt-tbd{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;font-weight:600}
+.lt-whenh{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;margin-bottom:12px}
+.lt-whenh h3{margin:0;font-size:18px;font-weight:800;letter-spacing:-.015em}
 .lt-tbd small{color:var(--lt-soft);font-weight:500;margin-left:6px}
 .lt-sw{width:38px;height:22px;border-radius:99px;border:0;padding:0;background:#D9D1BF;position:relative;cursor:pointer;flex:none;transition:background .2s}
 .lt-sw:after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s var(--lt-ease)}
@@ -107,7 +113,6 @@ export const PAGE_CSS = `
 .lt-pg2 .gvg-country:focus{outline:none}
 .lt-pg2 .gvg-country:focus-visible,.lt-pg2 .gvg-country[data-open="true"]{box-shadow:0 0 0 2px #1B3828}
 .lt-pg2 .gvg-country-name{flex:1;min-width:0;line-height:1.2;overflow-wrap:anywhere}
-.lt-note{font-size:12px;font-weight:600;color:var(--lt-soft);margin:-6px 0 12px}
 `;
 
 export function LtSwitch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label: string }) {
@@ -374,7 +379,27 @@ export function PageStep({ data, onDone, renderFooter }: {
             className="lt-desc" accent={LT.forest} onAccent={LT.gold}
           />
         </div>
-          <div className="lt-cf2">
+          <div className="lt-box">
+          <div className="lt-whenh">
+            <h3>When and Where</h3>
+            <span className="lt-tbd">
+              <span>Dates to be decided{tbd && <small>Your checkmark needs real dates</small>}</span>
+              <LtSwitch on={tbd} onChange={setTbd} label="Dates to be decided" />
+            </span>
+          </div>
+          <div className="lt-when">
+            {!tbd && (
+              <>
+                <div>
+                  <label className="lt-lab" htmlFor="lt-start">First day</label>
+                  <DatePicker id="lt-start" value={start} onChange={iso => { setStart(iso); if (end && iso && end < iso) setEnd(''); }} placeholder="Pick a day" />
+                </div>
+                <div>
+                  <label className="lt-lab" htmlFor="lt-end">Last day</label>
+                  <DatePicker id="lt-end" value={end} onChange={setEnd} min={start || undefined} placeholder="Pick a day" />
+                </div>
+              </>
+            )}
             <div>
               <label className="lt-lab" htmlFor="lt-city">City</label>
               <input id="lt-city" className="lt-input" value={city} onChange={e => setCity(e.target.value)} placeholder="Lisbon" />
@@ -384,9 +409,11 @@ export function PageStep({ data, onDone, renderFooter }: {
               <CountryPicker id="lt-country" value={country} onChange={setCountry} />
             </div>
           </div>
+          </div>
         </div>
-        <div>
-          <span className="lt-lab">Logo and banner</span>
+        <div className="lt-box">
+          <h3 style={{ margin: 0 }}>Your Look</h3>
+          <div>
           <div className="lt-bnp">
             <div className="lt-bi">
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -394,7 +421,7 @@ export function PageStep({ data, onDone, renderFooter }: {
             </div>
             <button type="button" className="lt-cam" onClick={() => fileRef.current?.click()} disabled={bannerBusy}>
               {bannerBusy ? <Loader2 className="animate-spin" strokeWidth={1.5} /> : <Camera strokeWidth={1.5} />}
-              {bannerBusy ? 'Uploading' : 'Upload a banner'}
+              {bannerBusy ? 'Uploading' : hasOwnPicture(banner) ? 'Change picture' : 'Add your own picture'}
             </button>
             <button type="button" className="lt-lgb" onClick={() => logoFileRef.current?.click()} disabled={logoBusy} aria-label={logo ? 'Change your logo' : 'Upload your logo'}>
               <LogoDisc src={logo} alt={c.acronym ? `${c.acronym} logo` : 'Logo'} size={64} fallbackText={discLetters(c.acronym)} style={{ width: '100%', height: '100%' }} />
@@ -423,6 +450,8 @@ export function PageStep({ data, onDone, renderFooter }: {
               ))}
             </div>
           </div>
+          </div>
+          <div>
           <span className="lt-lab">Colours</span>
           <div className="lt-sws" role="group" aria-label="Main colour">
             <span>Main</span>
@@ -432,23 +461,7 @@ export function PageStep({ data, onDone, renderFooter }: {
             <span>Accent</span>
             {ACCENT_COLOURS.map(s => <button key={s.hex} type="button" aria-pressed={accent === s.hex} aria-label={s.name} style={{ background: s.hex }} onClick={() => pickColour({ accent: s.hex })} />)}
           </div>
-          {!tbd && (
-            <div className="lt-cf2">
-              <div>
-                <label className="lt-lab" htmlFor="lt-start">First day</label>
-                <DatePicker id="lt-start" value={start} onChange={iso => { setStart(iso); if (end && iso && end < iso) setEnd(''); }} placeholder="Pick a day" />
-              </div>
-              <div>
-                <label className="lt-lab" htmlFor="lt-end">Last day</label>
-                <DatePicker id="lt-end" value={end} onChange={setEnd} min={start || undefined} placeholder="Pick a day" />
-              </div>
-            </div>
-          )}
-          <div className="lt-tbd">
-            <span>Dates to be decided<small>Your page says Dates to be decided</small></span>
-            <LtSwitch on={tbd} onChange={setTbd} label="Dates to be decided" />
           </div>
-          {tbd && <p className="lt-note">Your checkmark needs real dates.</p>}
         </div>
       </div>
       {renderFooter(

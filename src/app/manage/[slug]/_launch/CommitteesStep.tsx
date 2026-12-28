@@ -38,7 +38,7 @@ export const COMMITTEES_CSS = `
 .lt-cadd .lt-cmd{border-radius:50%;border:2px dashed rgba(28,20,16,.3);color:#1B3828}
 .lt-cadd .lt-cmd svg{width:28px;height:28px;stroke-width:2.2}
 .lt-cadd b{color:#1B3828}
-.lt-pop9{margin-top:26px;padding-top:22px;border-top:1px solid rgba(28,20,16,.1)}
+.lt-pop9{margin-top:14px}
 .lt-pop9 h3{margin:0 0 16px;font-size:18px;font-weight:800;letter-spacing:-.015em}
 .lt-pop9 .g{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:14px 4px}
 .lt-pp{display:flex;flex-direction:column;align-items:center;gap:8px;background:none;border:0;padding:2px 0;cursor:pointer;font:700 15px var(--font-brand),sans-serif;color:#1C1410;border-radius:14px;min-width:0;overflow-wrap:anywhere;line-height:1.2}
@@ -53,7 +53,7 @@ export const COMMITTEES_CSS = `
 @media (max-width:699px){.lt-cmrow{grid-template-columns:repeat(2,minmax(0,1fr))}.lt-pop9 .g{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (max-height:839px) and (min-width:1101px){
   .lt-cmrow{gap:14px 4px;grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}.lt-cmi .lt-cmd,.lt-cmsk{width:70px;height:70px}.lt-cmi .lt-cmd img{width:68px;height:68px}.lt-cmi b{font-size:15.5px;margin-top:6px}.lt-cmi small{font-size:12.5px}
-  .lt-pop9{margin-top:14px;padding-top:14px}.lt-pop9 h3{margin-bottom:10px;font-size:16.5px}.lt-pp{font-size:14px;gap:6px}.lt-pp .o{width:62px;height:62px}.lt-pp .o img{width:42px;height:42px}
+  .lt-pop9{margin-top:12px}.lt-pop9 h3{margin-bottom:10px;font-size:16.5px}.lt-pp{font-size:14px;gap:6px}.lt-pp .o{width:62px;height:62px}.lt-pp .o img{width:42px;height:42px}
 }
 `;
 
@@ -114,7 +114,7 @@ export function CommitteesStep({ data, onDone, onSkip, renderFooter }: {
 
   return (
     <>
-      <div className="lt-cmrow">
+      <div className="lt-box"><div className="lt-cmrow">
         {rows
           ? rows.map(c => {
               const short = c.abbreviation || c.name;
@@ -137,9 +137,9 @@ export function CommitteesStep({ data, onDone, onSkip, renderFooter }: {
           <span className="lt-cmd"><Plus aria-hidden /></span>
           <b>Make your own</b>
         </button>
-      </div>
+      </div></div>
       {popular.length > 0 && (
-        <div className="lt-pop9">
+        <div className="lt-box lt-pop9">
           <h3>Popular Ones</h3>
           <div className="g">
             {popular.map(p => (

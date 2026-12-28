@@ -17,6 +17,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { FileText, Settings2 } from 'lucide-react';
 import { useManage } from '@/app/manage/[slug]/layout';
+import { GavelIcon } from '@/components/GavelIcon';
 import { PURCHASE_CSS } from '@/components/purchase/purchaseKit';
 import { friendlyError } from '@/lib/friendlyError';
 import { replaceUrlInPlace } from '@/lib/replaceUrlInPlace';
@@ -141,6 +142,7 @@ export default function ReceiptsPage() {
 
           {people.length === 0 ? (
             <div className="gv-st-card" style={{ textAlign: 'center', padding: '40px 22px' }}>
+              <GavelIcon name="coins" size={84} style={{ margin: '0 auto 12px' }} />
               <p style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>No payments yet</p>
             </div>
           ) : (
