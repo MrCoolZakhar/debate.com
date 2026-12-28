@@ -109,7 +109,10 @@ Enforced in the database by the BEFORE INSERT trigger `email_outbox_rate_cap()`,
 - The builder shows the line in the inbox and warns about what spam filters mark down (`looksLikeSpam`); it never blocks a send.
 
 ## Added 23 Dec 2026 (Peter's answers to the site audit)
-- **The same email is never queued twice**: a BEFORE INSERT guard (`scratch-email-repeat-guard.sql`).
+- **The same email is never queued twice**: a BEFORE INSERT guard (`scratch-email-repeat-guard.sql`); an application receipt not twice in 14 days. An organiser sending the same message to some of the same people within 30 days is warned first and may send it again (`findSameSend` in `adHocEmail.ts`, used by Communications and the Applications window). Nothing automatic repeats itself word for word: a second reminder gets its own wording (Peter, 28 Dec 2026).
+- **Questions** (Peter, 28 Dec 2026): the first question at a conference goes to the whole team, after that to whoever has ever answered one, and until somebody has, to the main organiser. The database decides (`question_email_people`, trigger `email_outbox_a2_question_people_t`), so the site may keep writing to everybody.
+- **Unfinished applications** (Peter, 28 Dec 2026): two reminders at most, then one last email 3 days before applications close (`queue_draft_reminder_emails`, `render_draft_reminder_kind`, column `closing_reminder_at`). A conference that chose one reminder gets one and no last email. At most 400 a day.
+- **Gift emails** carry no name in the subject: "You got a gift on Gavelling".
 - **`/api/emails/queue-participant` takes no words from the browser**: only a conference, an event and application ids. Everything the email says comes from the database.
 - **Allocations that nobody sent** (`scratch-allocation-release.sql`): `queue_allocation_notices` writes to the organiser 14 days before the start about people with a country who were never told, and `release_due_allocations` sends what is left 7 days before, even on manual. Both functions default to a preview. **Their two cron jobs do not exist yet**: Peter reads the wording first. The schedule lines are in the SQL file.
 - **Emails say allocation or place, never seat** (migration `emails_say_allocation_not_seat`, and `defaultEmails.ts`, `emailEvents.ts`). An organiser's own saved copy is never rewritten.

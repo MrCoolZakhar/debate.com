@@ -99,7 +99,7 @@ export const EVENT_REGISTRY = [
   { key: 'session_chair_invite', label: 'Session Chair Invite', description: 'Sent to committee chairs with their session code and chair password.', defaultDelivery: 'manual' },
   { key: 'session_join_invite', label: 'Session Join Invite', description: 'Sent to committee participants inviting them to join the live session.', defaultDelivery: 'manual' },
   { key: 'request_reply', label: 'Request reply', description: 'Sent to a participant when the organizing team replies to their question.', defaultDelivery: 'immediate' },
-  { key: 'request_received', label: 'Question received', description: 'Sent to your organizing team when a participant asks a question on Gavelling, and again as a digest every 3 days while questions are still awaiting a reply. Each organizer can turn it off under Questions & Reminders on their own profile.', defaultDelivery: 'immediate' },
+  { key: 'request_received', label: 'Question received', description: 'The first question goes to your whole organizing team. After that, questions go to whoever answers them, or to the main organizer until somebody has. Each organizer can turn it off under Questions & Reminders on their own profile.', defaultDelivery: 'immediate' },
   { key: 'delegation_swap', label: 'Delegation swap', description: 'Sent to both delegates when their committee allocations are swapped within a delegation.', defaultDelivery: 'immediate' },
   { key: 'import_join_invite', label: 'Import: join Gavelling', description: 'Sent to imported applicants asking them to create a Gavelling account so their registration attaches automatically. Always sends, clicking INVITE is the consent, using your draft if enabled, otherwise our default.', defaultDelivery: 'immediate', functional: true },
   { key: 'awards_open', label: 'Awards open for chairs', description: "Sent to a committee's chairs when the secretariat opens award nominations, pointing them to their committee page to nominate.", defaultDelivery: 'manual' },
@@ -1083,7 +1083,7 @@ export async function turnOnDefaultEmail(
     // A recurring event starts on, at the default cadence, because the row
     // being absent already meant "recurring at 3 sends every 3 days".
     // Inserting it off would quietly reduce what people already receive.
-    ...(event?.recurring ? { recurring_enabled: true, recurring_interval_days: 3, recurring_max_sends: 3 } : {}),
+    ...(event?.recurring ? { recurring_enabled: true, recurring_interval_days: 3, recurring_max_sends: eventKey === 'draft_reminder' ? 2 : 3 } : {}),
   });
   // A double press or a second tab inserted the row first (prompt 56): switch that row on instead of reporting "That already exists."
   if (error && (error as { code?: string }).code === '23505') return setExistingEmailEnabled(supabase, conferenceId, eventKey, true, error, 'Could not turn this on.');

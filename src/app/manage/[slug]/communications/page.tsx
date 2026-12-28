@@ -29,7 +29,7 @@ import { notifyErr, notifyOk, clearErr } from '@/lib/appNotify';
 import { type EmailBlock, normalizeBlocks, flattenBlocksToPlainText, blocksHaveContent } from '@/lib/emailBlocks';
 import { renderEmailHtml, resolveEmailTheme, type EmailTheme } from '@/lib/emailHtml';
 import { triggerEmailDelivery } from '@/lib/emailDelivery';
-import { queueAdHocEmail } from '@/lib/adHocEmail';
+import { queueAdHocEmail, sameSendSentence, type SameSend } from '@/lib/adHocEmail';
 import EmailAttachments, { AttachmentChipsReadOnly, useEmailAttachmentsSupport } from './EmailAttachments';
 import { attachmentsProblem, fromTemplateAttachments, templateAttachments, withDocumentsButton, type EmailAttachment } from '@/lib/emailAttachments';
 import { readEmailAllowance, emailsShort, emailsShortSentence, emailsUsedLine, isEmailAllowanceMessage, type EmailAllowance } from '@/lib/emailAllowance';
@@ -988,6 +988,7 @@ function CommunicationsPageInner() {
   // ── Send confirmation ──
   const [sendConfirmOpen, setSendConfirmOpen] = useState(false);
   const [sendConfirmText, setSendConfirmText] = useState('');
+  const [sameSend, setSameSend] = useState<SameSend | null>(null);
 
   const builderJustOpenedRef = useRef(false);
   // Serialized subject+blocks as they were when the builder opened. The
@@ -2355,6 +2356,7 @@ function CommunicationsPageInner() {
     setOpeningSend(false);
     if (!id) return;
     setSendConfirmText('');
+    setSameSend(null);
     setSendConfirmOpen(true);
   }
 
@@ -2397,7 +2399,10 @@ function CommunicationsPageInner() {
       applicationIds: matchedRecipients.map(a => a.id),
       recipientFilter: recipientFilterPayload,
       attachments: sendAttachments,
+      sendAgain: !!sameSend,
     });
+    // The same message to the same people: say so first, the next press sends it.
+    if (result.sameAs) { setSameSend(result.sameAs); setSending(false); return; }
 
     if (result.error && result.attachmentRefused) {
       // The outbox trigger's own sentence about the files: shown in the page
@@ -3043,6 +3048,9 @@ function CommunicationsPageInner() {
    *  shown only while the email is on. Same writes as before
    *  (handleUpdateRecurring, clamped on blur). */
   function renderReminder(template: EmailTemplate) {
+    // An unfinished application: two at most, then one by itself 3 days before applications close (Peter, 28 Dec 2026).
+    const draft = template.event_key === 'draft_reminder';
+    const most = draft ? 2 : 10;
     const numberStyle = {
       border: CARD_BORDER, backgroundColor: '#FFFFFF', color: '#1C1410', fontFamily: OUTFIT,
       width: 64, minHeight: 40, fontSize: 16, textAlign: 'center' as const,
@@ -3081,21 +3089,24 @@ function CommunicationsPageInner() {
             <input
               type="number"
               min={1}
-              max={10}
+              max={most}
               aria-label="Most reminders to send"
-              value={template.recurring_max_sends ?? 3}
+              value={Math.min(most, template.recurring_max_sends ?? 3)}
               onChange={(e) => {
                 const raw = e.target.value === '' ? null : Number(e.target.value);
                 setTemplates(ts => ts.map(t => (t.id === template.id ? { ...t, recurring_max_sends: raw } : t)));
               }}
               onBlur={(e) => {
-                const clamped = Math.min(10, Math.max(1, Math.round(Number(e.target.value)) || 3));
+                const clamped = Math.min(most, Math.max(1, Math.round(Number(e.target.value)) || Math.min(most, 3)));
                 handleUpdateRecurring(template, { recurring_max_sends: clamped });
               }}
               className="rounded-xl px-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
               style={numberStyle}
             />
             <span>times</span>
+            {draft && (template.recurring_max_sends ?? 2) > 1 && (
+              <span className="basis-full" style={{ color: SOFT }}>And one last time, 3 days before applications close.</span>
+            )}
           </>
         )}
       </div>
@@ -3636,6 +3647,11 @@ function CommunicationsPageInner() {
                   </p>
                 </div>
               )}
+              {sameSend && (
+                <div role="alert" className="rounded-xl px-3 py-2.5" style={{ backgroundColor: 'rgba(201,154,46,0.14)', border: '1px solid rgba(201,154,46,0.6)' }}>
+                  <p className="font-semibold" style={{ color: '#5A3E06' }}>{sameSendSentence(sameSend)}</p>
+                </div>
+              )}
               {requireTypedConfirm && (
                 <div className="mt-1">
                   <label className="block text-xs font-semibold mb-1" style={{ color: '#1C1410' }}>
@@ -3654,7 +3670,7 @@ function CommunicationsPageInner() {
             </div>
           }
           width={460}
-          confirmLabel={sending ? 'Sending' : unresolvedCount > 0 ? `Send to ${sendableCount}` : 'Send'}
+          confirmLabel={sending ? 'Sending' : sameSend ? 'Send it again' : unresolvedCount > 0 ? `Send to ${sendableCount}` : 'Send'}
           cancelLabel="Cancel"
           loading={sending}
           confirmDisabled={confirmDisabled || sendableCount === 0 || !!attachProblem}

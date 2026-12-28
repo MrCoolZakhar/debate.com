@@ -1,7 +1,7 @@
 -- One layout for every Gavelling email, with a different centrepiece in each (Peter, 28 Dec 2026).
 -- Pure: JSON in, HTML out, no table is read. Keys:
 --   subject, preheader, photo{url,alt}, logo{url,alt}, wash (colour behind the centrepiece),
---   art{kind: number|flag|face|ticket|receipt|code|team|chair|leaf|card|search|picture, ...}, center (true = centred words),
+--   art{kind: number|flag|face|ticket|receipt|code|team|chair|leaf|card|search|picture|board, ...}, center (true = centred words),
 --   title, text[], facts[{label,value}], cta{label,url}, cta_note,
 --   after[{kind: tool|wide|words|list|confs|rows|pair|line, ...}], sign{who: peter|christian|founders, line}, reason, foot[{label,url}], utm
 create or replace function public.gv_mail_avatar(p jsonb, p_px int) returns text language sql immutable as $f$
@@ -56,6 +56,14 @@ begin
         || '<div class="g-cd" style="font-size:58px;line-height:1.15;font-weight:800;letter-spacing:.06em;color:' || INK || ';">' || gavelling_email_esc(a->>'code') || '</div>'
         || '<div style="font-size:15px;line-height:1.4;font-weight:700;color:' || SOFT || ';padding-top:16px;">' || gavelling_email_esc(coalesce(a->>'under','Your chair password, only for you')) || '</div>'
         || '<div style="font-size:34px;line-height:1.2;font-weight:800;letter-spacing:.1em;color:' || FOREST || ';">' || gavelling_email_esc(a->>'password') || '</div></td></tr></table>';
+  elsif k = 'board' then
+    -- Two or three real numbers side by side: items [{value,label}], the first one in green.
+    v_art := T || ' width="100%" bgcolor="#FFFFFF" style="background-color:#FFFFFF;border-radius:22px;box-shadow:0 14px 30px -16px rgba(60,40,20,.5);"><tr>'; i := 0;
+    for x in select e from jsonb_array_elements(coalesce(a->'items','[]'::jsonb)) e limit 3 loop
+      v_art := v_art || '<td width="33%" align="center" valign="top" style="width:33%;padding:22px 4px 22px 4px;' || case when i > 0 then 'border-left:3px dotted #D9D2C3;' else '' end || F || '"><div class="g-bd" style="font-size:52px;line-height:1.05;font-weight:800;letter-spacing:-.02em;color:' || case when i = 0 then FOREST else INK end || ';">' || gavelling_email_esc(x->>'value') || '</div><div style="font-size:15px;line-height:1.35;font-weight:700;color:' || SOFT || ';padding-top:3px;">' || gavelling_email_esc(x->>'label') || '</div></td>';
+      i := i + 1;
+    end loop;
+    v_art := v_art || '</tr></table>';
   elsif k = 'code' then
     v_art := T || ' align="center" style="margin:0 auto;"><tr>';
     for i in 1..6 loop

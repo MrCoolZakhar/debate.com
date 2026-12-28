@@ -23,7 +23,7 @@ import { fetchAllRows, chunk } from '@/lib/fetchAllRows';
 import { useAuth } from '@/components/AuthProvider';
 import { queueEventEmail, notifyIfNeeded, turnOnDefaultEmail } from '@/lib/emailEvents';
 import { applicationFileHref } from '@/lib/applicationUploads';
-import { queueAdHocEmail } from '@/lib/adHocEmail';
+import { queueAdHocEmail, sameSendSentence } from '@/lib/adHocEmail';
 import { readEmailAllowance, emailsShort, emailsShortSentence, isEmailAllowanceMessage } from '@/lib/emailAllowance';
 import GetMoreEmails from '../store/GetMoreEmails';
 import { summarizeUnresolved, recipientFieldsContext, unresolvedFieldLabel } from '@/lib/emailUnresolved';
@@ -2073,6 +2073,8 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
   const [composeSubject, setComposeSubject] = useState('');
   const [composeBody, setComposeBody] = useState('');
   const [composeError, setComposeError] = useState('');
+  /** The message the "you already sent this" warning was about: pressing Send again on the same words sends it. */
+  const [composeSame, setComposeSame] = useState('');
   // The bulk email allowance stopped this send (src/lib/emailAllowance.ts).
   const [composeEmailsBlocked, setComposeEmailsBlocked] = useState(false);
 
@@ -3765,6 +3767,7 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
     setComposeSubject('');
     setComposeBody('');
     setComposeError('');
+    setComposeSame('');
     setComposeEmailsBlocked(false);
     setComposeOpen(true);
   }
@@ -3805,7 +3808,9 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
         blocks,
         applicationIds: composeIds,
         recipientFilter: { source: 'applications', selection: 'manual', applicationIds: composeIds },
+        sendAgain: composeSame === `${subject}\n${body}`,
       });
+      if (result.sameAs) { setComposeSame(`${subject}\n${body}`); setComposeError(sameSendSentence(result.sameAs)); return; }
       if (result.error) { setComposeError(result.error); setComposeEmailsBlocked(isEmailAllowanceMessage(result.error)); return; }
       const missingNote = result.skippedUnresolved > 0
         ? ` ${result.skippedUnresolved} not sent, missing ${result.unresolvedFields.map(unresolvedFieldLabel).join(', ')}.`
@@ -5901,7 +5906,7 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
               <div className="flex flex-wrap items-center gap-3">
                 <CrispButton tone="forest" onClick={() => { void handleSendCustomEmail(); }} disabled={bulkEmailBusy || sendableCount === 0}>
                   <Send size={15} strokeWidth={2.7} />
-                  {bulkEmailBusy ? 'Sending…' : `Send to ${sendableCount}`}
+                  {bulkEmailBusy ? 'Sending…' : composeError && composeSame === `${composeSubject.trim()}\n${composeBody.trim()}` ? 'Send it again' : `Send to ${sendableCount}`}
                 </CrispButton>
                 <CrispButton tone="line" onClick={close} disabled={bulkEmailBusy}>Cancel</CrispButton>
                 {conference && (

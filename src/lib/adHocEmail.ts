@@ -79,7 +79,12 @@ export interface QueueAdHocEmailArgs {
   /** Files sent with every email of this send (prompt 113). Absent or empty =
    *  exactly the send as before. The outbox trigger checks them. */
   attachments?: Pick<EmailAttachment, 'path' | 'bucket' | 'file_name' | 'size' | 'isConferenceDocument'>[];
+  /** The organiser has read the "you already sent this" warning and sends anyway. */
+  sendAgain?: boolean;
 }
+
+/** An earlier send of the very same message to some of the same people. */
+export interface SameSend { people: number; sentAt: string }
 
 export interface QueueAdHocEmailResult {
   /** Outbox rows actually written. */
@@ -96,6 +101,8 @@ export interface QueueAdHocEmailResult {
   error?: string;
   /** The outbox trigger refused the attachments; `error` is its sentence. */
   attachmentRefused?: boolean;
+  /** Nothing was sent: warn with `sameSendSentence`, then call again with `sendAgain`. */
+  sameAs?: SameSend;
 }
 
 function roleLabel(role: string): string {
@@ -142,6 +149,41 @@ function contextFor(app: RecipientRow, conference: ConferenceRow, feeTokens: Map
  * outbox rows were written and how many recipients the marketing opt-out
  * dropped; nothing is thrown, every failure comes back on `error`.
  */
+/** The words of an email without its markup, so a changed colour is still the same message. */
+const wordsOf = (html: string | null) => (html ?? '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+
+/** The last time this conference sent this very message to some of these people, in the past 30 days
+ *  (Peter, 28 Dec 2026: warn first). A failed read never blocks a send. */
+async function findSameSend(
+  supabase: ReturnType<typeof getAuthedClient>, conferenceId: string, subject: string, html: string, applicationIds: string[],
+): Promise<SameSend | null> {
+  const { data } = await supabase
+    .from('email_sends')
+    .select('id, sent_at, body_html')
+    .eq('conference_id', conferenceId)
+    .eq('subject', subject)
+    .gte('sent_at', new Date(Date.now() - 30 * 86400e3).toISOString())
+    .order('sent_at', { ascending: false })
+    .limit(5);
+  const words = wordsOf(html);
+  for (const s of (data ?? []) as { id: string; sent_at: string; body_html: string | null }[]) {
+    if (wordsOf(s.body_html) !== words) continue;
+    const got = await readInParts(applicationIds, part => supabase
+      .from('email_outbox')
+      .select('id, recipient_application_id')
+      .eq('email_send_id', s.id)
+      .in('recipient_application_id', part));
+    const people = new Set(((got.data ?? []) as { recipient_application_id: string }[]).map(r => r.recipient_application_id)).size;
+    if (people > 0) return { people, sentAt: s.sent_at };
+  }
+  return null;
+}
+
+export function sameSendSentence(s: SameSend): string {
+  const at = new Date(s.sentAt).toLocaleString('en-GB', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+  return `You already sent this same email to ${s.people === 1 ? 'one of these people' : `${s.people.toLocaleString()} of these people`} on ${at}. People who get the same email twice often mark it as spam.`;
+}
+
 export async function queueAdHocEmail(
   supabase: ReturnType<typeof getAuthedClient>,
   args: QueueAdHocEmailArgs
@@ -263,13 +305,18 @@ export async function queueAdHocEmail(
   // — that link is what lets Communications → History expand this send into a
   // per-recipient delivery breakdown.
   const sentAtIso = new Date().toISOString();
+  const sendHtml = renderEmailHtml({ blocks, conference: renderConf, ctx: {} });
+  if (!args.sendAgain) {
+    const same = await findSameSend(supabase, conferenceId, subject, sendHtml, sendable.map(r => r.app.id));
+    if (same) return { ...empty, optedOut, skippedUnresolved, unresolvedFields: unresolvedList, sameAs: same };
+  }
   const { data: sendData, error: sendError } = await supabase
     .from('email_sends')
     .insert({
       conference_id: conferenceId,
       sent_by: sentBy,
       subject,
-      body_html: renderEmailHtml({ blocks, conference: renderConf, ctx: {} }),
+      body_html: sendHtml,
       recipient_filter: args.recipientFilter ?? {},
       recipient_count: sendable.length,
       scheduled_at: null,
