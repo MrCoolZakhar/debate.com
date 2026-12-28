@@ -101,6 +101,7 @@ export const PAGE_CSS = `
 .lt-whenh{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 14px;margin-bottom:12px}
 .lt-whenh h3{margin:0;font-size:18px;font-weight:800;letter-spacing:-.015em}
 .lt-tbd small{color:var(--lt-soft);font-weight:500;margin-left:6px}
+@media (min-width:1101px) and (max-width:1399px){.lt-pre{gap:5px;flex-wrap:nowrap}.lt-pre button{width:32px;height:21px;border-radius:6px}.lt-bmeta{gap:8px 14px;margin-bottom:10px}.lt-sws{gap:7px;margin-bottom:8px}.lt-sws>span{width:46px}.lt-sws button{width:28px;height:28px}}
 .lt-sw{width:38px;height:22px;border-radius:99px;border:0;padding:0;background:#D9D1BF;position:relative;cursor:pointer;flex:none;transition:background .2s}
 .lt-sw:after{content:"";position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s var(--lt-ease)}
 .lt-sw[aria-checked="true"]{background:#1B3828}

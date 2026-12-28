@@ -392,7 +392,6 @@ export default function NewConferencePage() {
   // exist, and are sent to sign in exactly as before when they do not.
 
   const [step, setStep] = useState(1);
-  const [returnToReview, setReturnToReview] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   // Which last-step button is running, for its "Publishing" / "Saving" label.
   const [submittingMode, setSubmittingMode] = useState<CreateMode>('publish');
@@ -553,7 +552,6 @@ export default function NewConferencePage() {
     setFeeAmount(/^\d{1,10}(\.\d{0,2})?$/.test(fa) ? fa : '');
     const fc = str('feeCurrency').toUpperCase();
     setFeeCurrency(/^[A-Z]{3}$/.test(fc) ? fc : '');
-    setReturnToReview(false);
     // A draft saved with the old numbering (v 1, ten steps with committees at 6)
     // moves one step back when it was past the committees step.
     let at = Math.round(savedStep) || 1;
@@ -718,26 +716,11 @@ export default function NewConferencePage() {
   }
 
   function advance(from: number) {
-    if (returnToReview) {
-      setReturnToReview(false);
-      goTo(REVIEW_STEP);
-    } else {
-      goTo(from + 1);
-    }
-  }
-
-  function editFromReview(target: number) {
-    setReturnToReview(true);
-    goTo(target);
+    goTo(from + 1);
   }
 
   function back() {
-    if (returnToReview) {
-      setReturnToReview(false);
-      goTo(REVIEW_STEP);
-    } else if (step > 1) {
-      goTo(step - 1);
-    }
+    if (step > 1) goTo(step - 1);
   }
 
   // ── Logo + banner uploads (same recipe as Settings) ──────────────────────
@@ -1368,7 +1351,6 @@ export default function NewConferencePage() {
                 step={1} total={TOTAL_STEPS}
                 maxWidth={1080}
                 title="Your Conference"
-                onBack={returnToReview ? back : undefined}
               >
                 <IdentityStep
                   fullName={fullName}
