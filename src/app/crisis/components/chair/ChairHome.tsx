@@ -24,7 +24,8 @@ import { FromMap } from '../resources/PieCard';
 import { PieLegend, SharePie } from '../resources/SharePie';
 import ParamDeepLink, { flashResourcesBlock } from '../notifications/ParamDeepLink';
 import { useMeetingPeople } from '../meetings/MeetingRequestsStrip';
-import StaffMeetingCard from '../meetings/StaffMeetingCard';
+import { ReadyCard, RunningCard, approvedFirst, useDrafts, type MeetingDesk } from '../meetings/MeetingBoard';
+import { MB_CSS } from '../meetings/meetingBoardCss';
 import { useCrisisNews } from '../news/useCrisisNews';
 import { useRoom } from '../delegate/useCrisisRoom';
 import { CrisisNewsList } from '../command/cabinetFeeds';
@@ -129,11 +130,10 @@ function ChairMeetings() {
     return ids.some((id) => (people.get(id)?.cabinet_id ?? core.characters.find((c) => c.id === id)?.cabinet_id) === cabinetId);
   }, [cabinetId, people, core.characters]);
   const mine = useMemo(() => (meetings ?? []).filter((m) => involvesMine(m)), [meetings, involvesMine]);
-  const approved = useMemo(
-    () => mine.filter((m) => m.status === 'approved').sort((x, y) => Number(meetingInProgress(y)) - Number(meetingInProgress(x)) || new Date(y.decided_at ?? y.created_at).getTime() - new Date(x.decided_at ?? x.created_at).getTime()),
-    [mine],
-  );
+  const approved = useMemo(() => approvedFirst(mine), [mine]);
   const running = approved.filter(meetingInProgress).length;
+  const drafts = useDrafts();
+  const desk: MeetingDesk = { refx: ref, people, cabinets: core.cabinets, members: core.members, now, canAct: false, canClock: involvesMine, onChanged: () => void load() };
 
   return (
     <Card warm className="fr-pane fr-grow">
@@ -162,9 +162,14 @@ function ChairMeetings() {
             ) : (
               <p style={{ margin: 0, fontSize: 13.5, color: CK.inkSoft }}>No meetings are approved yet.</p>
             )}
-            {approved.map((m) => (
-              <StaffMeetingCard key={m.id} m={m} refx={ref} people={people} cabinets={core.cabinets} members={core.members} canAct={false} canClock={involvesMine(m)} onChanged={() => void load()} now={now} />
-            ))}
+            {approved.length > 0 && (
+              <div className="flex flex-col" style={{ gap: 12, padding: '12px 4px 8px' }}>
+                <style>{MB_CSS}</style>
+                {approved.map((m) => (meetingInProgress(m)
+                  ? <RunningCard key={m.id} m={m} desk={desk} drafts={drafts} plain />
+                  : <ReadyCard key={m.id} m={m} desk={desk} drafts={drafts} plain />))}
+              </div>
+            )}
           </>
         )}
       </div>

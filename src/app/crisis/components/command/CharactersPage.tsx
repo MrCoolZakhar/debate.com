@@ -1,7 +1,8 @@
 'use client';
 // Gavelling Crisis: the Characters page. Characters grouped by cabinet (the cabinet's logo, name and colour
-// editable in place by the Crisis Director). A character is its picture with no card; the numbers slide in beside it on hover;
-// gone characters live in the Cemetery. Everyone who may see a character can open it: a click opens
+// editable in place by the Crisis Director). A character is its picture with no card, everyone the same size (Peter, 28 Dec 2026), as big
+// as the window allows; the numbers slide in beside it on hover. A gone character whose delegate needs a new one comes first and shines a
+// little: the crisis team presses the picture to give one. The others that are gone live in the Cemetery. Everyone who may see a character can open it: a click opens
 // the character pop-up (profile, directives, performance). Editing follows the pop-up's rule: directors,
 // and backroomers when "Edit characters" is on in Settings. Staff also see who plays each character (their name beneath) and, as a
 // small picture over the top right corner, the backroomer who answers for it (round 2, 14 Dec 2026). The roster syncs by itself
@@ -27,6 +28,8 @@ import NewCharacterDialog from '../character/NewCharacterDialog';
 import { isGoneStatus } from '../character/SpareOffer';
 import { useCharacterStats, type CharacterStats } from '../character/useCharacterStats';
 import CrisisDialog from '../delegate/CrisisDialog';
+import GoneFix from '../character/GoneFix';
+import { cabinetShares, cellW, useFigureSize } from '../character/useFigureSize';
 import { STATUS_WORD, StatusIcon, mayEditCharacters, statusColor } from '../character/characterStatus';
 import { delegateLabel } from '../character/delegateName';
 import PageActions, { useActionsInBar } from '../PageBar';
@@ -154,18 +157,27 @@ export default function CharactersPage() {
 
   // Gone characters (dead, missing, arrested) live in the cemetery, one place for the whole crisis, never in the live grid.
   const gone = useMemo(() => core.characters.filter((c) => isGoneStatus(c.status) && !foreign(c) && (!limited || shownCabinets.some((x) => x.id === c.cabinet_id))), [core.characters, foreign, limited, shownCabinets]);
+  // One a delegate still plays has to be replaced, so the crisis team also finds it at the top of its cabinet.
   const byCabinet = useMemo(() => {
     const m = new Map<string | null, Character[]>();
-    for (const c of core.characters) {
-      if (isGoneStatus(c.status) && !foreign(c)) continue;
+    const played = new Set(core.members.filter((x) => x.role === 'delegate' && x.character_id).map((x) => x.character_id));
+    const toFix = (c: Character) => v.staff && isGoneStatus(c.status) && played.has(c.id);
+    for (const c of [...core.characters.filter(toFix), ...core.characters.filter((x) => !toFix(x))]) {
+      if (isGoneStatus(c.status) && !foreign(c) && !toFix(c)) continue;
       if (!v.staff && c.status === 'spare') continue; // nobody plays a spare; only staff see them
       const k = c.cabinet_id && core.cabinets.some((x) => x.id === c.cabinet_id) ? c.cabinet_id : null;
       m.set(k, [...(m.get(k) ?? []), c]);
     }
     return m;
-  }, [core.characters, core.cabinets, v.staff, foreign]);
+  }, [core.characters, core.cabinets, core.members, v.staff, foreign]);
 
   const unassigned = limited ? [] : byCabinet.get(null) ?? [];
+  const sections = shownCabinets.filter((cab) => !limited || cab.id === v.cabinetId || (byCabinet.get(cab.id)?.length ?? 0) > 0);
+  const counts = [...sections.map((cab) => byCabinet.get(cab.id)?.length ?? 0), ...(unassigned.length > 0 ? [unassigned.length] : [])];
+  const inBar = useActionsInBar();
+  const heightLeft = inBar ? 90 : 150;
+  const box = useRef<HTMLDivElement>(null);
+  const { size, wide } = useFigureSize(box, counts.join(','), heightLeft);
 
   return (
     <div style={{ fontFamily: CK.font, paddingTop: 8 }}>
@@ -177,8 +189,8 @@ export default function CharactersPage() {
         </PageActions>
       )}
 
-      <div className="grid" style={{ gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))', alignItems: 'start' }}>
-        {shownCabinets.filter((cab) => !limited || cab.id === v.cabinetId || (byCabinet.get(cab.id)?.length ?? 0) > 0).map((cab) => (
+      <div ref={box} className="grid" style={{ gap: 14, alignItems: wide ? 'stretch' : 'start', gridTemplateColumns: wide && counts.length > 0 ? cabinetShares(counts).map((n) => `minmax(0, ${n}fr)`).join(' ') : 'repeat(auto-fit, minmax(min(100%, 440px), 1fr))' }}>
+        {sections.map((cab) => (
           <CabinetSection
             key={cab.id}
             cab={cab}
@@ -192,10 +204,12 @@ export default function CharactersPage() {
             onOpen={setOpenId}
             onAdd={() => setAdding(cab.id)}
             onHover={onHover}
+            size={size}
+            fillHeight={wide ? heightLeft : null}
           />
         ))}
         {unassigned.length > 0 && (
-          <CabinetSection cab={null} characters={unassigned} members={core.members} canEditCabinet={false} canAdd={canEdit} limited={false} own={false} names={false} onOpen={setOpenId} onAdd={() => setAdding('')} onHover={onHover} />
+          <CabinetSection cab={null} characters={unassigned} members={core.members} canEditCabinet={false} canAdd={canEdit} limited={false} own={false} names={false} onOpen={setOpenId} onAdd={() => setAdding('')} onHover={onHover} size={size} fillHeight={wide ? heightLeft : null} />
         )}
         {shownCabinets.length === 0 && (
           <Card>
@@ -217,6 +231,8 @@ export default function CharactersPage() {
 // ─────────── Numbers that slide in beside a character ───────────
 
 const FLY_CSS = `
+.ch-cab { container-type: inline-size; }
+@container (max-width: 490px) { .ch-add-word { display: none; } }
 @keyframes ch-fly-in { from { opacity: 0; transform: translateX(var(--ch-fly-from, -10px)); } to { opacity: 1; transform: none; } }
 .ch-fly { animation: ch-fly-in 180ms cubic-bezier(0.22, 1, 0.36, 1); }
 @media (prefers-reduced-motion: reduce) { .ch-fly { animation: none; } }
@@ -304,7 +320,7 @@ function CabinetLogo({ cab, editable }: { cab: Cabinet; editable: boolean }) {
   );
 }
 
-function CabinetSection({ cab, characters, members, canEditCabinet, canAdd, limited, own, names, onOpen, onAdd, onHover }: {
+function CabinetSection({ cab, characters, members, canEditCabinet, canAdd, limited, own, names, onOpen, onAdd, onHover, size, fillHeight }: {
   cab: Cabinet | null; characters: Character[]; members: Member[]; canEditCabinet: boolean; canAdd: boolean;
   /** A delegate's view: no backroomer, no numbers. */
   limited: boolean; own: boolean;
@@ -312,6 +328,10 @@ function CabinetSection({ cab, characters, members, canEditCabinet, canAdd, limi
   names: boolean;
   onOpen: (id: string) => void; onAdd: () => void;
   onHover: (h: HoverState | null) => void;
+  /** Every portrait on the page has this size. */
+  size: number;
+  /** Cabinets side by side fill the window minus this many pixels; null: as tall as their people. */
+  fillHeight: number | null;
 }) {
   const { ref, reloadCore, staff, characterId } = useCrisis();
   const inBar = useActionsInBar();
@@ -327,17 +347,20 @@ function CabinetSection({ cab, characters, members, canEditCabinet, canAdd, limi
     } catch (e) { notifyErr(crisisError(e, 'Could not save the cabinet.'), 'crisis-characters'); }
   };
 
-  // Side by side, each cabinet scrolls inside itself; stacked on a phone the page is the only scroll.
+  // Side by side, each cabinet fills the window and scrolls inside itself; stacked on a phone the page is the only scroll.
+  // The crest stands over the bar's top edge, so it sits outside the card that clips.
   return (
-    <Card className={inBar ? 'md:max-h-[calc(100dvh-90px)]' : 'md:max-h-[calc(100dvh-150px)]'} style={{ padding: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+    <div className="ch-cab" style={{ position: 'relative', minWidth: 0, paddingTop: 10 }}>
+    {cab && <span style={{ position: 'absolute', left: 16, top: 0, zIndex: 2, lineHeight: 0 }}><Avatar name={cab.short_name || cab.name} src={cab.logo_url} size={72} color={cab.color} style={{ boxShadow: '0 0 0 3px #fff, 0 5px 14px rgba(27,56,40,0.2)' }} /></span>}
+    <Card className={fillHeight === null ? (inBar ? 'md:max-h-[calc(100dvh-100px)]' : 'md:max-h-[calc(100dvh-160px)]') : undefined} style={{ padding: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden', height: fillHeight === null ? undefined : `calc(100dvh - ${fillHeight + 10}px)` }}>
       <div
         className="flex items-center flex-wrap"
-        style={{ gap: '6px 12px', padding: '10px 14px', background: cabinetTint(color, 0.14), borderBottom: `3px solid ${color}`, flex: 'none' }}
+        style={{ gap: '4px 9px', minHeight: 62, boxSizing: 'border-box', padding: cab ? '8px 14px 8px 102px' : '8px 14px 8px 18px', background: cabinetTint(color, 0.14), borderBottom: `3px solid ${color}`, flex: 'none' }}
       >
-        {cab ? (
+        <h2 style={{ margin: 0, fontSize: 19, lineHeight: 1.15, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere', minWidth: 0 }}>{cab ? cab.name : 'No Cabinet'}</h2>
+        {characters.length > 0 && <HoverHint text={characters.length === 1 ? '1 character' : `${characters.length} characters`}><b aria-label={characters.length === 1 ? '1 character' : `${characters.length} characters`} style={{ fontSize: 24, lineHeight: 1, fontWeight: 800, fontVariantNumeric: 'tabular-nums', color }}>{characters.length}</b></HoverHint>}
+        {cab && (
           <>
-            <Avatar name={cab.short_name || cab.name} src={cab.logo_url} size={40} color={cab.color} />
-            <h2 style={{ margin: 0, fontSize: 17, lineHeight: 1.2, fontWeight: 800, color: CK.ink, overflowWrap: 'anywhere', minWidth: 0 }}>{cab.name}</h2>
             {canEditCabinet && (
               <HoverHint text="Cabinet settings">
                 <button
@@ -353,26 +376,25 @@ function CabinetSection({ cab, characters, members, canEditCabinet, canAdd, limi
               </HoverHint>
             )}
           </>
-        ) : (
-          <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: CK.ink }}>No Cabinet</h2>
         )}
         <span className="flex-1" />
         {own && <span style={{ fontSize: 12.5, fontWeight: 800, color: CK.red, flexShrink: 0 }}>Your cabinet</span>}
-        {canAdd && <Btn tone="ghost" size="sm" icon={<Plus size={14} strokeWidth={1.5} />} onClick={onAdd}>Add character</Btn>}
+        {canAdd && <Btn tone="ghost" size="sm" icon={<Plus size={14} strokeWidth={1.5} />} onClick={onAdd} aria-label="Add character">Add<span className="ch-add-word" style={{ marginLeft: -2 }}>character</span></Btn>}
       </div>
       {cab && canEditCabinet && editing && (
         <CabinetSettingsDialog cab={cab} onSave={save} onClose={() => setEditing(false)} />
       )}
-      <div style={{ padding: '14px 14px 16px', overflowY: 'auto', minHeight: 0 }}>
+      <div style={{ overflowY: 'auto', minHeight: 0, flex: 1 }}>
         {characters.length === 0 ? (
-          <EmptyCast color={color} canAdd={canAdd} onAdd={onAdd} />
+          <div style={{ padding: 14 }}><EmptyCast color={color} canAdd={canAdd} onAdd={onAdd} /></div>
         ) : (
-          <div style={{ display: 'grid', gap: '18px 8px', gridTemplateColumns: 'repeat(auto-fill, minmax(124px, 1fr))' }}>
-            {characters.map((c) => <CharacterFigure key={c.id} c={c} color={color} members={members} staff={staff} showPlayer={staff || own} showTitle={!names} isYou={limited && c.id === characterId} onOpen={() => onOpen(c.id)} onHover={onHover} />)}
+          <div className="flex flex-wrap justify-center" style={{ gap: '16px 0', minHeight: '100%', boxSizing: 'border-box', padding: '20px 10px 12px', alignContent: fillHeight === null ? 'flex-start' : 'space-evenly' }}>
+            {characters.map((c) => <CharacterFigure key={c.id} c={c} color={color} size={size} members={members} staff={staff} showPlayer={staff || own} showTitle={!names} isYou={limited && c.id === characterId} onOpen={() => onOpen(c.id)} onHover={onHover} />)}
           </div>
         )}
       </div>
     </Card>
+    </div>
   );
 }
 
@@ -466,25 +488,26 @@ function CabinetSettingsDialog({ cab, onSave, onClose }: {
   );
 }
 
-const PIC = 104;
-
 /** A character is its picture, big, with the name and role beneath and no card around it. Staff see the backroomer who answers as a small picture
  *  over the top right corner of the portrait, and under the role the name of the person who plays the character. */
-function CharacterFigure({ c, color, members, staff, showPlayer, showTitle, isYou, onOpen, onHover }: {
-  c: Character; color: string; members: Member[]; staff: boolean; showPlayer: boolean; showTitle: boolean; isYou: boolean; onOpen: () => void; onHover: (h: HoverState | null) => void;
+function CharacterFigure({ c, color, size, members, staff, showPlayer, showTitle, isYou, onOpen, onHover }: {
+  c: Character; color: string; size: number; members: Member[]; staff: boolean; showPlayer: boolean; showTitle: boolean; isYou: boolean; onOpen: () => void; onHover: (h: HoverState | null) => void;
 }) {
   const { director } = useCrisis();
   const pic = useRef<HTMLButtonElement>(null);
   const owner = members.find((m) => m.id === c.owner_member_id) ?? null;
   const delegates = members.filter((m) => m.character_id === c.id && m.role === 'delegate');
   const spare = c.status === 'spare';
+  // Dead, arrested or missing while a delegate still plays it: the picture itself is the way to give them a new character.
+  const fix = staff && isGoneStatus(c.status) && delegates.length > 0;
+  const big = size > 130;
   const enter = () => { const r = pic.current?.getBoundingClientRect(); if (r) onHover({ char: c, rect: r, color }); };
   const leave = () => onHover(null);
   return (
-    <div className="flex flex-col items-center" style={{ gap: 6, textAlign: 'center', minWidth: 0 }}>
-      <div onMouseEnter={enter} onMouseLeave={leave} className="flex flex-col items-center" style={{ gap: 6, minWidth: 0 }}>
+    <div className="flex flex-col items-center" style={{ gap: 5, textAlign: 'center', width: cellW(size), padding: '0 3px', boxSizing: 'border-box' }}>
+      <div onMouseEnter={fix ? undefined : enter} onMouseLeave={fix ? undefined : leave} className="flex flex-col items-center" style={{ gap: big ? 9 : 6, minWidth: 0, maxWidth: '100%' }}>
         <div style={{ position: 'relative', lineHeight: 0 }}>
-          <button
+          {fix ? <GoneFix char={c} players={delegates} size={size} color={color} /> : <button
             ref={pic}
             type="button"
             onClick={onOpen}
@@ -494,24 +517,25 @@ function CharacterFigure({ c, color, members, staff, showPlayer, showTitle, isYo
             className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] active:scale-[0.97] transition-transform hover:-translate-y-px"
             style={{ border: 0, padding: 0, background: 'transparent', cursor: 'pointer', borderRadius: '50%', lineHeight: 0, opacity: spare ? 0.7 : 1, boxShadow: spare ? `0 0 0 2px ${CK.card}, 0 0 0 3px ${CK.muted}` : undefined }}
           >
-            <Avatar name={c.name} src={c.picture_url} size={PIC} color={color} />
-          </button>
+            <Avatar name={c.name} src={c.picture_url} size={size} color={color} />
+          </button>}
           {staff && (
             <span style={{ position: 'absolute', top: -4, right: -6, lineHeight: 0, zIndex: 1 }}>
-              <CharacterOwnerPicker char={c} owner={owner} size={32} editable={director} />
+              <CharacterOwnerPicker char={c} owner={owner} size={big ? 42 : 32} editable={director} />
             </span>
           )}
         </div>
         <button
           type="button"
           onClick={onOpen}
-          tabIndex={-1}
-          aria-hidden
+          tabIndex={fix ? undefined : -1}
+          aria-hidden={fix ? undefined : true}
           style={{ border: 0, padding: 0, background: 'transparent', cursor: 'pointer', fontFamily: CK.font, color: CK.ink, minWidth: 0, maxWidth: '100%' }}
         >
-          <b style={{ display: 'block', fontSize: 14.5, fontWeight: 800, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{c.name}</b>
+          <b style={{ display: 'block', fontSize: big ? 16.5 : 14.5, fontWeight: 800, lineHeight: 1.22, overflowWrap: 'anywhere' }}>{c.name}</b>
+          {fix && <span style={{ display: 'block', fontSize: 13, lineHeight: 1.3, fontWeight: 800, color: statusColor(c.status) }}>{STATUS_WORD[c.status]}, needs a new character</span>}
           {isYou && <span style={{ display: 'block', fontSize: 12, fontWeight: 800, color: CK.red }}>You</span>}
-          {showTitle && c.title && <span style={{ display: 'block', fontSize: 12.5, lineHeight: 1.3, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{c.title}</span>}
+          {showTitle && !fix && c.title && <span style={{ display: 'block', fontSize: big ? 13.5 : 12.5, lineHeight: 1.3, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{c.title}</span>}
           {spare && <span style={{ display: 'block', fontSize: 12, fontWeight: 700, color: statusColor(c.status) }}>{STATUS_WORD[c.status]}</span>}
         </button>
       </div>
@@ -538,8 +562,8 @@ function PlayerLine({ delegates, c, staff }: { delegates: Member[]; c: Character
         const who = delegateLabel(d, c);
         return (
           <ProfileLink key={d.id} userId={d.user_id} name={who ?? undefined} newTab>
-            <span className="inline-flex items-start" style={{ gap: 4, fontSize: 12.5, fontWeight: 700, color: CK.forest, overflowWrap: 'anywhere', textAlign: 'center' }}>
-              <UserRound size={12} strokeWidth={1.5} aria-hidden style={{ flex: 'none', marginTop: 3 }} />{who ?? 'Name not set'}
+            <span style={{ display: 'block', fontSize: 12.5, lineHeight: 1.3, fontWeight: 700, color: CK.forest, overflowWrap: 'anywhere', textAlign: 'center' }}>
+              <UserRound size={12} strokeWidth={1.5} aria-hidden style={{ display: 'inline-block', verticalAlign: '-1px', marginRight: 4 }} />{who ?? 'Name not set'}
             </span>
           </ProfileLink>
         );

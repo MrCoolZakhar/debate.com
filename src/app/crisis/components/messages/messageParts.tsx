@@ -2,12 +2,12 @@
 // Gavelling Crisis: the small pieces of a backroom conversation, shared by the crisis team's Messages page and the delegate's
 // "Backroom" tab in their chat: the message thread, the composer and the empty state.
 
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { MessagesSquare, Send } from 'lucide-react';
 import { notifyErr } from '@/lib/appNotify';
 import { crisisError, type BackroomMessage } from '@/lib/crisis/api';
 import { serverNow } from '@/lib/serverClock';
-import { Avatar, Btn, CK, agoLabel, fieldStyle } from '../../crisisKit';
+import { Btn, CK, agoLabel, fieldStyle } from '../../crisisKit';
 
 export const MAX = 2000;
 
@@ -23,52 +23,56 @@ export function useNarrowScreen(): boolean {
   return useSyncExternalStore(watchNarrow, () => window.matchMedia(NARROW).matches, () => false);
 }
 
-export function Thread({ messages, mineSide, labelFor, toLabel, avatarFor, emptyText }: {
+export function Thread({ messages, mineSide, labelFor, toLabel, lead, wash }: {
   messages: BackroomMessage[];
   mineSide: 'staff' | 'delegate';
-  labelFor: (m: BackroomMessage) => string;
+  /** Whose message it is, or null when the side already says it. */
+  labelFor: (m: BackroomMessage) => string | null;
   toLabel: (m: BackroomMessage) => string | null;
-  avatarFor: (m: BackroomMessage) => { name: string; src: string | null; color: string } | null;
-  emptyText?: string;
+  /** Shown over the messages: who this is, while the conversation is young. */
+  lead?: ReactNode;
+  /** A colour that fades out behind the lead. */
+  wash?: string;
 }) {
   const end = useRef<HTMLDivElement>(null);
   const count = messages.length;
   useEffect(() => { end.current?.scrollIntoView({ block: 'end' }); }, [count]);
-  if (count === 0) return <Empty text={emptyText ?? 'No messages yet.'} />;
+  if (count === 0 && !lead) return <Empty text="No messages yet." />;
   return (
-    <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', padding: '14px 16px' }}>
-      {messages.map((m) => {
-        const mine = (m.from_staff ? 'staff' : 'delegate') === mineSide;
-        const av = avatarFor(m);
-        const to = toLabel(m);
-        return (
-          <div key={m.id} className="flex" style={{ justifyContent: mine ? 'flex-end' : 'flex-start', gap: 8, marginBottom: 10 }}>
-            {!mine && av && <Avatar name={av.name} src={av.src} size={28} color={av.color} style={{ marginTop: 18 }} />}
-            <div style={{ maxWidth: 'min(560px, 82%)' }}>
-              <span className="flex items-center" style={{ gap: 6, justifyContent: mine ? 'flex-end' : 'flex-start', fontSize: 11.5, fontWeight: 700, color: CK.muted, marginBottom: 3 }}>
-                <span style={{ overflowWrap: 'anywhere' }}>{labelFor(m)}</span>
+    <div style={{ flex: 1, minHeight: 0, overflowY: 'auto', background: wash ? `linear-gradient(180deg, ${wash} 0px, transparent 230px)` : undefined }}>
+      <div className="flex flex-col" style={{ minHeight: '100%', boxSizing: 'border-box', maxWidth: 1240, margin: '0 auto', padding: '18px 22px', gap: 14 }}>
+        {lead && <div className="grid place-items-center" style={{ flex: '1 0 auto', padding: '6px 0 10px' }}>{lead}</div>}
+        {!lead && <span aria-hidden style={{ marginTop: 'auto' }} />}
+        {messages.map((m) => {
+          const mine = (m.from_staff ? 'staff' : 'delegate') === mineSide;
+          const to = toLabel(m);
+          const label = labelFor(m);
+          return (
+            <div key={m.id} className="flex flex-col" style={{ alignItems: mine ? 'flex-end' : 'flex-start', gap: 4 }}>
+              <span className="flex items-center" style={{ gap: 7, fontSize: 12, fontWeight: 700, color: CK.muted }}>
+                {label && <span style={{ overflowWrap: 'anywhere' }}>{label}</span>}
                 {to && <span style={{ color: CK.red, fontWeight: 800 }}>{to}</span>}
                 <span style={{ fontWeight: 500 }}>{agoLabel(m.created_at, serverNow())}</span>
               </span>
               <div style={{
-                padding: '9px 13px', borderRadius: 14, fontSize: 14, lineHeight: 1.45, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere',
-                background: mine ? CK.forest : CK.well, color: mine ? '#FFFFFF' : CK.ink,
-                borderTopRightRadius: mine ? 4 : 14, borderTopLeftRadius: mine ? 14 : 4,
+                maxWidth: 'min(640px, 84%)', padding: '11px 15px', borderRadius: 18, fontSize: 15.5, lineHeight: 1.45, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere',
+                background: mine ? CK.greenBtn : '#F6EBE8', color: mine ? '#FFFFFF' : CK.ink,
+                borderBottomRightRadius: mine ? 5 : 18, borderBottomLeftRadius: mine ? 18 : 5,
               }}>
                 {m.body}
               </div>
             </div>
-          </div>
-        );
-      })}
-      <div ref={end} />
+          );
+        })}
+        <div ref={end} />
+      </div>
     </div>
   );
 }
 
 export function Composer({ placeholder, onSend, lead }: {
   placeholder: string;
-  lead?: React.ReactNode;
+  lead?: ReactNode;
   onSend: (body: string) => Promise<{ ok: true; id: string } | { ok: false; reason: 'empty' | 'too_long' | 'slow_down'; limit?: number }>;
 }) {
   const [text, setText] = useState('');

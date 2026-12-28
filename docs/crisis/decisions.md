@@ -473,3 +473,10 @@ Part 40 (14 Nov 2026, SQL docs/crisis/sql/040_staff_invites.sql): backroomers jo
 - **Settings** is four columns on a laptop and fits one screen.
 - **The delegate's two pies stand side by side**, and a column with more below it says so ("More resources", "More directives").
 - **The checkmark reminder never opens inside a crisis.** The public /crisis page still shows it.
+
+## Part 74: Meetings, Messages and Characters rebuilt (Peter, 28 Dec 2026)
+
+- **Meetings is one board for the crisis team and the chairs** (`meetings/MeetingBoard.tsx`): waiting for a decision, approved and running, history. The oldest request is the big card. A chair sees the same board, runs the clocks, and reads "A backroomer decides this" where the buttons are. "What was agreed" never reaches a chair. The Front Room's meetings card uses the same cards. Delegates keep their own page.
+- **Messages is a list, divided by cabinet, with whoever waits for a reply on top.** Waiting means the delegate wrote last, and it stays there until somebody answers. Longest waiting first, so opening a conversation never moves it. Every delegate is in the list, so there is no "Write to a delegate" menu. No directives on this page.
+- **Characters: everyone is the same size, in the same format.** Never rank people by activity or importance. The cabinet's bar keeps its crest, the number of characters, the settings wheel and Add character. One portrait size for the whole page, chosen to fit the window (`character/useFigureSize.ts`).
+- **A dead, arrested or missing character that somebody still plays comes first**, the same size, with a soft shine and the skull over the picture. Pressing the skull gives the player a new character. The others stay in the Cemetery.
