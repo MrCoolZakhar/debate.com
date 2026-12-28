@@ -10,6 +10,17 @@ paths:
 
 # Email
 
+## What every email must do (Peter, 28 Dec 2026)
+
+- **On brand, simple, high level, and it converts.** One email, one job, one main action. If it has no job for the person reading, it is not sent.
+- **Written for the person who gets it**: player, delegate, organiser or chair. Never one version for everybody.
+- **The reference is MyMUN's "Conferences we picked for you this month"**: one block repeated (a conference, a picture, five facts, one button), about the reader and not about us. Take the principle, never copy the look.
+- **It must reach the inbox**: confirmed addresses only, daytime where the person is (`conference_timezone(country, timezone)` gives it for a conference), no sudden jumps in volume.
+- **Before adding an email, look for one to join or remove.** Check what else the same person gets that week.
+- The monthly newsletter stays.
+- Judge an email by what people did next, never by raw clicks: school mail scanners open every link within a minute. Count Gmail readers and leave out clicks under 60 seconds or on two links within 10 seconds. Opens are not tracked, by policy.
+- `email_pause()` does **not** stop the organiser set-up series: `send-setup-nudges` posts straight to Resend. To stop everything, also switch off cron `organiser-setup-nudges`.
+
 ## How our emails look
 
 - Every email has a picture: the real product redrawn with made-up data, or a conference's share card. Never an invented interface.
