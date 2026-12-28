@@ -2,20 +2,24 @@
 
 // ── Open roles on Explore (Peter's Round 4, 22 Dec 2026) ────────────────────
 // The Job Board left the top bar and lives here: a white card beside the
-// conferences on desktop, ending level with them (the page draws See all), and the whole list
-// under the Roles switch on phones. Same read as /jobs (`job_board`); a role
+// conferences on desktop, holding every role and scrolling on its own, and the same list
+// under the Roles switch on phones. The flag on each logo is the conference's country. Same read as /jobs (`job_board`); a role
 // opens on /jobs?listing=<id>.
 
 import IntentLink from '../IntentLink';
 import { LogoDisc } from '@/components/LogoDisc';
+import { CircleFlag } from '@/components/CircleFlag';
 import AmbassadorJobCard, { useAmbassadorProgramOpen } from '@/app/jobs/AmbassadorJobCard';
 import { jobOfferChips, type JobCard } from '@/lib/jobBoard';
 
 export const OPEN_ROLES_CSS = `
-.gx-roles { display: flex; flex-direction: column; justify-content: space-between; background: #FFFFFF; border-radius: 20px; padding: 12px 16px; box-shadow: 0 1px 2px rgba(60,44,20,0.10), 0 10px 26px -14px rgba(60,44,20,0.26); font-family: var(--font-brand), sans-serif; }
-.gx-role { display: flex; align-items: center; gap: 11px; padding: 7px 0; color: #1C1410; text-decoration: none; border-radius: 12px; }
+.gx-roles { display: flex; flex-direction: column; background: #FFFFFF; border-radius: 20px; padding: 12px 16px; box-shadow: 0 1px 2px rgba(60,44,20,0.10), 0 10px 26px -14px rgba(60,44,20,0.26); font-family: var(--font-brand), sans-serif; }
+.gx-roles > * { flex: none; }
+.gx-role { display: flex; align-items: center; gap: 11px; padding: 8px 0; color: #1C1410; text-decoration: none; border-radius: 12px; }
 .gx-role.is-spot { padding: 10px 12px; margin: 5px -4px; border-radius: 14px; background: #FFFDF5; box-shadow: 0 0 0 2px #E0B94A, 0 0 16px 1px rgba(224,185,74,0.45); }
 .gx-role:focus-visible { outline: 3px solid #1B3828; outline-offset: 2px; }
+.gx-role-logo { position: relative; flex: none; line-height: 0; margin-right: 5px; }
+.gx-role-flag { position: absolute !important; right: -7px; bottom: -4px; box-shadow: 0 0 0 2px #FFFFFF, 0 1px 4px rgba(28,20,16,0.4); }
 .gx-role-txt { flex: 1 1 auto; min-width: 0; line-height: 1.3; }
 .gx-role-t { display: block; font-size: 15px; font-weight: 700; overflow-wrap: anywhere; }
 .gx-role-p { display: block; font-size: 13px; font-weight: 700; color: #8A6614; }
@@ -42,10 +46,9 @@ function reason(j: JobCard): { big: string | null; end: string | null } {
 /** Promoted roles shown with the glow. */
 const SPOTS = 3;
 
-export default function OpenRoles({ jobs, limit }: {
+export default function OpenRoles({ jobs }: {
   /** null while they are being read: grey rows stand in. */
   jobs: JobCard[] | null;
-  limit?: number;
 }) {
   // Applications to become a Gavelling Ambassador are pinned first while they are open.
   const ambassador = useAmbassadorProgramOpen();
@@ -66,13 +69,16 @@ export default function OpenRoles({ jobs, limit }: {
           </span>
         </span>
       ))}
-      {(limit ? ordered.slice(0, limit) : ordered).map((j) => {
+      {ordered.map((j) => {
         const c = j.conference;
         const place = c.format === 'online' ? 'online' : c.city?.trim();
         const why = reason(j);
         return (
           <IntentLink key={j.id} href={`/explore/jobs?listing=${j.id}`} className={`gx-role${spots.includes(j) ? ' is-spot' : ''}`}>
-            <LogoDisc src={c.logo_url} alt="" size={40} fallbackText={(c.short || c.name || '').slice(0, 3).toUpperCase()} />
+            <span className="gx-role-logo">
+              <LogoDisc src={c.logo_url} alt="" size={44} fallbackText={(c.short || c.name || '').slice(0, 3).toUpperCase()} />
+              {c.country && <CircleFlag country={c.country} size={22} ring={false} decorative className="gx-role-flag" />}
+            </span>
             <span className="gx-role-txt">
               <span className="gx-role-t">{j.title}</span>
               <span className="gx-role-c">{c.short || c.name}{place ? `, ${place}` : ''}</span>

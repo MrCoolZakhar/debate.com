@@ -191,10 +191,10 @@ const PAGE_CSS = `
 .gx-head-acts { display: flex; align-items: center; gap: 10px; flex: none; }
 .gx-sortview { display: flex; align-items: center; gap: 16px; flex: none; }
 .gx-phonebar { display: none; }
-.gx-two { display: grid; grid-template-columns: minmax(0, 1fr) clamp(290px, 23vw, 360px); gap: 28px; align-items: stretch; }
-.gx-two.is-list { align-items: start; }
+.gx-two { display: grid; grid-template-columns: minmax(0, 1fr) clamp(310px, 23vw, 360px); gap: 28px; align-items: stretch; }
 .gx-results, .gx-side { padding-top: 24px; min-width: 0; display: flex; flex-direction: column; }
-.gx-side .gx-roles { flex: 1 1 auto; }
+.gx-side-in { position: sticky; top: 14px; max-height: calc(100vh - 28px); display: flex; flex-direction: column; }
+.gx-side .gx-roles { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #D8CFBB transparent; justify-content: flex-start; padding-bottom: 26px; -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent); mask-image: linear-gradient(#000 calc(100% - 30px), transparent); }
 .gx-end { width: 100%; margin-top: 18px; flex: none; }
 .gx-head2 { display: flex; align-items: center; min-height: 36px; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
 .gx-head2 h2 { margin: 0; font-size: clamp(22px, 1.9vw, 30px); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; color: #1C1410; font-variant-numeric: tabular-nums; }
@@ -1213,7 +1213,7 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
               <OpenRoles jobs={jobs?.items ?? null} />
             </section>
           ) : (
-          <div className={wide ? undefined : `gx-two${grid ? '' : ' is-list'}`}>
+          <div className={wide ? undefined : 'gx-two'}>
             <section ref={resultsRef} aria-label="Conferences" className="gx-results">
               {(home || hasActiveFilters) && (
                 <div className="gx-head2">
@@ -1302,12 +1302,14 @@ export default function ConferencesExploreClient({ mode, hero, first, running }:
 
             {!wide && (
               <section aria-label="Open roles" className="gx-side">
+                {/* Every role, scrolled inside a panel that stays in view beside the conferences (Peter, 28 Dec 2026). */}
+                <div className="gx-side-in">
                 <div className="gx-head2">
                   <h2>{jobTotal ? `${jobTotal} open ${jobTotal === 1 ? 'role' : 'roles'}` : 'Open roles'}</h2>
                   <CrispButton tone="line" size={36} href="/explore/jobs">See all</CrispButton>
                 </div>
-                <OpenRoles jobs={jobs?.items ?? null} limit={9} />
-                <CrispButton tone="line" size={50} href="/explore/jobs" className="gx-end">{jobTotal ? `See all ${jobTotal} roles` : 'See all roles'}</CrispButton>
+                <OpenRoles jobs={jobs?.items ?? null} />
+                </div>
               </section>
             )}
           </div>

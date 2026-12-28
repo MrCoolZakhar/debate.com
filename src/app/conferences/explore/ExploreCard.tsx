@@ -57,7 +57,7 @@ export const EXPLORE_CARD_CSS = `
 .gx-photo-in { position: absolute; inset: 0; border-radius: 18px 18px 0 0; overflow: hidden; }
 .gx-photo-in img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .gx-logo { position: absolute; left: 12px; bottom: -36px; line-height: 0; }
-.gx-body { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; padding: 0 12px 12px; }
+.gx-body { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; padding: 0 12px 12px; container-type: inline-size; }
 .gx-head { display: flex; flex-direction: column; gap: 3px; min-height: 46px; padding: 8px 0 0 75px; }
 .gx-name { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.015em; line-height: 1.15; overflow-wrap: anywhere; }
 .gx-place { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13.5px; font-weight: 600; line-height: 1.25; }
@@ -70,6 +70,7 @@ export const EXPLORE_CARD_CSS = `
 .gx-go { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 32px; padding: 0 14px; border-radius: 10px; font-size: 14px; font-weight: 700; background: #EED98A; box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), inset 0 -1px 0 rgba(120,88,10,0.22), 0 1px 2px rgba(90,66,10,0.28); transition: background-color 150ms ease; }
 .gx-go.is-done { background: none; box-shadow: none; padding: 0; height: 20px; }
 .gx-card:hover .gx-go:not(.is-done) { background: #F3E3A1; }
+@container (max-width: 262px) { .gx-long { display: none; } .gx-short { display: inline; } .gx-foot, .gx-deal { gap: 7px; } .gx-go { padding: 0 11px; } }
 @media (max-width: 639px) {
   .gx-card { flex-direction: row; gap: 12px; padding: 8px; height: auto; }
   .gx-card.is-spot { box-shadow: 0 0 0 2.5px #E0B94A, 0 0 14px 1px rgba(224,185,74,0.4); }
@@ -82,12 +83,11 @@ export const EXPLORE_CARD_CSS = `
   .gx-marks { position: static; margin-top: 4px; padding: 0; background: none; box-shadow: none; }
   .gx-foot { margin-top: 0; padding-top: 5px; gap: 8px; } .gx-deal { gap: 8px; }
   .gx-go { height: 30px; padding: 0 12px; }
-  .gx-long { display: none; } .gx-short { display: inline; }
 }
 @media (prefers-reduced-motion: reduce) { .gx-card { transition: none; } .gx-card:hover { transform: none; } }
 `;
 
-/** A phone leaves out the year when the day and month say enough. */
+/** A narrow card leaves out the year when the day and month say enough. */
 function withinAYear(start: string | null): boolean {
   return !!start && new Date(`${start}T00:00:00`).getTime() - Date.now() < 330 * 864e5;
 }
