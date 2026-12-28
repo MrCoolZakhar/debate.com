@@ -57,6 +57,7 @@ import { buildQuestionPages, leadTitleBlock } from '@/lib/applyQuestionPages';
 import Loader from '@/components/Loader';
 import CrispButton from '@/components/CrispButton';
 import ApplyCommitteeCard from './ApplyCommitteeCard';
+import { ObserverMark } from '../ObserverMark';
 import { rankSocieties, isSameSocietyName, societyDedupeKey, looksIndependentName, MAX_SOCIETY_NAME_CHARS } from './societyMatch';
 import {
   NoDelegationMatch, CreateDelegationButton, CreateDelegationRow, CreateDelegationDialog, RoleSwitchedNotice,
@@ -163,6 +164,7 @@ interface CountrySlot {
   id: string;
   country_code: string;
   country_name: string;
+  is_observer?: boolean | null;
 }
 
 interface Society {
@@ -580,11 +582,12 @@ function DifficultyBadge({ difficulty }: { difficulty: string }) {
 
 /** Country slot as a flag chip. Disabled (the ranking is full) → greyed; selectable → tactile. */
 function CountryChip({
-  code, name, committeeLabel, disabled, selected, onClick, reducedMotion,
+  code, name, committeeLabel, observer = false, disabled, selected, onClick, reducedMotion,
 }: {
   code: string;
   name: string;
   committeeLabel?: string;
+  observer?: boolean;
   disabled: boolean;
   selected: boolean;
   onClick: () => void;
@@ -630,6 +633,7 @@ function CountryChip({
           </span>
         )}
       </span>
+      {observer && <ObserverMark size={22} wordColor={selected ? NEU.gold : undefined} />}
       {selected ? (
         <Check size={14} strokeWidth={3} style={{ color: NEU.gold, flexShrink: 0 }} />
       ) : (
@@ -655,7 +659,7 @@ function CountryChip({
  *  is still `draggable` and the grip still takes ArrowUp/ArrowDown), but the
  *  grip is hidden below `sm` where it can do nothing. */
 function RankedRow({
-  index, total, committee, countryCode, countryName, onMove, onRemove, reducedMotion, isDragging,
+  index, total, committee, countryCode, countryName, observer, onMove, onRemove, reducedMotion, isDragging,
   onDragStart, onDragOver, onDrop, onDragEnd,
 }: {
   index: number;
@@ -663,6 +667,7 @@ function RankedRow({
   committee: CommitteeOption | undefined;
   countryCode: string;
   countryName: string;
+  observer: boolean;
   onMove: (dir: -1 | 1) => void;
   onRemove: () => void;
   reducedMotion: boolean;
@@ -741,6 +746,7 @@ function RankedRow({
           {countryName && committee ? (committee.abbreviation || committee.name) : committee ? committee.name : ''}
         </p>
       </div>
+      {observer && <ObserverMark size={22} />}
 
       <div className="flex items-center flex-shrink-0 w-full justify-end sm:w-auto">
         <button
@@ -1270,6 +1276,9 @@ function ConferenceApplyInner() {
     const openCount = slots.filter(s => !taken.has(s.country_code)).length;
     return { slots, taken, total: slots.length, openCount, full: slots.length > 0 && openCount === 0 };
   };
+  /** Marked by the organiser as an observer (ranking and review; the picker reads its slot). */
+  const isObserverSlot = (committeeId: string, code: string) =>
+    !!code && (countrySlots[committeeId] ?? []).some(s => s.country_code === code && !!s.is_observer);
   // committees_only ranks whole committees; the other modes rank countries.
   const availableUnitCount = committeesOnly
     ? committees.filter(c => !committeeSlotInfo(c.id).full).length
@@ -2849,7 +2858,7 @@ function ConferenceApplyInner() {
     const [slotsRes, takenRes] = await Promise.all([
       supabase
         .from('committee_country_slots')
-        .select('id, conference_committee_id, country_code, country_name')
+        .select('id, conference_committee_id, country_code, country_name, is_observer')
         .in('conference_committee_id', ids)
         .order('country_name', { ascending: true }),
       supabase.rpc('get_taken_allocations', { p_conference_id: conference.id }),
@@ -2858,7 +2867,7 @@ function ConferenceApplyInner() {
     const byCommittee: Record<string, CountrySlot[]> = {};
     for (const id of ids) byCommittee[id] = [];
     for (const s of (slotsRes.data as Array<CountrySlot & { conference_committee_id: string }> | null) ?? []) {
-      (byCommittee[s.conference_committee_id] ??= []).push({ id: s.id, country_code: s.country_code, country_name: s.country_name });
+      (byCommittee[s.conference_committee_id] ??= []).push({ id: s.id, country_code: s.country_code, country_name: s.country_name, is_observer: s.is_observer });
     }
 
     const taken: Record<string, Set<string>> = {};
@@ -4657,6 +4666,7 @@ function ConferenceApplyInner() {
                 committee={committees.find(c => c.id === p.committeeId)}
                 countryCode={p.countryCode}
                 countryName={p.countryName}
+                observer={isObserverSlot(p.committeeId, p.countryCode)}
                 onMove={(dir) => move(i, dir)}
                 onRemove={() => removeAt(i)}
                 reducedMotion={reducedMotion}
@@ -4796,6 +4806,7 @@ function ConferenceApplyInner() {
                           key={slot.id}
                           code={slot.country_code}
                           name={slot.country_name}
+                          observer={!!slot.is_observer}
                           disabled={atMax && !isCountrySelected(c.id, slot.country_code)}
                           selected={isCountrySelected(c.id, slot.country_code)}
                           onClick={() => toggleCountry(c, slot)}
@@ -4859,6 +4870,7 @@ function ConferenceApplyInner() {
                                 key={slot.id}
                                 code={slot.country_code}
                                 name={slot.country_name}
+                                observer={!!slot.is_observer}
                                 disabled={atMax && !selected}
                                 selected={selected}
                                 onClick={() => toggleCountry(c, slot)}
@@ -5740,7 +5752,7 @@ function ConferenceApplyInner() {
                     <ol className="flex flex-col gap-1">
                       {preferences.map((p, i) => (
                         <li key={i} style={{ fontFamily: OUTFIT, fontSize: 13, color: NEU.ink }}>
-                          {i + 1}. {p.committeeName}{p.countryName ? `, ${p.countryName}` : ''}
+                          {i + 1}. {p.committeeName}{p.countryName ? `, ${p.countryName}` : ''}{isObserverSlot(p.committeeId, p.countryCode) ? ' (observer)' : ''}
                         </li>
                       ))}
                     </ol>

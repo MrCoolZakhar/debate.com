@@ -6,7 +6,7 @@
 // ConferenceDetailClient.tsx so that file only mounts them.
 
 import { useEffect, useRef, type CSSProperties } from 'react';
-import { X, Languages, Megaphone } from 'lucide-react';
+import { X, Languages } from 'lucide-react';
 import { committeeLanguageFlag } from '@/lib/committeeLanguage';
 import { CircleFlag } from '@/components/CircleFlag';
 import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT } from '@/components/ModalOverlay';
@@ -164,24 +164,6 @@ export function CommitteeDais({
 /** The dais and the Secretariat: the shared face, lifted in the conference's colour. */
 export function PersonAvatar({ name, url, px }: { name: string; url: string | null; px: number }) {
   return <PersonFace name={name} url={url} size={px} style={{ boxShadow: '0 4px 12px color-mix(in srgb, var(--gv-main) 22%, transparent)' }} />;
-}
-
-/** A country the organiser marked as an observer (committee_country_slots.is_observer): the
- *  same gold megaphone as their committee editor, in a small circle with the word under it
- *  (Peter, 28 Dec 2026: "in a circle and an observer underneath, not the pill"). */
-export function ObserverMark() {
-  return (
-    <span className="flex flex-col items-center flex-shrink-0" style={{ gap: 3, margin: '-5px 0', color: 'var(--gv-main)' }}>
-      <span
-        aria-hidden
-        className="flex items-center justify-center"
-        style={{ width: 26, height: 26, borderRadius: '9999px', backgroundColor: 'var(--gv-accent-light)' }}
-      >
-        <Megaphone size={14} strokeWidth={2.2} />
-      </span>
-      <span style={{ fontFamily: FONT, fontSize: 10.5, fontWeight: 700, lineHeight: 1 }}>Observer</span>
-    </span>
-  );
 }
 
 /** True when the card cuts at least one topic, i.e. "Show more" has something to show. */
