@@ -1,13 +1,14 @@
 'use client';
 
-// "Is this your conference?" on a Gavelling listing (owner, 4 Dec 2026; its own large button since 22 Dec 2026).
+// "Are you the organiser?" on a Gavelling listing (owner, 4 Dec 2026; its own large button since 22 Dec 2026).
 // Replaces the old mailto: claims came in as loose emails, with optional fields, and
-// many were from people who wanted to APPLY. Now:
-//   1. A claim needs a signed-in account (the pop-up opens sign-in first and comes
-//      back here with ?claim=1).
-//   2. First question: "Are you organising <X>?". No = how to reach the conference
-//      itself (its website or Instagram), nothing is sent.
-//   3. Yes = role and proof, both required, then one message to the team inbox
+// many were from people who wanted to APPLY. Peter, 28 Dec 2026: most wrong claims are
+// people misunderstanding, so the organising team is named at every step. Now:
+//   1. First question, before any sign-in: "Do you organise <X>?". "I want to take part" =
+//      how to reach the conference itself (its website or Instagram), nothing is sent.
+//   2. "I organise it" needs a signed-in account (sign-in opens and comes back
+//      to the form with ?claim=1).
+//   3. Role, proof and a tick that they are on the team, all required, then one message to the team inbox
 //      through /api/contact (the existing contact_submissions path; the database
 //      trigger sends the alert with reply-to = the claimer's account email).
 // Hand-over stays manual: transfer_listing_to_organiser, run on Peter's word.
@@ -39,8 +40,9 @@ export default function ClaimListingButton({ fullName, shortName, slug, outbound
   const [proof, setProof] = useState('');
   const [sending, setSending] = useState(false);
   const [tried, setTried] = useState(false);
+  const [onTeam, setOnTeam] = useState(false);
 
-  // Back from sign-in with ?claim=1: open the pop-up once.
+  // Back from sign-in with ?claim=1: they already said they organise it, so the form opens.
   useEffect(() => {
     if (loading || !user) return;
     let want = false;
@@ -51,21 +53,27 @@ export default function ClaimListingButton({ fullName, shortName, slug, outbound
       u.searchParams.delete('claim');
       window.history.replaceState(window.history.state, '', u.pathname + u.search + u.hash);
     } catch { /* keep the query */ }
-    void Promise.resolve().then(() => { setStep('ask'); setOpen(true); });
+    void Promise.resolve().then(() => { setStep('form'); setOpen(true); });
   }, [loading, user]);
 
   function start() {
-    if (!user) {
-      openAuth({ next: `/conferences/${slug}?claim=1`, title: 'Sign In to Claim This Conference' });
-      return;
-    }
     setStep('ask');
     setOpen(true);
   }
 
+  function claim() {
+    if (loading) return;
+    if (!user) {
+      setOpen(false);
+      openAuth({ next: `/conferences/${slug}?claim=1`, title: 'Sign In to Claim This Conference' });
+      return;
+    }
+    setStep('form');
+  }
+
   async function send() {
     setTried(true);
-    if (!role.trim() || !proof.trim() || !user) return;
+    if (!role.trim() || !proof.trim() || !onTeam || !user) return;
     setSending(true);
     try {
       const res = await fetch('/api/contact', {
@@ -78,7 +86,7 @@ export default function ClaimListingButton({ fullName, shortName, slug, outbound
           message: [
             `Conference claim for ${fullName}`,
             `Page: https://gavelling.com/conferences/${slug}`,
-            `Organising it: yes`,
+            `Ticked "I am on the organising team": yes`,
             `Role: ${role.trim()}`,
             `Proof: ${proof.trim()}`,
             `Account: ${user.email} (user id ${user.id})`,
@@ -101,14 +109,14 @@ export default function ClaimListingButton({ fullName, shortName, slug, outbound
     fontFamily: FONT, fontSize: 14, color: INK, background: '#fff', outline: 'none',
   };
   const words: React.CSSProperties = { margin: 0, padding: '0 6px', fontSize: 14, color: SOFT, lineHeight: 1.55 };
-  const title = step === 'ask' ? `Are You Organising ${shortName}?`
+  const title = step === 'ask' ? `Do You Organise ${shortName}?`
     : step === 'not-organiser' ? `Contact ${shortName} Directly`
     : step === 'form' ? `Claim ${shortName}`
     : 'Claim Sent';
   const footer = step === 'ask' ? (
     <>
-      <CrispButton tone="line" onClick={() => setStep('not-organiser')}>No</CrispButton>
-      <CrispButton tone="forest" onClick={() => setStep('form')}>Yes, I organise it</CrispButton>
+      <CrispButton tone="line" onClick={() => setStep('not-organiser')}>I want to take part</CrispButton>
+      <CrispButton tone="forest" onClick={claim}>I organise it</CrispButton>
     </>
   ) : step === 'not-organiser' ? (
     outbound ? <CrispButton tone="forest" href={outbound.href} external>{outbound.label}</CrispButton> : undefined
@@ -131,8 +139,8 @@ export default function ClaimListingButton({ fullName, shortName, slug, outbound
         }}
       >
         <span className="flex-1 min-w-0">
-          <span className="block" style={{ fontSize: 19, fontWeight: 700, lineHeight: 1.25 }}>Is this your conference?</span>
-          <span className="block" style={{ fontSize: 14, color: SOFT, lineHeight: 1.45, marginTop: 4 }}>Claim it free and take applications here</span>
+          <span className="block" style={{ fontSize: 19, fontWeight: 700, lineHeight: 1.25 }}>Are you the organiser?</span>
+          <span className="block" style={{ fontSize: 14, color: SOFT, lineHeight: 1.45, marginTop: 4 }}>Only for the team that runs {shortName}. Claim this page free and take applications here</span>
         </span>
         <ArrowRight size={24} strokeWidth={1.5} aria-hidden className="shrink-0" />
       </button>
@@ -146,7 +154,7 @@ export default function ClaimListingButton({ fullName, shortName, slug, outbound
           footer={footer}
         >
           {step === 'ask' && (
-            <p style={{ ...words, paddingBottom: 8 }}>Claiming is for the conference&apos;s own team. It lets you run the page and take applications on Gavelling.</p>
+            <p style={{ ...words, paddingBottom: 8 }}>Only the team that runs {shortName} can claim this page. If you want to be a delegate, chair or advisor there, choose &ldquo;I want to take part&rdquo;.</p>
           )}
 
           {step === 'not-organiser' && (
@@ -167,6 +175,11 @@ export default function ClaimListingButton({ fullName, shortName, slug, outbound
                 (An email from the conference&apos;s official address, a page on its website naming you, or an Instagram message from its account to @wearegavelling would confirm it)
               </p>
               {tried && !proof.trim() && <p style={{ margin: '4px 0 0', fontSize: 12, color: '#B3261E' }}>Tell us how we can confirm it.</p>}
+              <label className="flex items-start gap-3" style={{ marginTop: 14, fontSize: 14, lineHeight: 1.45, cursor: 'pointer' }}>
+                <input type="checkbox" checked={onTeam} onChange={(e) => setOnTeam(e.target.checked)} style={{ accentColor: '#1B3828', width: 20, height: 20, flex: 'none' }} />
+                <span>I am on the team that organises {shortName}. I am not applying to it</span>
+              </label>
+              {tried && !onTeam && <p style={{ margin: '4px 0 0', fontSize: 12, color: '#B3261E' }}>Only the organising team can claim this page.</p>}
               <p style={{ margin: '14px 0 0', fontSize: 12, color: SOFT }}>We&apos;ll reply to {user?.email} and hand the page to this account.</p>
             </div>
           )}

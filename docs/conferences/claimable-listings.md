@@ -72,7 +72,7 @@ Same address as a conference: `/conferences/<slug>`. The route looks up a public
 
 - Hero: name, acronym and year, dates, place (the place links to its hub), level. A plain mark beside the title: "Not on Gavelling yet".
 - "About": our summary, then the committees and topics.
-- Buttons: "Visit their website" (main), "Is this your conference? Claim it free" (secondary).
+- Buttons: "Visit their website" (main), "Are you the organiser?" (secondary; words and steps in `.claude/rules/listings.md`).
 - Footer line: "Listed from the conference's public website, checked 12 Oct 2026", with the source link. "Not right? Request a correction or removal."
 - No Apply, no fees, no reviews, no team, no spotlight, no share card beyond a plain one.
 - JSON-LD: `Event` with name, dates, location, `eventAttendanceMode`, `url` = our page, `organizer.url` = their website, no `offers`. Plus breadcrumbs. Only when indexable.

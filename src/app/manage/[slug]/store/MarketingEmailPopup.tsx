@@ -142,7 +142,7 @@ export default function MarketingEmailPopup({ conference, catalog, entitlement =
         <h2 className="gv-buy-title"><span className="gv-buy-title-text">{step === 'pick' ? 'Email Packs' : 'Write Your Email'}</span></h2>
         <p className="gv-buy-sub">
           {step === 'pick'
-            ? 'A newsletter about your conference, sent by Gavelling to MUNers who chose to hear about conferences. We check every email before it goes out.'
+            ? 'A newsletter about your conference, sent by Gavelling to MUNers who get our news. We check every email before it goes out.'
             : 'Plain words only. Links and email addresses go next to the button, not in the text.'}
         </p>
       </div>

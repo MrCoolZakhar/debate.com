@@ -115,6 +115,7 @@ export function TextButton({ children, onClick, quiet }: { children: React.React
   );
 }
 
+/** The newsletter sentence (Peter, 28 Dec 2026) and section 12 of /privacy say the same thing: change both. */
 export function TermsLine() {
   return (
     <p className="gv-hint" style={{ margin: '4px 0 0' }}>
@@ -122,6 +123,7 @@ export function TermsLine() {
       <Link href="/terms" target="_blank" rel="noopener" className={`gv-inline ${FOCUS}`}>Terms of Service</Link>{' '}
       and acknowledge the{' '}
       <Link href="/privacy" target="_blank" rel="noopener" className={`gv-inline ${FOCUS}`}>Privacy Policy</Link>.
+      Your account includes our newsletter. You can stop it any time.
     </p>
   );
 }

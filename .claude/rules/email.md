@@ -18,7 +18,7 @@ paths:
 - **The reference is MyMUN's "Conferences we picked for you this month"**: one block repeated (a conference, a picture, five facts, one button), about the reader and not about us. Take the principle, never copy the look.
 - **It must reach the inbox**: confirmed addresses only, daytime where the person is (`conference_timezone(country, timezone)` gives it for a conference), no sudden jumps in volume.
 - **Before adding an email, look for one to join or remove.** Check what else the same person gets that week.
-- The monthly newsletter stays and goes to everyone with a confirmed address who has not said no, from the day they join.
+- The monthly newsletter stays and goes to everyone with a confirmed address who has not said no, from the day they join. Sign-up (`TermsLine`, `authModalKit.tsx`) and section 12 of `/privacy` say so in the same words: "Your account includes our newsletter. You can stop it any time." (Peter, 28 Dec 2026). Change them together.
 - **People who never confirmed their address** get one email only, the welcome that asks them to finish signing up. No newsletter, nothing else.
 - **Unsubscribing is two separate lists**: Gavelling news (`profiles.notify_email_marketing`) and conference announcements (`profiles.notify_email_conferences`). Stopping one never stops the other. `email_optouts.scope`: `news`, `conferences`, `marketing` (both), `all`. That table has a row for every address ever written to: only rows with `opted` = true have unsubscribed.
 - **Never say how many minutes the checkmark or set-up takes.** Naming the checkmark is good.
