@@ -3,8 +3,8 @@
 // at a smaller size, built from the same pieces and the same model so it reads the same: the emblem straddling the top
 // edge, the status rail and status word, the tinted Now Playing panel (flag disc, stage in capitals, the topic, the
 // speaker, the scrubber with its two captions, who is waiting as round flags) and the quiet facts row (present, WP, DR,
-// chair). Read only; a click opens the room pop-up. When the card is short the small rows drop away, when it is narrow it
-// keeps the status dot without its word, and when it is tall the floor is drawn as a centred stage with a bigger portrait
+// chair). Read only; a click opens the room pop-up. The status is a word and the coloured rail, never a dot. When the card
+// is short the small rows drop away, when it is narrow the chat button does, and when it is tall the floor is drawn as a centred stage with a bigger portrait
 // (container queries on the slot). Nothing here writes.
 
 import { useMemo, type CSSProperties } from 'react';
@@ -38,17 +38,22 @@ export const ROOM_CARD_CSS = `
   .cmd-rooms-list[data-many] > .rm-slot:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .cmd-rooms-list[data-crowd] { overflow-y: auto; padding: 0 4px 6px; margin: 0 -4px -6px; }
 }
-@container rm (max-width: 260px) { .rm-word, .rm-chat { display: none !important; } .rm-title { font-size: 14.5px !important; } }
-@container rm (min-height: 228px) { .rm-panel { justify-content: space-evenly; } }
-@container rm (min-height: 340px) {
+@container rm (max-width: 260px) { .rm-chat { display: none !important; } .rm-word { font-size: 10px !important; letter-spacing: 0.05em !important; } .rm-title { font-size: 14.5px !important; } }
+.rm-panel { justify-content: space-evenly; }
+@container rm (min-height: 190px) and (min-width: 340px) {
+  .rm-now { align-items: center !important; gap: 22px !important; }
+  .rm-flag { scale: 1.5; margin: 10px 0 10px 10px; }
+  .rm-headline { font-size: 22px !important; }
+}
+@container rm (min-height: 300px) {
   .rm-now { flex-direction: column; align-items: center; text-align: center; gap: 12px !important; }
-  .rm-flag { scale: 2; margin: 20px 0; }
+  .rm-flag { scale: 2; margin: 20px 0 !important; }
   .rm-text { flex: none !important; width: 100%; }
   .rm-headline { font-size: 24px !important; }
   .rm-next { text-align: center; }
   .rm-next > div { justify-content: center; }
 }
-@container rm (max-height: 227px) { .rm-foot { display: none !important; } }
+@container rm (max-height: 207px) { .rm-foot { display: none !important; } }
 @container rm (max-height: 168px) { .rm-next { display: none !important; } }
 @container rm (max-height: 140px) { .rm-scrub { display: none !important; } }
 @container rm (max-height: 110px) { .rm-topic { display: none !important; } }
@@ -96,7 +101,7 @@ function CardInner({ cab, live, placeholder, onOpen, onChat }: { cab: Cabinet; l
   const [from, to] = np ? toneFill(np.tone) : NEU_GRADIENTS.sage;
   const pct = Math.max(0, Math.min(100, np?.pct ?? 0));
   const started = !!np && np.kind !== 'not-started';
-  // The floor changed hands: the status dot rings once and the speaker's flag pops (nothing animates while the floor stays put).
+  // The floor changed hands: the speaker's flag pops (nothing animates while the floor stays put).
   const floorGen = useChangeGen(np?.flag ?? null);
 
   const label: CSSProperties = { fontFamily: OUTFIT, color: SOFT };
@@ -130,11 +135,7 @@ function CardInner({ cab, live, placeholder, onOpen, onChat }: { cab: Cabinet; l
           <HoverHint text={cab.name}><b className="rm-title" style={{ fontSize: 17, lineHeight: 1.15, letterSpacing: '-0.015em', color: NEU.ink, overflowWrap: 'anywhere', minWidth: 0 }}>{title}</b></HoverHint>
           <span className="inline-flex items-center" style={{ gap: 8, flex: 'none' }}>
             {meta && (
-              <HoverHint text="Whether this room has shown a sign of life recently"><span className="inline-flex items-center" style={{ gap: 6, paddingTop: 2 }}>
-                <span className="relative inline-flex" style={{ width: 8, height: 8, color: meta.color }}>
-                  {floorGen > 0 && <span key={floorGen} aria-hidden className="cm-ping" />}
-                  <span style={{ width: 8, height: 8, borderRadius: '50%', background: meta.color, boxShadow: status === 'not-started' ? `inset 0 0 0 1px ${meta.color}` : undefined }} />
-                </span>
+              <HoverHint text="Whether this room has shown a sign of life recently"><span className="inline-flex items-center" style={{ paddingTop: 2 }}>
                 <span className="rm-word" style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.09em', textTransform: 'uppercase', color: meta.ink }}>{meta.label}</span>
               </span></HoverHint>
             )}

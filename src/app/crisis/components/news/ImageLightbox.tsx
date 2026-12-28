@@ -58,6 +58,8 @@ export function ZoomableImage({ src, alt = '', style, imgStyle, asSpan, hint = t
   onError?: () => void;
 }) {
   const [open, setOpen] = useState(false);
+  // The hint's wrapper shrinks to its child, so a picture as wide as its card needs the full-width one.
+  const wide = style?.width === '100%';
   const show = (e: MouseEvent | React.KeyboardEvent) => { e.preventDefault(); e.stopPropagation(); setOpen(true); };
   const frame: CSSProperties = { position: 'relative', display: 'block', padding: 0, border: 0, background: 'transparent', cursor: 'zoom-in', overflow: 'hidden', lineHeight: 0, ...style };
   const inner = (
@@ -74,11 +76,11 @@ export function ZoomableImage({ src, alt = '', style, imgStyle, asSpan, hint = t
   return (
     <>
       {asSpan ? (
-        <HoverHint text="Open full size"><span role="button" tabIndex={0} aria-label={alt ? `Open ${alt} full size` : 'Open the image full size'}
+        <HoverHint text="Open full size" block={wide}><span role="button" tabIndex={0} aria-label={alt ? `Open ${alt} full size` : 'Open the image full size'}
           onClick={show} onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') show(e); }}
           className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={frame}>{inner}</span></HoverHint>
       ) : (
-        <HoverHint text="Open full size"><button type="button" aria-label={alt ? `Open ${alt} full size` : 'Open the image full size'} onClick={show}
+        <HoverHint text="Open full size" block={wide}><button type="button" aria-label={alt ? `Open ${alt} full size` : 'Open the image full size'} onClick={show}
           className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]" style={frame}>{inner}</button></HoverHint>
       )}
       {open && <ImageLightbox src={src} alt={alt} onClose={() => setOpen(false)} />}

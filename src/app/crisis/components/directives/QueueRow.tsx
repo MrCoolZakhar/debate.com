@@ -21,6 +21,7 @@ import { KIND_ICON, authorName, titleWithNo, writerOf, writingAge, writtenByOthe
 import { CARD_GAP_BELOW, CabinetCrest, CabinetFoot, CabinetName, SEAL_ROW, cabinetColorOf, cabinetRing, cabinetWash, crestIndent, isCabinetDirective } from './cabinetStamp';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import { useNow } from './useNow';
+import { plainText } from './attachedImage';
 import { HoverHint } from '@/components/HoverHint';
 
 export const WAIT_COLOR = { ok: CK.ink, late: CK.goldDeep, very: CK.danger } as const;
@@ -55,6 +56,8 @@ export default function QueueRow({ d, names, whenLabel, sev, selected, delegateN
   const KindIcon = KIND_ICON[d.kind];
   const waitColor = sev ? WAIT_COLOR[sev] : CK.inkSoft;
   const isCab = isCabinetDirective(d);
+  // Command only: the first lines of the text, hidden unless the page gives the card height to spare (see `.qr-lines` in CommandPage).
+  const lines = compact ? <span className="qr-lines" style={{ fontSize: 13, lineHeight: '17px', fontWeight: 500, color: CK.inkSoft, overflowWrap: 'anywhere' }}><span>{plainText(d.body).replace(/\s+/g, ' ').trim()}</span></span> : null;
   const responsible = (d.assigned_member_id ?? ch?.owner_member_id ?? null);
   const backroomer = responsible ? names.members.get(responsible) : undefined;
 
@@ -69,6 +72,7 @@ export default function QueueRow({ d, names, whenLabel, sev, selected, delegateN
     const excerpt = tight ? d.body.replace(/\s+/g, ' ').trim() : '';
     return (
       <div
+        className="qr-card"
         style={{
           position: 'relative', overflow: 'visible', background: cabinetWash(cc), borderRadius: compact ? 14 : 18, minWidth: 0,
           margin: `${above + 2}px 3px ${CARD_GAP_BELOW}px`, boxShadow: cabinetRing(cc, ring, CK.shadowSm), opacity: other ? 0.62 : 1, filter: other ? 'grayscale(0.7)' : undefined,
@@ -83,13 +87,14 @@ export default function QueueRow({ d, names, whenLabel, sev, selected, delegateN
           className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] transition-transform active:scale-[0.99]"
           style={{ position: 'absolute', inset: 0, zIndex: 1, width: '100%', border: 0, background: 'transparent', borderRadius: 'inherit', cursor: 'pointer', padding: 0 }}
         />
-        <div style={{ position: 'relative', fontFamily: CK.font, color: CK.ink, padding: compact ? `11px ${padX}px 9px` : `13px ${padX}px 11px`, pointerEvents: 'none' }}>
+        <div className="qr-body" style={{ position: 'relative', fontFamily: CK.font, color: CK.ink, padding: compact ? `11px ${padX}px 9px` : `13px ${padX}px 11px`, pointerEvents: 'none' }}>
           {/* The name: one line beside the seal; Command hangs the assignee's avatar on the card's top right corner, so it keeps clear of it. */}
           <CabinetName cabinet={cab} size={compact ? 12.5 : 13.5} indent={crestIndent(seal)} style={{ paddingRight: compact ? 40 : 0 }} />
           <span style={{ display: 'block', marginTop: compact ? 5 : 7, fontSize: compact ? 15.5 : 18, fontWeight: 800, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{titleWithNo(d)}</span>
           {excerpt && (
             <HoverHint text={excerpt}><span style={{ display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', marginTop: 4, fontSize: 13.5, lineHeight: 1.45, fontWeight: 500, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{excerpt}</span></HoverHint>
           )}
+          {lines}
           {/* The bottom line: the icons and the wait. */}
           <CabinetFoot marginTop={compact ? 6 : 8}>
             <VisibilityMark v={visibilityOf(d)} size="sm" />
@@ -129,6 +134,7 @@ export default function QueueRow({ d, names, whenLabel, sev, selected, delegateN
 
   return (
     <div
+      className="qr-card"
       style={{
         position: 'relative', overflow: 'visible', background: CK.card, borderRadius: compact ? 14 : 18, border: '1px solid rgba(27,56,40,0.14)', minWidth: 0,
         marginTop: compact ? 10 : 14, boxShadow: shadow, opacity: other ? 0.62 : 1, filter: other ? 'grayscale(0.7)' : undefined,
@@ -145,9 +151,11 @@ export default function QueueRow({ d, names, whenLabel, sev, selected, delegateN
         style={{ position: 'absolute', inset: 0, zIndex: 1, width: '100%', border: 0, background: 'transparent', borderRadius: 'inherit', cursor: 'pointer', padding: 0 }}
       />
 
-      <div style={{ position: 'relative', fontFamily: CK.font, color: CK.ink, padding: compact ? '14px 12px 9px' : '16px 14px 11px', pointerEvents: 'none' }}>
+      <div className="qr-body" style={{ position: 'relative', fontFamily: CK.font, color: CK.ink, padding: compact ? '14px 12px 9px' : '16px 14px 11px', pointerEvents: 'none' }}>
         {/* The title runs the whole width of the card. */}
         <span style={{ display: 'block', fontSize: titleSize, fontWeight: 800, lineHeight: 1.25, overflowWrap: 'anywhere' }}>{titleWithNo(d)}</span>
+
+        {lines}
 
         {/* Under it: the character (portrait, surname, title) on the left; wait, theme and backroomer small on the right. */}
         <span className="flex flex-wrap items-center" style={{ gap: '6px 10px', marginTop: compact ? 8 : 10 }}>

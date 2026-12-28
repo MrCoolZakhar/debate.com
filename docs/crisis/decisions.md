@@ -462,3 +462,14 @@ Part 40 (14 Nov 2026, SQL docs/crisis/sql/040_staff_invites.sql): backroomers jo
 - The demo uses the 1960 map: the Presidium holds the Soviet Union, not today's Russia. World opinion (46, 31, 23 for nobody) and Land held are its two pies, and both cabinets have an amount for every resource. The numbers follow the picture on /crisis: change both together.
 - "Missiles in Cuba" is now "Missiles", because ExComm has them too.
 - Record and the way back: `docs/crisis/sql/084_demo_1960_map_and_pies.sql`.
+
+## Part 73: no holes, no cut cards, and the demo every 3 hours (Peter, 28 Dec 2026)
+
+- **The demo resets every 3 hours** (`docs/crisis/sql/085_demo_reset_every_3_hours.sql`), so waiting times stay believable all day. This replaces "daily" in Part 63.
+- **Waiting for a Reply on Command leaves no hole.** Still whole cards only: the ones that fit share the height left over and fill it with the first lines of the directive.
+- **A room card says its status in a word and the coloured rail, never a dot.** On a big screen it draws the floor as a centred stage from 300px, so it is never half empty.
+- **The small map** keeps its colour key bottom left and its licence line bottom right. The line is required: move it, never remove it.
+- **News for staff**: the form stays in view while the stories pass it in two columns. Stories stack in their own column, so a story without a picture leaves no hole.
+- **Settings** is four columns on a laptop and fits one screen.
+- **The delegate's two pies stand side by side**, and a column with more below it says so ("More resources", "More directives").
+- **The checkmark reminder never opens inside a crisis.** The public /crisis page still shows it.

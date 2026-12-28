@@ -48,6 +48,8 @@ const REMIND_AFTER_MS = 24 * 60 * 60 * 1000;
 function isExcludedPath(pathname: string | null): boolean {
   if (!pathname) return false;
   if (EXCLUDED_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'))) return true;
+  // Inside a crisis (/crisis/<conference>/<crisis>) a room is being run; the public /crisis page still reminds.
+  if (/^\/crisis\/[^/]+\/[^/]+/.test(pathname)) return true;
   return EXCLUDED_SEGMENTS.some((s) => pathname.includes(s));
 }
 
