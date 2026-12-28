@@ -47,13 +47,15 @@ const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || 'sb_publi
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// `one_click` is the mail app's own Unsubscribe button. Most of those were pressed on a newsletter,
-// and each one also stopped the person's acceptance and committee emails (23 Dec 2026). The database
-// keeps emails about their own registrations when the last thing we sent was Gavelling's own and they have an
-// account, and stops everything otherwise. Decided in apply_unsubscribe (scratch-email-reach.sql).
-type Action = 'all' | 'marketing' | 'resubscribe' | 'one_click';
+// Two separate lists (Peter, 28 Dec 2026): `news` is Gavelling's own email, `conferences` is announcements
+// and reminders from conferences. Stopping one leaves the other. Emails about somebody's own application,
+// fee and committee stop only on `all`. `marketing` is both lists at once (older pages still post it).
+// `one_click` is the mail app's own Unsubscribe button: the database stops the list the last email came
+// from, or everything for an address with no account. Decided in apply_unsubscribe.
+type Action = 'all' | 'marketing' | 'news' | 'conferences' | 'resubscribe' | 'one_click';
+const FORM_ACTIONS: readonly string[] = ['all', 'marketing', 'news', 'conferences', 'resubscribe'];
 // `failed`: the database call itself errored, so nothing is known and it is worth trying again.
-type Result = { ok: true; email: string } | { ok: false; failed: boolean };
+type Result = { ok: true; email: string; scope?: string } | { ok: false; failed: boolean };
 
 async function run(token: string, action: Action): Promise<Result> {
   const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
@@ -65,8 +67,8 @@ async function run(token: string, action: Action): Promise<Result> {
     return r?.ok ? { ok: true, email: r.email! } : { ok: false, failed: !!error };
   }
   const { data, error } = await supabase.rpc('apply_unsubscribe', { p_token: token, p_scope: action });
-  const r = data as { ok: boolean; email?: string } | null;
-  return r?.ok ? { ok: true, email: r.email! } : { ok: false, failed: !!error };
+  const r = data as { ok: boolean; email?: string; scope?: string } | null;
+  return r?.ok ? { ok: true, email: r.email!, scope: r.scope } : { ok: false, failed: !!error };
 }
 
 /** Renders the confirmation page. Mutates nothing — see the note above. */
@@ -101,7 +103,7 @@ export async function POST(req: NextRequest) {
   }
 
   const action: Action =
-    formAction === 'marketing' ? 'marketing' : formAction === 'resubscribe' ? 'resubscribe'
+    FORM_ACTIONS.includes(formAction) ? formAction as Action
     : oneClick && !formAction ? 'one_click' : 'all';
 
   const result = await run(token, action);
@@ -113,7 +115,8 @@ export async function POST(req: NextRequest) {
   }
   if (!result.ok) return html(page(result.failed ? { state: 'failed', token, retry: action } : { state: 'bad-link' }));
   return html(page({
-    state: action === 'resubscribe' ? 'resubscribed' : action === 'marketing' ? 'marketing' : 'all',
+    state: action === 'resubscribe' ? 'resubscribed'
+      : result.scope === 'news' || result.scope === 'conferences' || result.scope === 'marketing' ? result.scope : 'all',
     email: result.email,
     token,
   }));
@@ -136,7 +139,7 @@ function esc(s: string) {
   return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
-type PageState = 'confirm' | 'all' | 'marketing' | 'resubscribed' | 'bad-link' | 'failed';
+type PageState = 'confirm' | 'all' | 'marketing' | 'news' | 'conferences' | 'resubscribed' | 'bad-link' | 'failed';
 
 function page(o: { state: PageState; email?: string; token?: string; retry?: Action }): string {
   const FOREST = '#1B3828';
@@ -149,9 +152,11 @@ function page(o: { state: PageState; email?: string; token?: string; retry?: Act
     o.state === 'bad-link' ? 'This link has expired'
     : o.state === 'failed' ? 'That did not work'
     : o.state === 'resubscribed' ? "You're back on the list"
+    : o.state === 'news' ? 'No more news from Gavelling'
+    : o.state === 'conferences' ? 'No more conference announcements'
     : o.state === 'marketing' ? 'Only the essentials from now on'
     : o.state === 'all' ? 'You have been unsubscribed'
-    : 'Stop emails from Gavelling?';
+    : 'Which emails should we stop?';
 
   const who = o.email ? `<p class="who">${esc(o.email)}</p>` : '';
 
@@ -180,6 +185,14 @@ function page(o: { state: PageState; email?: string; token?: string; retry?: Act
       body = `<p>That unsubscribe has been undone. You will receive email from Gavelling again, including about conferences you have applied to.</p>`;
       actions = `<a class="btn" href="/account/profile">Choose exactly what I get</a>`;
       break;
+    case 'news':
+      body = `<p>We will not send you our monthly email any more. Conferences you applied to can still write to you.</p>`;
+      actions = form('Stop conference announcements too', 'conferences', 'btn-quiet') + form('Undo', 'resubscribe', 'btn-quiet');
+      break;
+    case 'conferences':
+      body = `<p>Conferences can no longer send you announcements or reminders. You will still get the emails about <strong>your own application</strong>: the decision, your fee and your committee.</p>`;
+      actions = form('Stop Gavelling news too', 'news', 'btn-quiet') + form('Stop everything', 'all', 'btn-quiet') + form('Undo', 'resubscribe', 'btn-quiet');
+      break;
     case 'marketing':
       body = `<p>We will not send you announcements or reminders any more.</p>
               <p>You will still hear from us about <strong>your own registrations</strong>: an application decision, a fee that becomes due, your committee allocation, a study guide your chairs publish. Those are the emails people are sorry to have missed.</p>`;
@@ -191,9 +204,9 @@ function page(o: { state: PageState; email?: string; token?: string; retry?: Act
       actions = form('Keep essential emails only', 'marketing', 'btn') + form('Undo: resubscribe me', 'resubscribe', 'btn-quiet');
       break;
     default:
-      body = `<p>Choose what you would like to stop. Nothing has changed yet.</p>
-              <p><strong>Essential emails</strong> are about your own registrations: an application decision, a fee that becomes due, your committee allocation. Most people who unsubscribe from a conference platform still want those.</p>`;
-      actions = form('Keep essential emails only', 'marketing', 'btn') + form('Stop everything', 'all', 'btn-quiet');
+      body = `<p>Choose what to stop. Nothing has changed yet.</p>
+              <p>With the first two you still get the emails about <strong>your own application</strong>: the decision, your fee and your committee.</p>`;
+      actions = form('Stop Gavelling news', 'news', 'btn') + form('Stop conference announcements', 'conferences', 'btn') + form('Stop everything', 'all', 'btn-quiet');
       break;
   }
 

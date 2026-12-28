@@ -148,7 +148,7 @@ interface AppRow {
   assigned_committee_id: string | null;
   assigned_committee: { abbreviation: string | null; name: string; session_code: string | null } | null;
   assigned_country_name: string | null;
-  profiles: { display_name: string; email: string | null; notify_email_marketing: boolean | null; avatar_url: string | null } | null;
+  profiles: { display_name: string; email: string | null; notify_email_conferences: boolean | null; avatar_url: string | null } | null;
   invited_email: string | null;
   invited_name: string | null;
   aid_status: string | null;
@@ -1053,7 +1053,7 @@ function CommunicationsPageInner() {
         assigned_committee_id,
         assigned_committee:conference_committees!assigned_committee_id (abbreviation, name, session_code),
         assigned_country_name,
-        profiles (display_name, email, notify_email_marketing, avatar_url),
+        profiles (display_name, email, notify_email_conferences, avatar_url),
         invited_email, invited_name, aid_status
       `)
       .eq('conference_id', conferenceId)
@@ -1483,7 +1483,7 @@ function CommunicationsPageInner() {
         aid: new Set(a?.aidStatuses ?? []),
       };
       out[seed.id] = eligibleApplications.filter(
-        x => appMatchesAudience(x, sets) && x.profiles?.notify_email_marketing !== false
+        x => appMatchesAudience(x, sets) && x.profiles?.notify_email_conferences !== false
       ).length;
     }
     return out;
@@ -1506,14 +1506,14 @@ function CommunicationsPageInner() {
     return result;
   }, [filterMatched, excludedIds, manuallyAddedIds, applications]);
 
-  // GDPR: registered recipients who opted out of marketing emails (Account ->
-  // notify_email_marketing) never receive an ad-hoc/broadcast send, manual
+  // GDPR: registered recipients who turned off conference emails (Account ->
+  // notify_email_conferences) never receive an ad-hoc/broadcast send, manual
   // add can't override that consent. Imported/unclaimed applicants (no
   // profiles row) have no preference to honour yet, so they stay eligible.
   // `finalRecipients` is the actual send list; the excluded count is
   // surfaced to the organizer as a "N opted out" note.
   const finalRecipients = useMemo(
-    () => matchedRecipients.filter(a => a.profiles?.notify_email_marketing !== false),
+    () => matchedRecipients.filter(a => a.profiles?.notify_email_conferences !== false),
     [matchedRecipients]
   );
   const optedOutCount = matchedRecipients.length - finalRecipients.length;
@@ -1552,7 +1552,7 @@ function CommunicationsPageInner() {
       let g = map.get(key);
       if (!g) { g = { key, label, members: [], optedOut: 0 }; map.set(key, g); }
       g.members.push(a);
-      if (a.profiles?.notify_email_marketing === false) g.optedOut += 1;
+      if (a.profiles?.notify_email_conferences === false) g.optedOut += 1;
     }
     return [...map.values()].sort((a, b) => b.members.length - a.members.length || a.label.localeCompare(b.label));
   }, [matchedRecipients, selDelegations]);
@@ -1617,7 +1617,7 @@ function CommunicationsPageInner() {
     const inSet = new Set(matchedRecipients.map(a => a.id));
     return eligibleApplications.map(a =>
       inSet.has(a.id)
-        ? (a.profiles?.notify_email_marketing === false ? 'opted' : 'in')
+        ? (a.profiles?.notify_email_conferences === false ? 'opted' : 'in')
         : 'out'
     );
   }, [eligibleApplications, matchedRecipients]);
@@ -1640,7 +1640,7 @@ function CommunicationsPageInner() {
           avatarUrl: a.profiles?.avatar_url ?? null,
           userId: a.user_id,
           registered: !!a.profiles,
-          optedOut: a.profiles?.notify_email_marketing === false,
+          optedOut: a.profiles?.notify_email_conferences === false,
           manual: manuallyAddedIds.has(a.id),
           /* The roster panel draws these as their own columns rather than the
              joined `sub` string, so it can show who someone is at the
@@ -2385,7 +2385,7 @@ function CommunicationsPageInner() {
     // the same one the Applications bulk bar uses. The consent gate runs in
     // there through recipientAllowsCategory('marketing') — this page passes
     // the PRE-consent match list and lets the shared predicate drop
-    // opt-outs, instead of reading notify_email_marketing itself. (The
+    // opt-outs, instead of reading notify_email_conferences itself. (The
     // sidebar's `finalRecipients` preview applies the same `!== false`
     // semantics, so the numbers agree; the shared path is authoritative.)
     const sendAttachments = builderEventKey === null && attachSupport.enabled ? builderAttachments : [];
@@ -2424,7 +2424,7 @@ function CommunicationsPageInner() {
       notifyErr(result.skippedUnresolved > 0
         ? `Nothing was sent. ${result.skippedUnresolved} recipient${result.skippedUnresolved === 1 ? ' is' : 's are'} missing ${result.unresolvedFields.map(unresolvedFieldLabel).join(', ')}, which this email uses.`
         : result.optedOut > 0
-        ? `Nothing was sent. Every matched recipient (${result.optedOut}) has opted out of marketing emails.`
+        ? `Nothing was sent. Every matched recipient (${result.optedOut}) has turned off conference announcements.`
         : 'Nothing was sent. No eligible recipients.', 'communications-builder');
       setSending(false);
       setSendConfirmOpen(false);

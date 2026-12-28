@@ -223,7 +223,7 @@ export const PREFERENCE_FIELD: Record<NotificationCategory, PreferenceField> = {
   applications: 'notify_email_applications',
   payments: 'notify_email_payments',
   documents: 'notify_email_documents',
-  marketing: 'notify_email_marketing',
+  marketing: 'notify_email_conferences',
   requests: 'notify_email_reminders',
 };
 
@@ -231,7 +231,7 @@ export type PreferenceField =
   | 'notify_email_applications'
   | 'notify_email_payments'
   | 'notify_email_documents'
-  | 'notify_email_marketing'
+  | 'notify_email_conferences'
   | 'notify_email_reminders';
 
 export type PreferenceRow = Partial<Record<PreferenceField, boolean | null>>;
@@ -562,7 +562,7 @@ interface RecipientRow {
   profiles: {
     display_name: string; email: string | null;
     notify_email_applications: boolean | null; notify_email_payments: boolean | null; notify_email_documents: boolean | null;
-    notify_email_marketing: boolean | null;
+    notify_email_conferences: boolean | null;
   } | null;
   invited_email: string | null;
   invited_name: string | null;
@@ -669,7 +669,7 @@ export async function queueEventEmail(
         assigned_committee_id,
         assigned_country_name,
         assigned_country_code,
-        profiles (display_name, email, notify_email_applications, notify_email_payments, notify_email_documents, notify_email_marketing),
+        profiles (display_name, email, notify_email_applications, notify_email_payments, notify_email_documents, notify_email_conferences),
         invited_email, invited_name
       `)
       .in('id', part));

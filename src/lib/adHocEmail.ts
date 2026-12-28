@@ -13,7 +13,7 @@
 // CONSENT: an organizer-composed one-off is a broadcast, so it is gated on the
 // SAME 'marketing' notification category the composer uses, evaluated through
 // the shared `recipientAllowsCategory` in `@/lib/emailEvents` — never by
-// reading notify_email_marketing here. There is deliberately NO new
+// reading notify_email_conferences here. There is deliberately NO new
 // EVENT_REGISTRY key: the registry is the contract for *product* emails with
 // per-event templates and categories, and arbitrary organizer copy is not one
 // of those. Adding a key would also have silently reclassified this as an
@@ -178,7 +178,7 @@ export async function queueAdHocEmail(
         societies (name),
         assigned_committee:conference_committees!assigned_committee_id (abbreviation, name, session_code),
         assigned_country_name,
-        profiles (display_name, email, notify_email_applications, notify_email_payments, notify_email_documents, notify_email_marketing),
+        profiles (display_name, email, notify_email_applications, notify_email_payments, notify_email_documents, notify_email_conferences),
         invited_email, invited_name
       `)
       .in('id', part)),

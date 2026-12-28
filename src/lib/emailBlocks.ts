@@ -105,7 +105,9 @@ export interface InlineMarkRun {
 // non-space, non-asterisk character; a closer may not be followed by another
 // `*` (that would be a mis-split of a longer delimiter run).
 const TRIPLE_RE = /\*\*\*(?![\s*])((?:(?!\*\*\*)[\s\S])*?[^\s*])\*\*\*(?!\*)/g;
-const BOLD_RE = /\*\*(?![\s*])((?:(?!\*\*)[\s\S])*?[^\s*])\*\*(?!\*)/g;
+// A space before the closing mark ("**Name **", from an address or name saved with one) still counts as
+// bold, with the space put after it: people used to see the stars (28 Dec 2026).
+const BOLD_RE = /\*\*(?![\s*])((?:(?!\*\*)[\s\S])*?[^\s*])([ \t]*)\*\*(?!\*)/g;
 const ITALIC_RE = /\*(?![\s*])([^*]*?[^\s*])\*(?!\*)/g;
 
 function splitByRegex(text: string, re: RegExp, onPlain: (s: string) => void, onMatch: (inner: string) => void) {
@@ -115,6 +117,7 @@ function splitByRegex(text: string, re: RegExp, onPlain: (s: string) => void, on
   while ((m = re.exec(text))) {
     if (m.index > last) onPlain(text.slice(last, m.index));
     onMatch(m[1]);
+    if (m[2]) onPlain(m[2]);
     last = m.index + m[0].length;
   }
   if (last < text.length) onPlain(text.slice(last));
