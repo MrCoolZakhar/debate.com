@@ -30,16 +30,21 @@ paths:
 ## How our emails look
 
 - Every email has a picture: the real product redrawn with made-up data, or a conference's share card. Never an invented interface.
-- **One layout for every email, `gv_mail_card(jsonb)`** (record: `scratch-email-card.sql`), but each email opens with a different centrepiece (`art`: number, flag, face, ticket, receipt, code, codes, team, chair, leaf, card, picture). Peter, 28 Dec 2026: they must not all look alike.
+- **One layout for every email, `gv_mail_card(jsonb)`** (record: `scratch-email-card.sql`), but each email opens with a different centrepiece (`art`: number, flag, face, ticket, receipt, code, codes, team, chair, leaf, card, search, picture). Peter, 28 Dec 2026: they must not all look alike.
 - **Never an icon in a circle or tile** (Peter, 28 Dec 2026: ugly, "does look very AI generated"). In its place: a real picture, a flag, a logo, a face, a big numeral, or only words. `public/email/icons` stays for the founder reports and for emails already sent.
 - Say only what helps the next tap. The first-application email has no list of details: they are in the application.
 - Chairs do not always go free: read the fee before writing "None".
-- Pictures come from gavelling.com, never from the storage address (filters trust it less). Copies for the new layout are in `public/email/brand`; point `gv_mail_card` and its senders at them once they are live, before any new email is switched on.
+- Pictures come from gavelling.com, never from the storage address (filters trust it less). `gv_mail_card` and its samples use `public/email/brand`; those files are live only after a production push, so no email that uses them is switched on before it.
 - **One button**: the one main action, or one per conference in a list of conferences. Everything else is a bold underlined link. Conference names link to their pages.
 - A country or an allocation is shown with its flag.
 - A short preheader followed by invisible filler, so the inbox preview shows only that line (built into `scripts/newsletter/`).
 - Team emails go through `email_outbox` from Gavelling's own address, never Peter's personal Gmail.
 - Tests go to info@gavelling.com.
+- **Numbers of conferences and countries come from `src/lib/siteCounts.ts`**, the same ones the homepage shows, always the highest true figure (Peter, 28 Dec 2026).
+- **"Where next" lists three conferences**: WorldMUN until it is over, then ones in the person's own country, then the nearest. Only conferences taking applications on Gavelling, never a listing. Use `email_next_conferences(user, countries, exclude, n)` (record: `scratch-email-next-conferences.sql`); its table `country_nearness` and `src/lib/nearbyConferences.ts` change together.
+- **The email for people who never confirmed holds only the code**: a title, one sentence, one button (Peter, 28 Dec 2026).
+- **Screens in emails are the newest ones.** When the chair, delegate or organiser screen changes, replace the files in `public/email/shots`, `snapshots` and `brand` under the same names.
+- An offer in an email is checked against the code that gives it, on the day it is sent. The 2-credit offer for pre-registered people ended on 30 November 2026: they now get what every new account gets.
 
 Nothing sends inline. Every email is an `email_outbox` row, rendered by a trigger, delivered by the `send-emails` edge function via Resend. Add an event to `EVENT_REGISTRY` in `emailEvents.ts`. Test emails go to **info@gavelling.com**, exempt from the hourly cap; every email carries an image.
 
