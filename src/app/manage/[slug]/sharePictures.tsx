@@ -1,20 +1,27 @@
 'use client';
 
 /**
- * The two pictures an organiser can download, made from their own conference:
- *   Delegate badge  1080 x 1080 PNG
- *   QR poster       A4 portrait 1240 x 1754 PNG
+ * The pictures an organiser can download, made from their own conference:
+ *   Instagram post   1080 x 1350 PNG, "Applications are open" (Share pop-up only)
+ *   Instagram story  1080 x 1920 PNG, the same, with room for the link sticker
+ *   Delegate badge   1080 x 1080 PNG
+ *   QR poster        A4 portrait 1240 x 1754 PNG
+ * The post and the story show only while a role takes applications, or say the day it opens.
  * Used by the set-up's Share step and by the Share pop-up (ShareModal.tsx), so they are
  * always one press away, before and after the blue checkmark. Drawn in the browser when
  * pressed: nothing is stored or sent. A picture that will not load, or a canvas that
  * taints, falls back to a forest gradient instead of failing.
  */
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Download } from 'lucide-react';
 import { encodeQr } from '@/lib/qrCode';
 import { notifyOk, notifyErr } from '@/lib/appNotify';
 import { friendlyError } from '@/lib/friendlyError';
+import { contrastRatio } from '@/lib/theme';
+import { roleWindowState } from '@/lib/applicationWindow';
+import { serverNow } from '@/lib/serverClock';
+import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import type { Conference } from './layout';
 
 const THUMB_H = 170;
@@ -35,7 +42,7 @@ export const PICTURE_CSS = `
 .lt-sh-lab svg{width:14px;height:14px;stroke-width:1.5}
 `;
 
-type Conf = Pick<Conference, 'slug' | 'acronym' | 'full_name' | 'city' | 'format' | 'start_date' | 'end_date' | 'dates_tbd' | 'logo_url' | 'banner_url' | 'theme'>;
+type Conf = Pick<Conference, 'slug' | 'acronym' | 'full_name' | 'city' | 'country' | 'format' | 'start_date' | 'end_date' | 'dates_tbd' | 'logo_url' | 'banner_url' | 'theme'>;
 
 // ── Words ─────────────────────────────────────────────────────────────────
 
@@ -66,7 +73,7 @@ const safeName = (s: string) => s.replace(/[\\/:*?"<>|]/g, '').trim() || 'Confer
 
 type Ctx = CanvasRenderingContext2D;
 interface Look { main: string; accent: string; family: string; useImages: boolean }
-interface Facts { c: Conf; dates: string; place: string; url: string; matrix: boolean[][] | null; look: Look }
+interface Facts { c: Conf; dates: string; place: string; where: string; url: string; matrix: boolean[][] | null; look: Look }
 
 function loadImg(src: string | null | undefined): Promise<HTMLImageElement | null> {
   return new Promise(resolve => {
@@ -214,6 +221,132 @@ async function drawPoster(f: Facts): Promise<HTMLCanvasElement> {
   return cv;
 }
 
+// ── Applications are open: the post and the story ─────────────────────────
+
+type OpenKind = 'post' | 'story';
+
+/** The conference's colours, made readable: ink or white on the main colour, and the accent only where it shows. */
+function openColours(look: Look) {
+  const text = contrastRatio(look.main, '#FFFFFF') >= contrastRatio(look.main, '#1C1410') ? '#FFFFFF' : '#1C1410';
+  const accent = contrastRatio(look.main, look.accent) >= 3 ? look.accent : text;
+  const onAccent = contrastRatio(accent, '#1C1410') >= contrastRatio(accent, '#FFFFFF') ? '#1C1410' : '#FFFFFF';
+  return { text, accent, onAccent };
+}
+
+/** Left-aligned text, stepping down until it fits. Returns the last baseline. */
+function fitLeft(ctx: Ctx, text: string, o: { x: number; y: number; maxW: number; maxLines: number; start: number; min: number; weight: number; family: string; color: string; lead: number }): number {
+  let size = o.start;
+  for (; size > o.min; size -= 2) {
+    setFont(ctx, o.weight, size, o.family);
+    const lines = wrap(ctx, text, o.maxW);
+    if (lines.length <= o.maxLines && lines.every(l => ctx.measureText(l).width <= o.maxW)) break;
+  }
+  setFont(ctx, o.weight, size, o.family);
+  const lines = balance(ctx, text, o.maxW);
+  ctx.fillStyle = o.color; ctx.textAlign = 'left'; ctx.textBaseline = 'alphabetic';
+  lines.forEach((l, i) => ctx.fillText(l, o.x, o.y + i * o.lead * size));
+  return o.y + (lines.length - 1) * o.lead * size;
+}
+
+/** The banner at full width, never cut at the sides: it often carries the conference's name.
+ *  The space above it is the same picture, blurred by shrinking (Safari has no canvas blur). */
+function bannerZone(ctx: Ctx, img: HTMLImageElement, w: number, h: number) {
+  const bh = Math.round(w * (img.naturalHeight / img.naturalWidth));
+  if (bh >= h * 0.95) { cover(ctx, img, 0, 0, w, h); return; }
+  const tiny = document.createElement('canvas'); tiny.width = 9; tiny.height = Math.max(1, Math.round(9 * h / w));
+  const tc = tiny.getContext('2d'); if (!tc) throw new Error('canvas');
+  cover(tc, img, 0, 0, tiny.width, tiny.height);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(tiny, 0, 0, w, h);
+  const sharp = document.createElement('canvas'); sharp.width = w; sharp.height = bh;
+  const sc = sharp.getContext('2d'); if (!sc) throw new Error('canvas');
+  sc.drawImage(img, 0, 0, w, bh);
+  const fade = sc.createLinearGradient(0, 0, 0, 70);
+  fade.addColorStop(0, 'rgba(0,0,0,0)'); fade.addColorStop(1, '#000');
+  sc.globalCompositeOperation = 'destination-in'; sc.fillStyle = fade; sc.fillRect(0, 0, w, bh);
+  ctx.drawImage(sharp, 0, h - bh);
+}
+
+export async function drawOpen(f: Facts, kind: OpenKind, headline: string): Promise<HTMLCanvasElement> {
+  const W = 1080, H = kind === 'post' ? 1350 : 1920;
+  // The photo ends on a slant. A story keeps its foot clear: Instagram's own bar and the link sticker sit there.
+  const left = kind === 'post' ? 520 : 850, right = left - 110;
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const ctx = cv.getContext('2d'); if (!ctx) throw new Error('canvas');
+  const [banner, logo] = f.look.useImages ? await Promise.all([loadImg(f.c.banner_url), loadImg(f.c.logo_url)]) : [null, null];
+  const { text, accent, onAccent } = openColours(f.look);
+  const pad = 76;
+
+  ctx.fillStyle = f.look.main; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = accent;
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W, 0); ctx.lineTo(W, right + 16); ctx.lineTo(0, left + 16); ctx.fill();
+  ctx.save();
+  ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W, 0); ctx.lineTo(W, right); ctx.lineTo(0, left); ctx.closePath(); ctx.clip();
+  if (banner) bannerZone(ctx, banner, W, left); else forestFill(ctx, 0, 0, W, left);
+  ctx.restore();
+  logoDisc(ctx, logo, pad + 106, left - 22, 106, { ...f, look: { ...f.look, accent } });
+
+  const [first, ...rest] = headline.split('\n');
+  let y = left + 250;
+  track(ctx, -5);
+  y = fitLeft(ctx, first, { x: pad - 6, y, maxW: W - pad * 2, maxLines: 1, start: 158, min: 90, weight: 800, family: f.look.family, color: text, lead: 1 });
+  y = fitLeft(ctx, rest.join(' '), { x: pad - 6, y: y + 146, maxW: W - pad * 2, maxLines: 1, start: 158, min: 80, weight: 800, family: f.look.family, color: accent, lead: 1 });
+  track(ctx, 0);
+  y = fitLeft(ctx, f.c.full_name.trim(), { x: pad, y: y + 86, maxW: W - pad * 2, maxLines: 2, start: 50, min: 30, weight: 700, family: f.look.family, color: text, lead: 1.18 });
+  ctx.globalAlpha = 0.85;
+  fitLeft(ctx, [f.dates, f.where].filter(Boolean).join('  ·  '), { x: pad, y: y + 60, maxW: W - pad * 2, maxLines: 1, start: 40, min: 24, weight: 600, family: f.look.family, color: text, lead: 1.2 });
+  ctx.globalAlpha = 1;
+
+  const by = kind === 'post' ? H - 76 - 92 : y + 60 + 64;
+  setFont(ctx, 700, 38, f.look.family);
+  const label = `Apply at ${f.url}`;
+  let size = 38;
+  while (size > 22 && ctx.measureText(label).width > W - pad * 2 - 84) { size -= 2; setFont(ctx, 700, size, f.look.family); }
+  ctx.fillStyle = accent; ctx.beginPath(); ctx.roundRect(pad, by, ctx.measureText(label).width + 84, 92, 24); ctx.fill();
+  ctx.fillStyle = onAccent; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+  ctx.fillText(label, pad + 42, by + 48);
+  return cv;
+}
+
+/** The same drawing, small: the canvas itself, so the preview is exactly what downloads. */
+function OpenPreview({ f, kind, headline }: { f: Facts; kind: OpenKind; headline: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    let off = false;
+    let made: string | null = null;
+    void withBrandFont(f)
+      .then(ready => makePng(x => drawOpen(x, kind, headline), ready))
+      .then(blob => { if (off) return; made = URL.createObjectURL(blob); setSrc(made); })
+      .catch(() => { /* the button still works */ });
+    return () => { off = true; if (made) URL.revokeObjectURL(made); };
+  }, [f, kind, headline]);
+  // eslint-disable-next-line @next/next/no-img-element
+  return src ? <img src={src} alt="" style={{ width: '100%', height: '100%', display: 'block' }} /> : null;
+}
+
+/** "Applications\nare open", or the day they open. Null while nothing takes, or will take, applications. */
+function useOpenHeadline(conferenceId: string): string | null {
+  const [headline, setHeadline] = useState<string | null>(null);
+  useEffect(() => {
+    let off = false;
+    void (async () => {
+      const client = await getFreshAuthedClient();
+      if (!client) return;
+      const { data, error } = await client.from('application_role_configs')
+        .select('is_enabled, applications_open_at, applications_close_at').eq('conference_id', conferenceId);
+      if (off || error || !data) return;
+      const now = serverNow();
+      if (data.some(r => roleWindowState(r, now) === 'open')) { setHeadline('Applications\nare open'); return; }
+      const next = data.filter(r => roleWindowState(r, now) === 'not_open').map(r => String(r.applications_open_at)).sort()[0];
+      if (!next) return;
+      const d = new Date(next);
+      setHeadline(`Applications\nopen ${d.getDate()} ${MONTHS[d.getMonth()]}`);
+    })();
+    return () => { off = true; };
+  }, [conferenceId]);
+  return headline;
+}
+
 function toPng(cv: HTMLCanvasElement): Promise<Blob> {
   return new Promise((resolve, reject) => {
     try { cv.toBlob(b => (b ? resolve(b) : reject(new Error('blob'))), 'image/png'); } catch (e) { reject(e); }
@@ -323,9 +456,22 @@ export function Thumb({ w, label, icon, onClick, disabled, children }: { w: numb
 
 // ── Making them ───────────────────────────────────────────────────────────
 
+type PictureKind = 'badge' | 'qr' | OpenKind;
+const PICTURE_NAMES: Record<PictureKind, string> = { badge: 'delegate badge', qr: 'QR poster', post: 'Instagram post', story: 'Instagram story' };
+
+async function withBrandFont(f: Facts): Promise<Facts> {
+  let family = 'Inter, sans-serif';
+  try {
+    const v = getComputedStyle(document.body).getPropertyValue('--font-brand').trim();
+    if (v) family = `${v}, Inter, sans-serif`;
+    await Promise.all([document.fonts.load(`800 40px ${family}`), document.fonts.load(`600 40px ${family}`), document.fonts.ready]);
+  } catch { /* the fallback family draws */ }
+  return { ...f, look: { ...f.look, family } };
+}
+
 /** The words both pictures use, and the download. `onShared` runs once a picture is saved. */
 export function useSharePictures(c: Conf, publicUrl: string, onShared: () => void) {
-  const [busy, setBusy] = useState<'badge' | 'qr' | null>(null);
+  const [busy, setBusy] = useState<PictureKind | null>(null);
 
   const facts = useMemo<Facts>(() => ({
     c,
@@ -334,27 +480,18 @@ export function useSharePictures(c: Conf, publicUrl: string, onShared: () => voi
     dates: datesText(c),
     // An online conference may still have its organisers' city saved: its page says Online, so do these.
     place: c.format === 'online' ? 'Online' : c.city || '',
+    where: c.format === 'online' ? 'Online' : [c.city, c.country].map(s => (s ?? '').trim()).filter(Boolean).join(', '),
     look: { main: c.theme?.main || FOREST, accent: c.theme?.accent || GOLD, family: 'Inter, sans-serif', useImages: true },
   }), [c, publicUrl]);
 
-  const withFont = async (): Promise<Facts> => {
-    let family = 'Inter, sans-serif';
-    try {
-      const v = getComputedStyle(document.body).getPropertyValue('--font-brand').trim();
-      if (v) family = `${v}, Inter, sans-serif`;
-      await Promise.all([document.fonts.load(`800 40px ${family}`), document.fonts.load(`600 40px ${family}`), document.fonts.ready]);
-    } catch { /* the fallback family draws */ }
-    return { ...facts, look: { ...facts.look, family } };
-  };
-
-  const makePicture = async (kind: 'badge' | 'qr') => {
+  const makePicture = async (kind: PictureKind, headline = '') => {
     if (busy) return;
     setBusy(kind);
     try {
-      const f = await withFont();
-      const blob = await makePng(kind === 'badge' ? drawBadge : drawPoster, f);
-      download(blob, `${safeName(c.acronym)} ${kind === 'badge' ? 'delegate badge' : 'QR poster'}.png`);
-      notifyOk(kind === 'badge' ? 'Badge downloaded' : 'Poster downloaded', 'launch-share');
+      const f = await withBrandFont(facts);
+      const blob = await makePng(kind === 'badge' ? drawBadge : kind === 'qr' ? drawPoster : x => drawOpen(x, kind, headline), f);
+      download(blob, `${safeName(c.acronym)} ${PICTURE_NAMES[kind]}.png`);
+      notifyOk('Picture downloaded', 'launch-share');
       onShared();
     } catch (err) {
       notifyErr(friendlyError(err, 'Could not make the picture'), 'launch-share');
@@ -364,13 +501,23 @@ export function useSharePictures(c: Conf, publicUrl: string, onShared: () => voi
   return { facts, busy, makePicture };
 }
 
-/** Both pictures side by side, for the Share pop-up. */
-export default function SharePictures({ conference, publicUrl, onShared }: { conference: Conf; publicUrl: string; onShared: () => void }) {
+/** Every picture side by side, for the Share pop-up. */
+export default function SharePictures({ conference, publicUrl, onShared }: { conference: Conf & Pick<Conference, 'id'>; publicUrl: string; onShared: () => void }) {
   const { facts, busy, makePicture } = useSharePictures(conference, publicUrl, onShared);
+  const headline = useOpenHeadline(conference.id);
   return (
-    <div className="gv-share-pics flex items-start gap-5">
-      {/* Side by side on the narrowest phone too. */}
+    <div className="gv-share-pics flex flex-wrap items-start gap-5">
       <style>{`${PICTURE_CSS}@media (max-width:430px){.gv-share-pics{gap:14px;zoom:.86}}`}</style>
+      {headline && (
+        <>
+          <Thumb w={272} label="Instagram post" icon={<Download aria-hidden />} onClick={() => { void makePicture('post', headline); }} disabled={busy === 'post'}>
+            <OpenPreview f={facts} kind="post" headline={headline} />
+          </Thumb>
+          <Thumb w={191} label="Instagram story" icon={<Download aria-hidden />} onClick={() => { void makePicture('story', headline); }} disabled={busy === 'story'}>
+            <OpenPreview f={facts} kind="story" headline={headline} />
+          </Thumb>
+        </>
+      )}
       <Thumb w={340} label="Delegate badge" icon={<Download aria-hidden />} onClick={() => { void makePicture('badge'); }} disabled={busy === 'badge'}>
         <BadgeThumb f={facts} />
       </Thumb>

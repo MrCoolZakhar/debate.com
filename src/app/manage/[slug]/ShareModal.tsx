@@ -1,9 +1,10 @@
 'use client';
 
 // Share, from the gold button in the console's top bar and on the dashboard
-// (22 Dec 2026). The link first, then the delegate badge and QR poster to download
-// (27 Dec 2026: they were only in the set-up, which closes at the blue checkmark), then a
-// story caption. Any of them counts as sharing a public conference (the launch track's Share step).
+// (22 Dec 2026). The link first, then the pictures to download (27 Dec 2026: the badge and
+// poster were only in the set-up, which closes at the blue checkmark; 28 Dec 2026: an
+// "Applications are open" post and story in the conference's colours), then a story caption.
+// Any of them counts as sharing a public conference (the launch track's Share step).
 
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
@@ -49,7 +50,7 @@ export default function ShareModal({ conference, onClose }: {
       onClose={onClose}
       ariaLabel="Share your conference"
       backdropStyle={{ backgroundColor: 'rgba(28,20,16,0.45)' }}
-      panelClassName="relative w-full max-w-[480px]"
+      panelClassName="relative w-full max-w-[660px]"
       panelStyle={{ background: '#FFFFFF', borderRadius: 24, padding: 26, maxHeight: '92%', overflowY: 'auto', fontFamily: FONT, color: INK, boxShadow: '0 30px 70px -20px rgba(28,20,16,0.5)' }}
     >
       {close => (
