@@ -241,7 +241,7 @@ returns jsonb language sql stable security definer set search_path to 'public', 
   picked as (
     select o.*, (select case when t = lower(t) then initcap(t) else t end from (select btrim(regexp_replace(regexp_replace(o.city, '\([^)]*\)', '', 'g'), '\s+', ' ', 'g')) t) x) as town, row_number() over (order by o.pin_rank nulls last, o.tier, o.verified desc, o.described desc, o.start_date, o.slug) as rn from open o)
   select coalesce(jsonb_agg(jsonb_build_object(
-           'id', id, 'pic', logo_url,
+           'id', id, 'pic', coalesce(public.email_logo(id, logo_url), 'https://gavelling.com/email/flags/' || lower(code) || '.png'),
            'title', short || case when short ~ '20[0-9]{2}|''?[0-9]{2}$' then '' else ' ' || to_char(start_date, 'YYYY') end,
            'place', case when length(town) > 30 or lower(town) = lower(country) then country else town || ', ' || country end, 'flag', lower(code),
            'dates', case when coalesce(end_date, start_date) = start_date then to_char(start_date, 'FMDD FMMonth YYYY')
