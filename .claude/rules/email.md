@@ -13,18 +13,26 @@ paths:
 ## What every email must do (Peter, 28 Dec 2026)
 
 - **On brand, simple, high level, and it converts.** One email, one job, one main action. If it has no job for the person reading, it is not sent.
-- **Written for the person who gets it**: player, delegate, organiser or chair. Never one version for everybody.
+- **Written for the person who gets it**: delegate, organiser or chair. The exception is the welcome: ONE version for everybody, never a separate one for MUNillion players, because the aim is to turn players into users.
+- **Show how Gavelling works.** Most chairs and organisers reading have never used it.
 - **The reference is MyMUN's "Conferences we picked for you this month"**: one block repeated (a conference, a picture, five facts, one button), about the reader and not about us. Take the principle, never copy the look.
 - **It must reach the inbox**: confirmed addresses only, daytime where the person is (`conference_timezone(country, timezone)` gives it for a conference), no sudden jumps in volume.
 - **Before adding an email, look for one to join or remove.** Check what else the same person gets that week.
-- The monthly newsletter stays.
-- Judge an email by what people did next, never by raw clicks: school mail scanners open every link within a minute. Count Gmail readers and leave out clicks under 60 seconds or on two links within 10 seconds. Opens are not tracked, by policy.
+- The monthly newsletter stays and goes to everyone with a confirmed address who has not said no, from the day they join.
+- **People who never confirmed their address** get one email only, the welcome that asks them to finish signing up. No newsletter, nothing else.
+- **Unsubscribing is two separate lists**: Gavelling news (`profiles.notify_email_marketing`) and conference announcements (`profiles.notify_email_conferences`). Stopping one never stops the other. `email_optouts.scope`: `news`, `conferences`, `marketing` (both), `all`. That table has a row for every address ever written to: only rows with `opted` = true have unsubscribed.
+- **Never say how many minutes the checkmark or set-up takes.** Naming the checkmark is good.
+- **Organisers get**: the first application, the first payment, one Monday email in weeks with news, and one catch-up a month if they went quiet. No other series.
+- **Every review starts by counting again, today**, even if a number is a day old.
+- Judge an email by what people did next, never by raw clicks: school mail scanners open every link within a minute. Leave out clicks under 60 seconds or on two links within 10 seconds (`_email_human_clicks(campaign_id)`; `admin_email_campaign_report` already does). Opens are not tracked, by policy.
 - `email_pause()` does **not** stop the organiser set-up series: `send-setup-nudges` posts straight to Resend. To stop everything, also switch off cron `organiser-setup-nudges`.
 
 ## How our emails look
 
 - Every email has a picture: the real product redrawn with made-up data, or a conference's share card. Never an invented interface.
-- Every section ends in one call to action, a bold underlined link rather than a button. Conference names link to their pages.
+- **One layout for every email, `gv_mail_card(jsonb)`** (record: `scratch-email-card.sql`), but each email opens with a different centrepiece (`art`: number, flag, face, ticket, receipt, code, team, chair, leaf, card, picture). Peter, 28 Dec 2026: they must not all look alike.
+- **One button**: the one main action, or one per conference in a list of conferences. Everything else is a bold underlined link. Conference names link to their pages.
+- A country or an allocation is shown with its flag.
 - A short preheader followed by invisible filler, so the inbox preview shows only that line (built into `scripts/newsletter/`).
 - Team emails go through `email_outbox` from Gavelling's own address, never Peter's personal Gmail.
 - Tests go to info@gavelling.com.
