@@ -43,6 +43,7 @@ paths:
 - **Numbers of conferences and countries come from `src/lib/siteCounts.ts`**, the same ones the homepage shows, always the highest true figure (Peter, 28 Dec 2026).
 - **"Where next" lists three conferences**: WorldMUN until it is over, then ones in the person's own country, then the nearest. Only conferences taking applications on Gavelling, never a listing. Use `email_next_conferences(user, countries, exclude, n)` (record: `scratch-email-next-conferences.sql`); its table `country_nearness` and `src/lib/nearbyConferences.ts` change together.
 - **The email for people who never confirmed holds only the code**: a title, one sentence, one button (Peter, 28 Dec 2026).
+- **No see-through WebP picture in an email**: Gmail puts a black box behind it (seen 28 Dec 2026 on the founders' photo). Use JPG on white, or PNG. Conference logos are often see-through WebP, so any email that shows them needs a flattened copy first. A local drawing never shows this: look at a test in Gmail.
 - **Screens in emails are the newest ones.** When the chair, delegate or organiser screen changes, replace the files in `public/email/shots`, `snapshots` and `brand` under the same names.
 - An offer in an email is checked against the code that gives it, on the day it is sent. The 2-credit offer for pre-registered people ended on 30 November 2026: they now get what every new account gets.
 
