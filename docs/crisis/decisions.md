@@ -455,3 +455,10 @@ Part 40 (14 Nov 2026, SQL docs/crisis/sql/040_staff_invites.sql): backroomers jo
 - A page's own buttons (Add person, Add a cabinet) go in the bar through `PageActions` (`components/PageBar.tsx`) from 1200px wide. Narrower, or in a test view, they are a row at the top of the page. Filters and tabs stay on the page.
 - **Conference press releases are not in crisis at all**: not on News, not as pop-up cards for the directors, not as cards or in the Updates tab of a crisis committee's room. They are approved on the conference's Press Desk. Crisis news drafts still pop up for the directors. This replaces what earlier parts say about press releases in crisis; the "Press release" directive is crisis's own and stays.
 - **Front Rooms on Command reads only what changed** (`useRoomStates`): one live channel for all the rooms names the table, at most one read every 10 s, everything again every 90 s, and the old 10 s re-read only while the channel is down. It must not use `startSessionSync`: that keeps one channel per room in a tab, and the room pop-up's chat needs it.
+
+## Part 72: the demo on the 1960 map, with pies (Peter, 28 Dec 2026)
+
+- The country sizes are loaded, so Land held counts whole countries in every crisis. A crisis recounts at its next map change.
+- The demo uses the 1960 map: the Presidium holds the Soviet Union, not today's Russia. World opinion (46, 31, 23 for nobody) and Land held are its two pies, and both cabinets have an amount for every resource. The numbers follow the picture on /crisis: change both together.
+- "Missiles in Cuba" is now "Missiles", because ExComm has them too.
+- Record and the way back: `docs/crisis/sql/084_demo_1960_map_and_pies.sql`.
