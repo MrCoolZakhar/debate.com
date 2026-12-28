@@ -63,8 +63,7 @@ Client constants:
 
 - Crons `allocation-notices` and `allocation-release`: written, tested and OFF (23 Dec 2026), waiting for Peter to read the emails (`.claude/rules/email.md`).
 - `scratch-email-reach.sql`: APPLIED 23 Dec 2026 (Peter's yes), migration `email_reach_unsubscribe_scope_and_delivery_events`. The newsletter half of unsubscribe starts only when the site from `6a56f39e` is in production: until then `/unsubscribe` still sends 'all'. The 442 people cut off before it stay off (Peter, 23 Dec 2026: "leave them off").
-- **One-word names**: the site allows them since Prompt 136 (branch), but the database's `person_name_problem` still answers `one_word`, so applying, publishing and renaming are refused. Drop that line from the function BEFORE the branch goes to production, or those people meet a pop-up that says their name is fine and never lets them through. It also turns "Your committee" for chairs on for every conference that never switched it off.
-- Edge function `event-emails` v5 (chair and team wording): in git, NOT deployed. Deploy AFTER the site is live (its pictures come with it).
+- Edge function `event-emails` v5 (chair and team wording): in git, NOT deployed (v4 live on 28 Dec 2026). The site and the pictures it waited for are live. The SEO & EMAILS chat owns it.
 - Resend webhook for bounces and spam reports: the route exists and answers 503 until `RESEND_WEBHOOK_SECRET` is in Vercel.
 - `scratch-import-one-step.sql`: a draft for Christian, not applied. All the money items from Peter's audit answers: `docs/handovers/2026-12-23-christian-money-items.md`.
 - The chair console redraws whole every second; a four-step plan is in the 23 Dec 2026 commit message. Not started.
@@ -84,6 +83,6 @@ Client constants:
 - `check:indexability` also lists `/conferences/onyxmun2026/awards`: no other page links to it.
 - `public/ambassador-photos/*.png`: 14 of the old PNG copies stay because profiles store them as profile pictures (`profiles.avatar_url`, 23 Dec 2026). Before deleting any file in `public/`, search the picture columns in the database too, not only the code.
 
-## Production is behind feature on Explore only (23 Dec 2026, 21:00 New York)
-- The evening release (`fb96344c`) is ONE commit holding everything on feature up to `f0663942` except the Explore page: Christian has not approved it yet. In production `src/app/conferences/explore` is as in `29ebd738`, there is no `/explore`, and prompts 131 and 138 are left out. `git log --cherry-pick` therefore still lists the shipped commits: compare the two trees instead (`git diff production feature`).
-- Ship Explore only on Christian's yes: take `src/app/conferences/explore`, `src/app/explore` and the files of `899479aa` from feature.
+## Production is behind feature (28 Dec 2026)
+- The release of 23 Dec (`fb96344c`) is ONE commit, so `git log --cherry-pick` lists commits that already shipped. Compare the two trees instead: `git diff production feature`.
+- Christian said yes to the new Explore (Peter passed it on, 28 Dec 2026). The whole branch goes live together, only when Peter says "push to production".
