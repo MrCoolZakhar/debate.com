@@ -91,12 +91,6 @@ const FLAG_CODES = new Set(('ac ad ae af ag ai al am an ao aq ar as at au aw ax 
   + 'nr nu nz om pa pe pf pg ph pk pl pm pn pr ps pt pw py qa re ro rs ru rw sa sb sc sd se sg sh si sj sk sl sm sn so sr ss st su sv sx sy sz ta '
   + 'tc td tf tg th tj tk tl tm tn to tr tt tv tw tz ua ug uk um un us uy uz va vc ve vg vi vn vu wf ws xk xx ye yt yu za zm zw').split(' '));
 
-/** Icons in public/email/icons: a Lucide glyph in forest on a baked pale-gold disc. */
-export type EmailIcon = 'page' | 'committees' | 'chairs' | 'email' | 'secretariat' | 'payments' | 'publish' | 'applications'
-  | 'questions' | 'checkin' | 'live' | 'sessions' | 'invites' | 'calendar' | 'award' | 'paper' | 'clock' | 'globe'
-  | 'seats' | 'receipt' | 'place' | 'dot' | 'check' | 'done';
-
-
 /** A picture of the real product, shown under the pass on our own default copy
  *  where seeing the screen answers "what happens next". Captured from the app
  *  with fictional sample data only. */
@@ -131,47 +125,47 @@ export const EMAIL_SNAPSHOTS = {
 };
 
 /** Per event: the status pill on the pass, and the snapshot (default copy only). */
-const EVENT_CARD: Record<string, { pill: string; snapshot?: keyof typeof EMAIL_SNAPSHOTS; icon?: EmailIcon; seat?: boolean }> = {
-  application_received: { pill: 'Application received', icon: 'applications' },
-  draft_reminder: { pill: 'Draft saved', icon: 'paper' },
-  application_accepted: { pill: 'Accepted', snapshot: 'conferencePage', icon: 'check' },
-  chair_accepted: { pill: 'Chair', snapshot: 'chairConsole', icon: 'chairs' },
+const EVENT_CARD: Record<string, { pill: string; snapshot?: keyof typeof EMAIL_SNAPSHOTS; seat?: boolean }> = {
+  application_received: { pill: 'Application received' },
+  draft_reminder: { pill: 'Draft saved' },
+  application_accepted: { pill: 'Accepted', snapshot: 'conferencePage' },
+  chair_accepted: { pill: 'Chair', snapshot: 'chairConsole' },
   application_rejected: { pill: 'Application update' },
-  payment_available: { pill: 'Payment open', icon: 'payments', seat: true },
-  payment_received: { pill: 'Paid', icon: 'receipt', seat: true },
-  fee_waived: { pill: 'Fee waived', icon: 'payments', seat: true },
-  aid_approved: { pill: 'Aid approved', icon: 'payments' },
+  payment_available: { pill: 'Payment open', seat: true },
+  payment_received: { pill: 'Paid', seat: true },
+  fee_waived: { pill: 'Fee waived', seat: true },
+  aid_approved: { pill: 'Aid approved' },
   aid_denied: { pill: 'Aid update' },
   // No snapshot: this email is the share card, and it stays short.
-  allocation_assigned: { pill: 'Allocated', icon: 'seats' },
-  press_allocation_assigned: { pill: 'Press', icon: 'seats' },
-  allocation_changed: { pill: 'Allocation changed', icon: 'seats' },
+  allocation_assigned: { pill: 'Allocated' },
+  press_allocation_assigned: { pill: 'Press' },
+  allocation_changed: { pill: 'Allocation changed' },
   allocation_removed: { pill: 'Allocation removed' },
-  pledge_received: { pill: 'Spots paid', icon: 'payments' },
-  added_to_delegation: { pill: 'In a delegation', icon: 'secretariat' },
+  pledge_received: { pill: 'Spots paid' },
+  added_to_delegation: { pill: 'In a delegation' },
   removed_from_delegation: { pill: 'Delegation update' },
-  spot_received: { pill: 'Spot confirmed', icon: 'seats', seat: true },
+  spot_received: { pill: 'Spot confirmed', seat: true },
   spot_lost: { pill: 'Spot update' },
   not_attending: { pill: 'Not attending' },
-  attendance_restored: { pill: 'Attending', icon: 'check' },
-  documents_published: { pill: 'Study guide out', icon: 'paper' },
-  document_shared: { pill: 'New document', icon: 'paper' },
-  document_return_requested: { pill: 'Please send back', icon: 'paper' },
-  document_return_accepted: { pill: 'Copy accepted', icon: 'check' },
-  document_return_sent_back: { pill: 'Copy sent back', icon: 'paper' },
-  document_return_reminder: { pill: 'Document due', icon: 'clock' },
-  position_paper_due: { pill: 'Paper due', icon: 'clock' },
-  chair_assigned: { pill: 'Chair', snapshot: 'chairConsole', icon: 'chairs' },
-  committee_chair_invite: { pill: 'Chair invitation', snapshot: 'chairConsole', icon: 'chairs' },
-  organizer_invite: { pill: 'Team invitation', snapshot: 'organiserDashboard', icon: 'secretariat' },
-  session_chair_invite: { pill: 'Your room is ready', snapshot: 'chairConsole', icon: 'sessions' },
-  session_join_invite: { pill: 'Join the session', snapshot: 'delegatePhone', icon: 'sessions' },
-  request_reply: { pill: 'Reply', icon: 'questions' },
-  request_received: { pill: 'New question', icon: 'questions' },
-  delegation_swap: { pill: 'Allocation swapped', icon: 'seats' },
-  import_join_invite: { pill: 'Registration waiting', icon: 'invites' },
-  awards_open: { pill: 'Awards open', icon: 'award' },
-  award_received: { pill: 'Verified', icon: 'award' },
+  attendance_restored: { pill: 'Attending' },
+  documents_published: { pill: 'Study guide out' },
+  document_shared: { pill: 'New document' },
+  document_return_requested: { pill: 'Please send back' },
+  document_return_accepted: { pill: 'Copy accepted' },
+  document_return_sent_back: { pill: 'Copy sent back' },
+  document_return_reminder: { pill: 'Document due' },
+  position_paper_due: { pill: 'Paper due' },
+  chair_assigned: { pill: 'Chair', snapshot: 'chairConsole' },
+  committee_chair_invite: { pill: 'Chair invitation', snapshot: 'chairConsole' },
+  organizer_invite: { pill: 'Team invitation', snapshot: 'organiserDashboard' },
+  session_chair_invite: { pill: 'Your room is ready', snapshot: 'chairConsole' },
+  session_join_invite: { pill: 'Join the session', snapshot: 'delegatePhone' },
+  request_reply: { pill: 'Reply' },
+  request_received: { pill: 'New question' },
+  delegation_swap: { pill: 'Allocation swapped' },
+  import_join_invite: { pill: 'Registration waiting' },
+  awards_open: { pill: 'Awards open' },
+  award_received: { pill: 'Verified' },
   chair_invite_reminder_1: { pill: 'Chair invitation', snapshot: 'chairConsole' },
   chair_invite_reminder_2: { pill: 'Chair invitation', snapshot: 'chairConsole' },
   chair_invite_reminder_3: { pill: 'Chair invitation' },
@@ -183,12 +177,11 @@ const EVENT_CARD: Record<string, { pill: string; snapshot?: keyof typeof EMAIL_S
   import_claim_reminder_3: { pill: 'Registration waiting' },
 };
 
-export function emailCardFor(event?: string, isDefault?: boolean): { pill: string | null; snapshot: EmailSnapshot | null; icon: EmailIcon | null; seat: boolean } {
+export function emailCardFor(event?: string, isDefault?: boolean): { pill: string | null; snapshot: EmailSnapshot | null; seat: boolean } {
   const e = event ? EVENT_CARD[event] : undefined;
   return {
     pill: e?.pill ?? null,
     snapshot: isDefault && e?.snapshot ? EMAIL_SNAPSHOTS[e.snapshot] : null,
-    icon: e?.icon ?? null,
     seat: !!e?.seat,
   };
 }
@@ -305,8 +298,8 @@ interface PassRow { label: string; valueHtml: string; icon?: RowIcon | null; fro
 // ── The calm layout (third review, after the mymun allocation email) ────────
 // One centred column, lots of white space, no boxes inside boxes. From the top:
 // the conference banner with its logo overlapping the bottom edge (or a small
-// centred logo), one big centred hero (the round flag for a seat, otherwise the
-// event's icon), one large light headline sentence, a short rule, the plain
+// centred logo), the round flag when a country is given (never an icon tile:
+// Peter, 28 Dec 2026), one large light headline sentence, a short rule, the plain
 // statement or a few plain detail rows, the body, one button, a sign-off by the
 // named secretariat, the conference's own social icons, and a small Gavelling
 // footer line.
@@ -542,7 +535,8 @@ export function renderEmailCardHtml({
   else if (event === 'award_received') {
     const award = resolvedOrNull('{{award}}');
     if (award) hero = `<img src="${escapeHtml(awardArtUrl(award))}" width="112" height="112" alt="" style="display:block;width:112px;height:112px;border:0;margin:0 auto;" />`;
-  } else if (card.icon) hero = `<img src="${EMAIL_ASSET_BASE}icons/${card.icon}.png" width="64" height="64" alt="" style="display:block;width:64px;height:64px;border:0;margin:0 auto;" />`;
+  }
+  // No icon tile above the headline: Peter, 28 Dec 2026, "it does look very AI generated".
 
   let out = masthead({ banner, logo: logoAbs, logoAlt: `${conference.acronym || conference.full_name} logo`, name, meta: [chip, place].filter(Boolean).join(' · ') || null });
   if (hero) out += heroRow(hero);

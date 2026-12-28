@@ -57,6 +57,11 @@ begin
       v_art := v_art || '<td style="padding:0 ' || case when i = 3 then '14px 0 4px' else '4px' end || ';"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td class="g-box" align="center" valign="middle" width="52" height="66" bgcolor="#FFFFFF" style="width:52px;height:66px;background-color:#FFFFFF;border-radius:14px;border:2px solid ' || case when i = 1 then FOREST else '#DDD2B8' end || ';' || F || 'font-size:30px;line-height:1;font-weight:800;color:' || FOREST || ';">' || case when i = 1 then '|' else '&nbsp;' end || '</td></tr></table></td>';
     end loop;
     v_art := v_art || '</tr></table>';
+  elsif k = 'codes' then
+    v_art := T || ' width="100%" bgcolor="#FFFFFF" style="background-color:#FFFFFF;border-radius:22px;box-shadow:0 14px 30px -16px rgba(20,40,60,.5);"><tr><td align="center" style="padding:24px 14px 26px 14px;' || F || '"><div style="font-size:15px;line-height:1.4;font-weight:700;color:' || SOFT || ';">' || gavelling_email_esc(coalesce(a->>'over','Session code for your delegates')) || '</div>'
+      || '<div class="g-cd" style="font-size:58px;line-height:1.15;font-weight:800;letter-spacing:.06em;color:' || INK || ';">' || gavelling_email_esc(a->>'code') || '</div>'
+      || '<div style="font-size:15px;line-height:1.4;font-weight:700;color:' || SOFT || ';padding-top:16px;">' || gavelling_email_esc(coalesce(a->>'under','Your chair password, only for you')) || '</div>'
+      || '<div style="font-size:34px;line-height:1.2;font-weight:800;letter-spacing:.1em;color:' || FOREST || ';">' || gavelling_email_esc(a->>'password') || '</div></td></tr></table>';
   elsif k in ('team', 'chair') then
     v_art := T || ' align="center" style="margin:0 auto;"><tr>';
     if k = 'chair' then
@@ -65,7 +70,7 @@ begin
     for x in select e from jsonb_array_elements(coalesce(a->'people','[]'::jsonb)) e loop
       v_art := v_art || '<td valign="middle"><div style="margin-left:-14px;">' || gv_mail_avatar(x, 92) || '</div></td>';
     end loop;
-    v_art := v_art || '<td valign="middle"><div style="margin-left:-14px;">' || T || '><tr><td align="center" valign="middle" width="92" height="92" bgcolor="#FFFFFF" style="width:92px;height:92px;border-radius:50%;border:3px dashed ' || FOREST || ';background-color:#FFFFFF;' || F || 'font-size:21px;line-height:1;font-weight:800;color:' || FOREST || ';">You?</td></tr></table></div></td></tr></table>';
+    if coalesce((a->>'done')::boolean, false) then v_art := v_art || '</tr></table>'; else v_art := v_art || '<td valign="middle"><div style="margin-left:-14px;">' || T || '><tr><td align="center" valign="middle" width="92" height="92" bgcolor="#FFFFFF" style="width:92px;height:92px;border-radius:50%;border:3px dashed ' || FOREST || ';background-color:#FFFFFF;' || F || 'font-size:21px;line-height:1;font-weight:800;color:' || FOREST || ';">You?</td></tr></table></div></td></tr></table>'; end if;
   elsif k = 'leaf' then
     v_art := T || ' style="border-radius:20px;background-color:#FFFFFF;box-shadow:0 12px 28px -14px rgba(60,40,20,.55);"><tr><td align="center" bgcolor="#EED98A" style="background-color:#EED98A;border-radius:20px 20px 0 0;padding:9px 30px;' || F || 'font-size:16px;line-height:1.3;font-weight:800;color:' || INK || ';">' || gavelling_email_esc(a->>'month') || '</td></tr><tr><td align="center" style="padding:6px 30px 12px 30px;' || F || 'font-size:62px;line-height:1.1;font-weight:800;letter-spacing:-.05em;color:' || INK || ';">' || gavelling_email_esc(a->>'day') || '</td></tr></table>';
   elsif k = 'card' then
@@ -111,10 +116,26 @@ begin
       v_after := v_after || '<tr><td class="g-p" style="padding:30px 40px 0 40px;">' || T || ' width="100%"' || case when (x->>'flip')::boolean then ' dir="rtl"' else '' end || '><tr>' || replace(s, '<td class', '<td dir="ltr" class')
         || '<td class="g-c g-w" dir="ltr" valign="middle" style="padding:0 ' || case when (x->>'flip')::boolean then '24px 0 0' else '0 0 24px' end || ';' || F || '"><div style="font-size:20px;line-height:1.25;font-weight:800;letter-spacing:-.015em;color:' || INK || ';">' || gavelling_email_esc(x->>'title') || '</div><div style="font-size:16px;line-height:1.5;color:' || SOFT || ';padding-top:6px;">' || gavelling_email_inline_v2(x->>'text') || '</div>'
         || case when nullif(x->>'url','') is not null then '<div style="padding-top:8px;font-size:16px;line-height:1.5;"><a href="' || gavelling_email_esc(x->>'url') || '" target="_blank" style="color:' || FOREST || ';font-weight:700;text-decoration:underline;">' || gavelling_email_esc(x->>'label') || '</a></div>' else '' end || '</td></tr></table></td></tr>';
+    elsif x->>'kind' = 'rows' then
+      v_after := v_after || '<tr><td class="g-p" style="padding:12px 40px 0 40px;">' || T || ' width="100%">';
+      for a in select e from jsonb_array_elements(coalesce(x->'items','[]'::jsonb)) e loop
+        v_after := v_after || '<tr><td valign="top" style="padding:7px 16px 7px 0;' || F || 'font-size:17px;line-height:1.4;font-weight:700;color:' || INK || ';">' || gavelling_email_esc(a->>'label') || '</td><td valign="top" align="right" style="padding:7px 0;' || F || 'font-size:17px;line-height:1.4;color:' || SOFT || ';">' || gavelling_email_inline_v2(a->>'value') || '</td></tr>';
+      end loop;
+      v_after := v_after || '</table></td></tr>';
+    elsif x->>'kind' = 'pair' then
+      v_after := v_after || '<tr><td class="g-p" style="padding:30px 40px 0 40px;">' || T || ' width="100%"><tr>'; i := 0;
+      for a in select e from jsonb_array_elements(coalesce(x->'items','[]'::jsonb)) e limit 2 loop
+        v_after := v_after || '<td valign="top" width="50%" style="width:50%;padding:0 ' || case when i = 0 then '10px 0 0' else '0 0 10px' end || ';' || F || '"><img src="' || gavelling_email_esc(a->>'pic') || '" width="250" alt="' || gavelling_email_esc(coalesce(a->>'alt','')) || '" style="display:block;width:100%;height:auto;border:0;border-radius:16px;" /><div style="font-size:18px;line-height:1.3;font-weight:800;letter-spacing:-.01em;color:' || INK || ';padding-top:12px;">' || gavelling_email_esc(a->>'title') || '</div><div style="font-size:15.5px;line-height:1.5;color:' || SOFT || ';padding-top:4px;">' || gavelling_email_inline_v2(a->>'text') || '</div></td>';
+        i := i + 1;
+      end loop;
+      v_after := v_after || '</tr></table></td></tr>';
     elsif x->>'kind' = 'list' then
       v_after := v_after || '<tr><td class="g-p" style="padding:16px 40px 0 40px;">' || T || ' width="100%">';
       for a in select e from jsonb_array_elements(coalesce(x->'items','[]'::jsonb)) e loop
-        v_after := v_after || '<tr><td width="58" valign="top" style="width:58px;padding:10px 0;"><img src="' || case when coalesce(a->>'pic','') <> '' then gavelling_email_esc(a->>'pic') when a->>'flag' is not null then 'https://gavelling.com/email/flags/' || lower(a->>'flag') || '.png' else 'https://gavelling.com/email/icons/' || coalesce(a->>'icon','dot') || '.png' end || '" width="44" height="44" alt="" style="display:block;width:44px;height:44px;border:0;' || case when a->>'pic' is not null or a->>'flag' is not null then 'border-radius:50%;object-fit:contain;background-color:#FFFFFF;' else '' end || '" /></td><td valign="middle" style="padding:10px 0;' || F || '"><div style="font-size:17px;line-height:1.35;font-weight:700;color:' || INK || ';">'
+        v_after := v_after || '<tr>' || case
+            when coalesce(a->>'pic','') <> '' or a->>'flag' is not null then '<td width="58" valign="top" style="width:58px;padding:10px 0;"><img src="' || case when coalesce(a->>'pic','') <> '' then gavelling_email_esc(a->>'pic') else 'https://gavelling.com/email/flags/' || lower(regexp_replace(a->>'flag','[^A-Za-z]','','g')) || '.png' end || '" width="44" height="44" alt="" style="display:block;width:44px;height:44px;border:0;object-fit:contain;' || case when coalesce((a->>'square')::boolean,false) then '' else 'border-radius:50%;background-color:#FFFFFF;' end || '" /></td>'
+            when a->>'big' is not null then '<td class="g-big" width="' || coalesce(x->>'col','54') || '" valign="top" style="width:' || coalesce(x->>'col','54') || 'px;padding:9px 0 10px 0;' || F || 'font-size:38px;line-height:1;font-weight:800;letter-spacing:-.05em;color:' || FOREST || ';">' || gavelling_email_esc(a->>'big') || '</td>'
+            else '' end || '<td valign="middle" style="padding:10px 0;' || F || '"><div style="font-size:17px;line-height:1.35;font-weight:700;color:' || INK || ';">'
           || case when nullif(a->>'url','') is not null then '<a href="' || gavelling_email_esc(a->>'url') || '" target="_blank" style="color:' || FOREST || ';text-decoration:underline;">' || gavelling_email_esc(a->>'title') || '</a>' else gavelling_email_esc(a->>'title') end || '</div>'
           || case when nullif(a->>'text','') is not null then '<div style="font-size:15.5px;line-height:1.5;color:' || SOFT || ';padding-top:1px;">' || gavelling_email_inline_v2(a->>'text') || '</div>' else '' end || '</td></tr>';
       end loop;
@@ -137,7 +158,7 @@ begin
   end loop;
   v_foot := v_foot || '<br><a href="' || gavelling_email_unsub_mark() || '" target="_blank" style="color:#6E6456;text-decoration:underline;">Stop these emails</a><br>Gavelling Ltd, Flat 33 Doughty Court, Prusom Street, London E1W 3RT</td></tr>';
 
-  v_doc := '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>' || gavelling_email_esc(p->>'title') || '</title><style>body{margin:0;padding:0;-webkit-text-size-adjust:100%;}img{-ms-interpolation-mode:bicubic;}@media only screen and (max-width:620px){.g-o{padding:0 0 28px 0 !important;}.g-k{border-radius:0 !important;}.g-p{padding-left:22px !important;padding-right:22px !important;}.g-h{font-size:30px !important;}.g-num{font-size:92px !important;}.g-tk{font-size:62px !important;}.g-box{width:42px !important;height:56px !important;}.g-c{display:block !important;width:100% !important;}.g-i{max-width:100% !important;}.g-w{padding:14px 0 0 0 !important;}}</style></head>'
+  v_doc := '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light"><title>' || gavelling_email_esc(p->>'title') || '</title><style>body{margin:0;padding:0;-webkit-text-size-adjust:100%;}img{-ms-interpolation-mode:bicubic;}@media only screen and (max-width:620px){.g-o{padding:0 0 28px 0 !important;}.g-k{border-radius:0 !important;}.g-p{padding-left:22px !important;padding-right:22px !important;}.g-h{font-size:30px !important;}.g-num{font-size:92px !important;}.g-tk{font-size:62px !important;}.g-cd{font-size:46px !important;}.g-box{width:42px !important;height:56px !important;}.g-c{display:block !important;width:100% !important;}.g-i{max-width:100% !important;}.g-w{padding:14px 0 0 0 !important;}}</style></head>'
     || '<body style="margin:0;padding:0;background-color:#EFE9DB;"><div style="display:none;font-size:1px;line-height:1px;max-height:0;max-width:0;opacity:0;overflow:hidden;">' || gavelling_email_esc(coalesce(p->>'preheader','')) || repeat('&#847;&zwnj;&nbsp;', 80) || '</div>'
     || T || ' width="100%" bgcolor="#EFE9DB" style="background-color:#EFE9DB;"><tr><td align="center" class="g-o" style="padding:28px 12px 40px 12px;">' || T || ' width="100%" style="width:100%;max-width:600px;"><tr><td>'
     || T || ' width="100%" class="g-k" bgcolor="#FFFFFF" style="background-color:#FFFFFF;border-radius:24px;overflow:hidden;">' || v_top || v_art || v_words || v_after || v_sign || '<tr><td style="height:36px;line-height:36px;font-size:0;">&nbsp;</td></tr></table></td></tr>' || v_foot || '</table></td></tr></table></body></html>';
@@ -151,5 +172,6 @@ end $fn$;
 
 revoke all on function public.gv_mail_avatar(jsonb, int), public.gv_mail_card(jsonb) from public, anon, authenticated;
 
--- Applied 28 Dec 2026 as gv_mail_card_one_layout. Same day: email_campaign_report_counts_people_only
--- (_email_human_clicks) and setup_nudge_no_minutes.
+-- Applied 28 Dec 2026 as gv_mail_card_one_layout, then gv_mail_card_no_icons_chair_blocks. Same day:
+-- emails_without_icon_tiles (gavelling_email_html, gavelling_email_para_v2, gv_mail_html),
+-- email_campaign_report_counts_people_only (_email_human_clicks) and setup_nudge_no_minutes.

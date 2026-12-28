@@ -30,7 +30,11 @@ paths:
 ## How our emails look
 
 - Every email has a picture: the real product redrawn with made-up data, or a conference's share card. Never an invented interface.
-- **One layout for every email, `gv_mail_card(jsonb)`** (record: `scratch-email-card.sql`), but each email opens with a different centrepiece (`art`: number, flag, face, ticket, receipt, code, team, chair, leaf, card, picture). Peter, 28 Dec 2026: they must not all look alike.
+- **One layout for every email, `gv_mail_card(jsonb)`** (record: `scratch-email-card.sql`), but each email opens with a different centrepiece (`art`: number, flag, face, ticket, receipt, code, codes, team, chair, leaf, card, picture). Peter, 28 Dec 2026: they must not all look alike.
+- **Never an icon in a circle or tile** (Peter, 28 Dec 2026: ugly, "does look very AI generated"). In its place: a real picture, a flag, a logo, a face, a big numeral, or only words. `public/email/icons` stays for the founder reports and for emails already sent.
+- Say only what helps the next tap. The first-application email has no list of details: they are in the application.
+- Chairs do not always go free: read the fee before writing "None".
+- Pictures come from gavelling.com, never from the storage address (filters trust it less). Copies for the new layout are in `public/email/brand`; point `gv_mail_card` and its senders at them once they are live, before any new email is switched on.
 - **One button**: the one main action, or one per conference in a list of conferences. Everything else is a bold underlined link. Conference names link to their pages.
 - A country or an allocation is shown with its flag.
 - A short preheader followed by invisible filler, so the inbox preview shows only that line (built into `scripts/newsletter/`).
