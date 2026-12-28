@@ -110,7 +110,7 @@ export default function RoleSwapPanel({ ask, busy, error, onConfirm, onCancel, t
     const name = ask.check?.name ?? 'This person';
     const quiet: React.CSSProperties = { ...btnBase, fontWeight: 700, color: NEU.inkSoft, background: 'transparent', border: '1.5px solid #DDD4C0', cursor: busy ? 'default' : 'pointer', opacity: busy ? 0.5 : 1 };
     const main: React.CSSProperties = { ...btnBase, fontWeight: 800, border: 'none', backgroundColor: busy ? '#DDD4C0' : FOREST, color: busy ? NEU.inkSoft : GOLD, cursor: busy ? 'default' : 'pointer' };
-    const mail = hold ? `mailto:wearegavelling@gmail.com?subject=${encodeURIComponent(`Move tickets: ${hold.conferenceAcronym}, ${name}`)}&body=${encodeURIComponent(
+    const mail = hold ? `mailto:info@gavelling.com?subject=${encodeURIComponent(`Move tickets: ${hold.conferenceAcronym}, ${name}`)}&body=${encodeURIComponent(
       `Conference: ${hold.conferenceAcronym}\nPerson: ${name}\nDelegation: ${hold.delegation ?? 'their delegation'}\nTickets: ${ticketSummary(hold.tickets)}\n\nPlease help us move these tickets so we can accept them in another role.`,
     )}` : null;
     return (
