@@ -194,3 +194,5 @@ begin
   end if;
   return v_doc;
 end $fn$;
+
+revoke all on function public.gv_mail_avatar(jsonb, int), public.gv_mail_card(jsonb) from public, anon, authenticated;
