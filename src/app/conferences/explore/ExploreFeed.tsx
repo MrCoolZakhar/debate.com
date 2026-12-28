@@ -24,6 +24,7 @@ import { TBD_PRICE, type DelegatePrice } from '@/lib/publicFees';
 import type { FeaturedRow } from '@/lib/spotlight';
 import { parseDateOnly, type ConferenceFacet } from './exploreFilters';
 import { DuoIcon } from './ExploreChrome';
+import { placeOf } from './ExploreCard';
 import { isGavellingListing } from '@/lib/listings';
 import { conferenceImageSrc } from '@/lib/listingImage';
 import { NotOnGavellingMark } from '@/components/conferences/NotOnGavellingMark';
@@ -86,11 +87,6 @@ function paleFor(key: string): [string, string] {
 
 function initialsOf(c: { acronym: string }) {
   return c.acronym.slice(0, 3).toUpperCase();
-}
-
-function placeLine(c: { city: string | null; country: string | null }) {
-  const country = c.country ? (getCountryByName(c.country)?.name ?? c.country) : '';
-  return [c.city?.trim(), country.trim()].filter(Boolean).join(', ');
 }
 
 function datesLine(start: string | null, end: string | null) {
@@ -345,7 +341,7 @@ function FeedRow({
           <div className="flex flex-col" style={{ gap: 4, minWidth: 0 }}>
             <span className="inline-flex items-center" style={{ gap: 8, fontSize: 15.5, fontWeight: 600, color: INK }}>
               {countryCode ? <CircleFlag code={countryCode} size={20} decorative /> : <DuoIcon icon={MapPin} size={17} tone="green" />}
-              <span style={{ overflowWrap: 'anywhere' }}>{placeLine(conf)}</span>
+              <span style={{ overflowWrap: 'anywhere' }}>{placeOf(conf)}</span>
             </span>
             <span className="gv-row-inline" style={{ display: 'block', fontSize: 13.5, fontWeight: 500, fontVariantNumeric: 'tabular-nums', color: INK_SOFT }}>
               {datesLine(conf.start_date, conf.end_date)}

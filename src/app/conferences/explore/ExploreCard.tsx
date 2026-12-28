@@ -22,6 +22,7 @@ import { NotOnGavellingMark } from '@/components/conferences/NotOnGavellingMark'
 import { conferenceAcronymLabel } from '@/lib/conferenceLabels';
 import { formatConferenceDates, DATES_TO_BE_DECIDED } from '@/lib/conferenceDates';
 import { getCountryByName } from '@/lib/countries';
+import { countryShortName } from '@/app/manage/[slug]/allocations/displayNames';
 import { currencySymbol, formatFeeAmountCompact } from '@/lib/utils';
 import { isGavellingListing, listingMeta } from '@/lib/listings';
 import { conferenceImageSrc } from '@/lib/listingImage';
@@ -36,16 +37,25 @@ export function coverFor(seed: string): [string, string] {
   return PALE_COVERS[h % PALE_COVERS.length];
 }
 
+/** One short line: "Al Ain, UAE", "Plainsboro, USA". The country in the form people use (countryShortName), no region
+ *  after the city, no "Singapore, Singapore", and the country's two letters when the line would still be long
+ *  (Peter, 28 Dec 2026: UK, UAE, "all of these can be shortened"). */
 export function placeOf(c: { city?: string | null; country?: string | null }): string {
-  const country = c.country ? getCountryByName(c.country)?.name ?? c.country : '';
-  // Some organisers type a whole address as the city: the town and region are enough on a card.
-  let city = c.city?.trim() ?? '';
-  if (city.length > 28) {
-    const parts = city.replace(/\s*\([^)]*\)/g, '').split(',').map((s) => s.trim()).filter(Boolean);
-    city = parts.length > 2 ? parts.slice(-2).join(', ') : parts.join(', ');
-  }
+  const country = countryShortName(c.country);
+  const parts = (c.city ?? '').replace(/\s*\([^)]*\)/g, '').split(',').map((s) => s.trim()).filter(Boolean);
+  // Three parts in a long line are an address ("The Columbus School, Envigado, Antioquia"); in a short one, three cities.
+  let city = parts.length === 2 ? parts[0] : parts.length > 2 && parts.join(', ').length > 28 ? parts[parts.length - 2] : parts.join(', ');
   if (city) city = city.charAt(0).toUpperCase() + city.slice(1);
-  return [city, country.trim()].filter(Boolean).join(', ');
+  if (city.toLowerCase() === country.toLowerCase() || city.toLowerCase() === c.country?.trim().toLowerCase()) city = '';
+  const line = [city, country].filter(Boolean).join(', ');
+  const code = c.country ? getCountryByName(c.country)?.code.toUpperCase() : null;
+  return line.length > 27 && city && code ? `${city}, ${code}` : line;
+}
+
+/** "WORLDMUN 2027" as the name and its year, which the card draws smaller. */
+function splitYear(name: string): [string, string] {
+  const m = /^(.*\S)\s+(20\d\d)$/.exec(name);
+  return m ? [m[1], m[2]] : [name, ''];
 }
 
 export const EXPLORE_CARD_CSS = `
@@ -53,16 +63,17 @@ export const EXPLORE_CARD_CSS = `
 .gx-card:hover { transform: translateY(-3px); box-shadow: 0 0 0 1px rgba(27,56,40,0.07), 0 2px 4px rgba(27,56,40,0.07), 8px 14px 32px rgba(27,56,40,0.17); }
 .gx-card:focus-visible { outline: 3px solid #1B3828; outline-offset: 3px; }
 .gx-card.is-spot { box-shadow: 0 0 0 3px #E0B94A, 0 0 22px 2px rgba(224,185,74,0.45); }
-.gx-photo { position: relative; height: 108px; flex: none; }
+.gx-photo { position: relative; height: 104px; flex: none; }
 .gx-photo-in { position: absolute; inset: 0; border-radius: 18px 18px 0 0; overflow: hidden; }
 .gx-photo-in img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.gx-logo { position: absolute; left: 12px; bottom: -36px; line-height: 0; }
-.gx-body { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; padding: 0 12px 12px; container-type: inline-size; }
-.gx-head { display: flex; flex-direction: column; gap: 3px; min-height: 46px; padding: 8px 0 0 75px; }
+.gx-logo { position: absolute; left: 9px; bottom: -31px; line-height: 0; }
+.gx-body { display: flex; flex-direction: column; flex: 1 1 auto; min-width: 0; padding: 0 12px 11px; container-type: inline-size; }
+.gx-head { display: flex; flex-direction: column; gap: 2px; min-height: 40px; padding: 7px 0 0 64px; }
 .gx-name { margin: 0; font-size: 17px; font-weight: 800; letter-spacing: -0.015em; line-height: 1.15; overflow-wrap: anywhere; }
+.gx-year { font-size: 0.8em; font-weight: 700; color: #5C5248; letter-spacing: 0; }
 .gx-place { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 13.5px; font-weight: 600; line-height: 1.25; }
 .gx-marks { position: absolute; top: 9px; right: 9px; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; padding: 4px 9px; border-radius: 9999px; background: #FFFFFF; box-shadow: 0 1px 4px rgba(28,20,16,0.24); }
-.gx-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; margin-top: auto; padding-top: 10px; }
+.gx-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; margin-top: auto; padding-top: 7px; }
 .gx-dates { min-width: 0; font-size: 14px; font-weight: 500; color: #5C5248; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .gx-short { display: none; }
 .gx-deal { flex: none; display: flex; align-items: center; gap: 10px; }
@@ -70,6 +81,7 @@ export const EXPLORE_CARD_CSS = `
 .gx-go { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 4px; height: 32px; padding: 0 14px; border-radius: 10px; font-size: 14px; font-weight: 700; background: #EED98A; box-shadow: inset 0 1px 0 rgba(255,255,255,0.6), inset 0 -1px 0 rgba(120,88,10,0.22), 0 1px 2px rgba(90,66,10,0.28); transition: background-color 150ms ease; }
 .gx-go.is-done { background: none; box-shadow: none; padding: 0; height: 20px; }
 .gx-card:hover .gx-go:not(.is-done) { background: #F3E3A1; }
+@container (max-width: 225px) { .gx-name { font-size: 15.5px; } }
 @container (max-width: 262px) { .gx-long { display: none; } .gx-short { display: inline; } .gx-foot, .gx-deal { gap: 7px; } .gx-go { padding: 0 11px; } }
 @media (max-width: 639px) {
   .gx-card { flex-direction: row; gap: 12px; padding: 8px; height: auto; }
@@ -107,6 +119,7 @@ export default function ExploreCard({ conf, open, spotlight = false, sponsored =
 }) {
   const listing = isGavellingListing(conf);
   const name = conferenceAcronymLabel(conf) || conf.full_name;
+  const [bare, year] = splitYear(name);
   const banner = conferenceImageSrc(conf, 'banner', conf.banner_url);
   const [p0, p1] = coverFor(conf.acronym || conf.id);
   const dates = !conf.dates_tbd && conf.start_date ? formatConferenceDates(conf.start_date, conf.end_date, { style: 'dmy-end-year' }) : DATES_TO_BE_DECIDED;
@@ -128,7 +141,7 @@ export default function ExploreCard({ conf, open, spotlight = false, sponsored =
         </span>
         <span className="gx-logo">
           <LogoDisc
-            src={conferenceImageSrc(conf, 'logo', conf.logo_url)} alt="" size={66}
+            src={conferenceImageSrc(conf, 'logo', conf.logo_url)} alt="" size={60}
             fallbackText={(conf.acronym || name).slice(0, 3).toUpperCase()}
             style={{ border: '3px solid #FFFFFF', boxSizing: 'border-box', boxShadow: '0 4px 12px rgba(28,20,16,0.24)' }}
           />
@@ -137,16 +150,12 @@ export default function ExploreCard({ conf, open, spotlight = false, sponsored =
       <span className="gx-body">
         <span className="gx-head">
           <span className="gx-name" role="heading" aria-level={3}>
-            {conf.is_verified ? (
-              // The checkmark is tied to the last word: it never drops to a line of its own.
-              <>
-                {name.slice(0, name.lastIndexOf(' ') + 1)}
-                <span style={{ whiteSpace: 'nowrap' }}>
-                  {name.slice(name.lastIndexOf(' ') + 1)}
-                  <VerifiedCheck verified size={16} noTooltip style={{ marginLeft: 5, verticalAlign: '-2px' }} />
-                </span>
-              </>
-            ) : name}
+            {/* The checkmark is tied to the year, or the last word: it never drops to a line of its own. */}
+            {year ? `${bare} ` : bare.slice(0, bare.lastIndexOf(' ') + 1)}
+            <span style={{ whiteSpace: year || conf.is_verified ? 'nowrap' : undefined }}>
+              {year ? <span className="gx-year">{year}</span> : bare.slice(bare.lastIndexOf(' ') + 1)}
+              {conf.is_verified && <VerifiedCheck verified size={16} noTooltip style={{ marginLeft: 4, verticalAlign: '-2px' }} />}
+            </span>
             {spotlight && <span className="sr-only">, Spotlight</span>}
           </span>
           <span className="gx-place">

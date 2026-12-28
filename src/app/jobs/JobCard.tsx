@@ -25,7 +25,7 @@ import { JobRoleGlyph } from '@/lib/jobRoleIcon';
 import { LogoDisc } from '@/components/LogoDisc';
 import VerifiedCheck from '@/components/VerifiedCheck';
 import { HoverHint } from '@/components/HoverHint';
-import { getCountryByName } from '@/lib/countries';
+import { countryShortName } from '@/app/manage/[slug]/allocations/displayNames';
 import { formatConferenceDates, DATES_TO_BE_DECIDED } from '@/lib/conferenceDates';
 import { jobOfferChips, JOB_ROLE_LABEL, type JobCard as JobCardData, type JobConference } from '@/lib/jobBoard';
 
@@ -40,10 +40,9 @@ export const JOB_FORMAT_LABEL: Record<string, string> = {
   hybrid: 'Hybrid',
 };
 
-/** "Madrid, Spain" (the country's canonical name when we know it). */
+/** "Madrid, Spain", "Al Ain, UAE": the country in the short form people use. */
 export function jobPlace(c: JobConference): string {
-  const country = c.country ? (getCountryByName(c.country)?.name ?? c.country) : '';
-  return [c.city?.trim(), country.trim()].filter(Boolean).join(', ');
+  return [c.city?.trim(), countryShortName(c.country)].filter(Boolean).join(', ');
 }
 
 export function jobDates(c: JobConference): string {
