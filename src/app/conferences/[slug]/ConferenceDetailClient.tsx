@@ -15,7 +15,7 @@ import Portal from '@/components/Portal';
 import RichDescriptionText from '@/components/RichDescriptionText';
 import RichDescriptionEditor from '@/components/RichDescriptionEditor';
 import { DifficultyTile, levelAccent } from '@/components/DifficultyTile';
-import { CardTopic, CommitteeDais, CommitteeInfoDialog, PersonAvatar, committeeHasMore } from '@/app/conferences/[slug]/CommitteeInfoDialog';
+import { CardTopic, CommitteeDais, CommitteeInfoDialog, ObserverMark, PersonAvatar, committeeHasMore } from '@/app/conferences/[slug]/CommitteeInfoDialog';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { supabase as anonSupabase } from '@/lib/supabase';
@@ -244,6 +244,7 @@ interface CommitteeSlot {
   /** Seat crest and group, see `src/lib/slotGroups.ts`. */
   logo_url?: string | null;
   group_id?: string | null;
+  is_observer?: boolean | null;
 }
 
 interface RoleConfig {
@@ -1508,14 +1509,14 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
       const [slotsRes, occRes] = await Promise.all([
         supabase
           .from('committee_country_slots')
-          .select('conference_committee_id, country_code, country_name, delegation_size, logo_url, group_id')
+          .select('conference_committee_id, country_code, country_name, delegation_size, logo_url, group_id, is_observer')
           .in('conference_committee_id', ccIds)
           .order('country_name', { ascending: true }),
         supabase.rpc('get_committee_occupancy', { p_committee_ids: ccIds }),
       ]);
       const slotsMap: Record<string, CommitteeSlot[]> = {};
       for (const row of ((slotsRes.data ?? []) as (CommitteeSlot & { conference_committee_id: string })[])) {
-        (slotsMap[row.conference_committee_id] ??= []).push({ country_code: row.country_code, country_name: row.country_name, delegation_size: row.delegation_size, logo_url: row.logo_url ?? null, group_id: row.group_id ?? null });
+        (slotsMap[row.conference_committee_id] ??= []).push({ country_code: row.country_code, country_name: row.country_name, delegation_size: row.delegation_size, logo_url: row.logo_url ?? null, group_id: row.group_id ?? null, is_observer: row.is_observer ?? false });
       }
       const occMap: Record<string, Record<string, number>> = {};
       for (const row of ((occRes.data ?? []) as { conference_committee_id: string; country_code: string; seats_taken: number }[])) {
@@ -3984,8 +3985,9 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                       >
                                         {s.country_name}
                                       </span>
+                                      {s.is_observer && <ObserverMark />}
                                       {showSeatChips && (
-                                      <div className="flex items-center gap-1 flex-shrink-0">
+                                      <div className="flex items-center justify-end gap-1 flex-shrink-0" style={{ minWidth: 48 }}>
                                         {Array.from({ length: seatsTakenHere }, (_, ti) => (
                                           <span
                                             key={`taken-${ti}`}
