@@ -51,7 +51,7 @@ import PaymentFlow from '@/app/manage/[slug]/financials/onboarding/PaymentFlow';
 import { useConferencePublicUrl } from '@/components/conferences/ShareConferenceLink';
 import { hasVisitedOrganiserPage, markOrganiserVisit } from '@/lib/organiserVisits';
 import UntoldSeatsRow from '../UntoldSeatsRow';
-import { LAUNCH_CSS, GoButton, NextStepButton } from './launchKit';
+import { LAUNCH_CSS, GoButton, NextStepButton, type Tone } from './launchKit';
 import type { LaunchStepKey } from './launchTypes';
 import { useLaunchData, type LaunchAppRow } from './useLaunchData';
 import { PageStep, PAGE_CSS } from './PageStep';
@@ -80,6 +80,12 @@ const STEPS: { k: LaunchStepKey; short: string; title: string; line: string; art
   { k: 'chairs', short: 'Chairs', title: 'Your Chairs and Team', line: 'Invite the chairs you already have, or post the positions on the Job Board.', art: 'badges' },
 ];
 const STEP_KEYS = STEPS.map(s => s.k);
+/** The ways money reaches a conference, one coloured card each. */
+const PAY_FACTS: { art: GavelIconName; t: string; s: string; tone: Tone }[] = [
+  { art: 'card', t: 'By card', s: 'Straight to your bank, through Stripe', tone: 'sky' },
+  { art: 'receipt', t: 'Their own way', s: 'People pay you directly and send proof', tone: 'clay' },
+  { art: 'chart', t: 'All in one place', s: 'Every payment shows up in Financials', tone: 'sage' },
+];
 const isStepKey = (v: string | null): v is LaunchStepKey => !!v && (STEP_KEYS as string[]).includes(v);
 
 const SHELL_CSS = `
@@ -100,17 +106,29 @@ const SHELL_CSS = `
 .lt-cst.lt-v{cursor:default}
 .lt-cst.lt-v .lt-dsc{background:#fff}
 .lt-grid{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 314px;grid-template-rows:minmax(0,1fr) auto;gap:12px;min-height:0}
-/* The step stands on ivory with its white cards on it, the phone on gold (Peter, 29 Dec 2026: "it seems very white"). */
-.lt-card.lt-hero{background:#F5EDDB}
+/* The step stands on white; every section on it has a colour of its own (Peter, 29 Dec 2026: "still
+   have the white background on there but make the different sections pop more"). */
 .lt-card.lt-right{background:#F1E2B4}
 .lt-hero{grid-column:1;grid-row:1;padding:26px 32px 22px;display:flex;flex-direction:column;min-height:0}
 .lt-hd{margin-bottom:18px;flex:none;position:relative;padding-inline-end:140px}
 .lt-hd .lt-art{position:absolute;inset-inline-end:6px;top:-44px}
-.lt-box{background:#fff;border-radius:18px;padding:20px 22px;box-shadow:0 1px 2px rgba(60,44,20,.10),0 8px 22px -10px rgba(60,44,20,.22);min-width:0}
-.lt-box>h3{margin:0 0 14px;font-size:18px;font-weight:800;letter-spacing:-.015em}
+.lt-box{background:#fff;border-radius:20px;padding:18px 22px 20px;box-shadow:0 1px 2px rgba(60,44,20,.12),0 14px 26px -16px rgba(60,44,20,.42);min-width:0}
+.lt-box[data-tone=gold]{background:#FAE6A6}.lt-box[data-tone=sage]{background:#CFE6D2}.lt-box[data-tone=sky]{background:#CBE2F5}.lt-box[data-tone=clay]{background:#F9D5C0}.lt-box[data-tone=plum]{background:#E6D6EC}
+.lt-box[data-tone] .lt-input{background:#fff}
+.lt-box .lt-lab{font-size:14px;font-weight:700}
+.lt-sech{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+.lt-sech h3{margin:0;flex:1;min-width:0;font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:#1C1410}
+.lt-sech img{margin:-4px 0 -4px -4px;flex:none}
 .lt-duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,320px);gap:14px;align-items:start}
-.lt-aside{display:grid;gap:18px;padding:8px 6px 8px 10px}
-.lt-fact{display:flex;gap:14px;align-items:center;font-size:15px;line-height:1.45;color:#3A2E24}
+.lt-aside{display:grid;gap:14px}
+.lt-fact{display:flex;gap:14px;align-items:center;font-size:15px;line-height:1.45;color:#3A2E24;padding:14px 16px}
+.lt-payhead{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:24px 28px}
+.lt-payhead>span{flex:1 1 260px;font-size:17px;line-height:1.45;color:#3A2E24}
+.lt-payhead>span b{display:block;margin-bottom:2px;font-size:26px;font-weight:800;letter-spacing:-.025em;line-height:1.15;color:#1C1410}
+.lt-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.lt-big{display:flex;flex-direction:column;align-items:flex-start;padding:22px 22px 24px;font-size:16px;line-height:1.45;color:#3A2E24}
+.lt-big b{display:block;margin:14px 0 2px;font-size:20px;font-weight:800;letter-spacing:-.02em;color:#1C1410}
+@media (max-width:899px){.lt-three{grid-template-columns:minmax(0,1fr)}.lt-big{flex-direction:row;align-items:center;gap:16px;padding:16px}.lt-big b{margin-top:0}.lt-big img{width:64px!important;height:64px!important}.lt-payhead{padding:18px 16px;gap:14px}}
 .lt-fact b{display:block;font-size:16px;font-weight:800;color:#1C1410}
 @media (max-width:1240px){.lt-duo{grid-template-columns:minmax(0,1fr)}.lt-aside{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
 .lt-stp{font-size:15px;font-weight:700;color:#8A6614;display:flex;align-items:center;gap:8px}
@@ -120,7 +138,7 @@ const SHELL_CSS = `
 .lt-body{flex:1;min-height:0;overflow-y:auto;scrollbar-width:thin;margin:0 -8px;padding:2px 8px 0;display:flex;flex-direction:column}
 .lt-body>*{flex-shrink:0}
 .lt-body>.lt-go{align-self:flex-start}
-.lt-foot{display:flex;align-items:center;gap:20px;padding:18px 8px 2px;margin:auto -8px 0;flex:none;flex-wrap:wrap;position:sticky;bottom:0;background:#F5EDDB;z-index:5}
+.lt-foot{display:flex;align-items:center;gap:20px;padding:18px 8px 2px;margin:auto -8px 0;flex:none;flex-wrap:wrap;position:sticky;bottom:0;background:#fff;z-index:5}
 .lt-rk{margin-left:auto;font-size:15.5px;color:#5C5248}
 .lt-rk b{color:#1C1410;font-weight:700}
 .lt-right{grid-column:2;grid-row:1/3;display:flex;flex-direction:column;min-height:0;padding:20px 22px}
@@ -153,9 +171,10 @@ const SHELL_CSS = `
   .lt-cst.lt-v svg{width:34px;height:34px}
   .lt-hero{padding:20px 14px 16px}.lt-box{padding:16px 14px}
   .lt-hd .lt-sb{margin-inline-end:-96px}
+  .lt-sech{flex-wrap:wrap}.lt-sech h3{flex:1 1 0}.lt-sech .lt-tbd{flex:1 1 100%}
 }
 @media (max-height:839px) and (min-width:1101px){
-  .lt-track{padding:14px 22px 11px}.lt-hero{padding:18px 26px 14px}.lt-hero h2{font-size:30px}.lt-hd{margin-bottom:14px}.lt-hd .lt-art{width:108px!important;height:108px!important;top:-36px}.lt-box{padding:16px 18px}.lt-foot{padding-top:12px}.lt-go.big{height:48px;font-size:16.5px}
+  .lt-track{padding:14px 22px 11px}.lt-hero{padding:18px 26px 14px}.lt-hero h2{font-size:30px}.lt-hd{margin-bottom:14px}.lt-hd .lt-art{width:108px!important;height:108px!important;top:-36px}.lt-box{padding:14px 18px 16px}.lt-sech{margin-bottom:10px}.lt-sech h3{font-size:19px}.lt-foot{padding-top:12px}.lt-go.big{height:48px;font-size:16.5px}
 }
 `;
 
@@ -490,9 +509,7 @@ export default function LaunchDashboard({
 
   const payFacts = (
     <div className="lt-aside">
-      <div className="lt-fact"><GavelIcon name="card" size={58} /><span><b>By card</b>Straight to your bank, through Stripe</span></div>
-      <div className="lt-fact"><GavelIcon name="receipt" size={58} /><span><b>Their own way</b>People pay you directly and send proof</span></div>
-      <div className="lt-fact"><GavelIcon name="chart" size={58} /><span><b>All in one place</b>Every payment shows up in Financials</span></div>
+      {PAY_FACTS.map(f => <div key={f.t} className="lt-box lt-fact" data-tone={f.tone}><GavelIcon name={f.art} size={58} /><span><b>{f.t}</b>{f.s}</span></div>)}
     </div>
   );
 
@@ -520,7 +537,7 @@ export default function LaunchDashboard({
       case 'financials':
         body = payRunning ? (
           <>
-            <div className="lt-duo"><div className="lt-box">
+            <div className="lt-duo"><div className="lt-box" data-tone="gold">
             <PaymentFlow
               key={payFlow}
               inline
@@ -540,13 +557,16 @@ export default function LaunchDashboard({
           </>
         ) : (
           <>
-            <div className="lt-duo"><div className="lt-box">
-            <h3>{done.financials ? 'Payments Are Set Up' : 'Choose How People Pay'}</h3>
-            <p className="lt-soft" style={{ margin: '0 0 18px', fontSize: 16, lineHeight: 1.5 }}>{done.financials ? 'People can pay you by the ways you chose.' : 'It takes a few short questions.'}</p>
-            <GoButton onClick={() => setPayFlow(done.financials ? 'payment' : 'welcome')} disabled={financialsReadOnly} aria-disabled={financialsReadOnly}>
+            <div className="lt-box lt-payhead" data-tone="gold">
+            <GavelIcon name={done.financials ? 'seal' : 'key'} size={88} />
+            <span><b>{done.financials ? 'Payments Are Set Up' : 'Choose How People Pay'}</b>{done.financials ? 'People can pay you by the ways you chose.' : 'It takes a few short questions.'}</span>
+            <GoButton className="big" onClick={() => setPayFlow(done.financials ? 'payment' : 'welcome')} disabled={financialsReadOnly} aria-disabled={financialsReadOnly}>
               <Wallet strokeWidth={1.8} />{done.financials ? 'Change payment method' : 'Get started'}
             </GoButton>
-            </div>{payFacts}</div>
+            </div>
+            <div className="lt-three">
+              {PAY_FACTS.map(f => <div key={f.t} className="lt-box lt-big" data-tone={f.tone}><GavelIcon name={f.art} size={104} /><span><b>{f.t}</b>{f.s}</span></div>)}
+            </div>
             {renderFooter(nextBtn('financials'))}
           </>
         );

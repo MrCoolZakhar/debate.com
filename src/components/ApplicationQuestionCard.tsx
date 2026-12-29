@@ -507,8 +507,10 @@ function PortalSelect({
 
 // ── The card ───────────────────────────────────────────────────────────────
 export default function ApplicationQuestionCard({
-  question: q, value, onChange, hasError, solo = false, compact = false, upload, onUploadingChange,
+  question: q, value, onChange, hasError, solo = false, compact = false, upload, onUploadingChange, number,
 }: {
+  /** Its place in the form, drawn in a circle before the question. */
+  number?: number;
   /** Where a file_upload answer goes (the conference, and the user when signed in). */
   upload?: UploadContext;
   /** A file_upload card says when its upload starts and ends. */
@@ -575,6 +577,14 @@ export default function ApplicationQuestionCard({
       {/* Label row. Help and error are conditional and carry their own
           margins, so a bare label + well never leaves a reserved gap. */}
       <div className="flex items-start gap-3" style={{ marginBottom: q.help ? 8 : 13 }}>
+        {number != null && (
+          <span
+            className="grid flex-shrink-0 place-items-center rounded-full tabular-nums"
+            style={{ width: 30, height: 30, marginTop: solo ? -1 : compact ? -4 : -3, background: 'var(--gv-main, #1B3828)', color: 'var(--gv-on-main, #EED98A)', fontFamily: OUTFIT, fontSize: 15, fontWeight: 800, lineHeight: 1 }}
+          >
+            {number}
+          </span>
+        )}
         {hasBoundControl ? (
           <label id={labelId} htmlFor={`q-${q.id}`} className="flex-1 whitespace-pre-wrap" style={labelStyle}>
             {q.label}

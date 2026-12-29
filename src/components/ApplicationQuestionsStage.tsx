@@ -70,8 +70,10 @@ export function MissingSummary({ count, onJump }: { count: number; onJump: () =>
 
 // ── The stage body ─────────────────────────────────────────────────────────
 export default function ApplicationQuestionsStage({
-  blocks, answers, onChange, missingIds = [], hideBlockId, solo = false, upload, onUploadingChange,
+  blocks, answers, onChange, missingIds = [], hideBlockId, solo = false, upload, onUploadingChange, numbers,
 }: {
+  /** The number drawn before each question, by question id. */
+  numbers?: Record<string, number>;
   /** Where file_upload answers go (passed to every card). */
   upload?: UploadContext;
   /** A file upload started or ended on this page. */
@@ -118,6 +120,7 @@ export default function ApplicationQuestionsStage({
       <ApplicationQuestionCard
         key={block.id}
         question={block}
+        number={numbers?.[block.id]}
         value={answers[block.id]}
         onChange={(v) => setAnswer(block.id, v)}
         hasError={missingIds.includes(block.id)}

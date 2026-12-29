@@ -22,7 +22,7 @@ import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { friendlyError } from '@/lib/friendlyError';
 import { sendChairInvite } from '@/lib/chairInvites';
 import { readPanel, type OrgListing } from '@/app/manage/[slug]/jobs/jobsApi';
-import { GoButton, MarkDisc, NextStepButton, LT } from './launchKit';
+import { GoButton, MarkDisc, NextStepButton, SectionTitle, LT } from './launchKit';
 import { LtSwitch } from './PageStep';
 import type { LaunchData } from './launchTypes';
 
@@ -36,25 +36,25 @@ interface InviteRow { id: number; email: string; name: string; committeeId: stri
 
 export const CHAIRS_CSS = `
 .lt-inv{display:grid;gap:10px}
-.lt-cg{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:start;padding:14px 16px;border-radius:18px;background:#fff;box-shadow:0 1px 2px rgba(60,44,20,.10),0 8px 22px -10px rgba(60,44,20,.22)}
+.lt-cg{display:grid;grid-template-columns:190px minmax(0,1fr);gap:14px;align-items:start;padding:12px 14px;border-radius:15px;background:#fff;box-shadow:0 1px 2px rgba(60,44,20,.12)}
 @media (max-width:760px){.lt-cg{grid-template-columns:1fr}}
 .lt-cg .id{display:flex;align-items:center;gap:10px;min-width:0}
 .lt-cg .id .d{width:44px;height:44px;flex:none;display:grid;place-items:center}
 .lt-cg .id .d img{width:44px;height:44px;object-fit:contain;filter:drop-shadow(0 4px 8px rgba(27,56,40,.22))}
-.lt-cg .id b{display:block;font-size:14px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
-.lt-cg .id small{display:block;font-size:11px;font-weight:500;color:var(--lt-soft);line-height:1.3;overflow-wrap:anywhere}
+.lt-cg .id b{display:block;font-size:16px;font-weight:800;line-height:1.2;overflow-wrap:anywhere}
+.lt-cg .id small{display:block;font-size:13px;font-weight:500;color:#5C5248;line-height:1.3;overflow-wrap:anywhere}
 @media (min-width:1101px) and (max-width:1399px){.lt-duo:has(.lt-cg){grid-template-columns:minmax(0,1fr) 210px}.lt-cg{grid-template-columns:136px minmax(0,1fr);gap:8px;padding-inline:12px}.lt-fact .lt-link{text-align:start}.lt-cg .r{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 32px;gap:8px}}
 .lt-cg .rows{display:grid;gap:8px;min-width:0}
 .lt-cg .r{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 32px;gap:10px;align-items:start}
 @media (max-width:900px){.lt-cg .r{grid-template-columns:minmax(0,1fr) 32px}.lt-cg .r>*:nth-child(2){grid-column:1}.lt-cg .r>.lt-rm{grid-column:2;grid-row:1}}
-.lt-cg .lt-input{height:40px;font-size:13px;padding:0 11px}
+.lt-cg .lt-input{height:42px;font-size:15px;padding:0 11px}
 .lt-cg .lt-rm{width:32px;height:32px;margin-top:4px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;color:#7A6E5E;cursor:pointer}
 .lt-cg .lt-rm:hover{background:#EDE7D8;color:#1C1410}
 .lt-cg .lt-rm:focus{outline:none}
 .lt-cg .lt-rm:focus-visible{outline:2px solid #B6871F;outline-offset:2px}
 .lt-cg .lt-rm svg{width:16px;height:16px}
 .lt-cg .lt-er{grid-column:1/-1;font-size:12px;font-weight:600;color:#8B2020;margin-top:-2px}
-.lt-cg .lt-more{justify-self:start;display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px 0 8px;border-radius:99px;border:1.5px dashed rgba(27,56,40,.35);background:transparent;font:600 12px var(--font-brand),sans-serif;color:#1B3828;cursor:pointer}
+.lt-cg .lt-more{justify-self:start;display:inline-flex;align-items:center;gap:5px;height:32px;padding:0 12px 0 9px;border-radius:99px;border:0;background:#FAE6A6;font:700 14px var(--font-brand),sans-serif;color:#1B3828;cursor:pointer}
 .lt-cg .lt-more svg{width:14px;height:14px}
 .lt-cg .lt-more:focus{outline:none}
 .lt-cg .lt-more:focus-visible{outline:2px solid #B6871F;outline-offset:2px}
@@ -66,14 +66,14 @@ export const CHAIRS_CSS = `
 .lt-cfm li span{color:var(--lt-soft)}
 .lt-cfm .f{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .lt-jbl{display:grid;gap:8px;margin-bottom:12px}
-.lt-jbl .r{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:#fff;box-shadow:var(--lt-outSm);font-size:13px;font-weight:700}
+.lt-jbl .r{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:#fff;box-shadow:inset 0 0 0 1px rgba(28,20,16,.12);font-size:15px;font-weight:700}
 .lt-jbl .r .t{min-width:0;overflow-wrap:anywhere}
 .lt-jbl .r small{display:block;font-weight:500;color:var(--lt-soft);font-size:11px}
 .lt-jbl .r .dr{margin-left:auto;flex:none;display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:#8A6614}
 .lt-jbl .r .dr svg{width:14px;height:14px}
 .lt-jbl .r .dr.live{color:#1d6b3c}
-.lt-chsw{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 14px;border-radius:16px;background:#fff;box-shadow:var(--lt-outSm);margin-bottom:12px;font-size:14px;font-weight:700}
-.lt-chsw small{display:block;font-size:12px;font-weight:500;color:var(--lt-soft);margin-top:2px}
+.lt-chsw{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:18px 20px;border-radius:20px;background:#F9D5C0;box-shadow:0 1px 2px rgba(60,44,20,.12),0 14px 26px -16px rgba(60,44,20,.42);margin-bottom:12px;font-size:18px;font-weight:800}
+.lt-chsw small{display:block;font-size:15px;font-weight:500;color:#3A2E24;margin-top:2px}
 .lt-ext{display:inline-flex;align-items:center;gap:4px}
 .lt-ext svg{width:13px;height:13px}
 `;
@@ -292,6 +292,8 @@ export function ChairsStep({ data, slug, onDone, onAddCommittee, onProgress, ren
                 <span><b>{sentTotal} {sentTotal === 1 ? 'chair' : 'chairs'} invited.</b> Add more below, or go on.</span>
               </div>
             )}
+            <div className="lt-box" data-tone="sage">
+            <SectionTitle art="gavel" title="Invite Your Chairs" />
             <div className="lt-inv">
               {data.committees.map(cm => {
                 const mine = rows.filter(r => r.committeeId === cm.id);
@@ -342,15 +344,16 @@ export function ChairsStep({ data, slug, onDone, onAddCommittee, onProgress, ren
                 );
               })}
             </div>
-            <p className="lt-soft" style={{ fontSize: 12.5, margin: '10px 0 0' }} aria-live="polite">
+            <p style={{ fontSize: 14.5, color: '#3A2E24', margin: '12px 0 0' }} aria-live="polite">
               {toSend === 0
                 ? 'Rows you leave empty are skipped.'
                 : `${toSend} ${toSend === 1 ? 'invite' : 'invites'} will be sent. Rows you leave empty are skipped.`}
             </p>
+            </div>
           </div>
           <div className="lt-aside">
-            <div className="lt-fact"><GavelIcon name="megaphone" size={58} /><span><b>Still looking for chairs?</b><button type="button" className="lt-link" style={{ fontSize: 15 }} onClick={() => setView('recruit')}>Post it on the Job Board</button></span></div>
-            <div className="lt-fact"><GavelIcon name="briefcase" size={58} /><span><b>Secretariat and staff</b><a href={`/manage/${slug}/team`} target="_blank" rel="noopener noreferrer" className="lt-link lt-ext" style={{ fontSize: 15 }}>Add them in Team<ExternalLink aria-hidden strokeWidth={1.8} /></a></span></div>
+            <div className="lt-box lt-fact" data-tone="clay"><GavelIcon name="megaphone" size={58} /><span><b>Still looking for chairs?</b><button type="button" className="lt-link" style={{ fontSize: 15 }} onClick={() => setView('recruit')}>Post it on the Job Board</button></span></div>
+            <div className="lt-box lt-fact" data-tone="sky"><GavelIcon name="briefcase" size={58} /><span><b>Secretariat and staff</b><a href={`/manage/${slug}/team`} target="_blank" rel="noopener noreferrer" className="lt-link lt-ext" style={{ fontSize: 15 }}>Add them in Team<ExternalLink aria-hidden strokeWidth={1.8} /></a></span></div>
           </div></div>
         )}
         {confirming && (

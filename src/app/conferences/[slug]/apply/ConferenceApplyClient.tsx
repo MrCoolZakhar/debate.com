@@ -43,16 +43,18 @@ import {
 } from '@/lib/guestApplyDraft';
 import AlreadyAppliedActions from './AlreadyAppliedActions';
 import { NEU, OUTFIT, EASE } from '@/components/neu';
-import { WizardShell, WizardFooter, TwoTabPick, RecapRow, ApplyCard, TicketFold, applySurface } from './ApplyShell';
+import { WizardShell, WizardFooter, TwoTabPick, DropDown, RecapRow, ApplyCard, TicketFold, applySurface } from './ApplyShell';
 import { CVEntryModal, type CVEntry, type ExperienceEntry } from '@/components/CVEntryModal';
 import { CVSummaryRow } from '@/components/CVSummaryRow';
 import { LogoDisc } from '@/components/LogoDisc';
-import { FlagImg } from '@/components/FlagImg';
 import { DatePicker } from '@/components/DatePicker';
 import { CountryField } from '@/components/CountryField';
 import { GeoGuessNote, useNationalityPrefill } from '@/components/GeoCountryGuess';
 import ApplicationQuestionsStage, { MissingSummary } from '@/components/ApplicationQuestionsStage';
 import { focusQuestion } from '@/components/ApplicationQuestionCard';
+import { InfoHint } from '@/components/HoverHint';
+import { CircleFlag } from '@/components/CircleFlag';
+import { committeeDisplayName } from '@/lib/presetNames';
 import { buildQuestionPages, leadTitleBlock, stagePhoto } from '@/lib/applyQuestionPages';
 import Loader from '@/components/Loader';
 import CrispButton from '@/components/CrispButton';
@@ -272,6 +274,9 @@ const PREVIEW_BANNER_H = 35;
  *  page flow on a phone — see the comment at its render site. `dvh` rather
  *  than `vh` so an iOS toolbar cannot push the box past the visible area;
  *  the two are identical on a desktop browser. */
+/** Countries in even columns, so flags, names and observer marks line up (Peter, 29 Dec 2026). */
+const COUNTRY_GRID = 'grid gap-2 grid-cols-[repeat(auto-fill,minmax(min(100%,218px),1fr))]';
+
 const PREF_PICKER_CSS = `
 @media (min-width:640px){
   .pref-picker-scroll{max-height:58dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
@@ -423,12 +428,32 @@ function DifficultyBadge({ difficulty }: { difficulty: string }) {
       style={{
         fontFamily: OUTFIT,
         fontWeight: 700,
-        fontSize: 12,
+        fontSize: 14,
         color: accent,
       }}
     >
-      <LevelInsignia level={key} size={14} />
+      <LevelInsignia level={key} size={16} />
       {meta.label}
+    </span>
+  );
+}
+
+/** The committee's short name (its acronym when it has one). */
+function shortCommittee(c: Pick<CommitteeOption, 'name' | 'abbreviation'>): string {
+  return committeeDisplayName(c.name, c.abbreviation) || c.name;
+}
+
+/** What the committee will debate, in full, numbered when there are several. */
+function TopicLines({ topics }: { topics: string[] | null | undefined }) {
+  const list = (topics ?? []).map((text, i) => ({ text: (text ?? '').trim(), n: i + 1 })).filter(t => t.text);
+  if (list.length === 0) return null;
+  return (
+    <span className="mt-0.5 block text-[14.5px] font-medium leading-[1.4] [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, color: '#65563F' }}>
+      {list.map(t => (
+        <span key={t.n} className="block">
+          {list.length > 1 ? `${t.n}. ` : ''}{t.text}
+        </span>
+      ))}
     </span>
   );
 }
@@ -461,9 +486,9 @@ function CountryChip({
       onPointerDown={() => setPressed(true)}
       onPointerUp={() => setPressed(false)}
       onPointerLeave={() => setPressed(false)}
-      className="relative inline-flex items-center gap-2 focus:outline-none"
+      className="relative flex w-full items-center gap-2.5 text-left focus:outline-none"
       style={{
-        padding: '9px 12px 9px 10px',
+        padding: '8px 12px 8px 9px', minHeight: 50,
         borderRadius: 12,
         backgroundColor: selected ? NEU.forest : NEU.surface,
         border: '1.5px solid transparent',
@@ -475,9 +500,9 @@ function CountryChip({
         filter: disabled ? 'grayscale(1)' : 'none',
       }}
     >
-      <FlagImg code={resolved} size={22} />
-      <span className="min-w-0">
-        <span className="block [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 15, lineHeight: 1.25, color: selected ? 'var(--gv-on-main)' : NEU.ink, maxWidth: 190 }}>
+      {resolved ? <CircleFlag code={resolved} size={28} decorative /> : null}
+      <span className="min-w-0 flex-1">
+        <span className="block [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 15, lineHeight: 1.25, color: selected ? 'var(--gv-on-main)' : NEU.ink }}>
           {name}
         </span>
         {committeeLabel && (
@@ -586,7 +611,7 @@ function RankedRow({
       </span>
 
       {committee && <LogoDisc src={committee.logo_url} alt={committee.name} size={34} fallbackText={monogram} />}
-      {countryCode ? <FlagImg code={resolved} size={22} /> : null}
+      {countryCode && resolved ? <CircleFlag code={resolved} size={34} decorative /> : null}
 
       <div className="min-w-0 flex-1">
         {/* Wraps to a second line rather than truncating: the reorder buttons
@@ -595,9 +620,13 @@ function RankedRow({
         <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 16.5, lineHeight: 1.25, color: NEU.ink, overflowWrap: 'anywhere' }}>
           {countryName || committee?.abbreviation || committee?.name || 'Preference'}
         </p>
-        <p style={{ fontFamily: OUTFIT, fontWeight: 500, fontSize: 14.5, lineHeight: 1.3, color: '#55483C', overflowWrap: 'anywhere' }}>
-          {countryName && committee ? (committee.abbreviation || committee.name) : committee ? committee.name : ''}
-        </p>
+        {committee && (
+          <p className="flex flex-wrap items-center gap-x-2" style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 14.5, lineHeight: 1.3, color: '#55483C', overflowWrap: 'anywhere' }}>
+            <span className="min-w-0">{countryName ? shortCommittee(committee) : committee.name}</span>
+            <DifficultyBadge difficulty={committee.difficulty} />
+          </p>
+        )}
+        <TopicLines topics={committee?.topics} />
       </div>
       {observer && <ObserverMark size={22} />}
 
@@ -3729,15 +3758,14 @@ function ConferenceApplyInner() {
             <p
               className="flex items-center gap-1.5"
               style={{
-                fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.15em',
-                textTransform: 'uppercase', color: NEU.muted, marginBottom: 3,
+                fontFamily: OUTFIT, fontWeight: 600, fontSize: 15, color: '#65563F', marginBottom: 3,
               }}
             >
               <Lock size={11} strokeWidth={2.6} style={{ color: NEU.muted, flexShrink: 0 }} aria-hidden />
               {withDelegation ? 'Delegation' : 'Applying as'}
             </p>
-            <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 13.5, color: NEU.ink, overflowWrap: 'anywhere' }}>
-              {withDelegation ? (lockedSocietyName ?? 'Your saved delegation') : 'On my own'}
+            <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 18, color: NEU.ink, overflowWrap: 'anywhere' }}>
+              {withDelegation ? (lockedSocietyName ?? 'Your saved delegation') : 'Individual delegate'}
             </p>
           </ApplyCard>
           <p className="mt-2" style={{ fontFamily: OUTFIT, fontSize: 12.5, lineHeight: 1.45, color: NEU.inkSoft }}>
@@ -3844,10 +3872,10 @@ function ConferenceApplyInner() {
                 options={[
                   {
                     key: 'independent',
-                    label: 'On my own',
+                    label: 'Individual delegate',
                     image: PICK_PHOTOS.alone.src,
                     imagePosition: '100% 50%',
-                    hint: 'Applying on your own',
+                    hint: 'Applying without a delegation',
                   },
                   {
                     key: 'society',
@@ -3861,7 +3889,9 @@ function ConferenceApplyInner() {
             {!isInvoicingRole && <div className="mb-6" />}
 
             {/* Invite banner — the applicant arrived via a delegation invite. */}
-            {!isIndependent && invitedSocietyId && (
+            {/* Opens with a slide when "With a delegation" is picked, closes the same way (Peter, 29 Dec 2026). */}
+            <DropDown open={!isIndependent}>
+            {invitedSocietyId && (
               <div
                 className="flex items-center gap-3 rounded-2xl p-4 mb-5"
                 style={{ background: 'linear-gradient(135deg, color-mix(in srgb, var(--gv-accent) 28%, transparent), color-mix(in srgb, var(--gv-main) 5%, transparent))', border: '1.5px solid color-mix(in srgb, var(--gv-accent) 55%, transparent)' }}
@@ -3880,12 +3910,19 @@ function ConferenceApplyInner() {
             )}
 
             {/* Society input */}
-            {!isIndependent && (
               <>
                 <div className="relative">
-                  <label htmlFor="gv-apply-society" className="mb-2 block text-[17px] font-bold" style={{ color: 'var(--gv-on-surface)', fontFamily: OUTFIT }}>
-                    School or society
-                  </label>
+                  <span className="mb-2 flex items-center gap-1">
+                    <label htmlFor="gv-apply-society" className="text-[17px] font-bold" style={{ color: 'var(--gv-on-surface)', fontFamily: OUTFIT }}>
+                      School or society
+                    </label>
+                    {role === 'delegate' && !invitedSocietyId && (
+                      <InfoHint
+                        label="My delegation is not here yet"
+                        text="Not made yet by your head delegate or faculty advisor? Apply as an individual delegate, and they can invite you to the delegation later."
+                      />
+                    )}
+                  </span>
                   <input
                     id="gv-apply-society"
                     ref={societyFieldRef}
@@ -4014,7 +4051,7 @@ function ConferenceApplyInner() {
                             style={{ fontWeight: 700, textDecoration: 'underline', color: NEU.forest, background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit' }}
                             onClick={() => { setIsIndependent(true); setSocietyError(''); setSocietyDropdownOpen(false); }}
                           >
-                            Choose On my own above
+                            Choose Individual delegate above
                           </button>
                         </>
                       )}
@@ -4052,11 +4089,6 @@ function ConferenceApplyInner() {
                   societySuggestions.length === 0
                     ? <NoDelegationMatch name={typedName} onCreate={openCreate} blockedReason={createBlocked} />
                     : <CreateDelegationButton name={typedName} onCreate={openCreate} blockedReason={createBlocked} />
-                )}
-                {role === 'delegate' && !invitedSocietyId && !selectedSocietyId && !adoptableSociety && (
-                  <p className="mt-4 text-[16px]" style={{ color: '#55483C', fontFamily: OUTFIT, lineHeight: 1.5 }}>
-                    Not made yet by your head delegate or faculty advisor? Apply on your own, and they can invite you to the delegation later.
-                  </p>
                 )}
                 {conference && (creatingDelegation || isInvoicingRole) && (() => {
                   const card = creatingDelegation ? (
@@ -4101,7 +4133,7 @@ function ConferenceApplyInner() {
                   );
                 })()}
               </>
-            )}
+            </DropDown>
           </>
         )}
 
@@ -4614,21 +4646,22 @@ function ConferenceApplyInner() {
                   <div className="flex flex-wrap items-center gap-2.5 mb-2.5">
                     <LogoDisc src={c.logo_url} alt={c.name} size={30} fallbackText={monogram} />
                     <span className="min-w-0">
-                      <span className="block" style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 13, lineHeight: 1.2, color: NEU.ink, overflowWrap: 'anywhere' }}>
+                      <span className="block" style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 17, lineHeight: 1.2, color: NEU.ink, overflowWrap: 'anywhere' }}>
                         {c.abbreviation || c.name}
                       </span>
                       {c.abbreviation && c.abbreviation !== c.name && (
-                        <span className="block" style={{ fontFamily: OUTFIT, fontWeight: 600, fontSize: 10.5, lineHeight: 1.25, color: NEU.inkSoft, overflowWrap: 'anywhere' }}>
+                        <span className="block" style={{ fontFamily: OUTFIT, fontWeight: 600, fontSize: 14, lineHeight: 1.3, color: NEU.inkSoft, overflowWrap: 'anywhere' }}>
                           {c.name}
                         </span>
                       )}
                     </span>
                     <DifficultyBadge difficulty={c.difficulty} />
                     {info.full && (
-                      <span style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, color: '#8B2020' }}>Full</span>
+                      <span style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 13, color: '#8B2020' }}>Full</span>
                     )}
+                    <div className="w-full"><TopicLines topics={c.topics} /></div>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className={COUNTRY_GRID}>
                     {info.slots.map(slot => {
                       const isTaken = info.taken.has(slot.country_code);
                       if (isTaken && hideTaken) return null;
@@ -4692,7 +4725,7 @@ function ConferenceApplyInner() {
                             {info.openCount <= 0 ? 'All taken' : `${info.openCount} of ${info.total} free`}
                           </span>
                         </div>
-                        <div className="flex flex-wrap gap-2">
+                        <div className={COUNTRY_GRID}>
                           {info.slots.map(slot => {
                             if (hideTaken && info.taken.has(slot.country_code)) return null;
                             const selected = isCountrySelected(c.id, slot.country_code);
@@ -5270,6 +5303,9 @@ function ConferenceApplyInner() {
     const isFirstPage = questionPage === 0;
     const isLastPage = questionPage === pages.length - 1;
     const pageQuestions = questionsOf(page.blocks);
+    // Numbered over the whole form, not per page; a single question needs no number.
+    const allQuestions = pages.flatMap(p => questionsOf(p.blocks));
+    const questionNumbers = allQuestions.length > 1 ? Object.fromEntries(allQuestions.map((q, i) => [q.id, i + 1])) : undefined;
 
     // The organiser's own Title block outranks our placeholder copy: promote
     // it to the H1/subtitle rather than rendering it as 14px body text under a
@@ -5344,6 +5380,7 @@ function ConferenceApplyInner() {
           <div className="mb-2">
             <ApplicationQuestionsStage
               blocks={page.blocks}
+              numbers={questionNumbers}
               hideBlockId={lead?.id ?? null}
               solo={solo}
               answers={customAnswers}
@@ -5391,8 +5428,8 @@ function ConferenceApplyInner() {
     const societyLabel = isObserver
       ? null
       : delegationLocked
-      ? (existingApp!.is_independent ? 'On my own' : (lockedSocietyName ?? 'Your saved delegation'))
-      : isIndependent ? 'On my own' : (societyInput.trim() || 'Not set');
+      ? (existingApp!.is_independent ? 'Individual delegate' : (lockedSocietyName ?? 'Your saved delegation'))
+      : isIndependent ? 'Individual delegate' : (societyInput.trim() || 'Not set');
     const isTrialPlan = financeProfile.subscription_plan === 'unlimited_trial';
     const tierLabel = isTrialPlan ? 'Free trial' : hasUnlimited ? 'Unlimited' : 'Free';
     const costLabel = isExemptRole
@@ -5488,19 +5525,20 @@ function ConferenceApplyInner() {
                     const c = committees.find(x => x.id === p.committeeId);
                     const flag = p.countryCode || (p.countryName ? getCountryByName(p.countryName)?.code || '' : '');
                     return (
-                      <li key={i} className="grid grid-cols-[18px_38px_minmax(0,1fr)] items-center gap-3">
+                      <li key={i} className="grid grid-cols-[18px_38px_minmax(0,1fr)_auto] items-center gap-3">
                         <span style={{ fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: '#65563F' }}>{i + 1}</span>
-                        <LogoDisc src={c?.logo_url} alt="" size={38} fallbackText={(c?.abbreviation || p.committeeName).slice(0, 3).toUpperCase()} />
+                        {p.countryName && flag
+                          ? <CircleFlag code={flag} size={38} decorative />
+                          : <LogoDisc src={c?.logo_url} alt="" size={38} fallbackText={(c?.abbreviation || p.committeeName).slice(0, 3).toUpperCase()} />}
                         <span className="min-w-0">
-                          <span className="flex flex-wrap items-center gap-x-2">
-                            {p.countryName && flag && <FlagImg code={flag} size={22} />}
-                            <span className="min-w-0">{p.countryName || c?.abbreviation || p.committeeName}</span>
-                            {isObserverSlot(p.committeeId, p.countryCode) ? <span className="text-[15px] font-medium">(observer)</span> : null}
+                          {p.countryName && <span className="block leading-[1.25]">{p.countryName}</span>}
+                          <span className={`flex flex-wrap items-center gap-x-2 leading-[1.35] ${p.countryName ? 'text-[15px]' : ''}`} style={p.countryName ? { color: '#55483C' } : undefined}>
+                            {p.countryName && <LogoDisc src={c?.logo_url} alt="" size={20} fallbackText={(c?.abbreviation || p.committeeName).slice(0, 3).toUpperCase()} />}
+                            <span className="min-w-0">{c ? shortCommittee(c) : p.committeeName}</span>
+                            {c && <DifficultyBadge difficulty={c.difficulty} />}
                           </span>
-                          {(p.countryName || (c?.abbreviation && c.abbreviation !== p.committeeName)) && (
-                            <span className="block text-[15px] font-medium leading-[1.35]" style={{ color: '#55483C' }}>{p.committeeName}</span>
-                          )}
                         </span>
+                        {isObserverSlot(p.committeeId, p.countryCode) ? <ObserverMark /> : <span />}
                       </li>
                     );
                   })}
@@ -5511,7 +5549,10 @@ function ConferenceApplyInner() {
 
           {!skipExperience && (
             <RecapRow label="Experience" onEdit={() => editStep('experience')}>
-              <span className="inline-block first-letter:uppercase">{experienceLevel || 'Not set'}</span>
+              <span className="flex items-center gap-2.5">
+                {experienceLevel && <LevelInsignia level={experienceLevel} size={26} />}
+                <span className="inline-block first-letter:uppercase">{experienceLevel || 'Not set'}</span>
+              </span>
             </RecapRow>
           )}
 

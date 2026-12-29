@@ -675,7 +675,7 @@ export function RoleSheet(props: RoleSheetProps) {
             {inline && (
             <nav className="gvs-partnav" data-n={railSections.length} aria-label={`${roleTitle(role)} applications`}>
               {railSections.map(r => (
-                <button key={r.id} type="button" className="gvs-part" aria-current={activeSection === r.id ? 'true' : undefined} onClick={() => setActiveSection(r.id)}>
+                <button key={r.id} type="button" className="gvs-part" data-part={r.id} aria-current={activeSection === r.id ? 'true' : undefined} onClick={() => setActiveSection(r.id)}>
                   <GavelIcon name={PART[r.id].art} size={42} />
                   <span className="min-w-0 flex-1"><b>{r.label}</b><small>{loaded ? PART[r.id].now : ''}</small></span>
                   <FixBadge n={r.fixes ?? 0} size={20} />

@@ -3,6 +3,7 @@
 // The frame of the apply flow (Peter, 29 Dec 2026, drawing "A, White cards"): named steps, one big
 // title, white cards on #E9E1D1. Same props as components/wizard.tsx, whose look the ambassador form keeps.
 
+import { useEffect, useState } from 'react';
 import { ArrowLeft, Check } from 'lucide-react';
 import CrispButton from '@/components/CrispButton';
 import { themeCssVars } from '@/lib/theme';
@@ -221,6 +222,33 @@ export function TwoTabPick({
           </button>
         );
       })}
+    </div>
+  );
+}
+
+/** Slides its content open and shut. Once open it no longer clips, so a list can hang out of it. */
+export function DropDown({ open, children }: { open: boolean; children: React.ReactNode }) {
+  // 'shut' draws nothing, 'moving' clips while the height changes, 'open' clips nothing.
+  const [state, setState] = useState<'shut' | 'moving' | 'open'>(open ? 'open' : 'shut');
+  const [tall, setTall] = useState(open);
+  useEffect(() => {
+    // Two frames: the starting height has to be painted before it can change.
+    let b = 0;
+    const a = requestAnimationFrame(() => {
+      setState((s) => (s === (open ? 'open' : 'shut') ? s : 'moving'));
+      b = requestAnimationFrame(() => setTall(open));
+    });
+    const t = setTimeout(() => setState(open ? 'open' : 'shut'), 420);
+    return () => { cancelAnimationFrame(a); cancelAnimationFrame(b); clearTimeout(t); };
+  }, [open]);
+  if (state === 'shut' && !open) return null;
+  return (
+    <div
+      className="grid transition-[grid-template-rows,opacity] duration-[360ms] ease-[cubic-bezier(.22,1,.36,1)] motion-reduce:transition-none"
+      style={{ gridTemplateRows: tall ? '1fr' : '0fr', opacity: tall ? 1 : 0 }}
+      inert={!open}
+    >
+      <div className="min-h-0 min-w-0" style={{ overflow: state === 'open' && open ? 'visible' : 'hidden' }}>{children}</div>
     </div>
   );
 }
