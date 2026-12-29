@@ -35,9 +35,9 @@ export function SeatFlag({ name, code, size }: { name: string | null | undefined
 }
 
 /** One white card of the pop-up. */
-export function Card({ children, style, label }: { children: ReactNode; style?: React.CSSProperties; label?: string }) {
+export function Card({ children, style, label, className }: { children: ReactNode; style?: React.CSSProperties; label?: string; className?: string }) {
   return (
-    <section aria-label={label} style={{ background: '#FFFFFF', borderRadius: 20, padding: '18px 20px', boxShadow: '0 1px 2px rgba(60,44,20,0.06), 0 12px 26px -18px rgba(60,44,20,0.4)', ...style }}>
+    <section aria-label={label} className={className} style={{ background: '#FFFFFF', borderRadius: 20, padding: '18px 20px', boxShadow: '0 1px 2px rgba(60,44,20,0.06), 0 12px 26px -18px rgba(60,44,20,0.4)', ...style }}>
       {children}
     </section>
   );

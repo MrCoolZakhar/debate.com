@@ -20,7 +20,7 @@ import { useApplicantCv, useApplicantLedger, ledgerTotals, type ApplicantApp } f
 import { OverviewTab, PreferencesTab, ExperienceTab, type AnswerItem, type OverviewDelegation } from './tabs';
 import PaymentTab, { type AidInfo } from './PaymentTab';
 import NotesPanel from './NotesPanel';
-import ApplicantBestSeats, { bestSeatsShown } from '../ApplicantBestSeats';
+import ApplicantBestSeats, { bestSeatsShown, type AllocateHere } from '../ApplicantBestSeats';
 import { Card, OUTFIT } from './kit';
 import { EmailText, LevelPanel } from '../rowParts';
 import { countryShortName } from '../../allocations/displayNames';
@@ -63,6 +63,9 @@ const CSS = `
 .apdBarDo.wide { flex: 0 1 470px; }
 .apdTwo { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; align-items: start; }
 .apdSeat { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px 24px; align-items: center; }
+/* The delegation card opens the delegation. */
+.apdDel { transition: box-shadow 160ms ease; }
+@media (hover:hover) { .apdDel:has(button):hover { box-shadow: 0 2px 4px rgba(60,44,20,0.07), 0 18px 34px -16px rgba(60,44,20,0.5) !important; } }
 /* Why a place fits: plain words, not pills. */
 .apdWhy { display: flex; flex-wrap: wrap; gap: 0 14px; }
 .apdWhy span[class*=rounded-full] { background: none !important; box-shadow: none !important; padding: 2px 0 !important; font: 600 13.5px/1.35 var(--font-brand), sans-serif !important; }
@@ -85,14 +88,16 @@ const CSS = `
   .apdMoney.full > :last-child { grid-column: 1 / -1; }
   .apdCard { width: 100%; height: 100%; height: 100dvh; border-radius: 0; }
   .apdHead { padding-top: env(safe-area-inset-top); }
-  /* The level keeps the full height of the head, with the close button over its top. */
-  .apdWho { grid-template-columns: minmax(0,1fr) 102px; }
-  .apdPerson { padding: 14px 8px 12px 14px; gap: 10px; align-items: flex-start; }
+  /* The level is one low badge under the person, never a column (Peter, 29 Dec 2026). */
+  .apdWho { grid-template-columns: minmax(0,1fr) 56px; }
+  .apdPerson { padding: 14px 4px 10px 14px; gap: 10px; align-items: flex-start; }
   .apdFace { transform: scale(0.6); transform-origin: 0 0; margin: 0 -37px -37px 0; }
   /* The flag on the face says the country. */
   .apdNat { display: none; }
-  .apdLevel { grid-column: 2; grid-row: 1; padding: 50px 2px 8px !important; border-radius: 0 0 0 18px; }
-  .apdClose { grid-column: 2; grid-row: 1; margin: 6px 6px 0 auto; background: rgba(255,255,255,0.75); z-index: 1; }
+  .apdLevel { grid-column: 1 / -1; grid-row: 2; flex-direction: row !important; justify-self: start; gap: 8px; margin: 0 14px 12px; padding: 7px 14px 7px 10px !important; border-radius: 12px; }
+  .apdLevel > * { margin-top: 0 !important; }
+  .apdLevel svg, .apdLevel img { width: 24px !important; height: 24px !important; }
+  .apdClose { grid-column: 2; grid-row: 1; margin: 8px 8px 0 auto; }
   .apdName { font-size: 19.5px !important; letter-spacing: -0.025em !important; }
   .apdRole > span:first-child { font-size: 15px !important; letter-spacing: -0.01em; }
   .apdTabs { margin: 0; max-width: 100%; border-radius: 0; padding: 5px 12px; }
@@ -121,9 +126,12 @@ export default function ApplicantDetailDialog({
   app, name, email, age, cardRef, onClose, conferenceSlug, accessToken,
   chips, source, actions, actionsWithoutPayment, paymentControls, isDelegate, showsPreferences, feeCharged,
   experienceLevel, answerItems, orphanAnswers, listedExperience, showListedExperience, aid, onOpenDelegation,
-  dob, delegation, jobPicks = null, noteCount = 0,
+  dob, delegation, jobPicks = null, noteCount = 0, allocate = null, whyNotAllocate = null,
 }: {
   app: ApplicantApp;
+  /** Giving a place from Best Matches or a preference; null when they cannot get one now. */
+  allocate?: AllocateHere | null;
+  whyNotAllocate?: string | null;
   /** Notes from the team (application_note_counts), until the Notes tab reads them itself. */
   noteCount?: number;
   name: string;
@@ -310,10 +318,14 @@ export default function ApplicantDetailDialog({
                 />
               );
               return isDelegate && bestSeatsShown(app)
-                ? <ApplicantBestSeats app={app} conferenceSlug={conferenceSlug} accessToken={accessToken}>{overview}</ApplicantBestSeats>
+                ? <ApplicantBestSeats app={app} conferenceSlug={conferenceSlug} accessToken={accessToken} allocate={allocate} whyNot={whyNotAllocate}>{overview}</ApplicantBestSeats>
                 : overview(null);
             })()}
-            {tab === 'preferences' && <PreferencesTab app={app} />}
+            {tab === 'preferences' && (isDelegate && allocate && bestSeatsShown(app) ? (
+              <ApplicantBestSeats app={app} conferenceSlug={conferenceSlug} accessToken={accessToken} allocate={allocate}>
+                {({ forPref }) => <PreferencesTab app={app} action={forPref} />}
+              </ApplicantBestSeats>
+            ) : <PreferencesTab app={app} />)}
             {tab === 'notes' && <Card label="Notes"><NotesPanel applicationId={app.id} onCount={setNotesCount} /></Card>}
             {tab === 'experience' && (
               <ExperienceTab

@@ -56,8 +56,11 @@ import { type CustomQuestion, type CustomAnswers, normalizeBlocks, questionsOf, 
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { CommitteeLogo } from '@/app/manage/[slug]/allocations/assignmentKit';
 import {
-  EmailText, CARD_SHADOW, DraftsGrid, LevelPanel, NumberCards, PeopleDelegationsSwitch, canRemind, type DraftCard, type NumberCard } from './rowParts';
+  CARD_SHADOW, DraftsList, EmailLine, LevelPanel, ListSwitch, NumberCards, type DraftCard, type NumberCard } from './rowParts';
 import AskHere from './ApplicantDetail/AskHere';
+import type { AllocatePick } from './ApplicantBestSeats';
+import { insertAllocation } from '../allocations/insertAllocation';
+import { ensureServerClock } from '@/lib/serverClock';
 import DelegationPopup from './delegations/DelegationPopup';
 import DelegationsTab from './delegations/DelegationsTab';
 import DelegationPopupLink from '@/app/manage/[slug]/DelegationPopupLink';
@@ -326,14 +329,14 @@ const TOOL_BTN: React.CSSProperties = {
 };
 
 /** One person's card. It follows the room the list has, not the screen: one line of six parts when
- *  wide, the money under the delegation when narrower, a stacked card on a phone. The level always
- *  fills the height of its part. */
+ *  wide, the money under the delegation when narrower, a stacked card on a phone. The level is
+ *  a badge hanging from the top edge, as in the review window. */
 const ROW_CSS = `
 .apList{container-type:inline-size}
 .apRow{position:relative;display:grid;align-items:center;column-gap:18px;overflow:hidden;border-radius:20px;background:#FFFFFF;box-shadow:${CARD_SHADOW};cursor:pointer;transition:box-shadow 160ms ease;
-  grid-template-columns:24px minmax(0,1fr) 122px 274px 126px 318px;grid-template-areas:"box who level del pay act";padding-inline:20px;min-height:104px}
-.apList.team .apRow{grid-template-columns:24px minmax(0,1fr) 122px 136px 340px;grid-template-areas:"box who level pay act"}
-.apRow>.a-box{grid-area:box}.apRow>.a-who{grid-area:who}.apRow>.a-level{grid-area:level;align-self:stretch}.apRow>.a-del{grid-area:del}.apRow>.a-pay{grid-area:pay}.apRow>.a-act{grid-area:act}
+  grid-template-columns:24px minmax(0,1fr) 112px 262px 126px 318px;grid-template-areas:"box who level del pay act";padding-inline:20px;min-height:104px}
+.apList.team .apRow{grid-template-columns:24px minmax(0,1fr) 112px 136px 340px;grid-template-areas:"box who level pay act"}
+.apRow>.a-box{grid-area:box}.apRow>.a-who{grid-area:who}.apRow>.a-level{grid-area:level;align-self:start;border-radius:0 0 16px 16px;padding:9px 6px 10px !important}.apRow>.a-del{grid-area:del}.apRow>.a-pay{grid-area:pay}.apRow>.a-act{grid-area:act}
 .apRow>.a-who,.apRow>.a-act{padding-block:14px}.apRow>.a-del,.apRow>.a-pay{padding-block:12px}
 .apRow:focus-visible{outline:2.5px solid #B6871F;outline-offset:2px}
 @media (hover:hover){.apRow:hover{box-shadow:0 2px 4px rgba(60,44,20,.07),0 18px 34px -16px rgba(60,44,20,.5)}.apDeleg:hover{background:#FBF8F1 !important}}
@@ -349,7 +352,7 @@ const ROW_CSS = `
   .apRow.solo,.apList.team .apRow{grid-template-areas:"who who level" "pay pay pay" "act act act"}
   .apRow>.a-who{padding-block:14px;gap:11px !important}
   .apRow .apName{font-size:17.5px !important}
-  .apRow>.a-level{margin-inline-end:-14px;border-end-start-radius:18px}
+  .apRow>.a-level{border-radius:0 0 14px 14px}
   .apRow:not(.solo)>.a-del{padding-block:12px 0}
   .apRow>.a-pay,.apRow:not(.solo)>.a-pay{padding-block:12px 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px}
   /* The tick sits on the corner of their photo, so the money line has nothing in front of it. */
@@ -2012,7 +2015,7 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
   // into `applications` — see the DraftRow comment block. Collapsed by default
   // so the submitted list stays the page's subject.
   const [drafts, setDrafts] = useState<DraftRow[]>([]);
-  /** Drafts as a VIEW, driven by the stat tile, rather than only as a
+  /** Drafts as a VIEW, driven by the People, Delegations or Drafts switch, rather than only as a
    *  collapsed panel at the bottom of the page. Mutually exclusive with the
    *  application list: switching to it hides the list entirely, the same way
    *  the Allocated tile narrows it. */
@@ -2598,6 +2601,83 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
       .finally(() => { markBusy(app.id, false); scheduleReconcile(); });
   }
 
+  // ── A place given from the review window (Peter, 29 Dec 2026) ───────────────
+  // Best Matches and every preference carry their own Allocate. It asks once in the window's bar,
+  // accepts first when the person is still waiting for an answer, then writes through the same
+  // insertAllocation the Allocations page uses (seat number, undo, the allocation email when this
+  // conference sends it by itself).
+  const [allocatingId, setAllocatingId] = useState<string | null>(null);
+  async function allocateHere(app: Application, pick: AllocatePick): Promise<'given' | 'cancelled' | 'failed'> {
+    if (!session || !conference) return 'failed';
+    if (busyIds.has(app.id) || allocatingId) { noteBusyClick(); return 'cancelled'; }
+    const waiting = app.status === 'submitted';
+    const full = app.profiles?.display_name?.trim() || app.invited_name?.trim() || '';
+    const name = full || 'this applicant';
+    const country = countryShortName(pick.slot.country_name, pick.slot.country_code);
+    const committee = committeeDisplay(pick.committee).primary;
+    const supabase = getAuthedClient(session.access_token);
+    setActionError('');
+    setAllocatingId(app.id);
+    ensureServerClock();
+    try {
+      if (waiting) {
+        // They hold a role this one does not combine with: that question comes first, as in Accept.
+        const ask = askFor(await checkRoleSwap(supabase, app.id));
+        if (ask) {
+          setSwapAsk({ appId: app.id, ask, busy: false, error: '' });
+          void leaderTickets.read(supabase, ask);
+          return 'cancelled';
+        }
+      }
+      const lines = [
+        waiting ? 'They are accepted first and get the acceptance email straight away.' : null,
+        conference.allocation_email_auto ? 'The allocation email goes out too.' : 'They hear about the allocation when you send the allocation emails.',
+        ...(waiting ? withdrawLines(app, applications, full || 'this person') : []),
+      ].filter((l): l is string => !!l);
+      const { confirmed } = await confirm({
+        title: `Give ${name} ${country} in ${committee}?`,
+        body: <>{lines.map(l => <span key={l} style={{ display: 'block' }}>{l}</span>)}</>,
+        confirmLabel: waiting ? 'Accept and allocate' : 'Allocate',
+      });
+      if (!confirmed) return 'cancelled';
+
+      if (waiting) {
+        let accepted = false;
+        await handleAccept(app.id, { onAccepted: () => { accepted = true; } });
+        if (!accepted) return 'failed';
+      }
+      markBusy(app.id, true);
+      try {
+        const problem = await insertAllocation(
+          supabase, conference.id, pick.committee, pick.person, pick.slot, pick.seat, session.user.id,
+          conference.allocation_email_auto, pushDraftNotice,
+        );
+        if (problem) { notifyErr(waiting ? `They are accepted, but not allocated. ${problem}` : problem, 'applications'); return 'failed'; }
+      } finally {
+        markBusy(app.id, false);
+      }
+      applyRow(app.id, {
+        status: 'assigned',
+        assigned_committee_id: pick.committee.id,
+        assigned_country_code: pick.slot.country_code,
+        assigned_country_name: pick.slot.country_name,
+        assigned_committee: { name: pick.committee.name, abbreviation: pick.committee.abbreviation, topics: null, logo_url: pick.committee.logo_url },
+      });
+      // Out of the row's own quick picker too.
+      setAllocCommittees(prev => prev
+        ? prev.map(c => (c.id === pick.committee.id ? { ...c, takenCodes: [...c.takenCodes, pick.slot.country_code] } : c))
+        : prev);
+      notifyOk(`${name} has ${country} in ${committee}`);
+      scheduleReconcile();
+      return 'given';
+    } catch (e) {
+      notifyErr(friendlyError(e, 'Could not allocate them. Please try again.'), 'applications');
+      return 'failed';
+    } finally {
+      setAllocatingId(null);
+    }
+  }
+
   // ── Optimistic row helpers ──────────────────────────────────────────────────
   // Patch one application in place (the UI updates instantly), and restore the
   // exact prior row on rollback, never the whole list, so concurrent actions
@@ -2855,7 +2935,7 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
   }
 
   // Returns the settled promise so runBulk can chunk instead of fanning out.
-  function handleAccept(appId: string, opts?: { bulk?: boolean }): Promise<void> {
+  function handleAccept(appId: string, opts?: { bulk?: boolean; onAccepted?: () => void }): Promise<void> {
     if (!session || !conference) return Promise.resolve();
     if (busyIds.has(appId)) { noteBusyClick(); return Promise.resolve(); }
     const prevRow = applications.find(a => a.id === appId);
@@ -2881,6 +2961,7 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
 
     return primary
       .then(async () => {
+        opts?.onAccepted?.();
         // Prompt 94: the accept landed, so the person's other applications under review are gone
         // (withdrawn or deleted by the database). Take their Accept and Reject away at once and
         // re-read in place, before the slower follow-ups below.
@@ -4028,7 +4109,7 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
   const toggleStatusGroupTile = (group: string[]) => setFilters(f => ({ ...f, payment: new Set(), status: sameSet(f.status, group) ? new Set() : new Set(group) }));
   const togglePaymentTile = (v: string) => setFilters(f => ({ ...f, status: new Set(), payment: (f.payment.size === 1 && f.payment.has(v)) ? new Set() : new Set([v]) }));
 
-  // Order: Total, Accepted, Allocated, Paid, Unpaid, Checked in, then Drafts.
+  // Order: Total, Accepted, Allocated, Unpaid, Checked in, then Not sent.
   // Every tile applies its matching filter on click.
   //
   // Allocated is a PLAIN COUNT. It used to read "29 / 32" — a fraction of
@@ -4050,8 +4131,6 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
       hint: 'People who still owe part of their own fee, including those whose proof of payment waits for your review. Everyone who paid is under Filters.' },
     { key: 'checked-in', label: 'Checked in', value: stats.checkedIn, icon: 'badges', bg: '#CCE8EC', ink: '#145A68', active: statusTileActive('checked-in') && !otherView, onClick: () => toggleStatusTile('checked-in'),
       hint: 'People marked as arrived at the conference.' },
-    { key: 'drafts', label: 'Drafts', value: drafts.length, icon: 'clipboard', bg: '#E3E1DC', ink: '#4A453F', small: true, active: draftsView, onClick: () => { clearSelection(); setNotPaidView(false); setDraftsView(v => !v); },
-      hint: 'People who started an application and have not sent it yet. You see who, never what they wrote. They are not in your totals.' },
     ...(showNotSent ? [{ key: 'not-sent', label: 'Not sent', value: notPaid.length, icon: 'hourglass' as const, bg: '#F3E3C4', ink: '#6B4A0E', small: true, active: notPaidView, onClick: () => { clearSelection(); setDraftsView(false); setNotPaidView(v => !v); },
       hint: 'People who applied but have not paid yet, so their application has not reached you. They get reminders to pay.' }] : []),
   ];
@@ -4060,15 +4139,20 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
     return {
       id: d.id, user_id: d.user_id, name: d.display_name, email: d.email, avatarUrl: d.avatar_url,
       countryCode: resolveRealCountryCode(d.nationality), nationality: d.nationality ? countryShortName(d.nationality) : null, role: roleLabel(d.role),
-      societyId: d.society_id, societyName: d.society_name, edited: formatDayMonth(d.updated_at), editedFull: formatDateTime(d.updated_at),
+      societyId: d.society_id, societyName: d.society_name, editedFull: formatDateTime(d.updated_at),
+      days: Math.max(0, Math.floor((Date.now() - new Date(d.updated_at).getTime()) / 86_400_000)),
       sent: d.reminders_sent, optOut: d.reminder_opt_out, waitHours: cooldownMs > 0 ? Math.ceil(cooldownMs / 3600_000) : 0, sending: remindingId === d.id,
     };
   });
-  const switcher = scope === 'team' ? null : (
-    <PeopleDelegationsSwitch
-      view={listView}
-      onChange={v => { clearSelection(); if (v === 'delegations') { setDraftsView(false); setNotPaidView(false); } setListView(v); }}
+  // The search narrows the drafts too: who they are, their delegation and their country.
+  const shownDrafts = search ? draftCards.filter(d => [d.name, d.email, d.societyName, d.nationality, d.role].some(t => t?.toLowerCase().includes(search))) : draftCards;
+  const switcher = scope === 'team' && drafts.length === 0 && !draftsView ? null : (
+    <ListSwitch
+      view={listView === 'delegations' ? 'delegations' : draftsView ? 'drafts' : 'people'}
+      onChange={v => { clearSelection(); setNotPaidView(false); setDraftsView(v === 'drafts'); setListView(v === 'delegations' ? 'delegations' : 'people'); }}
       applications={applications}
+      drafts={drafts.length}
+      withDelegations={scope !== 'team'}
     />
   );
 
@@ -4136,9 +4220,10 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
         }}
       />
 
-      {/* The numbers, each one a filter. Drafts and Not sent are smaller: those people have not
-          reached the organiser yet (Peter, 29 Dec 2026; no Waiting or Paid card). */}
-      {listView === 'people' && <NumberCards items={tiles} />}
+      {/* The numbers, each one a filter. Not sent is smaller: those people have not
+          reached the organiser yet (Peter, 29 Dec 2026; no Waiting or Paid card). Drafts are a list of
+          their own in the switch below. */}
+      {listView === 'people' && !draftsView && <NumberCards items={tiles} />}
 
       {/* Accept payment (prompt 12): Things to do on this application's one proof. */}
       {acceptPay && conference && (
@@ -4181,9 +4266,12 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
       {listView === 'people' && !loading && (switcher || (!otherView && filtered.length > 0)) && (
         <div className="flex items-center justify-between gap-x-3 gap-y-2 flex-wrap" style={{ minHeight: 48, marginBottom: 10 }}>
           {draftsView ? (
-            <span className="inline-flex items-center" style={{ gap: 12, fontFamily: OUTFIT, fontSize: 20, fontWeight: 800, letterSpacing: '-0.025em', color: NEU.ink }}>
-              <span className="hidden sm:inline-flex"><GavelIcon name="envelope" size={54} style={{ margin: '-8px -4px -8px 0' }} /></span>
-              {(() => { const n = draftCards.filter(canRemind).length; return n === 0 ? 'Nobody to remind now' : <span>{n} <span className="hidden sm:inline">{n === 1 ? 'draft ' : 'drafts '}</span>to remind</span>; })()}
+            <span className="inline-flex items-center min-w-0" style={{ gap: 12, fontFamily: OUTFIT, color: NEU.ink }}>
+              <span className="hidden sm:inline-flex"><GavelIcon name="clipboard" size={54} style={{ margin: '-4px -2px -4px 0' }} /></span>
+              <span className="min-w-0" style={{ lineHeight: 1.3 }}>
+                <b className="block" style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.025em' }}>{drafts.length} {drafts.length === 1 ? 'application' : 'applications'} started, not sent</b>
+                <span className="block" style={{ fontSize: 14.5, color: '#5C5048' }}>You see who they are, never what they wrote</span>
+              </span>
             </span>
           ) : notPaidView || filtered.length === 0 ? <span /> : (
             <span className="inline-flex items-center gap-3 ps-3.5 sm:ps-5">
@@ -4221,7 +4309,7 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
 
       {/* Drafts: who is still writing, never what. */}
       {listView === 'people' && draftsView && !loading && (
-        <DraftsGrid drafts={draftCards} onRemind={id => { const d = drafts.find(x => x.id === id); if (d) void handleSendDraftReminder(d); }} />
+        <DraftsList drafts={shownDrafts} total={draftCards.length} onRemind={id => { const d = drafts.find(x => x.id === id); if (d) void handleSendDraftReminder(d); }} />
       )}
 
       {/* Loading */}
@@ -4482,7 +4570,7 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
                       return first?.title ? <p className="[overflow-wrap:anywhere]" style={{ ...small, margin: '1px 0 0' }}>Applied for {first.title}</p> : null;
                     })()}
                     <div className="flex flex-wrap items-center min-w-0" style={{ ...small, gap: '0 12px', marginTop: 1, ...notAttendingFade }}>
-                      {email && <EmailText email={email} />}
+                      {email && <EmailLine email={email} />}
                       {nationality && <span title={nationality}>{countryShortName(nationality)}</span>}
                       {noteCount > 0 && (
                         <span className="inline-flex items-center gap-1" style={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }} title={`${noteCount} ${noteCount === 1 ? 'note' : 'notes'} from your team`}>
@@ -4496,7 +4584,7 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
                   </div>
                 </div>
 
-                <LevelPanel className="a-level" level={expLabel} count={confCount} style={notAttendingFade} />
+                <LevelPanel className="a-level" level={expLabel} count={confCount} size={28} style={notAttendingFade} />
 
                 {delegationCell && <div className="a-del min-w-0" style={notAttendingFade}>{delegationCell}</div>}
 
@@ -4856,6 +4944,9 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
             key={app.id}
             app={app}
             noteCount={noteCounts.get(app.id) ?? 0}
+            allocate={isDelegate && app.attending && (app.status === 'accepted' || (app.status === 'submitted' && !isAcceptBlockedByFee(app) && !acceptPayBatch(app)))
+              ? { give: pick => allocateHere(app, pick), busy: rowBusy || allocatingId !== null } : null}
+            whyNotAllocate={!app.attending ? 'Marked as not attending, so there is nothing to allocate' : app.status === 'submitted' ? 'Accept them to give them an allocation' : null}
             name={name}
             email={email}
             age={ageForApp(app, questions)}
@@ -4925,6 +5016,7 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
                 lead: d?.lead ?? null,
                 leadRole: d?.leadRole ?? null,
                 isHead: !!d?.leadAppIds.includes(app.id),
+                people: d?.people,
               };
             })()}
             onOpenDelegation={app.society_id ? () => {

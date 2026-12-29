@@ -19,13 +19,14 @@
 // on file falls back to where most members are from, said so on hover), the
 // allocations column leads with "N delegate spots paid" (the number
 // allocations are given against), and a Sort control sits over the list:
-// A to Z (the default), Needs allocations, Most members, Newest.
+// Needs allocations (the default since Peter, 29 Dec 2026: whoever still needs
+// some stands on top), A to Z, Most members, Newest. No "N to give" in a row.
 //
 // Where every number comes from (useDelegationsData.ts, delegationRows.ts):
 //   Expected      src/lib/delegationExpected.ts (owner, 22 Oct 2026): the biggest
 //                 of delegate spots paid, delegates and head delegates joined, and
 //                 the leaders' pledged delegate tickets (advisors never added).
-//                 It is also the allocation TARGET: "N to give", the meter and
+//                 It is also the allocation TARGET: the order, the meter and
 //                 "Give allocations" count against it
 //   Joined        members coming or applying (any role, attending)
 //   Paid          DELEGATE spots paid (advisor tickets never count), from
@@ -75,8 +76,8 @@ const ROW_COLUMNS = 'minmax(0, 1.4fr) minmax(0, 1fr) max-content minmax(150px, 1
 type SortKey = 'az' | 'needs' | 'members' | 'newest';
 
 const SORT_OPTIONS: { value: SortKey; label: string }[] = [
-  { value: 'az', label: 'A to Z' },
   { value: 'needs', label: 'Needs allocations' },
+  { value: 'az', label: 'A to Z' },
   { value: 'members', label: 'Most members' },
   { value: 'newest', label: 'Newest' },
 ];
@@ -149,7 +150,7 @@ export default function DelegationsTab<M extends DelegationMemberLite>(props: De
     if (focusId) setOpen({ id: focusId, tab: 'people' });
   }
 
-  const [sort, setSort] = useState<SortKey>('az');
+  const [sort, setSort] = useState<SortKey>('needs');
   const visible = useMemo(() => sortRows(data.rows.filter(r => {
     if (!search) return true;
     const code = r.countryCode?.trim().toUpperCase() || '';
@@ -341,7 +342,6 @@ export default function DelegationsTab<M extends DelegationMemberLite>(props: De
                     <SeatMeter given={r.seatsGiven} filled={r.seatsFilled} target={r.target} height={8} />
                     <span style={{ fontFamily: FONT, fontSize: 13.5, color: INK_SOFT, fontVariantNumeric: 'tabular-nums' }}>
                       <b style={{ color: INK, fontWeight: 600 }}>{r.seatsGiven}</b>{r.target > 0 ? ` of ${r.target}` : ''} given · <b style={{ color: INK, fontWeight: 600 }}>{r.seatsFilled}</b> filled
-                      {r.needSeats > 0 && <> · <b style={{ color: INK, fontWeight: 600 }}>{r.needSeats}</b> to give</>}
                     </span>
                     {giveSeats && (
                       <Link href={`/manage/${conference.slug}/allocations?mode=delegation-seats&society=${encodeURIComponent(r.id)}`}

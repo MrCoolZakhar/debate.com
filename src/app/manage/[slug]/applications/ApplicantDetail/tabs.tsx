@@ -6,9 +6,10 @@
 
 import type { ReactNode } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, Award, BadgeCheck, ExternalLink, FileQuestion, GraduationCap, Landmark, ListOrdered, Trophy } from 'lucide-react';
+import { ArrowUpRight, Award, BadgeCheck, ChevronRight, ExternalLink, FileQuestion, GraduationCap, Landmark, ListOrdered, Trophy } from 'lucide-react';
 import DelegationCrest from '@/components/DelegationCrest';
 import { CircleFlag } from '@/components/CircleFlag';
+import PersonFace from '@/components/PersonFace';
 import { delegationPlace } from '../DelegationAvatar';
 import { LevelPanel } from '../rowParts';
 import { CommitteeLogo } from '../../allocations/assignmentKit';
@@ -75,6 +76,64 @@ export interface OverviewDelegation {
   logoUrl?: string | null;
   city?: string | null;
   countryCode?: string | null;
+  /** Its people, leaders first, for the row of faces. */
+  people?: { id: string; name: string; url: string | null }[];
+}
+
+const FACES = 7;
+
+/** Their delegation: the crest, the place, then the people in it. The whole card opens it. */
+function DelegationCard({ d, onOpen }: { d: OverviewDelegation; onOpen?: () => void }) {
+  const place = delegationPlace(d.city, d.countryCode);
+  const people = d.people ?? [];
+  const faces = people.length > FACES ? people.slice(0, FACES - 1) : people;
+  const more = d.members - faces.length;
+  const big: React.CSSProperties = { fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', color: C.ink, ...NUM };
+  const ring: React.CSSProperties = { boxShadow: '0 0 0 3px #FFFFFF' };
+  const inside = (
+    <>
+      <span className="flex items-center w-full" style={{ gap: 14 }}>
+        <span className="relative flex-shrink-0" style={{ lineHeight: 0 }}>
+          <DelegationCrest name={d.name} logoUrl={d.logoUrl ?? null} size={62} />
+          {place?.code && (
+            <span className="absolute rounded-full" style={{ insetInlineEnd: -4, bottom: -2, boxShadow: '0 0 0 2.5px #FFFFFF' }}><CircleFlag code={place.code} size={24} decorative /></span>
+          )}
+        </span>
+        <span className="min-w-0 flex-1" style={{ lineHeight: 1.3 }}>
+          <b className="block" style={{ fontSize: 19, fontWeight: 800, letterSpacing: '-0.02em', lineHeight: 1.2, color: C.ink, overflowWrap: 'anywhere' }}>{d.name}</b>
+          {(place?.label || d.country) && <span className="block" style={{ fontSize: 14.5, color: C.inkSoft }}>{place?.label ?? `Mostly from ${d.country}`}</span>}
+        </span>
+        {onOpen && <ChevronRight size={20} strokeWidth={2.4} aria-hidden style={{ flexShrink: 0, color: C.ink }} />}
+      </span>
+      {faces.length > 0 && (
+        <span className="flex items-center" style={{ marginTop: 16, paddingInlineStart: 3 }}>
+          {faces.map((p, i) => (
+            <span key={p.id} title={p.name} className="relative" style={{ marginInlineStart: i ? -9 : 0, lineHeight: 0, borderRadius: 999, ...ring }}>
+              <PersonFace name={p.name} url={p.url} size={42} />
+            </span>
+          ))}
+          {more > 0 && (
+            <span className="relative inline-flex items-center justify-center" style={{ width: 42, height: 42, marginInlineStart: -9, borderRadius: 999, background: '#EED98A', fontSize: 14.5, fontWeight: 800, color: C.ink, ...ring, ...NUM }}>+{more}</span>
+          )}
+        </span>
+      )}
+      <span className="flex flex-wrap" style={{ gap: '2px 22px', marginTop: 12, fontSize: 14.5, color: C.inkSoft }}>
+        <span><b style={big}>{d.members}</b> {d.members === 1 ? 'member' : 'members'}</span>
+        {d.expected != null && d.expected > 0 && <span><b style={big}>{d.expected}</b> expected</span>}
+      </span>
+      <span className="block" style={{ marginTop: 4, fontSize: 14.5, lineHeight: 1.4, color: C.inkSoft, overflowWrap: 'anywhere' }}>
+        {d.isHead ? 'They lead it' : d.lead ? <>Led by <b style={{ color: C.ink }}>{d.lead}</b>{d.leadRole ? `, ${d.leadRole.toLowerCase()}` : ''}</> : 'Nobody leads it yet'}
+      </span>
+    </>
+  );
+  if (!onOpen) return <Card label="Delegation"><div style={{ fontFamily: OUTFIT }}>{inside}</div></Card>;
+  return (
+    <Card label="Delegation" className="apdDel" style={{ padding: 0 }}>
+      <button type="button" onClick={onOpen} title={`Open ${d.name}`} className="block w-full text-start focus:outline-none" style={{ padding: '18px 20px', border: 'none', background: 'none', borderRadius: 'inherit', cursor: 'pointer', fontFamily: OUTFIT }}>
+        {inside}
+      </button>
+    </Card>
+  );
 }
 
 const linkBtn: React.CSSProperties = {
@@ -112,7 +171,6 @@ export function OverviewTab({
   const answered = answerItems.filter(i => i.answer).length;
   const showsSeat = isDelegate || app.role === 'chair';
   const accepted = app.status === 'accepted' || app.status === 'assigned' || app.status === 'checked-in';
-  const place = delegation ? delegationPlace(delegation.city, delegation.countryCode) : null;
   const teamRole = app.role === 'chair' || app.role === 'secretariat' || app.role === 'staff';
   const hasAnswers = answerItems.length > 0 || orphanAnswers.length > 0;
 
@@ -219,30 +277,7 @@ export function OverviewTab({
           </Card>
         )}
 
-        {delegation && (
-          <Card label="Delegation">
-            <div className="flex items-center" style={{ gap: 14 }}>
-              <span className="relative flex-shrink-0" style={{ lineHeight: 0 }}>
-                <DelegationCrest name={delegation.name} logoUrl={delegation.logoUrl ?? null} size={62} />
-                {place?.code && (
-                  <span className="absolute rounded-full" style={{ insetInlineEnd: -4, bottom: -2, boxShadow: '0 0 0 2.5px #FFFFFF' }}><CircleFlag code={place.code} size={24} decorative /></span>
-                )}
-              </span>
-              <span className="min-w-0" style={{ fontFamily: OUTFIT, lineHeight: 1.3 }}>
-                <b className="block" style={{ fontSize: 17, fontWeight: 800, letterSpacing: '-0.015em', lineHeight: 1.2, color: C.ink, overflowWrap: 'anywhere' }}>{delegation.name}</b>
-                {(place?.label || delegation.country) && <span className="block" style={{ fontSize: 14, color: C.inkSoft }}>{place?.label ?? `Mostly from ${delegation.country}`}</span>}
-              </span>
-            </div>
-            <div className="flex flex-wrap" style={{ gap: '4px 22px', marginTop: 14, fontFamily: OUTFIT, fontSize: 14.5, color: C.inkSoft }}>
-              <span><b style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', color: C.ink, ...NUM }}>{delegation.members}</b> {delegation.members === 1 ? 'member' : 'members'}</span>
-              {delegation.expected != null && delegation.expected > 0 && <span><b style={{ fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', color: C.ink, ...NUM }}>{delegation.expected}</b> expected</span>}
-            </div>
-            <p style={{ margin: '6px 0 0', fontFamily: OUTFIT, fontSize: 14.5, lineHeight: 1.4, color: C.inkSoft, overflowWrap: 'anywhere' }}>
-              {delegation.isHead ? 'They lead it' : delegation.lead ? <>Led by <b style={{ color: C.ink }}>{delegation.lead}</b>{delegation.leadRole ? `, ${delegation.leadRole.toLowerCase()}` : ''}</> : 'Nobody leads it yet'}
-            </p>
-            {onOpenDelegation && <button type="button" onClick={onOpenDelegation} className={LINK_CLASS} style={{ ...linkBtn, marginBottom: -6 }}>Open delegation</button>}
-          </Card>
-        )}
+        {delegation && <DelegationCard d={delegation} onOpen={onOpenDelegation} />}
 
         <Card label="Payment">
           <SectionTitle aside={<button type="button" onClick={() => onTab('payment')} className={LINK_CLASS} style={{ ...linkBtn, padding: 0 }}>Open payment</button>}>Payment</SectionTitle>
@@ -306,7 +341,11 @@ export function MoneyStrip({ totals, compact }: { totals: LedgerTotals; compact?
 
 // ── Preferences ─────────────────────────────────────────────────────────────
 
-export function PreferencesTab({ app }: { app: ApplicantApp }) {
+export function PreferencesTab({ app, action }: {
+  app: ApplicantApp;
+  /** The Allocate button of one preference, while its place is open. */
+  action?: (p: Pref) => ReactNode;
+}) {
   const prefs = [...(app.application_preferences ?? [])].sort((a, b) => a.preference_order - b.preference_order);
   const isChair = app.role === 'chair';
   const got = matchedPreference(app);
@@ -369,6 +408,7 @@ export function PreferencesTab({ app }: { app: ApplicantApp }) {
                   <BadgeCheck size={15} aria-hidden /> Allocated
                 </span>
               )}
+              {!on && action?.(p)}
             </li>
           );
         })}
