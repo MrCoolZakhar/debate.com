@@ -92,6 +92,5 @@ Client constants:
 
 ## Publishing needs a logo (29 Dec 2026)
 - The database rule is ON: trigger `ab_publish_needs_logo` on `conferences` refuses turning an organiser conference public without `logo_url`. Conferences that were already public keep their page. The screens that ask for the logo (`LogoToPublish`) are on the branch until the next push; the live site shows the database's sentence.
-- Waiting for Peter's yes: stopping the old three-day clock (`conferences_set_auto_publish`, `publish_due_conferences`), which publishes private conferences by itself: 54 still carry one.
 - 33 spam or unfinished conferences were taken off the lists the same day; nothing was deleted.
 - The new sign-up pop-up (`src/components/auth/AuthStage.tsx`) is on the branch until the next push. The crisis pop-up keeps its own side.
