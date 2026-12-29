@@ -42,6 +42,7 @@ export const APPS_CSS = `
 .lt-apx-panel{--t1:#CBE2F5;--t2:#FAE6A6;--t3:#CFE6D2;--t4:#F9D5C0;--t5:#E6D6EC}
 .lt-apx-panel .gvs-inline-head{background:#fff!important;box-shadow:inset 0 0 0 1px rgba(28,20,16,.14),0 10px 20px -14px rgba(60,44,20,.5)!important}
 .lt-apx-panel .gvs-part{background:#fff;box-shadow:inset 0 0 0 1px rgba(28,20,16,.12)}
+.lt-apx-panel :is(#step-when,#step-price) button.rounded-xl.px-4{background:#fff!important}
 .lt-apx-panel .gvs-part:hover{background:#FAF8F3}
 .lt-apx-panel .gvs-part[data-part="step-when"][aria-current],.lt-apx-panel #step-when{background:var(--t1)}
 .lt-apx-panel .gvs-part[data-part="step-price"][aria-current],.lt-apx-panel #step-price{background:var(--t2)}

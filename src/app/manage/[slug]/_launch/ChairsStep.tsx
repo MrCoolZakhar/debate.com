@@ -19,6 +19,7 @@ import { GavelIcon } from '@/components/GavelIcon';
 import { MonogramMedallion } from '@/components/MonogramMedallion';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
+import { matchPresetEmblem } from '@/lib/presetNames';
 import { friendlyError } from '@/lib/friendlyError';
 import { sendChairInvite } from '@/lib/chairInvites';
 import { readPanel, type OrgListing } from '@/app/manage/[slug]/jobs/jobsApi';
@@ -46,6 +47,7 @@ export const CHAIRS_CSS = `
 @media (min-width:1101px) and (max-width:1399px){.lt-duo:has(.lt-cg){grid-template-columns:minmax(0,1fr) 210px}.lt-cg{grid-template-columns:136px minmax(0,1fr);gap:8px;padding-inline:12px}.lt-fact .lt-link{text-align:start}.lt-cg .r{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 32px;gap:8px}}
 .lt-cg .rows{display:grid;gap:8px;min-width:0}
 .lt-cg .r{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) 32px;gap:10px;align-items:start}
+@media (min-width:1400px){.lt-cg .r:not(:has(.lt-rm)){grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}.lt-cg .r:not(:has(.lt-rm))>span{display:none}}
 @media (max-width:900px){.lt-cg .r{grid-template-columns:minmax(0,1fr) 32px}.lt-cg .r>*:nth-child(2){grid-column:1}.lt-cg .r>.lt-rm{grid-column:2;grid-row:1}}
 .lt-cg .lt-input{height:42px;font-size:15px;padding:0 11px}
 .lt-cg .lt-rm{width:32px;height:32px;margin-top:4px;border-radius:50%;border:0;background:transparent;display:grid;place-items:center;color:#7A6E5E;cursor:pointer}
@@ -303,9 +305,9 @@ export function ChairsStep({ data, slug, onDone, onAddCommittee, onProgress, ren
                   <div className="lt-cg" key={cm.id}>
                     <div className="id">
                       <span className="d">
-                        {cm.logo_url
+                        {cm.logo_url || matchPresetEmblem(cm.name, cm.abbreviation)
                           // eslint-disable-next-line @next/next/no-img-element
-                          ? <img src={cm.logo_url} alt="" />
+                          ? <img src={cm.logo_url || matchPresetEmblem(cm.name, cm.abbreviation)!} alt="" />
                           : <MonogramMedallion text={short} size={44} />}
                       </span>
                       <span style={{ minWidth: 0 }}>

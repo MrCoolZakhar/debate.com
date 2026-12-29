@@ -63,7 +63,7 @@ export const PAGE_CSS = `
 .lt-pg2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:stretch}
 @media (max-width:900px){.lt-pg2{grid-template-columns:minmax(0,1fr)}}
 .lt-bub{display:flex;flex-direction:column}
-.lt-pg2 .lt-when button[id^=lt-]{background:#fff}
+.lt-pg2 .lt-when button[id^=lt-]{background:#fff!important}
 .lt-look{display:flex;flex-direction:column}.lt-look .lt-bnp{flex:1 1 auto}.lt-look>div:nth-child(2){flex:1;display:flex;flex-direction:column}
 .lt-count{font-size:14px;font-weight:700;color:#3A2E24;font-variant-numeric:tabular-nums}
 .lt-paper{flex:1;background:#fff;border-radius:14px;padding:6px 14px 8px;box-shadow:0 1px 2px rgba(60,44,20,.12)}
