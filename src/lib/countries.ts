@@ -25,7 +25,8 @@ export function getFlagUrl(code: string): string {
 // which flag comes from where and why). Twemoji flags are a 3:2 rectangle
 // floating in a transparent 36x36 box, so no object-fit can make one fill a
 // circle: it always shows bands. Use this through <CircleFlag>, never inline.
-// Rectangles keep using getFlagUrl.
+// Country flags are always round (Peter, 29 Dec 2026); getFlagUrl is for the few exceptions
+// listed at the top of CircleFlag.tsx.
 export function getCircleFlagUrl(code: string | null | undefined): string | null {
   let c = (code ?? '').trim().toLowerCase();
   // "UK" is not ISO 3166 (it is GB) but people and imports write it.

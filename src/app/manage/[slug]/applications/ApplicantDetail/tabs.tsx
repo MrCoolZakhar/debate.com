@@ -11,6 +11,7 @@ import DelegationCrest from '@/components/DelegationCrest';
 import { CircleFlag } from '@/components/CircleFlag';
 import { delegationPlace } from '../DelegationAvatar';
 import { LevelPanel } from '../rowParts';
+import { CommitteeLogo } from '../../allocations/assignmentKit';
 import { LogoDisc } from '@/components/LogoDisc';
 import VerifiedCheck, { VERIFIED_BLUE } from '@/components/VerifiedCheck';
 import { committeeDisplayName } from '@/lib/presetNames';
@@ -42,6 +43,11 @@ export function matchedPreference(app: ApplicantApp): Pref | null {
     || (app.assigned_country_code && norm(p.country_code) === norm(app.assigned_country_code))
     || (app.assigned_country_name && norm(p.country_name) === norm(app.assigned_country_name))
   )) ?? null;
+}
+
+/** The committee's own emblem, or the known one for its name (UNSC, DISEC), before any letters. */
+function CommitteeDisc({ committee, size, alt }: { committee: { name: string; abbreviation?: string | null; logo_url?: string | null } | null | undefined; size: number; alt: string }) {
+  return <CommitteeLogo committee={{ name: committee?.name ?? '', abbreviation: committee?.abbreviation ?? null, logo_url: committee?.logo_url ?? null }} size={size} alt={alt} />;
 }
 
 function committeeLabel(c: { name: string; abbreviation: string | null } | null | undefined) {
@@ -126,7 +132,7 @@ export function OverviewTab({
             <div className="apdSeat">
               <span className="flex items-center min-w-0" style={{ gap: 16 }}>
                 {app.role === 'chair' || !app.assigned_country_name ? (
-                  <LogoDisc src={app.assigned_committee?.logo_url ?? null} size={76} alt={committee.primary} fallbackText={monogramFor(app.assigned_committee?.name ?? '')} />
+                  <CommitteeDisc committee={app.assigned_committee} size={76} alt={committee.primary} />
                 ) : (
                   <SeatFlag name={app.assigned_country_name} code={app.assigned_country_code} size={76} />
                 )}
@@ -145,7 +151,7 @@ export function OverviewTab({
               </span>
               <span className="flex items-center min-w-0" style={{ gap: 12 }}>
                 {app.role !== 'chair' && app.assigned_country_name && (
-                  <LogoDisc src={app.assigned_committee?.logo_url ?? null} size={52} alt="" fallbackText={monogramFor(app.assigned_committee?.name ?? '')} />
+                  <CommitteeDisc committee={app.assigned_committee} size={52} alt="" />
                 )}
                 <span className="min-w-0" style={{ fontFamily: OUTFIT, lineHeight: 1.25 }}>
                   <b className="block" style={{ fontSize: 19, fontWeight: 800, letterSpacing: '-0.02em', color: C.ink, overflowWrap: 'anywhere' }}>{committee.primary}</b>
@@ -198,7 +204,7 @@ export function OverviewTab({
                     <li key={p.preference_order} className="flex items-center gap-3 min-w-0" style={{ padding: '9px 0', borderTop: i ? '1px solid #EFE8DA' : 'none' }}>
                       <span style={{ width: 16, fontFamily: OUTFIT, fontSize: 16, fontWeight: 800, color: C.goldInk, ...NUM }} aria-label={`${ordinal(p.preference_order)} choice`}>{p.preference_order}</span>
                       {committeeOnly
-                        ? <LogoDisc src={p.conference_committees?.logo_url ?? null} size={34} alt="" fallbackText={monogramFor(p.conference_committees?.name ?? '')} />
+                        ? <CommitteeDisc committee={p.conference_committees} size={34} alt="" />
                         : <SeatFlag name={p.country_name} code={p.country_code} size={34} />}
                       <span className="min-w-0 flex-1" style={{ fontFamily: OUTFIT, fontSize: 15.5, fontWeight: 700, lineHeight: 1.25, color: C.ink, overflowWrap: 'anywhere' }}>
                         {committeeOnly ? c.primary : p.country_name}
@@ -344,7 +350,7 @@ export function PreferencesTab({ app }: { app: ApplicantApp }) {
                 {p.preference_order}
               </span>
               {committeeOnly ? (
-                <LogoDisc src={p.conference_committees?.logo_url ?? null} size={34} alt="" fallbackText={monogramFor(p.conference_committees?.name ?? '')} />
+                <CommitteeDisc committee={p.conference_committees} size={34} alt="" />
               ) : (
                 <SeatFlag name={p.country_name} code={p.country_code} size={34} />
               )}
@@ -400,7 +406,7 @@ function CvRow({ e }: { e: CvEntry }) {
           />
         </p>
         <p style={{ fontFamily: OUTFIT, fontSize: 14, color: C.inkSoft, lineHeight: 1.45, overflowWrap: 'anywhere' }}>
-          {[entryRole(e.entry_type), where, fmtDay(e.event_date)].filter(Boolean).join(' · ')}
+          {[entryRole(e.entry_type), where, fmtDay(e.event_date)].filter(Boolean).join('\u00a0· ')}
         </p>
       </div>
       {awards.length > 0 && (
@@ -464,7 +470,7 @@ export function ExperienceTab({
                   <div className="min-w-0 flex-1">
                     <p style={{ fontFamily: OUTFIT, fontSize: 14, fontWeight: 800, color: C.ink, overflowWrap: 'anywhere' }}>{e.conference_name}</p>
                     <p style={{ fontFamily: OUTFIT, fontSize: 14, color: C.inkSoft, overflowWrap: 'anywhere' }}>
-                      {[entryRole(e.entry_type), [e.allocation, e.committee].filter(Boolean).join(' · '), fmtDay(e.event_date)].filter(Boolean).join(' · ')}
+                      {[entryRole(e.entry_type), [e.allocation, e.committee].filter(Boolean).join(' · '), fmtDay(e.event_date)].filter(Boolean).join('\u00a0· ')}
                     </p>
                     {e.description && (
                       <p className="mt-1 whitespace-pre-wrap" style={{ fontFamily: OUTFIT, fontSize: 13, color: C.ink, lineHeight: 1.55, overflowWrap: 'anywhere' }}>{e.description}</p>

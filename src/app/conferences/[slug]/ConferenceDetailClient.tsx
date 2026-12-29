@@ -22,7 +22,7 @@ import { getAuthedClient } from '@/lib/supabase-auth';
 import { supabase as anonSupabase } from '@/lib/supabase';
 import { fetchConferenceCreditSponsored, creditSponsoredLine, useGavellingSponsoredNow } from '@/lib/creditSponsored';
 import { CreditSponsoredMark } from '@/components/conferences/SpotlightTag';
-import { getFlagUrl, getCountryByName } from '@/lib/countries';
+import { getCountryByName } from '@/lib/countries';
 import { effectiveSlotArt, parseGroups, type SlotGroup } from '@/lib/slotGroups';
 import { OrganizerPencil } from '@/components/OrganizerPencil';
 import ProfileLink from '@/components/ProfileLink';
@@ -1916,7 +1916,6 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
   // A listing (not on Gavelling yet) shows no partners.
   const orbitPartners = isListing ? [] : partners;
   const countryObj = getCountryByName((conference.country ?? "").trim());
-  const flagUrl = countryObj ? getFlagUrl(countryObj.code) : null;
   const enabledRoles = roleConfigs.filter(r => r.is_enabled);
   const now = new Date(serverNowMs);
   // The hero's headline price is displayDelegatePrice (src/lib/publicFees.ts):
@@ -2247,12 +2246,8 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                 </h1>
                 <div className="flex items-center flex-wrap gap-x-4 gap-y-1.5">
                   <span className="flex items-center gap-2">
-                    {!isOnline && flagUrl && (
-                      <img
-                        src={flagUrl}
-                        alt={conference.country}
-                        style={{ width: '20px', height: '14px', borderRadius: '3px', objectFit: 'cover', flexShrink: 0, boxShadow: '0 1px 3px rgba(0,0,0,0.4)' }}
-                      />
+                    {!isOnline && countryObj && (
+                      <CircleFlag code={countryObj.code} label={conference.country} size={20} loading="eager" ring={false} style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.4)' }} />
                     )}
                     <span style={{ fontSize: '14px', color: 'rgba(237,231,216,0.92)', fontFamily: "var(--font-brand), sans-serif", fontWeight: 500 }}>
                       {/* City in full, country as its ISO code, the flag already
@@ -2991,7 +2986,6 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                         const statusMark = appStatusMark(myApp.status);
                         const StatusIcon = statusMark.icon;
                         const allocCountry = myAllocation ? getCountryByName(myAllocation.country_name) : null;
-                        const allocFlag = allocCountry ? getFlagUrl(allocCountry.code) : null;
                         // The conference application fee (if any) is always
                         // payable pre-acceptance, so the entry point shows as
                         // soon as the application is submitted, regardless of
@@ -3062,13 +3056,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                   {myAllocation.conference_committees?.name ?? 'Committee'}
                                 </p>
                                 <div className="flex items-center gap-2 mt-1.5">
-                                  {allocFlag && (
-                                    <img
-                                      src={allocFlag}
-                                      alt=""
-                                      style={{ width: '18px', height: '12px', borderRadius: '2px', objectFit: 'cover', flexShrink: 0, boxShadow: '0 1px 3px rgba(0,0,0,0.4)' }}
-                                    />
-                                  )}
+                                  {allocCountry && <CircleFlag code={allocCountry.code} size={18} decorative />}
                                   <span className="text-[12.5px] font-semibold" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>
                                     {myAllocation.country_name}
                                   </span>
@@ -3883,6 +3871,12 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                       // Parliamentary committees list their seats by group under a
                       // small header; ungrouped seats last. Everything else is flat.
                       const groups: SlotGroup[] = c.committee_type === 'custom' ? parseGroups(c.groups) : [];
+                      const hasObservers = slots.some(s => s.is_observer);
+                      // Fixed columns, so Open / Taken start at the same place in every row: two to a line
+                      // at most, one on a very narrow phone.
+                      const chipCols = !isCrisis && slots.some(s => (s.delegation_size || 1) > 1)
+                        ? 'grid-cols-[57px] min-[360px]:grid-cols-[57px_57px]'
+                        : 'grid-cols-[57px]';
                       const orderedSlots: { slot: CommitteeSlot; header: { name: string; color: string | null } | null }[] = [];
                       if (groups.length > 0) {
                         for (const g of groups) {
@@ -3944,7 +3938,6 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                   const seatsTakenHere = Math.min(occ[s.country_code] ?? 0, seatSize);
                                   const openHere = seatSize - seatsTakenHere;
                                   const co = getCountryByName(s.country_name);
-                                  const flag = co ? getFlagUrl(co.code) : null;
                                   const art = effectiveSlotArt(s, groups);
                                   const logo = art.kind === 'logo' ? art : null;
                                   return (
@@ -3956,28 +3949,17 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                       </div>
                                     )}
                                     <div
-                                      className="flex items-center gap-3 px-3 py-2.5"
+                                      className="flex items-center gap-2 sm:gap-3 px-3 py-2.5"
                                       style={{ borderTop: i === 0 || header ? 'none' : '1px solid color-mix(in srgb, var(--gv-border) 45%, transparent)' }}
                                     >
                                       {logo ? (
-                                        <span
-                                          className="flex items-center justify-center flex-shrink-0"
-                                          style={{ width: '22px', height: '22px', borderRadius: '5px', backgroundColor: 'rgba(250,248,243,0.85)', overflow: 'hidden', boxShadow: '0 1px 3px color-mix(in srgb, var(--gv-main) 18%, transparent)' }}
-                                          title={logo.label}
-                                        >
-                                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                                          <img src={logo.url} alt={logo.label} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
-                                        </span>
-                                      ) : flag ? (
-                                        <img
-                                          src={flag}
-                                          alt=""
-                                          style={{ width: '22px', height: '15px', borderRadius: '3px', objectFit: 'cover', flexShrink: 0, boxShadow: '0 1px 3px color-mix(in srgb, var(--gv-main) 25%, transparent)' }}
-                                        />
+                                        <CircleFlag logoUrl={logo.url} label={logo.label} title={logo.label} logoFit="contain" size={26} />
+                                      ) : co ? (
+                                        <CircleFlag code={co.code} size={26} decorative />
                                       ) : (
                                         <span
                                           className="flex items-center justify-center flex-shrink-0"
-                                          style={{ width: '22px', height: '22px', borderRadius: '9999px', backgroundColor: 'color-mix(in srgb, var(--gv-main) 8%, transparent)', fontFamily: "var(--font-brand), sans-serif", fontSize: '8px', fontWeight: 700, letterSpacing: '0.06em', fontVariantNumeric: 'tabular-nums', color: 'var(--gv-main)' }}
+                                          style={{ width: '26px', height: '26px', borderRadius: '9999px', backgroundColor: 'color-mix(in srgb, var(--gv-main) 8%, transparent)', fontFamily: "var(--font-brand), sans-serif", fontSize: '9px', fontWeight: 700, letterSpacing: '0.06em', fontVariantNumeric: 'tabular-nums', color: 'var(--gv-main)' }}
                                         >
                                           {s.country_code.slice(0, 2)}
                                         </span>
@@ -3988,9 +3970,8 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                       >
                                         {s.country_name}
                                       </span>
-                                      {s.is_observer && <ObserverMark />}
                                       {showSeatChips && (
-                                      <div className="flex items-center justify-end gap-1 flex-shrink-0" style={{ minWidth: 48 }}>
+                                      <div className={`grid items-center gap-y-1 flex-shrink-0 ${chipCols}`}>
                                         {Array.from({ length: seatsTakenHere }, (_, ti) => (
                                           <span
                                             key={`taken-${ti}`}
@@ -4012,6 +3993,10 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                           </span>
                                         ))}
                                       </div>
+                                      )}
+                                      {/* One column at the right edge, so every mark lines up (Peter, 29 Dec 2026). */}
+                                      {hasObservers && (
+                                        <span className="flex w-[52px] flex-shrink-0 justify-center">{s.is_observer && <ObserverMark />}</span>
                                       )}
                                     </div>
                                     </Fragment>

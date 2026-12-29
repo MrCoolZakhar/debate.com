@@ -28,7 +28,7 @@
 // EVERY ONE OF THOSE IS A DEFAULTED-OFF PROP OR A SEPARATE COMPONENT, never a
 // change to what the organiser board renders: `onSortChange`, `sortDir`,
 // `circleFlags`, `flagSize` and `renderDetail` are all absent on the conferences
-// side, which therefore still draws plain headers, 20px rectangular flags, its
+// side, which therefore still draws plain headers, 20px flags, its
 // SORT BY pills and `DelegateDetail`, unchanged.
 //
 // THREE NUMBERS THAT USED TO DISAGREE, and now do not:

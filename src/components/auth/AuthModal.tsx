@@ -881,7 +881,7 @@ function SignupStep({
       </div>
       <div className="gv-static">
         <label className="gv-static-label" htmlFor="gv-auth-nat">Nationality</label>
-        <CountryField id="gv-auth-nat" value={nationality} onChange={setNationality} placeholder="Country" circleFlag inputStyle={COUNTRY_INPUT} />
+        <CountryField id="gv-auth-nat" value={nationality} onChange={setNationality} placeholder="Country" inputStyle={COUNTRY_INPUT} />
       </div>
       </div>
       {guessed && <Hint>We guessed your nationality from your location. Change it if it is wrong</Hint>}
@@ -1142,7 +1142,7 @@ function FinishStep({
         <>
           <div className="gv-static" style={{ marginTop: 8 }}>
             <label className="gv-static-label" htmlFor="gv-auth-finish-nat">Nationality</label>
-            <CountryField id="gv-auth-finish-nat" value={nationality} onChange={(v) => { setNationality(v); setError(''); }} placeholder="Start typing a country" circleFlag inputStyle={COUNTRY_INPUT} />
+            <CountryField id="gv-auth-finish-nat" value={nationality} onChange={(v) => { setNationality(v); setError(''); }} placeholder="Start typing a country" inputStyle={COUNTRY_INPUT} />
           </div>
           <Hint>{guessed ? 'We guessed this from your location. Change it if it is wrong' : 'Your nationality, not where you study'}</Hint>
         </>

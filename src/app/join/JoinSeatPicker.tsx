@@ -103,6 +103,8 @@ export default function JoinSeatPicker({
   const listRef = useRef<HTMLDivElement>(null);
   const listId = useId();
 
+  const hasObservers = seats.some((s) => s.isObserver);
+
   // Pre-folded once per roster, so typing never re-normalises 200 strings.
   const index = useMemo(
     () => seats.map((s, i) => {
@@ -372,12 +374,17 @@ export default function JoinSeatPicker({
                   ring
                 />
                 <SeatName name={label} max={26} className="min-w-0 flex-1" style={{ fontFamily: OUTFIT, fontSize: 16, lineHeight: 1.25, fontWeight: picked ? 700 : 600, color: C.ink }} subScale={0.8} />
-                {seat.isObserver && (
-                  <span role="img" aria-label={labels.observer} title={labels.observer} className="flex flex-shrink-0" style={{ color: '#8A6414' }}>
-                    <Megaphone size={15} strokeWidth={2.2} />
+                {picked ? <Check size={20} strokeWidth={3} color={C.goldDeep} /> : chipFor(seat)}
+                {/* Its own column at the far right, so every mark stands under the next (Peter, 29 Dec 2026). */}
+                {hasObservers && (
+                  <span className="flex flex-shrink-0" style={{ width: 15, color: '#8A6414' }}>
+                    {seat.isObserver && (
+                      <span role="img" aria-label={labels.observer} title={labels.observer} className="flex">
+                        <Megaphone size={15} strokeWidth={2.2} />
+                      </span>
+                    )}
                   </span>
                 )}
-                {picked ? <Check size={20} strokeWidth={3} color={C.goldDeep} /> : chipFor(seat)}
               </div>
               </Fragment>
             );

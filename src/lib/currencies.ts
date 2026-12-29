@@ -9,10 +9,10 @@
 //
 // Each entry also carries the presentation and geo data the shared
 // CurrencyPicker needs:
-//   `country`      an ISO 3166-1 alpha-2 code used ONLY to draw a rectangular
-//                  flag through getFlagUrl(). EUR is the one non-country: it
+//   `country`      an ISO 3166-1 alpha-2 code used ONLY to draw the round
+//                  flag (CircleFlag). EUR is the one non-country: it
 //                  uses 'EU', the ISO 3166-1 exceptionally-reserved code, which
-//                  Twemoji ships as the European flag (1f1ea-1f1fa.svg) so it
+//                  has its own artwork (public/flags/1x1/eu.svg) so it
 //                  goes through the exact same flag pipeline as every other row
 //                  rather than needing a bespoke glyph.
 //   `countryLabel` the human place name shown as the row's second line and

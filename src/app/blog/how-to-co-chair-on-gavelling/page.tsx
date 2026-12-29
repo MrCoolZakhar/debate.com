@@ -170,7 +170,7 @@ export default function CoChairOnGavelling() {
         </Callout>
         <H3>One device holds the gavel</H3>
         <p>
-          The gavel belongs to one device, not just one name. If you open the room on a second laptop under the same name, the newest device takes the gavel and the older one becomes a Commenter, with a banner saying <em>The gavel is open on another device</em>. Press <strong>Use this device</strong> on whichever one you want to run the floor from. Gavelling never takes the gavel back on its own, so a laptop waking from sleep will not steal it from the one you are using.
+          The gavel belongs to one device, not just one name. If you open the room on a second laptop under the same name, the newest device takes the gavel and the older one becomes a Commenter, with a notice saying <em>The gavel is open on another device</em>. Press <strong>Use this device</strong> in the top bar on whichever one you want to run the floor from. Gavelling never takes the gavel back on its own, so a laptop waking from sleep will not steal it from the one you are using.
         </p>
         <p>
           If you are signed in, your account chairs from one device at a time. Opening the room elsewhere shows the older device a screen with <strong>Use this device instead</strong> or <strong>Leave</strong>.

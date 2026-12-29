@@ -74,8 +74,7 @@ export function DelegationAvatar({ name, size = 52, logoUrl }: { name: string; s
   );
 }
 
-/** A real rectangular flag for a nationality (Applications keeps real flags,
- *  never circles, owner 23 Sep 2026), or nothing. */
+/** The round flag of a nationality, or nothing. */
 export function RectFlag({ country, size = 16 }: { country: string | null | undefined; size?: number }) {
   if (!country) return null;
   const code = getCountryByName(country)?.code ?? getCountryByCode(country.toUpperCase())?.code ?? null;

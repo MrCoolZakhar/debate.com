@@ -9,7 +9,7 @@ import type { Continent } from '@/lib/countries';
 import { Breadcrumbs, breadcrumbSchema, H2, HubGrid, HubShell, HubTitle, INLINE_LINK, JsonLd, Lead } from './hubKit';
 
 // /conferences/in: every country with a public conference that is upcoming or
-// was held in the last year, each with its rectangle flag and its count,
+// was held in the last year, each with its round flag and its count,
 // grouped by continent and linking to its hub; above them the online, year
 // and month hubs. Server-rendered plain links (the crawl path to the hubs,
 // with /conferences/all). Which hubs exist is src/lib/countryHubs.ts.

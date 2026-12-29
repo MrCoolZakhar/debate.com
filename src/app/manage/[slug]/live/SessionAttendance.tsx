@@ -140,6 +140,7 @@ export function SessionAttendance({ sessionId, seats, endedAt = null }: {
   }, [log]);
 
   const roster = [...seats].sort((a, b) => a.country.localeCompare(b.country));
+  const hasObservers = roster.some((s) => s.isObserver);
   const inRoom = roster.filter((s) => s.status !== 'absent');
   const away = roster.filter((s) => s.status === 'absent');
 
@@ -183,11 +184,6 @@ export function SessionAttendance({ sessionId, seats, endedAt = null }: {
         <div className="min-w-0 flex-1">
           <p className="text-[15px] font-semibold leading-tight [overflow-wrap:anywhere]" style={{ color: NEU.ink }}>
             {getCountryDisplayName(s.country, 'en')}
-            {s.isObserver && (
-              <span role="img" aria-label="Observer" title="Observer" className="inline-flex align-middle ms-1.5" style={{ color: '#8A6414' }}>
-                <Megaphone size={13} strokeWidth={2.4} aria-hidden />
-              </span>
-            )}
             {st === 'present-voting' && !s.isObserver && <span className="ms-1.5 text-[12px] font-semibold" style={{ color: '#8A6414' }}>voting</span>}
           </p>
           {s.groupShort && <SeatGroupTag short={s.groupShort} color={s.groupColor} size={12} style={{ marginTop: 2 }} />}
@@ -208,6 +204,16 @@ export function SessionAttendance({ sessionId, seats, endedAt = null }: {
           <p className="text-[13.5px] font-semibold tabular-nums" style={{ color: st === 'absent' ? SOFT : NEU.forest }}>{when}</p>
           {log && total > 0 && <p className="text-[13px] tabular-nums" style={{ color: SOFT }}>{fmtDuration(total)} in total</p>}
         </div>
+        {/* Its own column at the far right, so every mark stands under the next (Peter, 29 Dec 2026). */}
+        {hasObservers && (
+          <span className="flex shrink-0" style={{ width: 15, color: '#8A6414' }}>
+            {s.isObserver && (
+              <span role="img" aria-label="Observer" title="Observer" className="flex">
+                <Megaphone size={15} strokeWidth={2.4} aria-hidden />
+              </span>
+            )}
+          </span>
+        )}
       </li>
     );
   };

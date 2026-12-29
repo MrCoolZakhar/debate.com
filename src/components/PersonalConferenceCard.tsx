@@ -13,7 +13,8 @@
 import { useState } from 'react';
 import Link from '@/app/conferences/IntentLink';
 import { CalendarClock, MapPin, ArrowUpRight, Sparkles, Users, RefreshCw } from 'lucide-react';
-import { getCountryByName, getFlagUrl } from '@/lib/countries';
+import { CircleFlag } from '@/components/CircleFlag';
+import { getCountryByName } from '@/lib/countries';
 import { Pill, type PillTone, OUTFIT } from '@/app/account/accountUi';
 import { NEU, EASE } from '@/components/neu';
 import { GOLD_CTA_BG, GOLD_CTA_BG_HOVER, GOLD_CTA_INK, GOLD_CTA_SHADOW, GOLD_CTA_SHADOW_HOVER } from '@/components/GoldButton';
@@ -46,7 +47,7 @@ export interface RoleTag {
   key: string;        // dedupe key so the same role isn't shown twice
   label: string;      // "Organiser", "Chair · DISEC", "Delegate · France"…
   tone: PillTone;
-  countryName?: string; // renders a small rectangular flag before the label
+  countryName?: string; // renders a small round flag before the label
 }
 
 /** One line per role on a card with more than one application (prompt 11,
@@ -129,20 +130,12 @@ export function acronymForward(
 
 export function RoleTagChip({ tag }: { tag: RoleTag }) {
   const country = tag.countryName ? getCountryByName(tag.countryName) : null;
-  const flag = country ? getFlagUrl(country.code) : null;
   return (
     <Pill
       tone={tag.tone}
       size="sm"
       icon={
-        flag ? (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
-            src={flag}
-            alt=""
-            style={{ width: '15px', height: '10px', objectFit: 'cover', borderRadius: '2px', boxShadow: '0 1px 2px rgba(27,56,40,0.25)' }}
-          />
-        ) : undefined
+        country ? <CircleFlag code={country.code} size={15} decorative /> : undefined
       }
     >
       {tag.label}
@@ -208,7 +201,6 @@ export function PersonalConferenceCard({
   const [hovered, setHovered] = useState(false);
   const conf = conference;
   const country = conf.country ? getCountryByName(conf.country) : null;
-  const flag = country ? getFlagUrl(country.code) : null;
   const cd = countdown(conf.start_date, conf.end_date);
   const place = [conf.city, conf.country].filter(Boolean).join(', ');
   const { primary, secondary } = acronymForward(conf.full_name, conf.acronym, conf.start_date);
@@ -279,9 +271,8 @@ export function PersonalConferenceCard({
         </span>
         {place && (
           <span className="inline-flex items-center gap-1.5" style={{ color: NEU.muted, fontFamily: OUTFIT, fontSize: '11.5px', fontWeight: 600 }}>
-            {flag ? (
-              /* eslint-disable-next-line @next/next/no-img-element */
-              <img src={flag} alt="" style={{ width: '16px', height: '11px', objectFit: 'cover', borderRadius: '2px', boxShadow: '0 1px 2px rgba(27,56,40,0.2)' }} />
+            {country ? (
+              <CircleFlag code={country.code} size={16} decorative />
             ) : (
               <MapPin size={12} strokeWidth={2.2} style={{ color: NEU.muted }} />
             )}

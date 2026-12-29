@@ -93,7 +93,6 @@ import { VotingInProgressCard } from '@/components/VotingInProgressCard';
 import { useGavelCue, type GavelCue } from '@/lib/useGavelCue';
 import NotificationStack, { type NotificationExtra } from '@/components/notifications/NotificationStack';
 import GlassToast from '@/components/notifications/GlassToast';
-import GavelDeviceBanner from '@/components/GavelDeviceBanner';
 import ChairDeviceKickModal from '@/components/ChairDeviceKickModal';
 import { useChairDeviceLock } from '@/lib/useChairDeviceLock';
 import { gslNudgeTopic, GSL_NUDGE_EVENT } from '@/lib/gslRequestNudge';
@@ -1933,7 +1932,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
   const [isViewOnly, setIsViewOnly] = useState(false);
   const [headChairName, setHeadChairName] = useState<string | null>(null);
   // One device per name holds the gavel (src/lib/gavelDevice.ts). `gavelElsewhere` = this
-  // chair's name holds it but another device is the Moderator: the take-back banner shows.
+  // chair's name holds it but another device is the Moderator: the top bar's switch says so.
   const [gavelElsewhere, setGavelElsewhere] = useState(false);
   const gavelDeviceId = useMemo(() => getGavelDeviceId(code), [code]);
   // A device that just claimed pins its own id for 4s, so a refetch that was already in
@@ -5867,9 +5866,6 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
         </TopBarIconButton>
         </div>
       </header>
-      {!sessionEnded && gavelElsewhere && (
-        <GavelDeviceBanner onUseThisDevice={() => committee && claimGavelForThisDevice(committee, headChairName || myChairName)} />
-      )}
       {/* R-5: one deduplicated "Not saved" notice for every session write on this device.
           T-1: a hint when this device's clock is more than 5 s off the database. */}
       <SaveStatusToast />

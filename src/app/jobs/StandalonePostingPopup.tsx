@@ -526,7 +526,6 @@ export default function StandalonePostingPopup({
                         ariaLabel="Country"
                         id="gv-jp-country"
                         invalid={!!markOf('ext_country')}
-                        circleFlag
                       />
                     )}
                     {markOf('ext_country') && <span role="alert" className="gv-jp-err">{markOf('ext_country')}</span>}

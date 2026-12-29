@@ -1285,20 +1285,8 @@ export function ConferenceRosterSelected({
                         )}
                         {!isEditing && (
                           <span className="gv-rs-ctls flex items-center gap-0.5 shrink-0">
-                            {/* Importance: country mode only. Vertical dashes: count + colour encode the tier. */}
-                            {!isCharacter && (
-                              <ImportanceDashes tier={row.importance} onClick={() => cycleTier(idx)} />
-                            )}
-                            {/* Observer toggle: countries AND characters, mirrors /create's megaphone */}
-                            <button
-                              type="button"
-                              onClick={() => toggleObserver(idx)}
-                              title={isObserver ? 'Observer. Click to make a voting delegate' : 'Mark as observer'}
-                              aria-pressed={isObserver}
-                              className={`gv-rs-ctl${isObserver ? ' gv-rs-lit' : ''}`}
-                            >
-                              <Megaphone size={13} strokeWidth={1.75} />
-                            </button>
+                            {/* The controls only some rows have come first, so the dashes and the megaphone stand
+                                exactly under each other in every row (Peter, 29 Dec 2026). */}
                             {/* Flag upload / replace */}
                             {rowCanArt && (
                               <button
@@ -1331,6 +1319,20 @@ export function ConferenceRosterSelected({
                             {(isCustomName || isCharacter) && (
                               <button type="button" onClick={() => { setEditingIdx(idx); setEditDraft(row.name); }} className="gv-rs-ctl" title="Rename" aria-label={`Rename ${row.name}`}><PenLine size={13} /></button>
                             )}
+                            {/* Importance: country mode only. Vertical dashes: count + colour encode the tier. */}
+                            {!isCharacter && (
+                              <ImportanceDashes tier={row.importance} onClick={() => cycleTier(idx)} />
+                            )}
+                            {/* Observer toggle: countries AND characters, mirrors /create's megaphone */}
+                            <button
+                              type="button"
+                              onClick={() => toggleObserver(idx)}
+                              title={isObserver ? 'Observer. Click to make a voting delegate' : 'Mark as observer'}
+                              aria-pressed={isObserver}
+                              className={`gv-rs-ctl${isObserver ? ' gv-rs-lit' : ''}`}
+                            >
+                              <Megaphone size={13} strokeWidth={1.75} />
+                            </button>
                             <button
                               type="button"
                               onClick={() => removeIdx(idx)}

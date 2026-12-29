@@ -13,7 +13,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Globe2 } from 'lucide-react';
 import Portal from '@/components/Portal';
 import { CircleFlag } from '@/components/CircleFlag';
-import { UN_COUNTRIES, getCountryByName, getFlagUrl, countryMatchRank } from '@/lib/countries';
+import { UN_COUNTRIES, getCountryByName, countryMatchRank } from '@/lib/countries';
 import { useLanguage } from '@/contexts/LanguageContext';
 
 const OUTFIT = "var(--font-brand), sans-serif";
@@ -30,8 +30,6 @@ export interface CountryFieldProps {
   id?: string;
   invalid?: boolean;
   describedBy?: string;
-  /** Draw the picked country's flag as a round flag instead of the rectangle. */
-  circleFlag?: boolean;
 }
 
 export function CountryField({
@@ -43,7 +41,6 @@ export function CountryField({
   id,
   invalid,
   describedBy,
-  circleFlag = false,
 }: CountryFieldProps) {
   const listId = `${id ?? 'country'}-listbox`;
   const { language } = useLanguage();
@@ -108,27 +105,14 @@ export function CountryField({
   }
 
   const country = getCountryByName(value);
-  const flag = country ? getFlagUrl(country.code) : null;
 
   return (
     <div ref={wrapRef} className="relative">
       <div className="relative">
-        {country && circleFlag ? (
+        {country ? (
           <span className="absolute pointer-events-none flex" style={{ left: '12px', top: '50%', transform: 'translateY(-50%)' }}>
             <CircleFlag code={country.code} size={22} decorative />
           </span>
-        ) : flag ? (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img
-            src={flag}
-            alt=""
-            className="absolute pointer-events-none"
-            style={{
-              left: '14px', top: '50%', transform: 'translateY(-50%)',
-              width: '22px', height: '15px', objectFit: 'cover', borderRadius: '2.5px',
-              boxShadow: '0 1px 3px rgba(27,56,40,0.25)',
-            }}
-          />
         ) : (
           <Globe2
             size={17}
@@ -226,18 +210,7 @@ export function CountryField({
                 onMouseEnter={(e) => { setActive(i); (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(27,56,40,0.06)'; }}
                 onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = i === active ? 'rgba(27,56,40,0.09)' : 'transparent'; }}
               >
-                {/* One flag shape per field (CLAUDE.md §8 rule 10): round in the
-                    list too when the chosen value is drawn round. */}
-                {circleFlag ? (
-                  <CircleFlag code={c.code} size={20} decorative />
-                ) : (
-                  /* eslint-disable-next-line @next/next/no-img-element */
-                  <img
-                    src={getFlagUrl(c.code)}
-                    alt=""
-                    style={{ width: '20px', height: '14px', objectFit: 'cover', borderRadius: '2px', flexShrink: 0 }}
-                  />
-                )}
+                <CircleFlag code={c.code} size={20} decorative />
                 <span className="min-w-0 [overflow-wrap:anywhere]">{c.name}</span>
               </button>
             ))}

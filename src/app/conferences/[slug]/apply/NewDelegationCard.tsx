@@ -228,7 +228,6 @@ export function NewDelegationCard({
             onChange={(v) => onChange({ ...details, countryName: v })}
             placeholder="Search"
             ariaLabel="Country"
-            circleFlag
             invalid={!!problems.country}
             describedBy={problems.country ? countryErrId : undefined}
             inputStyle={{ ...inputSkin, border: problems.country ? `1.5px solid ${DANGER}` : '1px solid var(--gv-border)' }}

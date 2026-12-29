@@ -499,7 +499,7 @@ Typography: `Outfit` for all UI (UPPERCASE for buttons). `DM Mono` for codes/bad
 ## ARCHITECTURAL RULES — NEVER VIOLATE
 
 - DB always stores EN — translate at render time only.
-- Never use circular flags — always rectangular.
+- Country flags are always round: `CircleFlag` / `SeatCircleFlag` (Peter, 29 Dec 2026).
 - Never omit `focus:outline-none` on interactive buttons.
 - Never place a `useEffect` after an early return.
 - Never await DB writes for UI updates — optimistic updates only.

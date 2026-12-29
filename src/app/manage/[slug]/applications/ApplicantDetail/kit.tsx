@@ -117,7 +117,7 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 export function fmtDay(iso: string | null | undefined): string {
   if (!iso) return '';
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
-  if (m) return `${+m[3]} ${MONTHS[+m[2] - 1]} ${m[1]}`;
+  if (m) return `${+m[3]}\u00a0${MONTHS[+m[2] - 1]}\u00a0${m[1]}`;
   const d = new Date(iso);
   return isNaN(d.getTime()) ? '' : `${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
 }

@@ -553,7 +553,7 @@ function CreatePageInner() {
         <ProfileAvatarMenu size={44} />
       </nav>
 
-      <main className="relative z-10 mx-auto grid w-full max-w-[1440px] grid-cols-[minmax(0,1fr)] gap-4 px-4 pb-4 sm:px-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,11fr)_minmax(0,10fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-5 lg:pb-5">
+      <main className="relative z-10 mx-auto grid w-full max-w-[1440px] grid-cols-[minmax(0,1fr)] gap-4 px-4 pb-4 sm:px-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,13fr)_minmax(0,10fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-5 lg:pb-5">
         {/* ── Left: 1. Committee, then 2. Delegations (the controls) ─────────── */}
         {/* No conference sign-in prompt here (17 Sep 2026, owner: "not needed").
             A chair setting up a room is not looking for the organiser side. */}
@@ -661,27 +661,25 @@ function CreatePageInner() {
 
             </div>
 
-            {/* Quick bundles, ONE line (Peter, 29 Dec 2026): it scrolls sideways on a phone; from sm a
-                bundle that does not fit falls onto a second line that is cut off. */}
+            {/* Quick bundles, ONE thin line of small round chips: the round logo, the name, then how many
+                it adds in smaller type (Peter, 29 Dec 2026). It scrolls sideways where it does not fit.
+                87.5rem, not 1400px: Tailwind only sorts it after lg: when the units match. */}
             <div className="mt-2 flex-shrink-0">
               <p id="create-presets-label" className="sr-only">{t('create_quick_bundles')}</p>
               <div role="group" aria-labelledby="create-presets-label"
-                className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:m-[-3px] sm:h-[50px] sm:gap-1 min-[1400px]:gap-1.5 sm:flex-wrap sm:overflow-hidden sm:p-[3px] [&::-webkit-scrollbar]:hidden">
+                className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:m-[-3px] sm:p-[3px] lg:gap-[3px] [&::-webkit-scrollbar]:hidden">
                 {Object.entries(BUNDLES).map(([key, bundle]) => (
                   <button key={key} type="button" onClick={() => addBundle(key)}
                     title={`${bundle.name ?? bundle.label}: ${bundle.members.length} ${t('create_count_word')}`}
-                    className="flex h-11 flex-shrink-0 items-center gap-1.5 rounded-[10px] bg-white px-2.5 text-[14px] font-bold text-[#1C1410] shadow-[inset_0_0_0_1px_rgba(28,20,16,0.18)] transition-[background-color,transform] duration-150 hover:bg-[#FAF3DC] active:scale-[0.96] focus:outline-none focus-visible:shadow-[0_0_0_2px_#B6871F] sm:gap-1 sm:px-1.5 sm:text-[13px] min-[1400px]:gap-1.5 min-[1400px]:px-2 min-[1400px]:text-[13.5px]">
+                    className={`flex h-10 flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full pe-3 text-[14px] font-bold leading-none text-[#1C1410] shadow-[inset_0_0_0_1px_rgba(28,20,16,0.18)] transition-[background-color,transform] duration-150 active:scale-[0.96] focus:outline-none focus-visible:shadow-[0_0_0_2px_#B6871F] lg:h-[30px] lg:gap-[2px] lg:pe-1 lg:text-[11.5px] min-[87.5rem]:gap-[3px] min-[87.5rem]:pe-2 min-[87.5rem]:text-[13px] ${bundle.logoPath ? 'ps-1' : 'ps-3 lg:ps-2'} ${bundle.members.every(m => delegates.includes(m)) ? 'bg-[#F6E7B4]' : 'bg-white hover:bg-[#FAF3DC]'}`}>
                     {bundle.logoPath && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={bundle.logoPath} alt="" width={20} height={20} className="h-5 w-5 object-contain" />
+                      <img src={bundle.logoPath} alt="" width={26} height={26} className={`h-8 w-8 flex-shrink-0 rounded-full bg-white lg:h-[18px] lg:w-[18px] min-[87.5rem]:h-[23px] min-[87.5rem]:w-[23px] ${key === 'EU' ? 'object-cover' : 'object-contain'}`} />
                     )}
-                    {/* How many it adds: the reason to press it (Peter, 29 Dec 2026). Under the name, so all eight stay on one line. */}
-                    <span className="flex flex-col items-start leading-[1.15]">
-                      {bundle.label}
+                    {bundle.label}
                       {bundle.members.every(m => delegates.includes(m))
-                        ? <span className="inline-flex items-center gap-0.5 text-[12px] font-bold tabular-nums text-[#1E5A34]"><Check size={12} strokeWidth={3} aria-hidden />{bundle.members.length}</span>
-                        : <span className="text-[12px] font-bold tabular-nums text-[#7A5A10]">+{bundle.members.length}</span>}
-                    </span>
+                        ? <span className="inline-flex items-center text-[11.5px] font-bold tabular-nums text-[#1E5A34] lg:text-[9.5px] min-[87.5rem]:text-[11px]"><Check size={11} strokeWidth={3.2} aria-hidden />{bundle.members.length}</span>
+                        : <span className="text-[11.5px] font-bold tabular-nums text-[#7A5A10] lg:text-[9.5px] min-[87.5rem]:text-[11px]">+{bundle.members.length}</span>}
                   </button>
                 ))}
               </div>
@@ -746,7 +744,7 @@ function CreatePageInner() {
           </div>
 
           {/* The countries: ONE column, scrolls inside, so the page never scrolls. */}
-          <div className="mt-3.5 h-[380px] overflow-hidden rounded-[14px] lg:h-auto lg:min-h-[140px] lg:flex-1" style={{ backgroundColor: C.surfaceAlt }}>
+          <div className="mt-3.5 h-[380px] overflow-hidden rounded-[14px] lg:h-auto lg:min-h-[140px] lg:flex-1" style={{ backgroundColor: delegateCount === 0 ? C.surfaceAlt : '#E3D8C0' }}>
             {delegateCount === 0 ? (
               <div className="flex h-full flex-col items-center justify-center gap-2 px-8 text-center">
                 <GavelIcon name="flags" size={84} />
@@ -754,7 +752,7 @@ function CreatePageInner() {
                 <p style={{ fontSize: 14.5, color: C.inkSoft, maxWidth: 320, lineHeight: 1.5, textWrap: 'pretty' }}>{t('create_no_delegates_hint')}</p>
               </div>
             ) : (
-              <ul aria-labelledby="create-roster-title" className="flex h-full flex-col gap-1 overflow-y-auto p-1.5 [scrollbar-width:thin]">
+              <ul aria-labelledby="create-roster-title" className="flex h-full flex-col gap-1.5 overflow-y-auto p-2 [scrollbar-width:thin]">
                 {sortedDelegates.map((name) => {
                   const found = getCountryByName(name);
                   const isCustom = !found;
@@ -773,8 +771,8 @@ function CreatePageInner() {
                   const isObserver = observers.has(name);
                   const display = getCountryDisplayName(name, language);
                   return (
-                    <li key={name} className="flex flex-shrink-0 items-center gap-3 rounded-xl bg-white ps-2.5 pe-1" style={{ minHeight: 48, boxShadow: '0 1px 2px rgba(60,44,20,0.08)', contentVisibility: 'auto', containIntrinsicSize: '48px' }}>
-                      <CircleFlag country={name} label={display} size={30} ring={isObserver ? 'rgba(182,135,31,0.7)' : true} />
+                    <li key={name} className="flex flex-shrink-0 items-center gap-3 rounded-[14px] bg-white ps-2 pe-1" style={{ minHeight: 54, boxShadow: '0 1px 2px rgba(60,44,20,0.14), 0 6px 14px -8px rgba(60,44,20,0.34)', contentVisibility: 'auto', containIntrinsicSize: '54px' }}>
+                      <CircleFlag country={name} label={display} size={40} ring={isObserver ? 'rgba(182,135,31,0.7)' : true} />
                       <div className="flex min-w-0 flex-1 items-center gap-2">
                         {isEditing ? (
                           <input
@@ -791,7 +789,7 @@ function CreatePageInner() {
                             onBlur={() => commitRename(editDraft)}
                           />
                         ) : (
-                          <SeatName name={display} max={26} className="min-w-0 text-[14.5px] font-semibold leading-tight" style={{ color: C.ink }} title={display} />
+                          <SeatName name={display} max={26} className="min-w-0 text-[17px] font-bold leading-tight tracking-[-0.01em]" style={{ color: C.ink }} title={display} />
                         )}
                       </div>
                       {/* Observer status is the megaphone itself (CLAUDE.md §8: never an "Observer" pill). */}

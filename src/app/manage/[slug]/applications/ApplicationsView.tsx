@@ -1805,7 +1805,7 @@ function ApplicationsSearchPill({ value, onChange }: { value: string; onChange: 
             if (value) { e.preventDefault(); onChange(''); } else inputRef.current?.blur();
           }
         }}
-        placeholder="Search name, email, delegation, country"
+        placeholder="Search name, delegation, country"
         aria-label="Search applications by name, email, delegation, country or committee"
         aria-keyshortcuts="/"
         enterKeyHint="search"
@@ -3003,6 +3003,7 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
             Their payment used a delegation-purchased place. Rejecting gives that place back to the delegation.
           </p>
         )}
+        <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 15, fontWeight: 700, lineHeight: 1.4, color: '#1C1410' }}>They are told right away, with your note</p>
         <textarea
           autoFocus
           value={rejectNote}

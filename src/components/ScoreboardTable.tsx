@@ -460,7 +460,7 @@ export function ScoreboardTable({
   onSortChange?: (key: SortKey, dir: SortDir) => void;
   /** Which way the active column currently reads. Only meaningful with `onSortChange`. */
   sortDir?: SortDir;
-  /** Round flags (`SeatCircleFlag`) instead of the rectangular `SeatFlag`. */
+  /** Round flags (`SeatCircleFlag`) centred in their column, in place of `SeatFlag` (round too since 29 Dec 2026). */
   circleFlags?: boolean;
   /** Flag box in px. Defaults to the 20px the table has always drawn. */
   flagSize?: number;
@@ -603,7 +603,7 @@ export function ScoreboardTable({
                   fills the circle edge to edge — never a `getFlagUrl` rectangle
                   inside a `rounded-full` box (CLAUDE.md §8). Crests resolve
                   through the page's `SeatArtProvider` exactly as `SeatFlag` does.
-                  Off by default: the organiser board keeps its 20px rectangle. */}
+                  `SeatFlag` is round too (29 Dec 2026); this branch centres it. */}
               <span style={{ width: Math.max(22, px + 2), flexShrink: 0, display: 'inline-flex', ...(circleFlags ? { justifyContent: 'center' } : {}) }}>
                 {circleFlags
                   ? <SeatCircleFlag country={r.country} size={px} decorative />

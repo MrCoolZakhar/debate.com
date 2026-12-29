@@ -3,9 +3,10 @@
 // ============================================================
 // src/components/CircleFlag.tsx
 //
-// THE ONE ROUND FLAG. Every flag drawn inside a circle goes through here.
+// THE ONE COUNTRY FLAG. Every country flag on the site is round and goes
+// through here (Peter, 29 Dec 2026: "make all the country flags circle").
 //
-// WHY IT EXISTS. Our rectangular flags are Twemoji: a 3:2 flag floating in a
+// WHY IT EXISTS. The Twemoji flags are rectangles: a 3:2 flag floating in a
 // transparent 36x36 box. Put that in a circle and no object-fit can save it,
 // `contain` shows ivory bands above and below, `cover` shows the same bands
 // because they are part of the image. MUNCommand's round flags look full
@@ -14,7 +15,10 @@
 // there for which flag comes from which set), square files with the emblem
 // inside the disc, drawn `cover`.
 //
-// Rectangles (tables, chips, inputs, the speaker card) keep `getFlagUrl`.
+// Tables, chips and inputs too: `FlagImg` and `SeatFlag` draw this same disc.
+// Rectangles (`getFlagUrl`) are only for MUNillion's games, printed placards
+// and PDFs, maps, and a place where the flag's shape is the content itself.
+// Emails and the share pictures draw their own.
 //
 // WHAT IT DRAWS, IN ORDER (the `effectiveSlotArt` precedence):
 //   1. a crest (`logoUrl`, or `art.kind === 'logo'`), cover-fit and centred

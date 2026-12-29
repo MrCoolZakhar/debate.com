@@ -86,12 +86,14 @@ const CSS = `
   .apdCard { width: 100%; height: 100%; height: 100dvh; border-radius: 0; }
   .apdHead { padding-top: env(safe-area-inset-top); }
   /* The level keeps the full height of the head, with the close button over its top. */
-  .apdWho { grid-template-columns: minmax(0,1fr) 112px; }
-  .apdPerson { padding: 16px 12px 14px 16px; gap: 0; flex-direction: column; align-items: flex-start; }
-  .apdFace { transform: scale(0.74); transform-origin: 0 0; margin: 0 -24px -16px 0; }
-  .apdLevel { grid-column: 2; grid-row: 1; padding: 58px 4px 10px !important; border-radius: 0 0 0 18px; }
-  .apdClose { grid-column: 2; grid-row: 1; margin: 10px 10px 0 auto; background: rgba(255,255,255,0.75); z-index: 1; }
-  .apdName { font-size: 24px !important; }
+  .apdWho { grid-template-columns: minmax(0,1fr) 102px; }
+  .apdPerson { padding: 14px 8px 12px 14px; gap: 10px; align-items: flex-start; }
+  .apdFace { transform: scale(0.6); transform-origin: 0 0; margin: 0 -37px -37px 0; }
+  /* The flag on the face says the country. */
+  .apdNat { display: none; }
+  .apdLevel { grid-column: 2; grid-row: 1; padding: 50px 2px 8px !important; border-radius: 0 0 0 18px; }
+  .apdClose { grid-column: 2; grid-row: 1; margin: 6px 6px 0 auto; background: rgba(255,255,255,0.75); z-index: 1; }
+  .apdName { font-size: 19.5px !important; letter-spacing: -0.025em !important; }
   .apdTabs { margin: 0; max-width: 100%; border-radius: 0; padding: 5px 12px; }
   .apdTabs > button { padding: 0 11px !important; }
   .apdHead { box-shadow: none !important; }
@@ -241,7 +243,7 @@ export default function ApplicantDetailDialog({
                   <div className="flex flex-wrap items-center" style={{ gap: '0 16px', marginTop: 5, fontSize: 14.5, lineHeight: 1.4 }}>{chips}</div>
                   <div className="flex flex-wrap items-center" style={{ gap: '1px 16px', marginTop: 4, fontSize: 14.5, lineHeight: 1.45, color: '#5C5048' }}>
                     {email && <EmailText email={email} />}
-                    {nationality && <span title={nationality}>{countryShortName(nationality)}</span>}
+                    {nationality && <span className="apdNat" title={nationality}>{countryShortName(nationality)}</span>}
                     {source}
                   </div>
                 </div>

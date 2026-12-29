@@ -213,7 +213,7 @@ function HonourRow({ row }: { row: ConferenceAwardRow }) {
           {row.award_label}
         </p>
         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
-          {row.country_code && <FlagImg code={row.country_code} size={18} className="rounded-[3px]" />}
+          {row.country_code && <FlagImg code={row.country_code} size={20} />}
           {country && (
             <span style={{ fontFamily: OUTFIT, fontSize: 14, fontWeight: 800, color: '#1C1410' }}>{country}</span>
           )}
