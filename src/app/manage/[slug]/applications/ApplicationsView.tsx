@@ -3,10 +3,10 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import {
-  ArrowRight, BadgeCheck, Ban, Briefcase, MinusCircle, Building2, CalendarDays, Check, ChevronDown, ChevronLeft, CircleCheck, Clock,
-  Download, Eye, Filter, Gavel, HandCoins, Hourglass, Inbox, Info, Landmark, LogOut,
-  Loader2, Mail, MoreHorizontal, PencilLine, Plus, RotateCcw, Search, Send, SlidersHorizontal, Trash2, Undo2, User, UserRoundCheck,
-  UserX, Users, Wallet, X, UsersRound, FileSearch, StickyNote, ExternalLink,
+  ArrowRight, BadgeCheck, Briefcase, MinusCircle, CalendarDays, Check, ChevronDown, ChevronLeft,
+  Download, Filter, HandCoins, Inbox, Info, Landmark, LogOut,
+  Loader2, Mail, MoreHorizontal, Plus, RotateCcw, Search, Send, SlidersHorizontal, Trash2, Undo2, User, UserRoundCheck,
+  UserX, Users, Wallet, X, FileSearch, StickyNote, ExternalLink,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useTeamDecisions } from '../team/useTeamDecisions';
@@ -30,7 +30,7 @@ import { summarizeUnresolved, recipientFieldsContext, unresolvedFieldLabel } fro
 import type { EmailBlock } from '@/lib/emailBlocks';
 import { useDraftNotices, DraftNoticeList } from '@/components/DraftNotice';
 import { notifyErr, notifyOk, clearErr, clearOk } from '@/lib/appNotify';
-import { useConfirmModal } from '@/components/ConfirmModal';
+import { useConfirmModal, type ConfirmModalConfig, type ConfirmModalResult } from '@/components/ConfirmModal';
 import { AlsoAppliedLine, otherLiveApplications, withdrawLines } from './alsoApplied';
 import { FlagImg } from '@/components/FlagImg';
 import { DatePicker } from '@/components/DatePicker';
@@ -38,26 +38,31 @@ import { LogoDisc } from '@/components/LogoDisc';
 import Portal from '@/components/Portal';
 import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT } from '@/components/ModalOverlay';
 import CrispButton from '@/components/CrispButton';
+import { GavelIcon } from '@/components/GavelIcon';
+import { CircleFlag } from '@/components/CircleFlag';
 import ProfileLink from '@/components/ProfileLink';
 import { getCountryByName, UN_COUNTRIES } from '@/lib/countries';
 import { ageAt } from '@/lib/age';
 import { checkInApplication, undoCheckIn } from '@/lib/checkIn';
 import {
-  NEU, NEU_GRADIENTS, OUTFIT, NeuCard, NeuStatTile, NeuIconDisc, Emoji3D,
+  NEU, NEU_GRADIENTS, OUTFIT, NeuCard, NeuIconDisc, Emoji3D,
 } from '@/components/neu';
 import { matchPresetEmblem } from '@/lib/presetNames';
 import {
   poolForRole, releasePoolSpot, markNotAttending, undoNotAttending,
 } from '@/app/manage/[slug]/allocations/delegationShared';
 import PersonFace from '@/components/PersonFace';
-import { LevelInsignia, LEVEL_ACCENT } from '@/app/account/accountUi';
 import { type CustomQuestion, type CustomAnswers, normalizeBlocks, questionsOf, displayAnswer } from '@/lib/customQuestions';
 import { useScrollLock } from '@/hooks/useScrollLock';
-import { PeopleDelegationsSwitch } from './DelegationsBoard';
+import { CommitteeLogo } from '@/app/manage/[slug]/allocations/assignmentKit';
+import {
+  EmailText, CARD_SHADOW, DraftsGrid, LevelPanel, NumberCards, PeopleDelegationsSwitch, canRemind, type DraftCard, type NumberCard } from './rowParts';
+import AskHere from './ApplicantDetail/AskHere';
+import DelegationPopup from './delegations/DelegationPopup';
 import DelegationsTab from './delegations/DelegationsTab';
 import DelegationPopupLink from '@/app/manage/[slug]/DelegationPopupLink';
 import { useDelegationSummaries } from './DelegationAvatar';
-import { RowDelegation, ROW_DELEGATION_PILL, rowDelegationTitle, type RowDelegationProps } from './RowDelegation';
+import { RowDelegation, ROW_DELEGATION_BOX, rowDelegationTitle, type RowDelegationProps } from './RowDelegation';
 import { countryShortName } from '../allocations/displayNames';
 import OpenDelegateApplications from './OpenDelegateApplications';
 import { rejectUpdates, writeReject, rejectFollowUps, acceptFollowUps } from './teamDecisions';
@@ -70,7 +75,7 @@ import { useNoteCounts } from './useNoteCounts';
 import TeamApplicantsLine from './TeamApplicantsLine';
 // The applicant pop-up (hero, action bar, five tabs) and its ?app= URL state.
 import ApplicantDetailDialog, { useApplicantUrlSync } from './ApplicantDetail/ApplicantDetailDialog';
-import ApplicationSourceMark, { ApplicationSourceChip } from '@/components/conferences/ApplicationSourceMark';
+import ApplicationSourceMark from '@/components/conferences/ApplicationSourceMark';
 // Same role-label vocabulary the MUN CV timeline uses (Delegate/Chair/Faculty
 // Advisor/Secretariat/Other), so a chair/secretariat application's listed
 // conferences read consistently with how the applicant's own CV describes them.
@@ -241,6 +246,11 @@ function formatDate(d: string) {
   return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
+/** "28 Dec", for a row that has no room for the year. */
+function formatDayMonth(d: string) {
+  return new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+}
+
 function roleLabel(role: string) {
   const map: Record<string, string> = {
     delegate: 'Delegate', chair: 'Chair', 'head-delegate': 'Head Delegate',
@@ -295,83 +305,66 @@ const STATUS_WORD: Record<string, string> = {
 
 /** Role and status as one line of plain words, "Delegate, accepted" (Peter, 23 Dec 2026: no
  *  coloured pills). A rejected application whose role may resubmit is still waiting, so it says that. */
-function stateLine(app: Pick<Application, 'role' | 'status' | 'attending' | 'user_id' | 'fee_waiver_source'>, canResubmit: boolean): string {
+function stateLine(app: Pick<Application, 'role' | 'status' | 'attending' | 'user_id' | 'fee_waiver_source'>, canResubmit: boolean, onRow = false): string {
   return [
     app.role === 'chair' && app.fee_waiver_source === 'chair_invite' ? 'Invited chair' : roleLabel(app.role),
-    app.status === 'rejected' && canResubmit ? 'awaiting resubmission' : STATUS_WORD[app.status] ?? app.status.replace('-', ' '),
+    onRow && app.status === 'submitted' ? null : app.status === 'rejected' && canResubmit ? 'awaiting resubmission' : STATUS_WORD[app.status] ?? app.status.replace('-', ' '),
     app.attending ? null : 'not attending',
     app.user_id ? null : 'no account yet',
   ].filter(Boolean).join(', ');
 }
 
-/** Reserved width of the row's level slot, so the badge sits at the same place on every row. */
-const LEVEL_SLOT_W = 152;
+/** Reject, everywhere it is offered: the pale red of a "no", never as loud as Accept. */
+const REJECT_LOOK: React.CSSProperties = { background: '#FBE6E3', color: '#8E1F1F', boxShadow: 'none' };
 
-/** Height of the row's MIDDLE pane content, pinned identically across all
- *  three states it can be in so a row never changes height when its status
- *  changes underneath the organiser.
- *
- *  Measured, not guessed, from the two states that already had an intrinsic
- *  height:
- *    · ALLOCATED — a 92px LogoDisc beside the committee/country text, which is
- *      shorter than the disc. Block height = 92.
- *    · PREFERENCES — a 72px LogoDisc beside the preference stack, which is the
- *      taller of the two: the "PREFERENCES" label (9.5px type ≈ 11.4px line +
- *      4px margin) over three pills (15px flag + 4px padding top and bottom =
- *      23px each) with two 4px gaps → 15.4 + 69 + 8 ≈ 92.4. Block height ≈ 92.
- *  Both land on 92, so that is the number the decision pane matches, and the
- *  number the preferences/allocate pane is now pinned to rather than left to
- *  drift with however many preferences a delegate happened to list.
- *
- *  It is a MINIMUM, never a fixed height: the reject flow expands a textarea
- *  in place inside this pane and must be free to grow. */
-const MID_BLOCK_H = 92;
+const FLOAT_SHADOW = '0 2px 6px rgba(60,44,20,0.12), 0 22px 50px -12px rgba(60,44,20,0.5)';
 
-/** The ALLOCATE rail that sits BESIDE the preferences (not under them). Wide
- *  enough for the button's label at its 12.5px/900 weight plus its glyph and
- *  18px side padding, and narrow enough to leave the preference pills their
- *  full three-line stack on a desktop row. Collapses to full width below the
- *  `sm` breakpoint, where the pane stacks. */
-const ALLOCATE_RAIL_W = 152;
+/** The toolbar's buttons beside the search. */
+const TOOL_BTN: React.CSSProperties = {
+  height: 48, padding: '0 16px', borderRadius: 14, border: 'none', background: '#FFFFFF', color: '#1C1410', boxShadow: CARD_SHADOW,
+  fontFamily: OUTFIT, fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', cursor: 'pointer',
+};
 
-/** Bottom padding the list reserves for the sticky bulk-action bar while a
- *  selection is live, so the last row is never trapped under it. Below 640px
- *  the bar is one sideways-scrolling row of 44px buttons (44 + 20px padding +
- *  its 20px offset = 84px); from 640px it may wrap to two or three lines. */
-const BULK_BAR_CLEARANCE = 140;
-
-/** Experience as a stacked circular badge for the row's top-right corner: a big
- *  level insignia in a tinted disc, the tier name beneath it, and the conference
- *  count as a caption. Mirrors the delegate-profile insignia at a larger size. */
-function LevelBadge({ level, count }: { level: string; count?: number }) {
-  const key = (level ?? '').toLowerCase();
-  const accent = LEVEL_ACCENT[key] ?? '#9A8A78';
-  const label = key ? key.charAt(0).toUpperCase() + key.slice(1) : 'Unranked';
-  return (
-    <div
-      className="flex items-center flex-shrink-0"
-      style={{ gap: 7 }}
-      title={count !== undefined ? `${count} conference${count === 1 ? '' : 's'} on their MUN CV` : label}
-    >
-      <span
-        className="inline-flex items-center justify-center flex-shrink-0"
-        style={{ width: 36, height: 36, borderRadius: 9999, background: `linear-gradient(150deg, ${accent}2E, ${accent}17)`, border: `1.5px solid ${accent}66`, boxShadow: NEU.outSm }}
-      >
-        <LevelInsignia level={key} size={22} />
-      </span>
-      <span className="flex flex-col leading-tight">
-        <span style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 12, color: NEU.ink }}>
-          {label}
-        </span>
-        {count !== undefined && (
-          <span style={{ fontFamily: OUTFIT, fontWeight: 600, fontSize: 11.5, color: NEU.inkSoft, fontVariantNumeric: 'tabular-nums' }}>
-            {count} conf{count === 1 ? '' : 's'}
-          </span>
-        )}
-      </span>
-    </div>
-  );
+/** One person's card. It follows the room the list has, not the screen: one line of six parts when
+ *  wide, the money under the delegation when narrower, a stacked card on a phone. The level always
+ *  fills the height of its part. */
+const ROW_CSS = `
+.apList{container-type:inline-size}
+.apRow{position:relative;display:grid;align-items:center;column-gap:18px;overflow:hidden;border-radius:20px;background:#FFFFFF;box-shadow:${CARD_SHADOW};cursor:pointer;transition:box-shadow 160ms ease;
+  grid-template-columns:24px minmax(0,1fr) 122px 274px 126px 318px;grid-template-areas:"box who level del pay act";padding-inline:20px;min-height:104px}
+.apList.team .apRow{grid-template-columns:24px minmax(0,1fr) 122px 136px 340px;grid-template-areas:"box who level pay act"}
+.apRow>.a-box{grid-area:box}.apRow>.a-who{grid-area:who}.apRow>.a-level{grid-area:level;align-self:stretch}.apRow>.a-del{grid-area:del}.apRow>.a-pay{grid-area:pay}.apRow>.a-act{grid-area:act}
+.apRow>.a-who,.apRow>.a-act{padding-block:14px}.apRow>.a-del,.apRow>.a-pay{padding-block:12px}
+.apRow:focus-visible{outline:2.5px solid #B6871F;outline-offset:2px}
+@media (hover:hover){.apRow:hover{box-shadow:0 2px 4px rgba(60,44,20,.07),0 18px 34px -16px rgba(60,44,20,.5)}.apDeleg:hover{background:#FBF8F1 !important}}
+.apDeleg:focus-visible{outline:2.5px solid #B6871F;outline-offset:2px}
+@container (max-width:1219px){
+  .apRow{grid-template-columns:24px minmax(0,1fr) 108px 236px 304px;grid-template-areas:"box who level del act" "box who level pay act";column-gap:16px}
+  .apRow.solo{grid-template-areas:"box who level pay act"}
+  .apRow:not(.solo)>.a-del{padding-block:12px 0}.apRow:not(.solo)>.a-pay{padding-block:6px 12px;display:flex;flex-wrap:wrap;align-items:center;gap:2px 12px}
+  .apList.team .apRow{grid-template-columns:24px minmax(0,1fr) 112px 112px 320px;grid-template-areas:"box who level pay act"}
 }
+@container (max-width:899px){
+  .apRow,.apList.team .apRow{grid-template-columns:24px minmax(0,1fr) 98px;grid-template-areas:"who who level" "del del del" "pay pay pay" "act act act";padding-inline:14px;column-gap:12px}
+  .apRow.solo,.apList.team .apRow{grid-template-areas:"who who level" "pay pay pay" "act act act"}
+  .apRow>.a-who{padding-block:14px;gap:11px !important}
+  .apRow .apName{font-size:17.5px !important}
+  .apRow>.a-level{margin-inline-end:-14px;border-end-start-radius:18px}
+  .apRow:not(.solo)>.a-del{padding-block:12px 0}
+  .apRow>.a-pay,.apRow:not(.solo)>.a-pay{padding-block:12px 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px}
+  /* The tick sits on the corner of their photo, so the money line has nothing in front of it. */
+  .apRow>.a-box{position:absolute;top:8px;left:8px;z-index:1;border-radius:10px;box-shadow:0 0 0 2.5px #fff}
+  .apRow>.a-act{padding-block:12px 14px}
+}
+@keyframes gvSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){@keyframes gvSpin{to{transform:none}}.apRow{transition:none}}
+`;
+
+/** Phone: the search has its own line, then the committee, the filters and the sheet on one. */
+const TOOLS_CSS = `@media (max-width:639.98px){.apTools>div:has(>button[aria-haspopup]){flex:1 1 auto}.apTools>div>button,.apTools>button{padding-inline:12px !important}.apTools>div>button{width:100%}}`;
+
+/** Room kept under the list for the bar that acts on the people you chose. */
+const BULK_BAR_CLEARANCE = 156;
 
 /** Payment control. The button shows the invoices' state (moneyState, src/lib/
  *  applicationMoney.ts) and turns GREEN once paid (#9). Its menu changes no
@@ -444,9 +437,9 @@ function ReviewMoreMenu({ items, disabled }: {
         aria-expanded={open}
         className="inline-flex items-center justify-center focus:outline-none"
         style={{
-          width: 44, height: 44, borderRadius: 999, border: 'none',
-          backgroundColor: NEU.surface, boxShadow: open ? NEU.inSm : NEU.outSm,
-          color: NEU.inkSoft, cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.5 : 1,
+          width: 52, height: 52, borderRadius: 14, border: 'none',
+          backgroundColor: '#FFFFFF', boxShadow: 'inset 0 0 0 1px rgba(28,20,16,0.18)',
+          color: NEU.ink, cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.5 : 1,
           transition: `box-shadow 200ms ${EASE_LOCAL}`,
         }}
       >
@@ -494,7 +487,7 @@ function ReviewMoreMenu({ items, disabled }: {
 }
 
 function PaymentMenu({
-  disabled, onRemind, align = 'left', live = null, onReviewProof, money, financialsHref, paymentStatus = null,
+  disabled, onRemind, align = 'left', boxed = false, live = null, onReviewProof, money, financialsHref, paymentStatus = null,
 }: {
   /** The application's payment_status: a covered member reads as their delegation owing or having paid (prompt 94). */
   paymentStatus?: string | null;
@@ -505,6 +498,8 @@ function PaymentMenu({
   disabled?: boolean;
   onRemind: () => void;
   align?: 'left' | 'right';
+  /** Drawn as a button (the pop-up) instead of plain words (the row). */
+  boxed?: boolean;
   /** This application's row of money_for_conference (src/lib/applicationMoney.ts). */
   money: MoneyRow | undefined;
   /** This person on the Financials Invoices page. */
@@ -554,7 +549,9 @@ function PaymentMenu({
   const started = state === 'started';
   // A covered member owes nothing themselves: their delegation does, so no reminder to them.
   const owing = moneyOwing(state) && state !== 'delegation_owes';
-  const label = moneyLabel(state);
+  // The amount says more than "Unpaid" (Peter, 29 Dec 2026).
+  const label = (state === 'owes' || state === 'part') && money && money.owedCents > 0
+    ? `${state === 'part' ? 'Still owes' : 'Owes'} ${formatCents(money.owedCents, money.currency)}` : moneyLabel(state);
 
   const item = (
     icon: LucideGlyph, text: string, onClick: () => void, tone: 'ink' | 'danger' = 'ink',
@@ -588,28 +585,19 @@ function PaymentMenu({
         ref={btnRef}
         onClick={() => setOpen(o => !o)}
         disabled={disabled}
-        className="inline-flex items-center gap-1.5 focus:outline-none"
+        className="inline-flex items-center gap-1.5 text-start rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
         style={{
-          padding: '7px 13px', borderRadius: 999,
-          fontFamily: OUTFIT, fontSize: 11, fontWeight: 800,
-          // Paid → green filled (no separate PAID badge, #9). A proof to review
-          // → the gold attention accent; a started payment → quiet. Else calm cream.
-          color: paid ? '#FFFFFF' : proofWaiting ? '#7A5A10' : started ? NEU.inkSoft : NEU.ink,
-          background: paid ? 'linear-gradient(135deg, #3D7A52, #2A5A3C)' : proofWaiting ? 'rgba(238,217,138,0.55)' : NEU.surface,
-          boxShadow: paid ? '0 3px 8px #3D7A5255, ' + NEU.outSm : proofWaiting ? '0 0 0 1.5px rgba(182,135,31,0.55), ' + NEU.outSm : NEU.outSm,
-          border: 'none', whiteSpace: 'nowrap', flexShrink: 0,
+          fontFamily: OUTFIT, fontSize: 15, fontWeight: 700, lineHeight: 1.25, border: 'none',
+          color: paid ? '#1E5A34' : proofWaiting ? '#8A4B00' : state === 'owes' || state === 'part' || state === 'delegation_owes' ? '#962042' : '#5C5048',
+          ...(boxed
+            ? { height: 48, padding: '0 16px', borderRadius: 13, background: '#FFFFFF', boxShadow: 'inset 0 0 0 1px rgba(28,20,16,0.18), 0 1px 1px rgba(28,20,16,0.06)' }
+            : { minHeight: 32, padding: 0, margin: '-4px 0', background: 'transparent' }),
           cursor: disabled ? 'default' : 'pointer', opacity: disabled ? 0.5 : 1,
         }}
       >
-        {paid
-          ? <CircleCheck size={13} strokeWidth={2.7} style={{ color: '#FFFFFF' }} />
-          : proofWaiting
-            ? <FileSearch size={13} strokeWidth={2.5} style={{ color: '#7A5A10' }} />
-            : started
-              ? <Clock size={13} strokeWidth={2.5} style={{ color: NEU.inkSoft }} />
-              : <Wallet size={13} strokeWidth={2.5} style={{ color: NEU.deepGold }} />}
+        {proofWaiting && <FileSearch size={16} strokeWidth={2.4} aria-hidden style={{ flexShrink: 0 }} />}
         {label}
-        <ChevronDown size={12} strokeWidth={2.6} style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 160ms' }} />
+        <ChevronDown size={16} strokeWidth={2.4} aria-hidden style={{ flexShrink: 0, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 160ms' }} />
       </button>
       {open && pos && (
         <Portal>
@@ -727,20 +715,11 @@ function QuickAllocate({
           aria-label="Allocate to a committee"
           className="inline-flex items-center justify-center gap-2 w-full focus:outline-none"
           style={{
-            // minHeight 44: this is a primary action and now sits BESIDE the
-            // preferences rather than as a full-width bar under them, so the
-            // 11px padding alone (38px tall) no longer clears the touch floor.
-            minHeight: 44, padding: '11px 18px', borderRadius: 999,
-            fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 900,
-            color: '#FFFFFF', background: `linear-gradient(135deg, ${NEU_GRADIENTS.gold[0]}, ${NEU_GRADIENTS.gold[1]})`,
-            boxShadow: open ? NEU.inSm : `0 3px 8px color-mix(in srgb, ${NEU_GRADIENTS.gold[0]} 27%, transparent), ${NEU.outSm}`,
-            border: 'none', cursor: 'pointer', transition: `box-shadow 160ms ${EASE_LOCAL}`,
+            height: 44, padding: '0 16px', borderRadius: 12, fontFamily: OUTFIT, fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap',
+            color: '#1C1410', background: '#EED98A', border: 'none', cursor: 'pointer',
+            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.6), inset 0 -1px 0 rgba(120,88,10,0.22), 0 1px 2px rgba(90,66,10,0.28)',
           }}
         >
-          <BadgeCheck size={16} strokeWidth={2.6} />
-          {/* "ALLOCATE" alone in the narrow rail beside the preferences — the
-              full phrase stays on title/aria-label, which is what a screen
-              reader and a hover both get. */}
           Allocate
         </button>
       ) : (
@@ -883,13 +862,13 @@ function SelectBox({ checked, indeterminate, onClick, title }: { checked: boolea
       aria-pressed={checked}
       className="inline-flex items-center justify-center flex-shrink-0 focus:outline-none"
       style={{
-        width: 20, height: 20, borderRadius: 7,
-        background: checked || indeterminate ? `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})` : NEU.base,
-        boxShadow: checked || indeterminate ? `0 2px 5px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 33%, transparent)` : NEU.inSm,
+        width: 24, height: 24, borderRadius: 8,
+        background: checked || indeterminate ? '#1B3828' : '#FFFFFF',
+        boxShadow: checked || indeterminate ? 'none' : 'inset 0 0 0 1.5px rgba(28,20,16,0.34)',
         border: 'none', cursor: 'pointer', transition: `box-shadow 160ms ${EASE_LOCAL}`,
       }}
     >
-      {checked && <Check size={13} strokeWidth={3.5} style={{ color: '#FFFFFF' }} />}
+      {checked && <Check size={15} strokeWidth={3} style={{ color: '#FFFFFF' }} />}
       {!checked && indeterminate && <span style={{ width: 9, height: 2.5, borderRadius: 2, background: '#FFFFFF' }} />}
     </button>
   );
@@ -994,13 +973,6 @@ interface DraftRow {
   society_id: string | null;
   society_name: string | null;
 }
-
-/** Ink for the drafts surface. `NEU.muted` measures 3.15:1 on `NEU.surface` and
- *  is documented in neu.tsx as decoration-only, so readable draft copy uses
- *  `NEU.inkSoft` (6.8:1) and `muted` is kept for rules, dashes and glyphs. The
- *  section is quieter than the list above it by weight, size and a dashed edge
- *  — never by putting real words below the contrast floor. */
-const DRAFT_DASH = 'rgba(154,138,120,0.55)';
 
 /** Hover-revealed explainer. .claude/rules/ui.md: informational "i" affordances
  *  open on HOVER, never on click — click-to-toggle is reserved for menus and
@@ -1403,17 +1375,12 @@ function FilterPanel({
         onClick={() => setPinned(p => !p)}
         className="inline-flex items-center gap-2 focus:outline-none"
         style={{
-          padding: '9px 16px',
-          borderRadius: 11,
-          fontFamily: OUTFIT, fontSize: 13, fontWeight: 700,
-          color: show ? '#FFFFFF' : NEU.ink,
-          background: show ? '#1B3828' : NEU.surface,
-          boxShadow: show ? 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)' : NEU.outSm,
-          border: 'none', cursor: 'pointer',
+          ...TOOL_BTN,
+          ...(show ? { color: '#FFFFFF', background: '#1B3828' } : null),
           transition: `box-shadow 200ms ${EASE_LOCAL}`,
         }}
       >
-        <SlidersHorizontal size={14} strokeWidth={2.5} />
+        <SlidersHorizontal size={18} strokeWidth={2.1} aria-hidden />
         Filters
         {activeCount > 0 && (
           <span
@@ -1634,20 +1601,16 @@ function CommitteeFilter({
         title="Filter by allocated committee"
         className="inline-flex items-center gap-2 focus:outline-none"
         style={{
-          padding: '9px 16px', borderRadius: 999,
-          fontFamily: OUTFIT, fontSize: 12, fontWeight: 800, letterSpacing: '0.03em',
-          color: active || open ? '#FFFFFF' : NEU.ink,
-          background: active || open ? `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})` : NEU.surface,
-          boxShadow: active || open ? `0 4px 10px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 27%, transparent), ${NEU.outSm}` : NEU.outSm,
-          border: 'none', cursor: 'pointer',
+          ...TOOL_BTN, whiteSpace: 'normal',
+          ...(active || open ? { color: '#FFFFFF', background: '#1B3828' } : null),
           transition: `box-shadow 200ms ${EASE_LOCAL}`,
         }}
       >
         {current
           ? <LogoDisc src={current.logo} size={20} fallbackText={current.primary.slice(0, 3)} alt="" style={{ flexShrink: 0 }} />
-          : <Landmark size={14} strokeWidth={2.5} />}
+          : <Landmark size={18} strokeWidth={2.1} aria-hidden />}
         <span className="text-start [overflow-wrap:anywhere]" style={{ maxWidth: 150 }}>{label}</span>
-        <ChevronDown size={12} strokeWidth={2.6} style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 160ms' }} />
+        <ChevronDown size={16} strokeWidth={2.4} aria-hidden style={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 160ms' }} />
       </button>
       {open && pos && (
         <Portal>
@@ -1818,24 +1781,18 @@ function ApplicationsSearchPill({ value, onChange }: { value: string; onChange: 
 
   return (
     <div
-      className="flex items-center gap-2.5 w-full sm:w-[400px]"
+      className="flex items-center gap-2.5 w-full sm:w-auto sm:flex-[1_1_280px]"
       onClick={() => inputRef.current?.focus()}
       style={{
-        minHeight: 48, padding: '0 8px 0 6px', borderRadius: 999,
+        minHeight: 48, minWidth: 0, padding: '0 10px 0 16px', borderRadius: 14,
         backgroundColor: '#FFFFFF', cursor: 'text',
         boxShadow: focused
           ? '0 0 0 2px #1B3828, 0 2px 6px rgba(27,56,40,0.08), 0 22px 48px rgba(27,56,40,0.18)'
-          : '0 1px 0 rgba(27,56,40,0.08), 0 2px 6px rgba(27,56,40,0.08), 0 18px 40px -26px rgba(27,56,40,0.45)',
+          : CARD_SHADOW,
         transition: 'box-shadow 160ms ease',
       }}
     >
-      <span
-        aria-hidden
-        className="inline-flex items-center justify-center flex-shrink-0"
-        style={{ width: 36, height: 36, borderRadius: 999, backgroundColor: '#EEF3EC' }}
-      >
-        <Search size={18} strokeWidth={2.6} style={{ color: '#1B3828' }} />
-      </span>
+      <Search aria-hidden size={20} strokeWidth={2.2} style={{ color: NEU.ink, flexShrink: 0 }} />
       <input
         ref={inputRef}
         type="search"
@@ -1978,7 +1935,18 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
   // to say where it is instead of just freezing the bar's buttons.
   const [bulkRunning, setBulkRunning] = useState<{ done: number; total: number } | null>(null);
   const { draftNotices, pushDraftNotice, dismissDraftNotice } = useDraftNotices();
-  const { confirm, modal: confirmModal } = useConfirmModal();
+  const { confirm: confirmPopup, modal: confirmModal } = useConfirmModal();
+  // While somebody's pop-up is open, a question is asked in its own bar (AskHere), never in a
+  // second pop-up on top of it (.claude/rules/ui.md).
+  const [askHere, setAskHere] = useState<{ config: ConfirmModalConfig; resolve: (r: ConfirmModalResult) => void } | null>(null);
+  const reviewOpenRef = useRef(false);
+  const [delegationFrom, setDelegationFrom] = useState<{ societyId: string; appId: string; name: string } | null>(null);
+  const confirm = useCallback((config: ConfirmModalConfig): Promise<ConfirmModalResult> => (
+    reviewOpenRef.current ? new Promise(resolve => setAskHere({ config, resolve })) : confirmPopup(config)
+  ), [confirmPopup]);
+  const answerHere = useCallback((r: ConfirmModalResult) => {
+    setAskHere(cur => { cur?.resolve(r); return null; });
+  }, []);
   // This page never changes money (owner, 15 Nov 2026): Mark paid, Mark
   // unpaid and Remove waiver live only in Financials (mark_invoices_paid /
   // mark_invoices_unpaid / remove_fee_waiver).
@@ -2039,12 +2007,11 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
     // Team Applications has no Delegations view.
     () => (scope !== 'team' && searchParams.get('view') === 'delegations' ? 'delegations' : 'people'),
   );
-  const [delegationFocus, setDelegationFocus] = useState<string | null>(() => searchParams.get('delegation'));
+  const [delegationFocus] = useState<string | null>(() => searchParams.get('delegation'));
   // ── In-progress drafts. Its OWN state, fed by its OWN query, never merged
   // into `applications` — see the DraftRow comment block. Collapsed by default
   // so the submitted list stays the page's subject.
   const [drafts, setDrafts] = useState<DraftRow[]>([]);
-  const [draftsOpen, setDraftsOpen] = useState(false);
   /** Drafts as a VIEW, driven by the stat tile, rather than only as a
    *  collapsed panel at the bottom of the page. Mutually exclusive with the
    *  application list: switching to it hides the list entirely, the same way
@@ -2441,6 +2408,13 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
   // There is no draft counterpart any more — an in-progress application has no
   // openable detail view, so `reviewId` is the only dialog this trap serves.
   const openDialogId = reviewId;
+  useEffect(() => {
+    reviewOpenRef.current = !!reviewId;
+    // Closing or moving to another person answers an open question with "no".
+    return () => { answerHere({ confirmed: false, checked: false }); };
+  }, [reviewId, answerHere]);
+  const askHereRef = useRef(askHere);
+  useEffect(() => { askHereRef.current = askHere; }, [askHere]);
   // Background scroll lock now comes from the shared hook (src/hooks/useScrollLock.ts),
   // which is the same technique this effect used to hand-roll — plus scrollbar-gutter
   // compensation and reference counting so a stacked dialog can't release this one.
@@ -2460,6 +2434,7 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
+        if (askHereRef.current) { answerHere({ confirmed: false, checked: false }); return; }
         setReviewId(null);
         setRejectingId(null);
         setRejectNote('');
@@ -2488,7 +2463,7 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
       document.removeEventListener('keydown', onKey, true);
       prevFocus?.focus?.();
     };
-  }, [openDialogId]);
+  }, [openDialogId, answerHere]);
 
   // ?app=<id> follows the open pop-up; an id that matches no application is
   // dropped from the address bar once the list has loaded.
@@ -3005,212 +2980,95 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
     const big = variant === 'big';
 
     if (!isRejecting) {
-      return big ? (
-        <button
+      return (
+        <CrispButton
+          tone="line"
+          size={big ? 44 : 48}
           onClick={() => setRejectingId(app.id)}
           disabled={disabledNow}
-          className="inline-flex items-center justify-center gap-2 w-full focus:outline-none"
-          style={{
-            // 10px side padding, not 18: in the row layout this button is one
-            // fifth-pair of a 295px pane on a 375px phone (~112px), and 18px
-            // would push "REJECT" past its own edge. Full-width in the stacked
-            // layout, where the label is centred and the padding is invisible.
-            minHeight: 44, padding: '13px 10px', borderRadius: 14,
-            fontFamily: OUTFIT, fontSize: 13, fontWeight: 900,
-            color: '#8B2020', backgroundColor: 'rgba(139,32,32,0.09)', border: '1.5px solid rgba(139,32,32,0.3)',
-            cursor: 'pointer', transition: `background-color 160ms ${EASE_LOCAL}`, ...busyStyle,
-          }}
-          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(139,32,32,0.16)'; }}
-          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(139,32,32,0.09)'; }}
+          className={big ? 'w-full' : ''}
+          style={{ ...REJECT_LOOK, ...(big ? { padding: '0 10px' } : null), ...busyStyle }}
         >
-          <X size={16} strokeWidth={2.8} />
+          <X size={18} strokeWidth={2.6} aria-hidden />
           Reject
-        </button>
-      ) : (
-        <button
-          onClick={() => setRejectingId(app.id)}
-          disabled={disabledNow}
-          className="inline-flex items-center gap-1.5 rounded-lg py-1.5 px-4 text-xs font-bold focus:outline-none transition-colors"
-          style={{ backgroundColor: 'rgba(139,32,32,0.08)', color: '#8B2020', border: '1px solid rgba(139,32,32,0.2)', fontFamily: "var(--font-brand), sans-serif", ...busyStyle }}
-        >
-          <X size={13} />
-          Reject
-        </button>
+        </CrispButton>
       );
     }
 
-    const noteField = (
-      <textarea
-        value={rejectNote}
-        onChange={e => setRejectNote(e.target.value)}
-        disabled={disabledNow}
-        rows={2}
-        placeholder={roleConfig?.allow_resubmission ? 'What should they fix before resubmitting?' : 'Optional note to delegate...'}
-        className={`${big ? 'w-full' : 'flex-1'} rounded-lg px-3 py-2 text-xs outline-none resize-none`}
-        style={{ border: '1px solid #DDD4C0', color: '#1C1410', backgroundColor: '#FAF8F3', fontFamily: "var(--font-brand), sans-serif", ...busyStyle }}
-      />
-    );
-    const confirmBtn = (
-      <button
-        onClick={() => handleReject(app.id)}
-        disabled={disabledNow}
-        className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-1.5 px-3 text-xs font-bold focus:outline-none${big ? ' flex-1' : ''}`}
-        style={{ backgroundColor: 'rgba(139,32,32,0.1)', color: '#8B2020', border: '1px solid rgba(139,32,32,0.2)', fontFamily: "var(--font-brand), sans-serif", ...busyStyle }}
-      >
-        <Check size={13} />
-        Confirm
-      </button>
-    );
-    const cancelBtn = (
-      <button
-        onClick={() => { setRejectingId(null); setRejectNote(''); }}
-        className={`gv-lift rounded-lg py-1.5 px-3 text-xs font-bold focus:outline-none${big ? ' flex-1' : ''}`}
-        style={{ border: '1px solid #DDD4C0', color: '#9A8A78', backgroundColor: 'transparent', fontFamily: "var(--font-brand), sans-serif" }}
-      >
-        Cancel
-      </button>
-    );
-
+    // Asked in place: what they will read, then Reject. The note is optional.
     return (
-      // The big variant lives inside a narrow fixed-width rail, so it stacks
-      // (and carries no minWidth that would overflow and get clipped).
-      <div className={`flex flex-col gap-2${big ? ' w-full' : ' flex-1'}`} style={{ minWidth: big ? 0 : 260 }}>
+      <div className="flex flex-col gap-2.5 w-full" style={{ minWidth: 0 }} data-no-row-open>
         {releasesSpot && (
-          <p className="text-[11px]" style={{ color: '#B8844A', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.5 }}>
-            Their payment used a delegation-purchased spot. Rejecting will release that spot back to the delegation as open.
+          <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 13.5, lineHeight: 1.45, color: '#8A4B00' }}>
+            Their payment used a delegation-purchased place. Rejecting gives that place back to the delegation.
           </p>
         )}
-        {big ? (
-          <>
-            {noteField}
-            <div className="flex items-center gap-2">
-              {confirmBtn}
-              {cancelBtn}
-            </div>
-          </>
-        ) : (
-          <div className="flex items-start gap-2">
-            {noteField}
-            {confirmBtn}
-            {cancelBtn}
-          </div>
-        )}
+        <textarea
+          autoFocus
+          value={rejectNote}
+          onChange={e => setRejectNote(e.target.value)}
+          disabled={disabledNow}
+          rows={2}
+          aria-label="Note to them"
+          placeholder={roleConfig?.allow_resubmission ? 'What should they fix before resubmitting?' : 'A note to them, if you like'}
+          className="w-full outline-none resize-none focus:ring-2 focus:ring-[#1B3828]"
+          style={{ border: 'none', boxShadow: 'inset 0 0 0 1px rgba(28,20,16,0.22)', borderRadius: 12, padding: '10px 12px', color: '#1C1410', background: '#FFFFFF', fontFamily: OUTFIT, fontSize: 15, lineHeight: 1.45, ...busyStyle }}
+        />
+        <div className="flex items-center justify-end gap-2">
+          <CrispButton tone="line" onClick={() => { setRejectingId(null); setRejectNote(''); }}>Cancel</CrispButton>
+          <CrispButton tone="forest" onClick={() => handleReject(app.id)} disabled={disabledNow} style={{ background: '#8E1F1F', ...busyStyle }}>Reject</CrispButton>
+        </div>
       </div>
     );
   }
 
-  /** Large ACCEPT + REJECT pair shown while an application is still undecided
-   *  (#5). Wired to the EXISTING handleAccept / reject flow (which set
-   *  decided_by / decided_at) — no new DB logic. Once decided, callers fall
-   *  back to their compact controls.
-   *
-   *  Two layouts, same controls and same guards:
-   *    · 'stack' — the original full-width column. Used by the review dialog's
-   *      footer, which is a narrow rail.
-   *    · 'row'   — the row card's MIDDLE pane. ACCEPT and REJECT are the only
-   *      two decisions available before acceptance, so they take the pane the
-   *      preferences would otherwise occupy (2fr each), with a much smaller
-   *      grey REVIEW at 1fr — one fifth of the width, the same full height —
-   *      opening the SAME review drawer (setReviewId), not a second one.
-   *  While the reject flow is expanded, the pane belongs entirely to it in
-   *  both layouts: ACCEPT (and REVIEW) step aside so the note field and its
-   *  CONFIRM/CANCEL are unambiguous. */
-  function renderBigDecisionControls(app: Application, locked: boolean, layout: 'stack' | 'row' = 'stack') {
+  /** Accept and Reject while an application waits for an answer. In the row a quiet Review sits
+   *  beside them and opens the same pop-up the card does. A role swap or the reject note takes
+   *  the whole space while it is asked. Same handlers and guards everywhere. */
+  function renderBigDecisionControls(app: Application, locked: boolean, layout: 'dialog' | 'row' = 'dialog') {
     const rowBusy = busyIds.has(app.id);
     const blocked = isAcceptBlockedByFee(app);
-    const isRejecting = rejectingId === app.id;
-    const busyStyle: React.CSSProperties = rowBusy ? { opacity: 0.5, pointerEvents: 'none' } : {};
+    // The open pop-up asks; the row behind it stays as it was.
+    const behind = layout === 'row' && reviewId === app.id;
+    const isRejecting = rejectingId === app.id && !behind;
     const lockStyle: React.CSSProperties = locked ? { opacity: 0.45, pointerEvents: 'none' } : {};
     const row = layout === 'row';
 
+    const swapPanel = behind ? null : renderRoleSwap(app);
+    if (swapPanel) return <div className="flex w-full" style={{ minWidth: 0, ...lockStyle }}>{swapPanel}</div>;
+    if (isRejecting) return <div className="flex w-full" style={{ minWidth: 0, ...lockStyle }}>{renderRejectControls(app, locked, 'big')}</div>;
+
     const payBatch = acceptPayBatch(app);
-    const acceptBtn = (
-      <button
-        onClick={() => {
-          if (payBatch) { setAcceptPay({ appId: app.id, batchId: payBatch, accepted: false }); return; }
-          if (scope === 'team') openTeamAccept(app); else void openRoleSwap(app.id);
-        }}
-        disabled={rowBusy || (blocked && !payBatch) || locked || (scope === 'team' && !teamDecisions.canAccept)}
-        title={blocked && !payBatch ? ACCEPT_BLOCKED_MESSAGE : undefined}
-        className="inline-flex items-center justify-center gap-2 w-full focus:outline-none"
-        style={{
-          // See the REJECT twin below for why this is 10px and not 18px.
-          // minHeight 44 is the touch floor for a primary action; in the row
-          // layout it stretches to MID_BLOCK_H, in the stacked layout 13px
-          // padding around a 16px glyph would otherwise land at 42.
-          minHeight: 44, padding: '13px 10px', borderRadius: 14,
-          fontFamily: OUTFIT, fontSize: 13, fontWeight: 900,
-          color: '#FFFFFF', background: `linear-gradient(135deg, ${NEU_GRADIENTS.green[0]}, ${NEU_GRADIENTS.green[1]})`,
-          boxShadow: `0 4px 12px -2px color-mix(in srgb, ${NEU_GRADIENTS.green[0]} 40%, transparent), inset 0 1px 0 rgba(255,255,255,0.22)`, border: 'none',
-          cursor: blocked && !payBatch ? 'not-allowed' : 'pointer',
-          opacity: blocked && !payBatch ? 0.5 : 1,
-          ...busyStyle,
-        }}
-      >
-        <Check size={16} strokeWidth={3} />
-        {payBatch ? 'Accept payment' : 'Accept'}
-      </button>
-    );
-
-    const swapPanel = renderRoleSwap(app);
-    if (swapPanel) {
-      return (
-        <div className="flex w-full" style={{ minWidth: 0, minHeight: row ? MID_BLOCK_H : undefined, ...lockStyle }}>
-          {swapPanel}
-        </div>
-      );
-    }
-
-    if (!row) {
-      return (
-        <div className="flex flex-col gap-2.5 w-full" style={{ minWidth: 0, ...lockStyle }}>
-          {!isRejecting && acceptBtn}
-          {renderRejectControls(app, locked, 'big')}
-        </div>
-      );
-    }
-
-    if (isRejecting) {
-      return (
-        <div className="flex w-full" style={{ minWidth: 0, minHeight: MID_BLOCK_H, ...lockStyle }}>
-          {renderRejectControls(app, locked, 'big')}
-        </div>
-      );
-    }
-
+    const size = row ? 44 : 52;
+    const tight: React.CSSProperties = row ? { padding: '0 10px' } : {};
+    const busyStyle: React.CSSProperties = rowBusy ? { opacity: 0.5, pointerEvents: 'none' } : {};
     return (
-      // items-stretch (flex default) is what makes all three the SAME height:
-      // each child is a flex box of its own, and each button inside is w-full
-      // and stretches to the pane's minHeight. 2fr / 2fr / 1fr = the REVIEW
-      // button at one fifth of the row.
-      <div className="flex gap-2 w-full" style={{ minWidth: 0, minHeight: MID_BLOCK_H, ...lockStyle }}>
-        <div className="flex" style={{ flex: 2, minWidth: 0 }}>{acceptBtn}</div>
-        <div className="flex" style={{ flex: 2, minWidth: 0 }}>{renderRejectControls(app, locked, 'big')}</div>
-        <div className="flex" style={{ flex: 1, minWidth: 0 }}>
-          <button
-            onClick={() => setReviewId(app.id)}
-            title="Open the full application"
-            aria-label="Review this application"
-            className="inline-flex flex-col items-center justify-center gap-1 w-full focus:outline-none"
-            style={{
-              padding: '13px 8px', borderRadius: 14,
-              // Grey, deliberately quiet against the two decisions — but
-              // NEU.inkSoft (6.8:1 on NEU.surface), never NEU.muted, which is
-              // decoration-only at 3.15:1.
-              fontFamily: OUTFIT, fontSize: 13, fontWeight: 800,
-              color: NEU.inkSoft, backgroundColor: NEU.surface, boxShadow: NEU.outSm,
-              border: 'none', cursor: 'pointer', transition: `box-shadow 200ms ${EASE_LOCAL}`,
-              ...busyStyle,
+      <div className="flex items-center gap-2 w-full" style={{ minWidth: 0, ...lockStyle }}>
+        <span className="flex" style={{ flex: row ? '1 1 0' : '1.6 1 0', minWidth: 0 }} title={blocked && !payBatch ? ACCEPT_BLOCKED_MESSAGE : undefined}>
+          <CrispButton
+            tone="forest"
+            size={size}
+            onClick={() => {
+              if (payBatch) { setAcceptPay({ appId: app.id, batchId: payBatch, accepted: false }); return; }
+              if (scope === 'team') openTeamAccept(app); else void openRoleSwap(app.id);
             }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSmHover; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSm; }}
+            disabled={rowBusy || (blocked && !payBatch) || locked || (scope === 'team' && !teamDecisions.canAccept)}
+            className="w-full"
+            style={{ ...tight, ...busyStyle }}
           >
-            <Eye size={16} strokeWidth={2.5} />
-            {/* Below 640px one fifth of a 375px card is ~65px — too narrow for
-                the word. The glyph carries it there; title/aria-label always do. */}
-            <span className="hidden sm:inline">Review</span>
-          </button>
-        </div>
+            {!payBatch && <Check size={18} strokeWidth={2.6} aria-hidden />}
+            {payBatch ? 'Accept payment' : 'Accept'}
+          </CrispButton>
+        </span>
+        <span className="flex" style={{ flex: '1 1 0', minWidth: 0 }}>
+          <CrispButton tone="line" size={size} onClick={() => setRejectingId(app.id)} disabled={rowBusy || locked} className="w-full" style={{ ...REJECT_LOOK, ...tight, ...busyStyle }}>
+            <X size={18} strokeWidth={2.6} aria-hidden />
+            Reject
+          </CrispButton>
+        </span>
+        {row && (
+          <CrispButton tone="line" size={size} onClick={() => setReviewId(app.id)} ariaLabel="Review this application" style={{ padding: '0 13px' }}>Review</CrispButton>
+        )}
       </div>
     );
   }
@@ -4180,32 +4038,46 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
   // Each tile's hint (prompt 12), worded to match exactly how it counts above.
   // Not sent (prompt 8's Not paid, renamed in prompt 12): shown while there is one, or while it is open.
   const showNotSent = notPaid.length > 0 || notPaidView;
-  const statItems: { label: string; value: number | string; emoji: string; icon: typeof Inbox; gradient: [string, string]; active: boolean; onClick: () => void; hint: string }[] = [
-    { label: 'Total',      value: stats.total,     emoji: 'Card index',          icon: Users,          gradient: NEU_GRADIENTS.forest, active: totalTileActive,           onClick: clearToDefault,
+  const tiles: NumberCard[] = [
+    { key: 'all', label: 'Total', value: stats.total, icon: 'folder', bg: '#D3E1F3', ink: '#1F4C80', active: totalTileActive && !otherView, onClick: clearToDefault,
       hint: 'Everyone who sent an application for these roles. People who withdrew or are not attending are left out.' },
-    { label: 'Accepted',   value: stats.accepted,  emoji: 'Check mark button',   icon: Check,          gradient: NEU_GRADIENTS.green,  active: statusGroupTileActive(ACCEPTED_GROUP),  onClick: () => toggleStatusGroupTile(ACCEPTED_GROUP),
+    { key: 'accepted', label: 'Accepted', value: stats.accepted, icon: 'seal', bg: '#D3EBD7', ink: '#1E5A34', active: statusGroupTileActive(ACCEPTED_GROUP) && !otherView, onClick: () => toggleStatusGroupTile(ACCEPTED_GROUP),
       hint: 'People you accepted, including those placed in a committee or checked in.' },
-    { label: 'Allocated', value: stats.assigned,  emoji: 'Round pushpin',       icon: BadgeCheck,     gradient: NEU_GRADIENTS.gold,   active: statusGroupTileActive(ALLOCATED_GROUP), onClick: () => toggleStatusGroupTile(ALLOCATED_GROUP),
+    { key: 'allocated', label: 'Allocated', value: stats.assigned, icon: 'pin', bg: '#DCDAF6', ink: '#3F3A93', active: statusGroupTileActive(ALLOCATED_GROUP) && !otherView, onClick: () => toggleStatusGroupTile(ALLOCATED_GROUP),
       hint: scope === 'team' ? 'Chairs placed on a committee, including those checked in.' : 'Accepted people who have a committee and a country, including those checked in.' },
-    { label: 'Paid',       value: stats.paid,      emoji: 'Money bag',           icon: CircleCheck,    gradient: NEU_GRADIENTS.green,  active: paymentTileActive('paid'),      onClick: () => togglePaymentTile('paid'),
-      hint: 'People whose own fee is fully paid.' },
-    { label: 'Unpaid',     value: stats.unpaid,    emoji: 'Hourglass not done',  icon: Clock,          gradient: NEU_GRADIENTS.amber,  active: paymentTileActive('unpaid'),    onClick: () => togglePaymentTile('unpaid'),
-      hint: 'People who still owe part of their own fee, including those whose proof of payment waits for your review.' },
-    { label: 'Checked in', value: stats.checkedIn, emoji: 'Busts in silhouette', icon: UserRoundCheck, gradient: NEU_GRADIENTS.sage,   active: statusTileActive('checked-in'), onClick: () => toggleStatusTile('checked-in'),
+    { key: 'unpaid', label: 'Unpaid', value: stats.unpaid, icon: 'receipt', bg: '#F9D4DC', ink: '#962042', active: paymentTileActive('unpaid') && !otherView, onClick: () => togglePaymentTile('unpaid'),
+      hint: 'People who still owe part of their own fee, including those whose proof of payment waits for your review. Everyone who paid is under Filters.' },
+    { key: 'checked-in', label: 'Checked in', value: stats.checkedIn, icon: 'badges', bg: '#CCE8EC', ink: '#145A68', active: statusTileActive('checked-in') && !otherView, onClick: () => toggleStatusTile('checked-in'),
       hint: 'People marked as arrived at the conference.' },
+    { key: 'drafts', label: 'Drafts', value: drafts.length, icon: 'clipboard', bg: '#E3E1DC', ink: '#4A453F', small: true, active: draftsView, onClick: () => { clearSelection(); setNotPaidView(false); setDraftsView(v => !v); },
+      hint: 'People who started an application and have not sent it yet. You see who, never what they wrote. They are not in your totals.' },
+    ...(showNotSent ? [{ key: 'not-sent', label: 'Not sent', value: notPaid.length, icon: 'hourglass' as const, bg: '#F3E3C4', ink: '#6B4A0E', small: true, active: notPaidView, onClick: () => { clearSelection(); setDraftsView(false); setNotPaidView(v => !v); },
+      hint: 'People who applied but have not paid yet, so their application has not reached you. They get reminders to pay.' }] : []),
   ];
-  const tileHint = (label: string, text: string) => (
-    <span className="absolute" style={{ top: 8, right: 8, zIndex: 1 }}>
-      <InfoHint text={text} label={`About ${label}`} />
-    </span>
+  const draftCards: DraftCard[] = drafts.map(d => {
+    const cooldownMs = d.last_reminder_at ? new Date(d.last_reminder_at).getTime() + 72 * 3600_000 - Date.now() : 0;
+    return {
+      id: d.id, user_id: d.user_id, name: d.display_name, email: d.email, avatarUrl: d.avatar_url,
+      countryCode: resolveRealCountryCode(d.nationality), nationality: d.nationality ? countryShortName(d.nationality) : null, role: roleLabel(d.role),
+      societyId: d.society_id, societyName: d.society_name, edited: formatDayMonth(d.updated_at), editedFull: formatDateTime(d.updated_at),
+      sent: d.reminders_sent, optOut: d.reminder_opt_out, waitHours: cooldownMs > 0 ? Math.ceil(cooldownMs / 3600_000) : 0, sending: remindingId === d.id,
+    };
+  });
+  const switcher = scope === 'team' ? null : (
+    <PeopleDelegationsSwitch
+      view={listView}
+      onChange={v => { clearSelection(); if (v === 'delegations') { setDraftsView(false); setNotPaidView(false); } setListView(v); }}
+      applications={applications}
+    />
   );
 
   return (
     <div className={scope === 'team' ? '' : 'gv-page'}>
       {/* Header */}
+      <style>{TOOLS_CSS}</style>
       <div className="gv-title">
         {title ?? <h1>Applications</h1>}
-        <div className="flex items-center gap-2.5 flex-wrap">
+        <div className="apTools flex items-center gap-2 sm:gap-2.5 flex-wrap basis-full md:basis-0 md:flex-1 min-w-0 md:ms-4">
           {/* Quick-filter search (#2): first in the toolbar, at the top again.
               Debounced, case-insensitive, matches any applicant detail. */}
           <ApplicationsSearchPill value={searchInput} onChange={setSearchInput} />
@@ -4227,16 +4099,12 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
             onClick={() => { void handleExportExcel(); }}
             disabled={exportBusy || loading}
             aria-busy={exportBusy || loading || undefined}
-            className="inline-flex items-center gap-2 focus:outline-none"
-            style={{
-              padding: '9px 16px', borderRadius: 999,
-              fontFamily: OUTFIT, fontSize: 12, fontWeight: 800,
-              color: NEU.ink, backgroundColor: NEU.surface, boxShadow: NEU.outSm, border: 'none', cursor: exportBusy || loading ? 'default' : 'pointer',
-              opacity: exportBusy || loading ? 0.7 : 1,
-            }}
+            aria-label="Export Excel"
+            className="inline-flex items-center justify-center gap-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
+            style={{ ...TOOL_BTN, cursor: exportBusy || loading ? 'default' : 'pointer', opacity: exportBusy || loading ? 0.7 : 1 }}
           >
-            <Download size={14} strokeWidth={2.5} />
-            {exportBusy ? 'Exporting...' : loading ? 'Loading...' : 'Export Excel'}
+            <Download size={18} strokeWidth={2.1} aria-hidden />
+            <span className="hidden sm:inline">{exportBusy ? 'Exporting' : loading ? 'Loading' : 'Excel'}</span>
           </button>
         </div>
       </div>
@@ -4267,64 +4135,9 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
         }}
       />
 
-      {/* Team Applications has no Delegations view. */}
-      {scope !== 'team' && (
-      <PeopleDelegationsSwitch
-        view={listView}
-        onChange={v => { clearSelection(); if (v === 'delegations') { setDraftsView(false); setNotPaidView(false); } setListView(v); }}
-        applications={applications}
-      />
-      )}
-
-      {/* Stat tiles, plus Drafts.
-          Drafts used to live in a collapsed panel further down the page, which
-          is the wrong place for the only group of people here who have not
-          finished applying — they are the most recoverable and the easiest to
-          forget. It now sits in the same row and switches the list the same
-          way the other tiles do.
-          A 20-column grid rather than 7 equal ones: the six counts take three
-          columns each and Drafts takes two, so it reads as a smaller, separate
-          thing without the other tiles having to shrink much to make room. */}
-      {listView === 'people' && (
-      <div className={`grid grid-cols-2 sm:grid-cols-3 ${showNotSent ? 'lg:grid-cols-[repeat(24,minmax(0,1fr))]' : 'lg:grid-cols-[repeat(20,minmax(0,1fr))]'} gap-3 mb-6 min-w-0`}>
-        {statItems.map(s => (
-          <div key={s.label} className="relative min-w-0 lg:col-span-3">
-            {/* Only the open tile is outlined (prompt 12): none of these while Drafts or Not sent is open. */}
-            <NeuStatTile emoji={s.emoji} icon={s.icon} gradient={s.gradient} value={s.value} label={s.label} compact onClick={s.onClick} active={s.active && !otherView} style={{ overflow: 'hidden' }} />
-            {tileHint(s.label, s.hint)}
-          </div>
-        ))}
-        <div className={`relative min-w-0 ${showNotSent ? 'lg:col-span-3' : 'lg:col-span-2'}`}>
-          <NeuStatTile
-            emoji="Memo"
-            icon={PencilLine}
-            gradient={NEU_GRADIENTS.amber}
-            value={drafts.length}
-            label="Drafts"
-            compact
-            onClick={() => { setNotPaidView(false); setDraftsView(v => !v); }}
-            active={draftsView}
-            style={{ overflow: 'hidden' }}
-          />
-          {tileHint('Drafts', 'People who started an application and have not sent it yet.')}
-        </div>
-        {showNotSent && (
-          <div className="relative min-w-0 lg:col-span-3">
-            <NeuStatTile
-              icon={Hourglass}
-              gradient={NEU_GRADIENTS.amber}
-              value={notPaid.length}
-              label="Not sent"
-              compact
-              onClick={() => { setDraftsView(false); setNotPaidView(v => !v); }}
-              active={notPaidView}
-              style={{ overflow: 'hidden' }}
-            />
-            {tileHint('Not sent', 'People who applied but have not paid yet, so their application has not reached you. They get reminders to pay.')}
-          </div>
-        )}
-      </div>
-      )}
+      {/* The numbers, each one a filter. Drafts and Not sent are smaller: those people have not
+          reached the organiser yet (Peter, 29 Dec 2026; no Waiting or Paid card). */}
+      {listView === 'people' && <NumberCards items={tiles} />}
 
       {/* Accept payment (prompt 12): Things to do on this application's one proof. */}
       {acceptPay && conference && (
@@ -4344,17 +4157,6 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
         </>
       )}
 
-      {/* Not sent (prompt 8, renamed in prompt 12): Pay when they apply applications that are not sent yet. */}
-      {listView === 'people' && notPaidView && !loading && (
-        <NotPaidView
-          rows={notPaid}
-          money={money}
-          livePays={livePays}
-          roleLabel={roleLabel}
-          onChanged={() => { void loadApplications({ silent: true }); }}
-        />
-      )}
-
       {/* Delegations: the table with seat meters and the delegation pop-up (delegations/DelegationsTab.tsx). */}
       {listView === 'delegations' && !loading && (
         <DelegationsTab
@@ -4362,6 +4164,7 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
           applications={applications}
           drafts={drafts}
           search={search}
+          switcher={switcher}
           focusId={delegationFocus}
           onChanged={() => { void loadApplications({ silent: true }); }}
         />
@@ -4373,10 +4176,51 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
           (not a user-applied filter), so they're left out of this count too. */}
       {scope !== 'team' && listView === 'people' && !otherView && conference && <TeamApplicantsLine count={jobExtras.teamCount} slug={conference.slug} />}
 
-      {listView === 'people' && !otherView && !loading && filtered.length < defaultScopeCount && (
-        <p className="mb-3" style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: NEU.muted }}>
-          Showing {filtered.length} of {defaultScopeCount}, filters active
-        </p>
+      {/* Select all on the left, People or Delegations on the right (Peter, 29 Dec 2026). */}
+      {listView === 'people' && !loading && (switcher || (!otherView && filtered.length > 0)) && (
+        <div className="flex items-center justify-between gap-x-3 gap-y-2 flex-wrap" style={{ minHeight: 48, marginBottom: 10 }}>
+          {draftsView ? (
+            <span className="inline-flex items-center" style={{ gap: 12, fontFamily: OUTFIT, fontSize: 20, fontWeight: 800, letterSpacing: '-0.025em', color: NEU.ink }}>
+              <span className="hidden sm:inline-flex"><GavelIcon name="envelope" size={54} style={{ margin: '-8px -4px -8px 0' }} /></span>
+              {(() => { const n = draftCards.filter(canRemind).length; return n === 0 ? 'Nobody to remind now' : <span>{n} <span className="hidden sm:inline">{n === 1 ? 'draft ' : 'drafts '}</span>to remind</span>; })()}
+            </span>
+          ) : notPaidView || filtered.length === 0 ? <span /> : (
+            <span className="inline-flex items-center gap-3 ps-3.5 sm:ps-5">
+              <SelectBox
+                checked={allVisibleSelected}
+                indeterminate={!allVisibleSelected && selectedApps.length > 0}
+                title={allVisibleSelected ? 'Deselect all' : 'Select all'}
+                onClick={() => setSelectedIds(prev => {
+                  const next = new Set(prev);
+                  if (allVisibleSelected) filtered.forEach(a => next.delete(a.id));
+                  else filtered.forEach(a => next.add(a.id));
+                  return next;
+                })}
+              />
+              <span style={{ fontFamily: OUTFIT, fontSize: 15, fontWeight: 700, color: NEU.ink, fontVariantNumeric: 'tabular-nums' }}>
+                {selectedApps.length > 0 ? `${selectedApps.length} chosen` : <><span className="hidden sm:inline">Select all</span><span className="sm:hidden">All</span>{` (${filtered.length})`}</>}
+                {filtered.length < defaultScopeCount && <span style={{ fontWeight: 500, color: '#5C5048' }}>{` of ${defaultScopeCount}, filtered`}</span>}
+              </span>
+            </span>
+          )}
+          {switcher}
+        </div>
+      )}
+
+      {/* Not sent (prompt 8, renamed in prompt 12): Pay when they apply applications that are not sent yet. */}
+      {listView === 'people' && notPaidView && !loading && (
+        <NotPaidView
+          rows={notPaid}
+          money={money}
+          livePays={livePays}
+          roleLabel={roleLabel}
+          onChanged={() => { void loadApplications({ silent: true }); }}
+        />
+      )}
+
+      {/* Drafts: who is still writing, never what. */}
+      {listView === 'people' && draftsView && !loading && (
+        <DraftsGrid drafts={draftCards} onRemind={id => { const d = drafts.find(x => x.id === id); if (d) void handleSendDraftReminder(d); }} />
       )}
 
       {/* Loading */}
@@ -4419,43 +4263,14 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
         );
       })()}
 
-      {/* Select-all bar */}
-      {listView === 'people' && !otherView && !loading && filtered.length > 0 && (
-        <div className="flex items-center gap-2.5 mb-3 px-1">
-          <SelectBox
-            checked={allVisibleSelected}
-            indeterminate={!allVisibleSelected && selectedApps.length > 0}
-            title={allVisibleSelected ? 'Deselect all' : 'Select all'}
-            onClick={() => setSelectedIds(prev => {
-              const next = new Set(prev);
-              if (allVisibleSelected) filtered.forEach(a => next.delete(a.id));
-              else filtered.forEach(a => next.add(a.id));
-              return next;
-            })}
-          />
-          <span style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: NEU.muted, fontVariantNumeric: 'tabular-nums' }}>
-            {selectedApps.length > 0 ? `${selectedApps.length} selected` : `Select all (${filtered.length})`}
-          </span>
-        </div>
-      )}
-
       {/* Application list */}
       {listView === 'people' && !otherView && !loading && filtered.length > 0 && (
-        <div className="flex flex-col gap-3" style={{ paddingBottom: selectedApps.length > 0 ? BULK_BAR_CLEARANCE : 0 }}>
+        <div className={`apList flex flex-col${scope === 'team' ? ' team' : ''}`} style={{ gap: 10, paddingBottom: selectedApps.length > 0 ? BULK_BAR_CLEARANCE : 0 }}>
           {/* The whole card is the preview affordance (#1) — the separate
               PREVIEW button is gone, so it can never be clipped by the card's
               own overflow again. A tint on hover and an inset ring on
               keyboard focus make it read as clickable in both modalities. */}
-          <style>{`
-            .appRowOpen { cursor: pointer; outline: none; transition: background-color 180ms ${EASE_LOCAL}; }
-            .appRowOpen:hover { background-color: rgba(27,56,40,0.022); }
-            .appRowOpen:focus-visible { box-shadow: inset 0 0 0 2.5px ${NEU.forest}; background-color: rgba(27,56,40,0.03); }
-            .appDelegTag { transition: background-color 160ms ${EASE_LOCAL}; }
-            .appDelegTag:hover { background-color: rgba(27,56,40,0.05) !important; }
-            .appDelegTag:focus-visible { box-shadow: 0 0 0 2.5px ${NEU.forest}; }
-            @keyframes gvSpin { to { transform: rotate(360deg); } }
-            @media (prefers-reduced-motion: reduce) { @keyframes gvSpin { to { transform: none; } } }
-          `}</style>
+          <style>{ROW_CSS}</style>
           {filtered.map(app => {
             const name = app.profiles?.display_name ?? app.invited_name ?? 'Unknown';
             const email = app.profiles?.email ?? app.invited_email ?? '';
@@ -4502,30 +4317,10 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
             // Team Applications: an accepted chair with no committee gets Seat (the pop-up's seat step).
             const teamSeatable = scope === 'team' && isChair && app.status === 'accepted' && !app.assigned_committee_id;
             const seatButton = teamSeatable ? (
-              <button
-                type="button"
-                onClick={() => teamDecisions.openFor(app.id, 'seat')}
-                disabled={rowBusy || !teamDecisions.canAccept}
-                className="inline-flex items-center justify-center gap-2 w-full focus:outline-none"
-                style={{
-                  minHeight: 44, padding: '13px 10px', borderRadius: 12,
-                  fontFamily: OUTFIT, fontSize: 14, fontWeight: 700,
-                  color: '#FFFFFF', background: '#1B3828',
-                  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)', border: 'none',
-                  cursor: teamDecisions.canAccept ? 'pointer' : 'not-allowed', opacity: teamDecisions.canAccept ? 1 : 0.5,
-                }}
-              >
-                <Gavel size={16} strokeWidth={2.5} aria-hidden />
-                Allocation
-              </button>
+              <CrispButton onClick={() => teamDecisions.openFor(app.id, 'seat')} disabled={rowBusy || !teamDecisions.canAccept} style={{ padding: '0 14px' }}>Allocate</CrispButton>
             ) : null;
             const isInvitedChair = isChair && app.fee_waiver_source === 'chair_invite';
             const showPayControl = roleChargesFee(app.role) && (app.status === 'accepted' || app.status === 'assigned' || app.status === 'submitted' || app.status === 'checked-in');
-
-            // A state line: icon plus a plain word, no pill (CLAUDE.md §8).
-            const chip = (color: string): React.CSSProperties => ({
-              fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color, whiteSpace: 'nowrap',
-            });
 
             // Anything that is itself interactive keeps its own behaviour and
             // must NOT also open the preview. Checked by ancestry rather than
@@ -4538,704 +4333,236 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
               setReviewId(app.id);
             };
 
-            return (
-              <NeuCard
-                key={app.id}
-                hover
-                style={{ padding: 0, overflow: 'hidden', position: 'relative', outline: selected ? `2px solid ${NEU.forest}` : 'none', outlineOffset: -2 }}
-              >
-                <div
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Open ${name}'s application`}
-                  onClick={openPreviewFromRow}
-                  onKeyDown={e => {
-                    if (e.target !== e.currentTarget) return;
-                    if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
-                      e.preventDefault();
-                      setReviewId(app.id);
-                    }
-                  }}
-                  className="appRowOpen flex flex-col lg:flex-row lg:items-stretch"
+            const roleCfg = roleConfigs.find(rc => rc.role === app.role);
+            const committeeName = committeeDisplay(app.assigned_committee);
+            const noteCount = noteCounts.get(app.id) ?? 0;
+            const importer = leaderImports.get(app.id);
+            const small: React.CSSProperties = { fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 500, color: '#5C5048', lineHeight: 1.35 };
+
+            // The delegation in its own column; it opens the delegation. Nobody's box is drawn for
+            // somebody on their own (Peter, 29 Dec 2026), except an expected size they asked for.
+            const delegationCell = scope === 'team' ? null : app.societies?.name ? (() => {
+              const d = app.society_id ? delegationSummaries.get(app.society_id) : undefined;
+              const rd: RowDelegationProps = {
+                name: app.societies.name,
+                logoUrl: app.societies.logo_url,
+                city: app.societies.city,
+                countryCode: app.societies.country_code,
+                members: d?.members ?? null,
+                expected: d?.expected ?? null,
+                lead: d?.lead ?? null,
+                leadRole: d?.leadRole ?? null,
+                leads: !!d?.leadAppIds.includes(app.id),
+                pledge: app.pledge_type === 'delegation' ? { spots: app.spots_pledged ?? 0, received: !!app.pledge_confirmed_at } : null,
+              };
+              return app.society_id ? (
+                <DelegationPopupLink
+                  societyId={app.society_id}
+                  tab="people"
+                  title={`Open the ${app.societies.name} delegation\n${rowDelegationTitle(rd)}`}
+                  className="apDeleg no-underline hover:no-underline"
+                  style={ROW_DELEGATION_BOX}
+                  onChanged={() => { void loadApplications({ silent: true }); }}
                 >
+                  <RowDelegation {...rd} opens />
+                </DelegationPopupLink>
+              ) : (
+                <div style={ROW_DELEGATION_BOX} title={rowDelegationTitle(rd)}><RowDelegation {...rd} /></div>
+              );
+            })() : pledgeLine ? (
+              <span className="inline-flex items-center gap-2" style={{ ...small, color: NEU.ink, fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
+                <HandCoins size={17} strokeWidth={1.9} aria-hidden="true" />
+                {pledgeLine}{app.pledge_confirmed_at ? ', received' : ''}
+              </span>
+            ) : null;
 
-                  {/* LEFT · select + identity + facts. Four lines at most
-                      (owner, 21 Oct 2026): the name big; one small line of
-                      email, nationality, notes and importer; then the
-                      delegation as one pill, slightly indented (RowDelegation,
-                      owner 22 Oct 2026). Wider than the middle
-                      pane on desktop, since it carries the most text. */}
-                  <div className="flex items-start gap-3 p-4 lg:p-5 flex-[1_1_0] lg:flex-[1.3_1_0]" style={{ minWidth: 0 }}>
-                    <div className="pt-1"><SelectBox checked={selected} onClick={() => toggleSelected(app.id)} title={selected ? 'Deselect' : 'Select'} /></div>
-                    {/* Avatar → the applicant's public MUN CV. Unregistered
-                        invitees (user_id NULL) render bare — ProfileLink owns
-                        that case, hence no conditional here. */}
-                    <ProfileLink userId={app.user_id} name={name} nested style={{ display: 'block', flexShrink: 0, lineHeight: 0, ...notAttendingFade }}>
-                      <PersonFace name={name} url={app.profiles?.avatar_url} size={52} country={resolveRealCountryCode(nationality)} />
-                    </ProfileLink>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        {/* Age reads as part of the name: "Ada Lovelace, 23".
-                            No age on file → the name alone, never a trailing comma. */}
-                        <ProfileLink userId={app.user_id} name={name} nested style={{ display: 'block', minWidth: 0, maxWidth: '100%' }}>
-                          <p className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 18, fontWeight: 800, color: NEU.ink, maxWidth: '100%', letterSpacing: '-0.01em', lineHeight: 1.2 }}>
-                            {name}{age !== null ? `, ${age}` : ''}
-                          </p>
-                        </ProfileLink>
-                      </div>
-                      <p
-                        className="[overflow-wrap:anywhere]"
-                        title={app.status === 'checked-in' && app.checked_in_at ? `Checked in ${formatDateTime(app.checked_in_at)}` : undefined}
-                        style={{ fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 600, color: NEU.ink, margin: '2px 0 0', lineHeight: 1.3 }}
-                      >
-                        {stateLine(app, roleConfigs.find(rc => rc.role === app.role)?.allow_resubmission ?? false)}
+            const checkInButton = canCheckIn ? (
+              <CrispButton tone="line" onClick={() => handleCheckIn(app)} disabled={rowBusy || !app.attending} style={{ padding: '0 13px', ...busyStyle }}>Check in</CrispButton>
+            ) : app.status === 'checked-in' ? (
+              <span title={app.checked_in_at ? `Undo check-in. They checked in ${formatDateTime(app.checked_in_at)}` : 'Undo check-in'} className="inline-flex">
+                <CrispButton tone="line" onClick={() => handleUndoCheckIn(app)} disabled={rowBusy || !app.attending} ariaLabel="Undo check-in" style={{ padding: '0 13px', ...busyStyle }}>
+                  <Undo2 size={16} strokeWidth={2.3} aria-hidden />Undo
+                </CrispButton>
+              </span>
+            ) : null;
+
+            // What is left to do for this person: decide, then give an allocation, then check in.
+            const actionCell = isSubmitted ? renderBigDecisionControls(app, !app.attending, 'row')
+              : app.status === 'rejected' ? (
+                <div className="flex items-center justify-between gap-3">
+                  <span className="[overflow-wrap:anywhere] min-w-0" style={{ ...small, color: '#8E1F1F' }}>{app.organizer_note ? <>&ldquo;{app.organizer_note}&rdquo;</> : null}</span>
+                  <CrispButton tone="line" onClick={() => openReinstateConfirm(app)} disabled={rowBusy || !app.attending} style={{ ...busyStyle, ...notAttendingLock }}>
+                    <RotateCcw size={16} strokeWidth={2.3} aria-hidden />Reinstate
+                  </CrispButton>
+                </div>
+              ) : (
+                <div className="flex items-center flex-wrap" style={{ gap: '10px 12px', ...(app.attending ? null : notAttendingLock) }}>
+                  {hasAllocation ? (
+                    <div className="flex items-center min-w-0 flex-1" style={{ gap: 11 }}>
+                      {app.assigned_country_name ? (
+                        <>
+                          <CircleFlag code={resolveRealCountryCode(app.assigned_country_name, app.assigned_country_code)} country={app.assigned_country_name} size={46} label={app.assigned_country_name} />
+                          <b title={app.assigned_country_name} style={{ fontFamily: OUTFIT, fontSize: 18, fontWeight: 800, letterSpacing: '-0.025em', lineHeight: 1.15, color: NEU.ink }}>
+                            {countryShortName(app.assigned_country_name, app.assigned_country_code)}
+                          </b>
+                          <span className="flex flex-col items-center text-center flex-shrink-0" title={committeeFull(app.assigned_committee)} style={{ gap: 3, maxWidth: 92, marginInlineStart: 4 }}>
+                            <CommitteeLogo committee={app.assigned_committee!} size={36} />
+                            <b className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, lineHeight: 1.15, color: NEU.ink }}>{committeeName.primary}</b>
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          <CommitteeLogo committee={app.assigned_committee!} size={46} />
+                          <span className="min-w-0" style={{ lineHeight: 1.2 }}>
+                            <b className="block [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 18, fontWeight: 800, letterSpacing: '-0.02em', color: NEU.ink }}>{committeeName.primary}</b>
+                            {committeeName.secondary && <span className="block [overflow-wrap:anywhere]" style={{ ...small, fontSize: 13 }}>{committeeName.secondary}</span>}
+                          </span>
+                        </>
+                      )}
+                    </div>
+                  ) : showsPreferences && prefs.length > 0 ? (
+                    <ol aria-label={isChair ? 'Committees they asked for' : 'What they asked for'} className="flex flex-col min-w-0" style={{ flex: '1 1 104px', gap: 3, margin: 0, padding: 0, listStyle: 'none' }}>
+                      {prefs.slice(0, 3).map(p => (
+                        <li key={p.preference_order} className="flex items-center min-w-0" title={isChair ? (p.conference_committees?.name ?? 'Unknown') : `${p.conference_committees?.name ?? 'Unknown'}, ${p.country_name}`} style={{ gap: 7, fontFamily: OUTFIT, fontSize: 14, fontWeight: 600, lineHeight: 1.2, color: NEU.ink }}>
+                          <span style={{ width: 10, fontWeight: 800, color: '#8A6414', fontVariantNumeric: 'tabular-nums' }}>{p.preference_order}</span>
+                          {!isChair && p.country_name && <CircleFlag code={resolveRealCountryCode(p.country_name, p.country_code)} country={p.country_name} size={18} decorative />}
+                          <span className="[overflow-wrap:anywhere] min-w-0">{p.conference_committees ? committeeAbbr(p.conference_committees) : 'No committee'}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  ) : <span className="flex-1" />}
+                  <span className="flex items-center" style={{ gap: 8, marginInlineStart: 'auto' }}>
+                    {canAllocate && !hasAllocation && (
+                      <QuickAllocate big committees={allocCommittees} loading={allocLoading} onOpen={loadAllocCommittees} onAllocate={(c, s) => handleQuickAllocate(app, c, s)} />
+                    )}
+                    {seatButton}
+                    {checkInButton}
+                  </span>
+                </div>
+              );
+
+            return (
+              <article
+                key={app.id}
+                role="button"
+                tabIndex={0}
+                aria-label={`Open ${name}'s application`}
+                onClick={openPreviewFromRow}
+                onKeyDown={e => {
+                  if (e.target !== e.currentTarget) return;
+                  if (e.key === 'Enter' || e.key === ' ' || e.key === 'Spacebar') {
+                    e.preventDefault();
+                    setReviewId(app.id);
+                  }
+                }}
+                className={`apRow focus:outline-none${delegationCell ? '' : ' solo'}`}
+                style={selected ? { outline: `2.5px solid ${NEU.forest}`, outlineOffset: -2.5 } : undefined}
+              >
+                <div className="a-box"><SelectBox checked={selected} onClick={() => toggleSelected(app.id)} title={selected ? 'Deselect' : 'Select'} /></div>
+
+                <div className="a-who flex items-center min-w-0" style={{ gap: 16 }}>
+                  {/* The face opens their public MUN CV; somebody without an account has none. */}
+                  <ProfileLink userId={app.user_id} name={name} nested style={{ display: 'block', flexShrink: 0, lineHeight: 0, ...notAttendingFade }}>
+                    <PersonFace name={name} url={app.profiles?.avatar_url} size={60} country={resolveRealCountryCode(nationality)} />
+                  </ProfileLink>
+                  <div className="min-w-0 flex-1">
+                    <ProfileLink userId={app.user_id} name={name} nested style={{ display: 'block', minWidth: 0, maxWidth: '100%' }}>
+                      <p className="apName [overflow-wrap:anywhere]" style={{ margin: 0, fontFamily: OUTFIT, fontSize: 19, fontWeight: 800, color: NEU.ink, letterSpacing: '-0.025em', lineHeight: 1.18 }}>
+                        {name}{age !== null ? `, ${age}` : ''}
                       </p>
-                      {/* Prompt 94: this person's other live applications here. */}
-                      <AlsoAppliedLine app={app} all={applications} />
-                      {/* Team Applications: the first Job Board pick under the name. */}
-                      {scope === 'team' && (() => {
-                        const first = [...(jobExtras.picksByApp.get(app.id) ?? [])].sort((x, y) => (x.rank ?? 99) - (y.rank ?? 99))[0];
-                        return first?.title ? (
-                          <p className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 600, color: NEU.inkSoft, margin: '2px 0 0', lineHeight: 1.35 }}>
-                            Applied for {first.title}
-                          </p>
-                        ) : null;
-                      })()}
-                      {/* One quiet line: email · nationality · notes · importer.
-                          The importer is keyed on the application id
-                          (conference_leader_imports returns claimed rows too),
-                          never on invited_email, so it stays after the claim. */}
-                      {(email || nationality || (noteCounts.get(app.id) ?? 0) > 0 || leaderImports.get(app.id)) && (
-                        <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 min-w-0" style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 500, color: NEU.inkSoft, marginTop: 2, lineHeight: 1.35, ...notAttendingFade }}>
-                          {[
-                            email ? <span key="e" className="[overflow-wrap:anywhere] min-w-0">{email}</span> : null,
-                            nationality ? (
-                              <span key="n" title={nationality}>{countryShortName(nationality)}</span>
-                            ) : null,
-                            (noteCounts.get(app.id) ?? 0) > 0 ? (
-                              <span key="t" className="inline-flex items-center gap-1" style={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }} title={`${noteCounts.get(app.id)} ${noteCounts.get(app.id) === 1 ? 'note' : 'notes'} from your team`}>
-                                <StickyNote size={12} strokeWidth={1.75} aria-hidden="true" />
-                                {noteCounts.get(app.id)}
-                              </span>
-                            ) : null,
-                            leaderImports.get(app.id) ? (
-                              <span key="i" className="inline-flex items-center gap-1 [overflow-wrap:anywhere]" style={{ fontWeight: 600, color: NEU.forest }} title={`Imported by ${leaderImports.get(app.id)}`}>
-                                <UsersRound size={12} strokeWidth={1.75} aria-hidden style={{ flexShrink: 0 }} />
-                                Imported by {leaderImports.get(app.id)}
-                              </span>
-                            ) : null,
-                          ].filter(Boolean).map((node, i) => (
-                            <span key={i} className="inline-flex items-center gap-1.5 min-w-0">
-                              {i > 0 && <span aria-hidden style={{ opacity: 0.55 }}>·</span>}
-                              {node}
-                            </span>
-                          ))}
-                        </div>
-                      )}
-
-                      {/* Team Applications: nothing delegation-only on a card. */}
-                      {scope === 'team' ? null : app.societies?.name ? (() => {
-                        // The delegation as one longer pill under the person
-                        // (owner, 22 Oct 2026): crest, name, place, members and
-                        // expected size. A click opens the delegation pop-up in
-                        // place (DelegationPopupLink).
-                        const d = app.society_id ? delegationSummaries.get(app.society_id) : undefined;
-                        const rd: RowDelegationProps = {
-                          name: app.societies.name,
-                          logoUrl: app.societies.logo_url,
-                          city: app.societies.city,
-                          countryCode: app.societies.country_code,
-                          members: d?.members ?? null,
-                          expected: d?.expected ?? null,
-                          lead: d?.lead ?? null,
-                          leadRole: d?.leadRole ?? null,
-                          leads: !!d?.leadAppIds.includes(app.id),
-                          pledge: app.pledge_type === 'delegation' ? { spots: app.spots_pledged ?? 0, received: !!app.pledge_confirmed_at } : null,
-                        };
-                        return app.society_id ? (
-                          <DelegationPopupLink
-                            societyId={app.society_id}
-                            tab="people"
-                            title={`Open the ${app.societies.name} delegation\n${rowDelegationTitle(rd)}`}
-                            className="appDelegTag max-w-full"
-                            style={ROW_DELEGATION_PILL}
-                            onChanged={() => { void loadApplications({ silent: true }); }}
-                          >
-                            <RowDelegation {...rd} />
-                          </DelegationPopupLink>
-                        ) : (
-                          <div style={ROW_DELEGATION_PILL} title={rowDelegationTitle(rd)}><RowDelegation {...rd} /></div>
-                        );
-                      })() : pledgeLine && (
-                        <div className="flex flex-wrap gap-2 mt-1.5 items-center">
-                          <span className="inline-flex items-center gap-1.5" style={{ ...chip(NEU.forest), fontVariantNumeric: 'tabular-nums' }}>
-                            <HandCoins size={13} strokeWidth={1.75} aria-hidden="true" />
-                            {pledgeLine}{app.pledge_confirmed_at ? ' · received' : ''}
-                          </span>
-                        </div>
-                      )}
-                    </div>
-
-                    {/* The level, in a fixed-width slot so it sits at the same x on every row. */}
-                    <div
-                      className="flex flex-col items-center gap-2 flex-shrink-0"
-                      style={{ width: LEVEL_SLOT_W, minWidth: LEVEL_SLOT_W, maxWidth: LEVEL_SLOT_W, ...notAttendingFade }}
-                    >
-                      <LevelBadge level={expLabel} count={confCount} />
-                    </div>
-                  </div>
-
-                  {/* MIDDLE · decision, then allocation / preferences — the
-                      focal point of the row now the role has moved to the
-                      identity column (#6).
-
-                      ORDER MATTERS. While an application is undecided this
-                      pane is the DECISION: big ACCEPT + REJECT filling the
-                      space the preferences would occupy, plus a one-fifth-width
-                      grey REVIEW. Preferences and the ALLOCATE control appear
-                      only AFTER acceptance — allocating someone you have not
-                      accepted was never a real step, and offering it made the
-                      undecided row read as three competing choices instead of
-                      two. Every state is pinned to MID_BLOCK_H so the row does
-                      not jump when a status changes. */}
-                  <div
-                    className="p-4 lg:p-5 flex flex-col justify-center gap-3 border-t lg:border-t-0 lg:border-l"
-                    style={{ flex: '1 1 0', minWidth: 0, borderColor: 'rgba(221,212,192,0.6)' }}
-                  >
-                    {isSubmitted ? (
-                      renderBigDecisionControls(app, !app.attending, 'row')
-                    ) : hasAllocation ? (() => {
-                      // Naming rule (#6): long committee name → big ACRONYM with
-                      // the full name small beneath it.
-                      const disp = committeeDisplay(app.assigned_committee);
-                      return (
-                      <div className="flex items-center gap-4 min-w-0" style={{ minHeight: MID_BLOCK_H }}>
-                        <LogoDisc src={app.assigned_committee!.logo_url} size={80} fallbackText={committeeAbbr(app.assigned_committee)} alt={app.assigned_committee!.name} />
-                        <div className="min-w-0">
-                          <p className="[overflow-wrap:anywhere]" title={committeeFull(app.assigned_committee)} style={{ fontFamily: OUTFIT, fontSize: 27, fontWeight: 900, color: NEU.ink, letterSpacing: '-0.01em', lineHeight: 1.05 }}>
-                            {disp.primary}
-                          </p>
-                          {disp.secondary && (
-                            <p className="[overflow-wrap:anywhere]" title={disp.secondary} style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: NEU.muted, marginTop: 2, lineHeight: 1.3 }}>
-                              {disp.secondary}
-                            </p>
-                          )}
-                          {app.assigned_country_name && (
-                            <span className="inline-flex items-center gap-2.5 mt-1.5 [overflow-wrap:anywhere]" title={app.assigned_country_name} style={{ fontFamily: OUTFIT, fontSize: 20, fontWeight: 800, color: NEU.ink, lineHeight: 1.15 }}>
-                              <CountryFlag name={app.assigned_country_name} code={app.assigned_country_code} size={32} />
-                              {countryShortName(app.assigned_country_name, app.assigned_country_code)}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                      );
-                    })() : showsPreferences && prefs.length > 0 ? (
-                      // Preferences and the allocate control now sit SIDE BY
-                      // SIDE, not stacked: the emblem + the three ranked
-                      // preferences take the pane, and ALLOCATE is the rail
-                      // immediately to their right, so the choice and the act
-                      // of making it are read together. Below `sm` (a 375px
-                      // phone) there is no room for a rail, so it wraps
-                      // underneath at full width. All existing allocation
-                      // logic/handlers unchanged. canAllocate is isDelegate-only,
-                      // so a chair here never gets an ALLOCATE control, only a
-                      // read-only look at their ranked committees.
-                      <div className="flex flex-col sm:flex-row sm:items-center gap-3" style={{ minHeight: MID_BLOCK_H }}>
-                        <div className="flex items-center gap-4 min-w-0 flex-1">
-                          <LogoDisc
-                            src={prefs[0].conference_committees?.logo_url ?? null}
-                            size={72}
-                            fallbackText={committeeAbbr(prefs[0].conference_committees)}
-                            alt={prefs[0].conference_committees?.name ?? 'Top preference'}
-                          />
-                          <div className="min-w-0 flex-1">
-                            <p style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 800, color: NEU.muted, marginBottom: 4 }}>
-                              {app.role === 'chair' ? 'Committee preferences' : 'Preferences'}
-                            </p>
-                            <div className="flex flex-col gap-1">
-                              {prefs.slice(0, 3).map(p => (
-                                <span
-                                  key={p.preference_order}
-                                  className="inline-flex items-center gap-1.5 w-fit max-w-full"
-                                  title={app.role === 'chair' ? (p.conference_committees?.name ?? 'Unknown') : `${p.conference_committees?.name ?? 'Unknown'} · ${p.country_name}`}
-                                  style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: NEU.ink, backgroundColor: NEU.base, boxShadow: NEU.inSm, borderRadius: 999, padding: '4px 10px', fontVariantNumeric: 'tabular-nums' }}
-                                >
-                                  <span style={{ color: NEU.deepGold, fontWeight: 900 }}>{p.preference_order}.</span>
-                                  <span className="[overflow-wrap:anywhere]" style={p.conference_committees ? undefined : { color: NEU.inkSoft, fontWeight: 600 }}>{p.conference_committees ? committeeAbbr(p.conference_committees) : 'No committee'}</span>
-                                  {app.role !== 'chair' && <CountryFlag name={p.country_name} code={p.country_code} size={15} />}
-                                </span>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                        {teamSeatable && (
-                          <span style={{ display: 'block', width: ALLOCATE_RAIL_W, maxWidth: '100%', flexShrink: 0, ...notAttendingLock }}>
-                            {seatButton}
-                          </span>
-                        )}
-                        {canAllocate && (
-                          <span
-                            style={{ display: 'block', width: ALLOCATE_RAIL_W, maxWidth: '100%', flexShrink: 0, ...notAttendingLock }}
-                          >
-                            <QuickAllocate big committees={allocCommittees} loading={allocLoading} onOpen={loadAllocCommittees} onAllocate={(c, s) => handleQuickAllocate(app, c, s)} />
-                          </span>
-                        )}
-                      </div>
-                    ) : isDelegate ? (
-                      <span className="inline-flex items-center gap-2" style={{ minHeight: MID_BLOCK_H }}>
-                        <span style={{ fontFamily: OUTFIT, fontSize: 12.5, fontStyle: 'italic', color: NEU.inkSoft }}>Not allocated yet</span>
-                        {canAllocate && (
-                          <span style={notAttendingLock}>
-                            <QuickAllocate committees={allocCommittees} loading={allocLoading} onOpen={loadAllocCommittees} onAllocate={(c, s) => handleQuickAllocate(app, c, s)} />
-                          </span>
-                        )}
-                      </span>
-                    ) : scope === 'team' ? (
-                      // Team Applications: Seat for an accepted chair with no committee; nothing for secretariat and staff.
-                      <span className="flex items-center" style={{ minHeight: MID_BLOCK_H, ...notAttendingLock }}>
-                        {teamSeatable && <span style={{ display: 'block', width: ALLOCATE_RAIL_W, maxWidth: '100%' }}>{seatButton}</span>}
-                      </span>
-                    ) : (
-                      <span style={{ fontFamily: OUTFIT, fontSize: 12.5, fontStyle: 'italic', color: NEU.inkSoft, minHeight: MID_BLOCK_H, display: 'flex', alignItems: 'center' }}>No allocation</span>
-                    )}
-
-                    {app.status === 'rejected' && app.organizer_note && (
-                      <span className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 12, fontStyle: 'italic', color: NEU.muted }}>
-                        &ldquo;{app.organizer_note}&rdquo;
-                      </span>
-                    )}
-                  </div>
-
-                  {/* RIGHT · status/payment + actions. Fixed-width rail so the
-                      divider between the middle and this column lands at the
-                      same point on every card, and the left/middle columns
-                      split the remaining space evenly (their shared divider is
-                      always centered). Every control in here is a real button,
-                      so the card-level closest() guard (#1) already keeps them
-                      from opening the preview — the column no longer swallows
-                      clicks wholesale, which would have made its empty space
-                      the one dead zone on an otherwise clickable card. */}
-                  <div
-                    className="p-4 lg:p-5 flex flex-col lg:items-end gap-2.5 justify-center border-t lg:border-t-0 lg:border-l lg:flex-[0_0_248px] lg:min-w-[248px]"
-                    style={{ borderColor: 'rgba(221,212,192,0.6)' }}
-                  >
-                    <div className="flex flex-col lg:items-end gap-2.5" style={{ width: '100%' }}>
-                    {(rowBusy || app.resubmitted_at) && (
-                    <div className="flex items-center gap-1.5 flex-wrap lg:justify-end">
-                      {/* The row's controls are hard-locked while a write is in
-                          flight, and a lock with no explanation reads as a
-                          disabled row rather than a busy one. This says which
-                          it is, so a click that lands on nothing is accounted
-                          for. */}
-                      {rowBusy && (
-                        <span className="inline-flex items-center gap-1" style={chip(NEU.forest)}>
-                          <Loader2 size={14} strokeWidth={2.6} style={{ animation: 'gvSpin 900ms linear infinite' }} />
-                          Saving
+                    </ProfileLink>
+                    <p className="[overflow-wrap:anywhere]" title={app.status === 'checked-in' && app.checked_in_at ? `Checked in ${formatDateTime(app.checked_in_at)}` : undefined} style={{ fontFamily: OUTFIT, fontSize: 15, fontWeight: 500, color: NEU.ink, margin: '3px 0 0', lineHeight: 1.3 }}>
+                      {stateLine(app, roleCfg?.allow_resubmission ?? false, true)}
+                    </p>
+                    {/* This person's other live applications here. */}
+                    <AlsoAppliedLine app={app} all={applications} />
+                    {scope === 'team' && (() => {
+                      const first = [...(jobExtras.picksByApp.get(app.id) ?? [])].sort((x, y) => (x.rank ?? 99) - (y.rank ?? 99))[0];
+                      return first?.title ? <p className="[overflow-wrap:anywhere]" style={{ ...small, margin: '1px 0 0' }}>Applied for {first.title}</p> : null;
+                    })()}
+                    <div className="flex flex-wrap items-center min-w-0" style={{ ...small, gap: '0 12px', marginTop: 1, ...notAttendingFade }}>
+                      {email && <EmailText email={email} />}
+                      {nationality && <span title={nationality}>{countryShortName(nationality)}</span>}
+                      {noteCount > 0 && (
+                        <span className="inline-flex items-center gap-1" style={{ fontWeight: 600, fontVariantNumeric: 'tabular-nums' }} title={`${noteCount} ${noteCount === 1 ? 'note' : 'notes'} from your team`}>
+                          <StickyNote size={14} strokeWidth={1.9} aria-hidden="true" />{noteCount}
                         </span>
                       )}
-                      {app.resubmitted_at && (
-                        <span
-                          className="inline-flex items-center gap-1"
-                          title="The applicant edited and resubmitted this application"
-                          style={chip('#8A6614')}
-                        >
-                          <RotateCcw size={14} strokeWidth={2.4} aria-hidden="true" />
-                          Resubmitted {formatDate(app.resubmitted_at)}
-                        </span>
-                      )}
-                    </div>
-                    )}
-
-                    {/* The check-in time is the status line's title and the
-                        Undo check-in button's title: one line fewer per row. */}
-
-                    {/* The undecided ACCEPT/REJECT pair used to live HERE, in
-                        the 248px rail. It has moved to the MIDDLE pane, where
-                        it gets the width the preferences would have had, and
-                        where it cannot be mistaken for one of the small
-                        housekeeping controls below (check in / payment /
-                        reinstate). Same handlers, same guards — see
-                        renderBigDecisionControls('row'). Rendering it in both
-                        places would give a submitted row two ACCEPT buttons. */}
-
-                    {/* Reinstate for rejected / awaiting-resubmission applicants —
-                        undo a rejection in one click, right where REJECT sits
-                        for submitted applicants. Also a status control, locked
-                        while not attending. */}
-                    {app.status === 'rejected' && (
-                      <div className="flex items-center gap-1.5 flex-wrap lg:justify-end" style={notAttendingLock}>
-                        <button
-                          onClick={() => openReinstateConfirm(app)}
-                          disabled={rowBusy || !app.attending}
-                          className="gv-lift inline-flex items-center gap-1.5 focus:outline-none transition-colors"
-                          style={{
-                            padding: '7px 14px', borderRadius: 999,
-                            fontFamily: OUTFIT, fontSize: 11, fontWeight: 800,
-                            color: '#1C1410', backgroundColor: 'transparent', border: '1px solid #DDD4C0', cursor: 'pointer', ...busyStyle,
-                          }}
-                          onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(27,56,40,0.04)'; }}
-                          onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
-                        >
-                          <RotateCcw size={13} strokeWidth={2.6} />
-                          Reinstate
-                        </button>
-                      </div>
-                    )}
-
-                    {/* Check-in stacked above the payment control. CHECK IN /
-                        UNDO CHECK-IN / PAYMENT / DELETE all lock while not
-                        attending; the preview is reached by clicking the card
-                        itself (#1), which never locks — it's how an organizer
-                        flips them back. */}
-                    <div className="flex flex-col items-stretch gap-1.5" style={{ minWidth: 176, width: '100%' }}>
-                      {canCheckIn && (
-                        /* Cream / neutral until checked in — it turns green only
-                           once they have actually checked in (#9). */
-                        <button
-                          onClick={() => handleCheckIn(app)}
-                          disabled={rowBusy || !app.attending}
-                          className="inline-flex items-center justify-center gap-1.5 focus:outline-none"
-                          style={{
-                            padding: '8px 14px', borderRadius: 999,
-                            fontFamily: OUTFIT, fontSize: 11, fontWeight: 800,
-                            color: NEU.ink,
-                            backgroundColor: NEU.surface,
-                            boxShadow: NEU.outSm,
-                            border: 'none', cursor: 'pointer', ...busyStyle, ...notAttendingLock,
-                          }}
-                        >
-                          <UserRoundCheck size={13} strokeWidth={2.6} style={{ color: NEU.green }} />
-                          Check in
-                        </button>
-                      )}
-                      {app.status === 'checked-in' && (
-                        <button
-                          onClick={() => handleUndoCheckIn(app)}
-                          disabled={rowBusy || !app.attending}
-                          title={app.checked_in_at ? `Checked in ${formatDateTime(app.checked_in_at)}` : undefined}
-                          className="inline-flex items-center justify-center gap-1.5 focus:outline-none"
-                          style={{
-                            padding: '8px 14px', borderRadius: 999,
-                            fontFamily: OUTFIT, fontSize: 11, fontWeight: 800,
-                            color: NEU.ink, backgroundColor: NEU.surface, boxShadow: NEU.outSm, border: 'none', cursor: 'pointer', ...busyStyle, ...notAttendingLock,
-                          }}
-                        >
-                          <Undo2 size={12} strokeWidth={2.5} />
-                          Undo check-in
-                        </button>
-                      )}
-                      <div className="flex items-center gap-1.5 lg:justify-end">
-                        {scope === 'team' ? (
-                          // Team Applications: no payment flag; View notes opens the review on its Notes tab.
-                          <button
-                            type="button"
-                            onClick={() => { writeApplicantTab('notes'); setReviewId(app.id); }}
-                            className="inline-flex items-center gap-1.5 focus:outline-none"
-                            style={{
-                              padding: '7px 13px', borderRadius: 999,
-                              fontFamily: OUTFIT, fontSize: 12, fontWeight: 700,
-                              color: NEU.ink, background: 'transparent', border: `1.5px solid ${NEU.ink}`, cursor: 'pointer',
-                            }}
-                          >
-                            <StickyNote size={13} strokeWidth={1.75} aria-hidden="true" />
-                            View notes
-                            {(noteCounts.get(app.id) ?? 0) > 0 && (
-                              <span style={{ fontVariantNumeric: 'tabular-nums' }}>{noteCounts.get(app.id)}</span>
-                            )}
-                          </button>
-                        ) : showPayControl ? (
-                          <span style={notAttendingLock}>
-                            <PaymentMenu
-                              disabled={rowBusy || !app.attending}
-                              align="right"
-                              onRemind={() => handleRemindPay(app)}
-                              live={livePays.get(app.id) ?? null}
-                              money={money.get(app.id)}
-                              paymentStatus={app.payment_status}
-                              financialsHref={financialsHrefFor(app)}
-                              onReviewProof={() => router.push(`/manage/${conference.slug}/financials?open=todo`)}
-                            />
-                          </span>
-                        ) : isInvitedChair ? (
-                          <WaivedChip label={moneyLabel(moneyState(money.get(app.id), livePays.get(app.id), app.payment_status))} />
-                        ) : null}
-                        {!app.user_id && (
-                          <span style={notAttendingLock}>
-                            <button
-                              onClick={() => openDeleteRowConfirm(app)}
-                              disabled={rowBusy || !app.attending}
-                              title="Delete this unregistered applicant's row"
-                              className="inline-flex items-center justify-center focus:outline-none flex-shrink-0"
-                              style={{
-                                width: 34, height: 34, borderRadius: 999,
-                                color: '#8B2020', backgroundColor: 'rgba(139,32,32,0.08)', border: '1px solid rgba(139,32,32,0.2)',
-                                cursor: rowBusy ? 'default' : 'pointer', ...busyStyle,
-                              }}
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          </span>
-                        )}
-                      </div>
-                    </div>
+                      {/* Keyed on the application, so it stays after the person claims the row. */}
+                      {importer ? <span className="[overflow-wrap:anywhere]">Imported by {importer}</span>
+                        : (app.traffic_source || app.invited_email) && <ApplicationSourceMark source={app.traffic_source} detail={app.traffic_detail} invited={!!app.invited_email} importedBy={null} size={15} />}
                     </div>
                   </div>
                 </div>
 
-                {/* Submitted date, bottom-left corner (subtle) — kept clear of the
-                    action buttons that occupy the row's bottom-right. */}
-                {app.submitted_at && (
-                  <span
-                    className="hidden lg:inline-flex items-center gap-1"
-                    style={{ position: 'absolute', bottom: 8, left: 20, fontFamily: OUTFIT, fontSize: 11, fontWeight: 600, color: NEU.muted, fontVariantNumeric: 'tabular-nums', opacity: 0.8, pointerEvents: 'none' }}
-                  >
-                    <CalendarDays size={11} strokeWidth={2.2} />
-                    {formatDate(app.submitted_at)}
-                    <ApplicationSourceMark source={app.traffic_source} detail={app.traffic_detail} invited={!!app.invited_email} importedBy={leaderImports.get(app.id) ?? null} size={14} style={{ marginLeft: 6, pointerEvents: 'auto' }} />
-                  </span>
-                )}
-              </NeuCard>
+                <LevelPanel className="a-level" level={expLabel} count={confCount} style={notAttendingFade} />
+
+                {delegationCell && <div className="a-del min-w-0" style={notAttendingFade}>{delegationCell}</div>}
+
+                <div className="a-pay min-w-0">
+                  {scope === 'team' ? (
+                    // Team Applications: no payment; the notes open on their tab.
+                    <button
+                      type="button"
+                      onClick={() => { writeApplicantTab('notes'); setReviewId(app.id); }}
+                      className="inline-flex items-center gap-1.5 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
+                      style={{ minHeight: 36, margin: '-7px 0', padding: 0, border: 'none', background: 'none', cursor: 'pointer', fontFamily: OUTFIT, fontSize: 15, fontWeight: 700, color: NEU.ink, textDecoration: 'underline', textUnderlineOffset: 3 }}
+                    >
+                      View notes{noteCount > 0 ? ` (${noteCount})` : ''}
+                    </button>
+                  ) : showPayControl ? (
+                    <span className="block" style={notAttendingLock}>
+                      <PaymentMenu
+                        disabled={rowBusy || !app.attending}
+                        onRemind={() => handleRemindPay(app)}
+                        live={livePays.get(app.id) ?? null}
+                        money={money.get(app.id)}
+                        paymentStatus={app.payment_status}
+                        financialsHref={financialsHrefFor(app)}
+                        onReviewProof={() => router.push(`/manage/${conference.slug}/financials?open=todo`)}
+                      />
+                    </span>
+                  ) : isInvitedChair ? (
+                    <WaivedChip label={moneyLabel(moneyState(money.get(app.id), livePays.get(app.id), app.payment_status))} />
+                  ) : null}
+                  {app.submitted_at && (
+                    <span className="block" title={`Sent ${formatDate(app.submitted_at)}`} style={{ ...small, marginTop: 1, fontVariantNumeric: 'tabular-nums' }}>
+                      Sent {formatDayMonth(app.submitted_at)}
+                    </span>
+                  )}
+                  {app.resubmitted_at && (
+                    <span title="They changed the application and sent it again" className="block" style={{ ...small, fontSize: 13, fontWeight: 700, color: '#8A4B00' }}>
+                      Sent again {formatDayMonth(app.resubmitted_at)}
+                    </span>
+                  )}
+                </div>
+
+                <div className="a-act min-w-0 flex items-center" style={{ gap: 8 }}>
+                  <div className="min-w-0 flex-1">
+                    {rowBusy && (
+                      <span className="inline-flex items-center gap-1.5" role="status" style={{ ...small, fontWeight: 700, color: NEU.forest, marginBottom: 6 }}>
+                        <Loader2 size={15} strokeWidth={2.6} style={{ animation: 'gvSpin 900ms linear infinite' }} aria-hidden />Saving
+                      </span>
+                    )}
+                    {actionCell}
+                  </div>
+                  {!app.user_id && (
+                    <button
+                      type="button"
+                      onClick={() => openDeleteRowConfirm(app)}
+                      disabled={rowBusy || !app.attending}
+                      title="Delete this unregistered applicant's row"
+                      aria-label="Delete this unregistered applicant's row"
+                      className="inline-flex items-center justify-center focus:outline-none flex-shrink-0 focus-visible:ring-2 focus-visible:ring-[#B6871F]"
+                      style={{ width: 40, height: 44, borderRadius: 12, color: '#8E1F1F', background: 'transparent', border: 'none', cursor: rowBusy ? 'default' : 'pointer', ...busyStyle, ...notAttendingLock }}
+                    >
+                      <Trash2 size={18} strokeWidth={2} />
+                    </button>
+                  )}
+                </div>
+              </article>
             );
           })}
-        </div>
-      )}
-
-      {/* ── IN PROGRESS ──────────────────────────────────────────────────────
-          Unsubmitted drafts, BELOW the list and outside it. Collapsed by
-          default. Everything about it is deliberately quieter than a real row:
-          a dashed edge instead of the neu extrusion, smaller type, no status
-          pill, no checkbox, no selection, no action menu. It must be
-          impossible to mistake for a row that can be acted on.
-
-          And there is nothing to open. A row states that this person is
-          working on an application and gives the three permitted handles:
-          their name and avatar (linked to their public MUN CV), their email,
-          and their country. Nothing they typed appears anywhere on this page,
-          and the database no longer lets an organiser fetch it either — see
-          the DraftRow comment block.
-
-          Counts: this section reads `drafts`. Nothing above it does. */}
-      {listView === 'people' && !loading && !notPaidView && (draftsView || drafts.length > 0) && (
-        <div style={{ marginTop: 26, paddingBottom: selectedApps.length > 0 ? BULK_BAR_CLEARANCE : 0 }}>
-          <div
-            style={{
-              borderRadius: 18,
-              border: `1.5px dashed ${DRAFT_DASH}`,
-              backgroundColor: 'rgba(154,138,120,0.035)',
-              padding: draftsOpen ? '4px 4px 14px' : 4,
-            }}
-          >
-            <button
-              onClick={() => setDraftsOpen(o => !o)}
-              aria-expanded={draftsOpen}
-              className="w-full flex items-center gap-2.5 focus:outline-none"
-              style={{
-                padding: '13px 15px', background: 'transparent', border: 'none',
-                cursor: 'pointer', borderRadius: 15, textAlign: 'left',
-              }}
-            >
-              <ChevronDown
-                size={15}
-                strokeWidth={2.8}
-                style={{
-                  color: NEU.muted, flexShrink: 0,
-                  transform: draftsOpen ? 'none' : 'rotate(-90deg)',
-                  transition: `transform 200ms ${EASE_LOCAL}`,
-                }}
-              />
-              <PencilLine size={13.5} strokeWidth={2.5} style={{ color: NEU.muted, flexShrink: 0 }} />
-              <span
-                style={{
-                  fontFamily: OUTFIT, fontSize: 13, fontWeight: 800,
-                  color: NEU.inkSoft,
-                }}
-              >
-                In Progress
-              </span>
-              <span style={{ color: NEU.muted, opacity: 0.6 }}>·</span>
-              <span
-                style={{
-                  fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 800, color: NEU.inkSoft,
-                  fontVariantNumeric: 'tabular-nums',
-                }}
-              >
-                {drafts.length}
-              </span>
-              {/* Hover-only, per the AGENTS.md informational-popup rule. */}
-              <span onClick={e => e.stopPropagation()}>
-                <InfoHint
-                  label="About in-progress applications"
-                  text="Started but not submitted. You can see who is working on one and nudge them, but not what they have written. An unsubmitted application stays private until they send it. Not counted in your totals."
-                />
-              </span>
-            </button>
-
-            {(draftsOpen || draftsView) && (
-              <div className="flex flex-col gap-2.5" style={{ padding: '0 11px' }}>
-                {drafts.map(d => {
-                  const name = d.display_name ?? 'Unknown applicant';
-                  const email = d.email ?? '';
-                  // 72h cooldown, mirrored from the row the RPC stamps. Ceil,
-                  // so "1h" never means "any second now" — it means under an
-                  // hour left, which is the honest reading of a countdown.
-                  const cooldownMs = d.last_reminder_at
-                    ? new Date(d.last_reminder_at).getTime() + 72 * 3600_000 - Date.now()
-                    : 0;
-                  const cooldownH = cooldownMs > 0 ? Math.ceil(cooldownMs / 3600_000) : 0;
-                  const remindDisabled =
-                    d.reminder_opt_out || cooldownH > 0 || d.reminders_sent >= 10 || remindingId === d.id;
-                  const remindLabel =
-                    remindingId === d.id ? 'Sending…'
-                    : d.reminder_opt_out ? 'Reminders off'
-                    : d.reminders_sent >= 10 ? 'No more reminders'
-                    : cooldownH > 0 ? `Available in ${cooldownH}h`
-                    : 'Remind';
-                  return (
-                    <div
-                      key={d.id}
-                      className="draftRow w-full flex items-center gap-3 flex-wrap"
-                      style={{
-                        padding: '11px 13px', borderRadius: 14,
-                        border: `1.5px dashed ${DRAFT_DASH}`,
-                        backgroundColor: 'transparent',
-                      }}
-                    >
-                      {/* Identity only, and the ONE link an organiser is
-                          allowed: the person's public MUN CV. New tab, so a
-                          half-reviewed applications list is not lost. The row
-                          itself is inert — there is no drawer to open. */}
-                      <ProfileLink
-                        userId={d.user_id}
-                        name={d.display_name}
-                        newTab
-                        className="draftRowOpen flex items-center gap-3 min-w-0 flex-1"
-                        title={`View ${name}'s MUN CV`}
-                      >
-                        {/* The person's actual profile picture when they have
-                            one — `avatar_url` was already selected by
-                            loadDrafts and typed on DraftRow; only the render
-                            ignored it, so every draft showed a letter even for
-                            an account with a photo.
-                            The dashed ring stays either way: it is what says
-                            "this application is unfinished", and it belongs to
-                            the row's state, not to whether we have a face. */}
-                        <span className="flex-shrink-0 rounded-full" style={{ padding: 2, border: `1.5px dashed ${DRAFT_DASH}`, lineHeight: 0 }}>
-                          <PersonFace name={name} url={d.avatar_url} size={34} country={resolveRealCountryCode(d.nationality)} />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <p className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 700, color: NEU.inkSoft }}>
-                            {name}
-                          </p>
-                          {/* Role, country, contact. The whole permitted set,
-                              on one line. Nothing from the draft itself. */}
-                          <span className="flex items-center gap-1.5 flex-wrap" style={{ fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 500, color: NEU.inkSoft, opacity: 0.82, marginTop: 1 }}>
-                            <span>{roleLabel(d.role)}</span>
-                            {d.nationality && (
-                              <>
-                                <span aria-hidden>·</span>
-                                <span>{d.nationality}</span>
-                              </>
-                            )}
-                            {/* The delegation, when the draft names one. An
-                                organiser running delegation conferences reads
-                                this list by school, and a half-finished
-                                application with no school attached to it is
-                                the one they cannot chase. A picked delegation
-                                (society_id) is stated plainly; a name they
-                                only typed says so, because nothing has matched
-                                it to a delegation yet. */}
-                            {d.society_name && (
-                              <>
-                                <span aria-hidden>·</span>
-                                <span
-                                  className="inline-flex items-center gap-1 min-w-0"
-                                  style={{ fontWeight: d.society_id ? 700 : 500 }}
-                                  title={d.society_id
-                                    ? `Delegation: ${d.society_name}`
-                                    : `Delegation typed as "${d.society_name}". Not matched to a delegation at this conference yet.`}
-                                >
-                                  <Building2
-                                    size={12}
-                                    strokeWidth={2.4}
-                                    style={{ flexShrink: 0, color: d.society_id ? NEU.deepGold : NEU.muted }}
-                                    aria-hidden
-                                  />
-                                  <span className="[overflow-wrap:anywhere]">{d.society_name}</span>
-                                  {!d.society_id && <span style={{ opacity: 0.7 }}>(typed)</span>}
-                                </span>
-                              </>
-                            )}
-                            {email && (
-                              <>
-                                <span aria-hidden>·</span>
-                                <span className="[overflow-wrap:anywhere]">{email}</span>
-                              </>
-                            )}
-                          </span>
-                        </div>
-                      </ProfileLink>
-                      {/* When they last touched it — the "are they still at
-                          it?" signal the reminder decision turns on. It says
-                          nothing about WHAT they wrote. */}
-                      <span
-                        className="flex-shrink-0 text-right"
-                        style={{
-                          fontFamily: OUTFIT, fontSize: 11, fontWeight: 600, color: NEU.inkSoft,
-                          opacity: 0.85, fontVariantNumeric: 'tabular-nums', lineHeight: 1.45,
-                        }}
-                      >
-                        Last edited {formatDateTime(d.updated_at)}
-                      </span>
-
-                      {/* One reminder, one draft. No bulk affordance: a button
-                          that mails forty half-finished applicants at once is
-                          the exact shape of the thing that gets a sending
-                          domain blocked. */}
-                      <div className="flex-shrink-0 flex flex-col items-end gap-1">
-                        <button
-                          onClick={() => handleSendDraftReminder(d)}
-                          disabled={remindDisabled}
-                          title={
-                            d.reminder_opt_out ? 'They asked not to be reminded about this application.'
-                            : cooldownH > 0 ? 'One reminder per applicant every three days.'
-                            : 'Email them a link back to their saved answers.'
-                          }
-                          className="draftRemind inline-flex items-center gap-1.5 focus:outline-none"
-                          style={{
-                            padding: '8px 14px', minHeight: 36, borderRadius: 999,
-                            border: `1.5px solid ${remindDisabled ? DRAFT_DASH : NEU.forest}`,
-                            backgroundColor: 'transparent',
-                            color: remindDisabled ? NEU.inkSoft : NEU.forest,
-                            opacity: remindDisabled ? 0.62 : 1,
-                            cursor: remindDisabled ? 'default' : 'pointer',
-                            fontFamily: OUTFIT, fontSize: 13, fontWeight: 800,
-                            whiteSpace: 'nowrap',
-                          }}
-                        >
-                          <Send size={14} strokeWidth={2.6} />
-                          {remindLabel}
-                        </button>
-                        {d.reminders_sent > 0 && !d.reminder_opt_out && (
-                          <span style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 600, color: NEU.inkSoft, opacity: 0.85 }}>
-                            {d.reminders_sent} sent
-                          </span>
-                        )}
-                      </div>
-
-                    </div>
-                  );
-                })}
-                <style>{`
-                  .draftRow { transition: background-color 180ms ${EASE_LOCAL}, border-color 180ms ${EASE_LOCAL}; }
-                  .draftRow:hover { background-color: rgba(154,138,120,0.08); border-color: rgba(154,138,120,0.85); }
-                  .draftRowOpen:focus-visible { outline: 2.5px solid ${NEU.forest}; outline-offset: 3px; border-radius: 10px; }
-                  .draftRemind { transition: background-color 180ms ${EASE_LOCAL}; }
-                  .draftRemind:not(:disabled):hover { background-color: rgba(27,56,40,0.08); }
-                  .draftRemind:focus-visible { outline: 2.5px solid ${NEU.forest}; outline-offset: 2px; }
-                `}</style>
-              </div>
-            )}
-          </div>
         </div>
       )}
 
@@ -5247,11 +4574,11 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
         <div className="fixed inset-x-0 z-40 flex justify-center px-4" style={{ bottom: 20, pointerEvents: 'none' }}>
           <div
             className="inline-flex items-center gap-2.5"
-            style={{ pointerEvents: 'auto', padding: '10px 18px', borderRadius: 999, backgroundColor: NEU.surface, boxShadow: NEU.out }}
+            style={{ pointerEvents: 'auto', padding: '14px 20px', borderRadius: 18, backgroundColor: '#FFFFFF', boxShadow: FLOAT_SHADOW }}
           >
             <style>{`@keyframes gvSpin { to { transform: rotate(360deg); } } @media (prefers-reduced-motion: reduce) { @keyframes gvSpin { to { transform: none; } } }`}</style>
             <Loader2 size={15} strokeWidth={2.6} style={{ color: NEU.forest, animation: 'gvSpin 900ms linear infinite' }} />
-            <span style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 800, color: NEU.ink, fontVariantNumeric: 'tabular-nums' }}>
+            <span style={{ fontFamily: OUTFIT, fontSize: 15, fontWeight: 700, color: NEU.ink, fontVariantNumeric: 'tabular-nums' }}>
               Saving {bulkRunning.done} of {bulkRunning.total}
             </span>
           </div>
@@ -5262,36 +4589,29 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
       {!loading && !bulkRunning && selectedApps.length > 0 && (
         <div className="fixed inset-x-0 z-40 flex justify-center px-4" style={{ bottom: 20, pointerEvents: 'none' }}>
           <style>{`@keyframes bulkPulse { 0%,100% { transform: scale(1); box-shadow: 0 4px 10px rgba(27,56,40,0.35); } 50% { transform: scale(1.06); box-shadow: 0 8px 20px rgba(27,56,40,0.5); } }
-            /* Phones: one row that scrolls sideways, 44px targets, edge fade. */
+            /* Phones: how many and Clear on the first line, the buttons under it, nothing cut. */
             @media (max-width: 639.98px) {
               .gv-bulk-shell { width: 100%; }
-              .gv-bulk-bar { flex-wrap: nowrap !important; justify-content: flex-start !important; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
-                -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
-                mask-image: linear-gradient(to right, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%); }
-              .gv-bulk-bar::-webkit-scrollbar { display: none; }
-              .gv-bulk-bar > * { flex-shrink: 0; white-space: nowrap; }
-              .gv-bulk-bar > button, .gv-bulk-bar > span[title] { min-height: 44px; }
+              .gv-bulk-bar { padding: 2px 12px 12px !important; row-gap: 0 !important; }
+              .gv-bulk-bar::before { content: ''; order: -1; flex: 0 0 100%; height: 0; }
+              .gv-bulk-bar > :first-child { order: -2; flex: 1 1 0; }
+              .gv-bulk-bar > :last-child { order: -2; }
+              .gv-bulk-bar > :not(:first-child):not(:last-child) { flex: 1 1 auto; margin-top: 8px; min-height: 44px; white-space: nowrap; }
+              .gv-bulk-bar > span:not(:first-child) > * { width: 100%; }
+              .gv-bulk-bar > button:not(:last-child), .gv-bulk-bar > span:not(:first-child) > button { padding-inline: 12px !important; }
             }`}</style>
           <div
             className="gv-bulk-shell"
-            style={{ pointerEvents: 'auto', maxWidth: '100%', minWidth: 0, borderRadius: 999, backgroundColor: NEU.surface, boxShadow: NEU.out }}
+            style={{ pointerEvents: 'auto', maxWidth: '100%', minWidth: 0, borderRadius: 20, backgroundColor: '#FFFFFF', boxShadow: FLOAT_SHADOW }}
           >
           <div
             className="gv-bulk-bar flex items-center gap-2 flex-wrap justify-center"
             style={{ padding: '10px 14px' }}
           >
-            <span className="inline-flex items-center gap-2 pl-1 pr-1" style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 800, color: NEU.ink, fontVariantNumeric: 'tabular-nums' }}>
-              <span className="inline-flex items-center justify-center" style={{ minWidth: 22, height: 22, padding: '0 6px', borderRadius: 999, background: `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})`, color: '#FFFFFF', fontSize: 11, fontWeight: 900 }}>
-                {selectedApps.length}
-              </span>
-              selected
+            <span className="ps-2 pe-2" style={{ fontFamily: OUTFIT, fontSize: 15, fontWeight: 600, color: NEU.ink, fontVariantNumeric: 'tabular-nums' }}>
+              <b style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.02em' }}>{selectedApps.length}</b> chosen
+              {notAttendingSelectedCount > 0 && <span style={{ color: '#8A4B00' }}>, {notAttendingSelectedCount} not attending {notAttendingSelectedCount === 1 ? 'is' : 'are'} skipped</span>}
             </span>
-            {notAttendingSelectedCount > 0 && (
-              <span style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, color: '#9A6B2F', fontStyle: 'italic' }}>
-                {notAttendingSelectedCount} not-attending selection{notAttendingSelectedCount === 1 ? '' : 's'} were skipped.
-              </span>
-            )}
-            <span style={{ width: 1, height: 22, background: 'rgba(154,138,120,0.3)' }} />
 
             {(() => {
               // Attendance-filtered too (bulkEligibleApps), so blockedCount
@@ -5306,120 +4626,51 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
               return (
                 <>
                   {bulkAcceptable.length > 0 ? (
-                    <button
-                      onClick={() => { void bulkAccept(bulkAcceptable); }}
-                      title={blockedCount > 0 ? `${blockedCount} selected application${blockedCount === 1 ? '' : 's'} excluded. ${ACCEPT_BLOCKED_MESSAGE}` : undefined}
-                      className="inline-flex items-center gap-1.5 focus:outline-none"
-                      style={{
-                        padding: '8px 15px', borderRadius: 10, border: 'none', cursor: 'pointer',
-                        fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: '#FFFFFF',
-                        background: '#1B3828',
-                        boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)',
-                        animation: suggestion === 'accept' ? 'bulkPulse 1.5s ease-in-out infinite' : undefined,
-                      }}
-                    >
-                      <Check size={14} strokeWidth={2.8} />
-                      Accept {bulkAcceptable.length}
-                      {blockedCount > 0 && ` (${blockedCount} unpaid)`}
-                    </button>
-                  ) : blockedCount > 0 ? (
-                    <span
-                      title={ACCEPT_BLOCKED_MESSAGE}
-                      className="inline-flex items-center gap-1.5"
-                      style={{
-                        padding: '8px 15px', borderRadius: 10, border: '1px solid rgba(184,132,74,0.4)', cursor: 'not-allowed',
-                        fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: '#9A6B2F',
-                        backgroundColor: 'rgba(184,132,74,0.1)',
-                      }}
-                    >
-                      <Check size={14} strokeWidth={2.8} />
-                      Accept fee unpaid
+                    <span className="inline-flex" title={blockedCount > 0 ? `${blockedCount} selected application${blockedCount === 1 ? '' : 's'} excluded. ${ACCEPT_BLOCKED_MESSAGE}` : undefined}>
+                      <CrispButton tone="forest" onClick={() => { void bulkAccept(bulkAcceptable); }} style={suggestion === 'accept' ? { animation: 'bulkPulse 1.5s ease-in-out infinite' } : undefined}>
+                        <Check size={18} strokeWidth={2.6} aria-hidden />Accept {bulkAcceptable.length}{blockedCount > 0 && ` (${blockedCount} unpaid)`}
+                      </CrispButton>
                     </span>
+                  ) : blockedCount > 0 ? (
+                    <span title={ACCEPT_BLOCKED_MESSAGE} style={{ padding: '0 8px', fontFamily: OUTFIT, fontSize: 15, fontWeight: 700, color: '#8A4B00', cursor: 'help' }}>Their fee is not paid</span>
                   ) : null}
                 </>
               );
             })()}
             {bulkCheckInable.length > 0 && (
-              <button
+              <CrispButton
+                tone="forest"
                 onClick={() => runBulk(bulkCheckInable, { title: `Check In ${bulkCheckInable.length} Attendee${bulkCheckInable.length === 1 ? '' : 's'}?`, body: 'They will be marked as physically present on-site.', confirmLabel: 'Check in all' }, a => handleCheckIn(a))}
-                className="inline-flex items-center gap-1.5 focus:outline-none"
-                style={{
-                  padding: '8px 15px', borderRadius: 10, border: 'none', cursor: 'pointer',
-                  fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: '#FFFFFF',
-                  background: '#1B3828',
-                  boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)',
-                  animation: suggestion === 'checkin' ? 'bulkPulse 1.5s ease-in-out infinite' : undefined,
-                }}
+                style={suggestion === 'checkin' ? { animation: 'bulkPulse 1.5s ease-in-out infinite' } : undefined}
               >
-                <UserRoundCheck size={14} strokeWidth={2.7} />
-                Check in {bulkCheckInable.length}
-              </button>
+                <UserRoundCheck size={18} strokeWidth={2.3} aria-hidden />Check in {bulkCheckInable.length}
+              </CrispButton>
             )}
             {bulkRejectable.length > 0 && (
-              <button
+              <CrispButton
+                tone="line"
                 onClick={() => runBulk(bulkRejectable, { title: `Reject ${bulkRejectable.length} Application${bulkRejectable.length === 1 ? '' : 's'}?`, body: 'This rejects the selected applications. You can reinstate them later if needed.', confirmLabel: 'Reject all', danger: true }, a => handleReject(a.id))}
-                className="inline-flex items-center gap-1.5 focus:outline-none"
-                style={{
-                  padding: '8px 15px', borderRadius: 10, cursor: 'pointer',
-                  fontFamily: OUTFIT, fontSize: 13, fontWeight: 700,
-                  color: '#8B2020', backgroundColor: 'rgba(139,32,32,0.09)', border: '1px solid rgba(139,32,32,0.22)',
-                }}
+                style={REJECT_LOOK}
               >
-                <Ban size={13} strokeWidth={2.6} />
-                Reject {bulkRejectable.length}
-              </button>
+                <X size={18} strokeWidth={2.6} aria-hidden />Reject {bulkRejectable.length}
+              </CrispButton>
             )}
             {/* Remind to pay. Same event, same queueEventEmail path as the
                 single-row PaymentMenu item, plus a 24h per-recipient cooldown
                 read off email_outbox — see handleBulkRemindPay. */}
             {bulkRemindable.length > 0 && (
-              <button
-                onClick={() => handleBulkRemindPay(bulkRemindable)}
-                disabled={bulkEmailBusy}
-                title={`Re-send the payment email to ${bulkRemindable.length} selected. Anyone reminded in the last ${REMIND_PAY_COOLDOWN_HOURS} hours is skipped.`}
-                className="inline-flex items-center gap-1.5 focus:outline-none"
-                style={{
-                  padding: '8px 15px', borderRadius: 10, border: 'none',
-                  cursor: bulkEmailBusy ? 'default' : 'pointer', opacity: bulkEmailBusy ? 0.5 : 1,
-                  fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: NEU.ink,
-                  backgroundColor: NEU.surface, boxShadow: NEU.outSm,
-                }}
-              >
-                <Send size={13} strokeWidth={2.6} style={{ color: NEU.deepGold }} />
-                Remind to pay {bulkRemindable.length}
-              </button>
+              <span className="inline-flex" title={`Re-send the payment email to ${bulkRemindable.length} selected. Anyone reminded in the last ${REMIND_PAY_COOLDOWN_HOURS} hours is skipped.`}>
+                <CrispButton tone="line" onClick={() => handleBulkRemindPay(bulkRemindable)} disabled={bulkEmailBusy}><Send size={17} strokeWidth={2.2} aria-hidden />Remind to pay {bulkRemindable.length}</CrispButton>
+              </span>
             )}
             {/* Custom one-off email to everyone selected (not-attending rows
                 included — a message is not a status change, and "you are down
                 as not attending, is that right?" is exactly the kind of thing
                 this is for). Hence selectedApps, not bulkEligibleApps. */}
-            <button
-              onClick={() => openComposeEmail(selectedApps)}
-              disabled={bulkEmailBusy}
-              title={`Write a one-off email to the ${selectedApps.length} selected`}
-              className="inline-flex items-center gap-1.5 focus:outline-none"
-              style={{
-                padding: '8px 15px', borderRadius: 10, border: 'none',
-                cursor: bulkEmailBusy ? 'default' : 'pointer', opacity: bulkEmailBusy ? 0.5 : 1,
-                fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: NEU.ink,
-                backgroundColor: NEU.surface, boxShadow: NEU.outSm,
-              }}
-            >
-              <Mail size={13} strokeWidth={2.6} style={{ color: NEU.deepGold }} />
-              Email {selectedApps.length}
-            </button>
-            <button
-              onClick={clearSelection}
-              className="inline-flex items-center gap-1.5 focus:outline-none"
-              style={{
-                padding: '8px 13px', borderRadius: 10, border: 'none', cursor: 'pointer',
-                fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: NEU.inkSoft,
-                backgroundColor: 'transparent',
-              }}
-            >
-              <X size={13} strokeWidth={2.6} />
-              Clear
-            </button>
+            <span className="inline-flex" title={`Write a one-off email to the ${selectedApps.length} selected`}>
+              <CrispButton tone="line" onClick={() => openComposeEmail(selectedApps)} disabled={bulkEmailBusy}><Mail size={17} strokeWidth={2.2} aria-hidden />Email {selectedApps.length}</CrispButton>
+            </span>
+            <button type="button" onClick={clearSelection} className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] rounded-lg" style={{ minHeight: 44, padding: '0 10px', border: 'none', background: 'none', cursor: 'pointer', fontFamily: OUTFIT, fontSize: 15, fontWeight: 700, color: NEU.ink, textDecoration: 'underline', textUnderlineOffset: 3 }}>Clear</button>
           </div>
           </div>
         </div>
@@ -5485,28 +4736,6 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
         // fully active. Restores the moment they're marked attending again.
         const notAttendingLock: React.CSSProperties = !app.attending ? { opacity: 0.45, pointerEvents: 'none' } : {};
 
-        // Primary action: the one thing this status is asking the organiser to
-        // do. 44px minimum, gradient, sits first in the footer.
-        const primaryBtn: React.CSSProperties = {
-          minHeight: 44, padding: '0 24px', borderRadius: 999, border: 'none',
-          fontFamily: OUTFIT, fontSize: 13, fontWeight: 900,
-          color: '#FFFFFF', background: `linear-gradient(135deg, ${NEU_GRADIENTS.green[0]}, ${NEU_GRADIENTS.green[1]})`,
-          boxShadow: `0 4px 12px -2px color-mix(in srgb, ${NEU_GRADIENTS.green[0]} 40%, transparent), inset 0 1px 0 rgba(255,255,255,0.22)`,
-          cursor: 'pointer', textDecoration: 'none', whiteSpace: 'nowrap',
-          transition: `box-shadow 220ms ${EASE_LOCAL}, transform 160ms ${EASE_LOCAL}`,
-        };
-        // Secondary: reachable, clearly not the headline. Extruded neu pill.
-        const secondaryBtn: React.CSSProperties = {
-          minHeight: 40, padding: '0 18px', borderRadius: 999, border: 'none',
-          fontFamily: OUTFIT, fontSize: 12, fontWeight: 800,
-          color: NEU.ink, backgroundColor: NEU.surface, boxShadow: NEU.outSm,
-          cursor: 'pointer', whiteSpace: 'nowrap',
-          transition: `box-shadow 220ms ${EASE_LOCAL}`,
-        };
-        // Compact 3D (NEU.outSm: inner top highlight + forest drop), never a white halo.
-        const liftOn = (e: React.MouseEvent<HTMLElement>) => { (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSmHover; };
-        const liftOff = (e: React.MouseEvent<HTMLElement>) => { (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSm; };
-
         // A role this conference charges nothing for gets no payment control:
         // there is no state to mark. Chairs are simply the most common such
         // role, not a special case (#5).
@@ -5517,8 +4746,9 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
         // no configured fee gets the static WaivedChip instead — there's no
         // PaymentMenu to show it there.
         const paymentControls = showPaymentControls ? (
-          <span style={notAttendingLock}>
+          <span className="inline-flex" style={notAttendingLock}>
             <PaymentMenu
+              boxed
               disabled={rowBusy || !app.attending}
               onRemind={() => handleRemindPay(app)}
               live={livePays.get(app.id) ?? null}
@@ -5531,8 +4761,6 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
         ) : (app.role === 'chair' && app.fee_waiver_source === 'chair_invite') ? (
           <WaivedChip label={moneyLabel(moneyState(money.get(app.id), livePays.get(app.id), app.payment_status))} />
         ) : null;
-
-        const rejectControls = renderRejectControls(app, !app.attending);
 
         // Withdraw (F: PART 2 item 1): accepted/assigned only, and only when
         // payment_status is 'unpaid' or 'waived'. Paid applicants must have
@@ -5565,108 +4793,62 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
         // On accepted/assigned this IS the primary action unless the delegate
         // still needs allocating, so it renders at primary weight there.
         const checkInPrimary = (app.status === 'accepted' && !isDelegate) || app.status === 'assigned';
+        const lockBtn: React.CSSProperties = { ...busyStyle, ...notAttendingLock };
         const checkInControls = (app.status === 'accepted' || app.status === 'assigned') ? (
-          <button
-            onClick={() => handleCheckIn(app)}
-            disabled={rowBusy || !app.attending}
-            className="inline-flex items-center gap-2 focus:outline-none"
-            style={{ ...(checkInPrimary ? primaryBtn : secondaryBtn), ...busyStyle, ...notAttendingLock }}
-            onMouseEnter={checkInPrimary ? undefined : liftOn}
-            onMouseLeave={checkInPrimary ? undefined : liftOff}
-          >
-            <UserRoundCheck size={checkInPrimary ? 16 : 14} strokeWidth={2.6} />
-            Check in
-          </button>
+          <CrispButton tone={checkInPrimary ? 'forest' : 'line'} size={52} onClick={() => handleCheckIn(app)} disabled={rowBusy || !app.attending} style={lockBtn}>
+            <UserRoundCheck size={18} strokeWidth={2.3} aria-hidden />Check in
+          </CrispButton>
         ) : app.status === 'checked-in' ? (
-          <button
-            onClick={() => handleUndoCheckIn(app)}
-            disabled={rowBusy || !app.attending}
-            className="inline-flex items-center gap-2 focus:outline-none"
-            style={{ ...secondaryBtn, color: NEU.inkSoft, ...busyStyle, ...notAttendingLock }}
-            onMouseEnter={liftOn}
-            onMouseLeave={liftOff}
-          >
-            <Undo2 size={14} strokeWidth={2.4} />
-            Undo check-in
-          </button>
+          <CrispButton tone="line" size={52} onClick={() => handleUndoCheckIn(app)} disabled={rowBusy || !app.attending} style={lockBtn}>
+            <Undo2 size={18} strokeWidth={2.3} aria-hidden />Undo check-in
+          </CrispButton>
         ) : null;
 
         const reinstateBtn = (onClick: () => void) => (
-          <button
-            onClick={onClick}
-            disabled={rowBusy || !app.attending}
-            className="inline-flex items-center gap-2 focus:outline-none"
-            style={{ ...primaryBtn, ...busyStyle, ...notAttendingLock }}
-          >
-            <RotateCcw size={16} strokeWidth={2.6} />
-            Reinstate
-          </button>
+          <CrispButton tone="forest" size={52} onClick={onClick} disabled={rowBusy || !app.attending} style={lockBtn}>
+            <RotateCcw size={18} strokeWidth={2.3} aria-hidden />Reinstate
+          </CrispButton>
         );
 
-        // The decisions, exactly as the old footer offered them. Rendered twice
-        // by the dialog's needs: with the payment menu in the action bar, and
-        // without it while the Payment tab (which shows it) is open.
-        const decisionControls = (withPayment: boolean) => (
-          <>
-            {app.status === 'submitted' && isAcceptBlockedByFee(app) && (
-              <p
-                className="mb-2.5 rounded-xl px-3.5 py-2.5"
-                style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, lineHeight: 1.5, color: REVIEW_WARN_INK, backgroundColor: 'rgba(184,132,74,0.14)', boxShadow: NEU.inSm }}
-              >
-                {ACCEPT_BLOCKED_MESSAGE}
-              </p>
-            )}
-
-            {app.status === 'submitted' ? (
-              /* Undecided (#5): ACCEPT and REJECT side by side across the bar.
-                 Wired to handleAccept and the shared reject flow. */
-              <div className="flex flex-wrap items-center gap-2.5">
-                <div className="apdBig" style={{ flex: '1 1 320px', minWidth: 0 }}>
-                  {renderBigDecisionControls(app, !app.attending)}
+        // The bar at the foot of the pop-up. It asks one thing at a time: a question ("Accept
+        // Lucas Moreau?"), the note of a rejection or a role swap takes the whole bar, so nothing
+        // opens on top. The payment menu is left out while the Payment tab, which shows it, is open.
+        const decisionControls = (withPayment: boolean): React.ReactNode => {
+          if (askHere) return <AskHere key={askHere.config.title} config={askHere.config} onAnswer={answerHere} />;
+          const swap = app.status === 'submitted' ? renderRoleSwap(app) : null;
+          if (swap) return swap;
+          if (rejectingId === app.id) return renderRejectControls(app, !app.attending, 'big');
+          const pay = withPayment ? paymentControls : null;
+          return (
+            <>
+              {app.status === 'submitted' && isAcceptBlockedByFee(app) && (
+                <p style={{ margin: '0 0 10px', fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 600, lineHeight: 1.45, color: REVIEW_WARN_INK }}>{ACCEPT_BLOCKED_MESSAGE}</p>
+              )}
+              <div className="apdBar">
+                {pay && <span className="apdBarPay">{pay}</span>}
+                <div className={`apdBarDo${app.status === 'submitted' ? ' wide' : ''}`}>
+                  {app.status === 'submitted' ? renderBigDecisionControls(app, !app.attending) : (
+                    <>
+                      {app.status === 'accepted' && renderRejectControls(app, !app.attending)}
+                      {checkInPrimary ? null : checkInControls}
+                      {app.status === 'accepted' && isDelegate && (
+                        <span className="inline-flex" style={notAttendingLock}>
+                          <CrispButton size={52} href={`/manage/${conference.slug}/allocations?person=${encodeURIComponent(app.id)}`}>
+                            Allocate<ArrowRight size={18} strokeWidth={2.3} aria-hidden />
+                          </CrispButton>
+                        </span>
+                      )}
+                      {checkInPrimary ? checkInControls : null}
+                      {app.status === 'rejected' && reinstateBtn(() => openReinstateConfirm(app))}
+                      {app.status === 'withdrawn' && reinstateBtn(() => handleReinstateFromWithdrawn(app.id))}
+                      {(app.status === 'accepted' || app.status === 'assigned' || app.status === 'checked-in') && <ReviewMoreMenu items={moreItems} disabled={rowBusy} />}
+                    </>
+                  )}
                 </div>
-                {withPayment && paymentControls}
               </div>
-            ) : (
-              <div className="flex flex-wrap items-center gap-2.5">
-                {app.status === 'accepted' && (
-                  <>
-                    {isDelegate && (
-                      <span style={notAttendingLock}>
-                        <Link
-                          href={`/manage/${conference.slug}/allocations`}
-                          className="inline-flex items-center gap-2 focus:outline-none"
-                          style={primaryBtn}
-                        >
-                          Allocate
-                          <ArrowRight size={16} strokeWidth={2.6} />
-                        </Link>
-                      </span>
-                    )}
-                    {checkInControls}
-                    {withPayment && paymentControls}
-                    {rejectControls}
-                  </>
-                )}
-
-                {(app.status === 'assigned' || app.status === 'checked-in') && (
-                  <>
-                    {checkInControls}
-                    {withPayment && paymentControls}
-                  </>
-                )}
-
-                {app.status === 'rejected' && reinstateBtn(() => openReinstateConfirm(app))}
-                {app.status === 'withdrawn' && reinstateBtn(() => handleReinstateFromWithdrawn(app.id))}
-
-                {(app.status === 'accepted' || app.status === 'assigned' || app.status === 'checked-in') && (
-                  <span style={{ marginLeft: 'auto' }}>
-                    <ReviewMoreMenu items={moreItems} disabled={rowBusy} />
-                  </span>
-                )}
-              </div>
-            )}
-          </>
-        );
+            </>
+          );
+        };
 
         return (
           <ApplicantDetailDialog
@@ -5682,20 +4864,12 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
             accessToken={accessToken ?? null}
             chips={(
               <>
-                <span className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 15, fontWeight: 700, color: '#EDE7D8' }}>
+                <span className="[overflow-wrap:anywhere]" style={{ fontSize: 17, fontWeight: 600, color: NEU.ink }}>
                   {stateLine(app, roleConfig?.allow_resubmission ?? false)}
                 </span>
                 {app.resubmitted_at && (
-                  <span
-                    className="inline-flex items-center gap-1 font-bold"
-                    title="The applicant edited and resubmitted this application"
-                    style={{ fontSize: 12, fontFamily: OUTFIT, color: '#EED98A' }}
-                  >
-                    <RotateCcw size={14} strokeWidth={2.4} aria-hidden="true" />
-                    Resubmitted {formatDate(app.resubmitted_at)}
-                  </span>
+                  <span title="They changed the application and sent it again" style={{ fontWeight: 700, color: '#8A4B00' }}>Sent again {formatDate(app.resubmitted_at)}</span>
                 )}
-                <ApplicationSourceChip source={app.traffic_source} detail={app.traffic_detail} invited={!!app.invited_email} importedBy={leaderImports.get(app.id) ?? null} />
                 {/* Several roles per person (9 Nov 2026): the same person's other live applications here, from the rows already loaded. */}
                 {app.user_id && applications
                   .filter(o => o.id !== app.id && o.user_id === app.user_id && ['submitted', 'accepted', 'assigned', 'checked-in'].includes(o.status))
@@ -5705,13 +4879,14 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
                       type="button"
                       onClick={() => setReviewId(o.id)}
                       className="focus:outline-none"
-                      style={{ background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontSize: 12, fontFamily: OUTFIT, fontWeight: 700, color: '#EED98A', textDecoration: 'underline', textUnderlineOffset: 3 }}
+                      style={{ background: 'none', border: 'none', padding: '4px 0', cursor: 'pointer', fontSize: 14.5, fontFamily: OUTFIT, fontWeight: 700, color: NEU.ink, textDecoration: 'underline', textUnderlineOffset: 3 }}
                     >
                       Also applied as {roleLabel(o.role)}
                     </button>
                   ))}
               </>
             )}
+            source={(app.traffic_source || app.invited_email || leaderImports.get(app.id)) && <ApplicationSourceMark source={app.traffic_source} detail={app.traffic_detail} invited={!!app.invited_email} importedBy={leaderImports.get(app.id) ?? null} size={18} />}
             actions={decisionControls(true)}
             actionsWithoutPayment={decisionControls(false)}
             paymentControls={paymentControls}
@@ -5744,6 +4919,7 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
                 city: app.societies.city,
                 countryCode: app.societies.country_code,
                 members: d?.members ?? 1,
+                expected: d?.expected ?? null,
                 country: d?.country ?? null,
                 lead: d?.lead ?? null,
                 leadRole: d?.leadRole ?? null,
@@ -5751,13 +4927,23 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
               };
             })()}
             onOpenDelegation={app.society_id ? () => {
+              setDelegationFrom({ societyId: app.society_id!, appId: app.id, name });
               closeReview();
-              setDelegationFocus(app.society_id);
-              setListView('delegations');
             } : undefined}
           />
         );
       })()}
+
+      {/* The delegation, in place of the person it was opened from. Back returns to them. */}
+      {delegationFrom && !reviewId && conference && (
+        <DelegationPopup
+          conference={conference}
+          societyId={delegationFrom.societyId}
+          onChanged={() => { void loadApplications({ silent: true }); }}
+          onClose={() => setDelegationFrom(null)}
+          back={{ label: `Back to ${delegationFrom.name}`, onClick: () => { setReviewId(delegationFrom.appId); setDelegationFrom(null); } }}
+        />
+      )}
 
       {/* ── Custom one-off email ──────────────────────────────────────────────
           A compose sheet for the selected applicants. It writes through

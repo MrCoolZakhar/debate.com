@@ -7,7 +7,8 @@
 // exactly as the seat board's person view). Someone already seated sees their
 // seat instead: Overview's own Allocation card when the row has it, else
 // "Their Seat" here from the allocations read. Overview's own Preferences
-// block is hidden while this section shows them (`prefsAbove`).
+// block is hidden while this section shows them. It hands Overview its two parts (best
+// matches, preferences) and Overview places them in its own columns (Peter, 29 Dec 2026).
 //
 // Assign does not write from here. The assignment write path (pre-flight
 // seat check, seat number, the application flip, the allocation email and
@@ -21,6 +22,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import CrispButton from '@/components/CrispButton';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError } from '@/lib/friendlyError';
 import { fitPercent, needyCommitteeIds, rankSeatsForPerson, spreadSocieties } from '@/lib/assignmentFit';
@@ -101,27 +103,15 @@ type Loaded = { person: PersonRow; committees: CommitteeData[] };
 type SeatHeld = { committee: CommitteeData; countryCode: string; countryName: string; logoUrl: string | null };
 
 // ── Small pieces ─────────────────────────────────────────────────────────────
-const titleStyle: React.CSSProperties = { margin: 0, fontFamily: OUTFIT, fontSize: 17, fontWeight: 700, color: C.ink };
-const rowCard: React.CSSProperties = { background: '#FFFFFF', borderRadius: 16, boxShadow: '0 0 0 1px rgba(27,56,40,0.10), 0 4px 12px rgba(27,56,40,0.06)' };
+const titleStyle: React.CSSProperties = { margin: 0, fontFamily: OUTFIT, fontSize: 18, fontWeight: 800, letterSpacing: '-0.02em', color: C.ink };
+const rowLine: React.CSSProperties = { borderTop: '1px solid #EFE8DA' };
 
 function Skeleton({ h, w = '100%', r = 16 }: { h: number; w?: number | string; r?: number }) {
   return <span aria-hidden className="block animate-pulse" style={{ height: h, width: w, borderRadius: r, background: '#E9E3D6' }} />;
 }
 
 function AssignLink({ href }: { href: string }) {
-  return (
-    <Link
-      href={href}
-      className="focus:outline-none inline-flex items-center justify-center flex-none"
-      style={{
-        height: 38, padding: '0 18px', borderRadius: 10, background: 'linear-gradient(180deg, #26503D, #1B3828)',
-        color: '#FFFFFF', fontFamily: OUTFIT, fontSize: 14, fontWeight: 600, textDecoration: 'none',
-        boxShadow: '0 4px 12px rgba(27,56,40,0.22)',
-      }}
-    >
-      Allocate
-    </Link>
-  );
+  return <CrispButton href={href} size={42}>Allocate</CrispButton>;
 }
 
 // ── The section ──────────────────────────────────────────────────────────────
@@ -141,10 +131,12 @@ export function bestSeatsShown(app: ShownApp): boolean {
   return shownState(app).shown;
 }
 
-export default function ApplicantBestSeats({ app, conferenceSlug, accessToken }: {
+export default function ApplicantBestSeats({ app, conferenceSlug, accessToken, children }: {
   app: ApplicantApp;
   conferenceSlug: string;
   accessToken: string | null;
+  /** Overview decides where the two parts stand. */
+  children: (parts: { seats: React.ReactNode; prefs: React.ReactNode }) => React.ReactNode;
 }) {
   const { shown } = shownState(app);
   const wantsLoad = shown;
@@ -202,9 +194,9 @@ export default function ApplicantBestSeats({ app, conferenceSlug, accessToken }:
   const heldColumn = heldInData ? (() => {
     const labels = committeeLabels(heldInData.committee);
     return (
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-1">
         <h3 style={titleStyle}>Their Allocation</h3>
-        <div className="flex items-center gap-3 flex-wrap" style={{ ...rowCard, padding: '14px 16px' }}>
+        <div className="flex items-center gap-3 flex-wrap" style={{ padding: '4px 0' }}>
           <CommitteeLogo committee={heldInData.committee} size={34} alt={labels.big} />
           <span className="flex flex-col min-w-0" style={{ lineHeight: 1.2 }}>
             <span style={{ fontFamily: OUTFIT, fontSize: 15, fontWeight: 700, color: C.ink }}>{labels.big}</span>
@@ -224,10 +216,10 @@ export default function ApplicantBestSeats({ app, conferenceSlug, accessToken }:
   const committeeById = new Map((loaded?.committees ?? []).map(c => [c.id, c]));
 
   const prefColumn = (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-1">
       <h3 style={titleStyle}>Preferences</h3>
       {prefs.length === 0 ? (
-        <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 13, color: C.inkSoft }}>No preference given</p>
+        <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 14.5, color: C.inkSoft }}>No preference given</p>
       ) : prefs.map((p, i) => {
         const c = committeeById.get(p.conference_committee_id);
         const cc = p.conference_committees;
@@ -237,14 +229,14 @@ export default function ApplicantBestSeats({ app, conferenceSlug, accessToken }:
         const heldCount = c ? c.conference_allocations.filter(a => a.country_code === p.country_code).length : 0;
         const taken = !!slot && heldCount >= slot.delegation_size;
         return (
-          <div key={`${p.preference_order}-${p.conference_committee_id}`} className="flex items-center gap-3" style={{ ...rowCard, padding: '11px 14px' }}>
-            <GoldMarker order={i + 1} size={20} />
-            {logoSource && <CommitteeLogo committee={logoSource} size={28} alt={labels.big} />}
+          <div key={`${p.preference_order}-${p.conference_committee_id}`} className="flex items-center gap-3" style={{ ...(i ? rowLine : null), padding: '11px 0' }}>
+            <GoldMarker order={i + 1} size={24} />
+            {logoSource && <CommitteeLogo committee={logoSource} size={36} alt={labels.big} />}
             <span className="flex flex-col min-w-0 flex-1" style={{ lineHeight: 1.2 }}>
-              <span style={{ fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, color: C.ink }}>{labels.big}</span>
-              {labels.full && <span className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 12, color: C.inkSoft }}>{labels.full}</span>}
-              <span className="inline-flex items-center gap-1.5 flex-wrap mt-1" style={{ fontFamily: OUTFIT, fontSize: 13 }}>
-                <CountryFlag code={p.country_code} w={16} h={16} alt={p.country_name} logoUrl={c ? committeeSeatLogo(c, p.country_code) : null} />
+              <span style={{ fontFamily: OUTFIT, fontSize: 15.5, fontWeight: 700, color: C.ink }}>{labels.big}</span>
+              {labels.full && <span className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 14.5, color: C.inkSoft }}>{labels.full}</span>}
+              <span className="inline-flex items-center gap-1.5 flex-wrap mt-1" style={{ fontFamily: OUTFIT, fontSize: 14.5 }}>
+                <CountryFlag code={p.country_code} w={20} h={20} alt={p.country_name} logoUrl={c ? committeeSeatLogo(c, p.country_code) : null} />
                 <CountryName name={p.country_name} code={p.country_code} style={{ fontWeight: 600, color: C.ink, whiteSpace: 'normal', overflowWrap: 'anywhere' }} />
                 {taken && <span style={{ color: C.inkSoft }}>is taken</span>}
               </span>
@@ -257,18 +249,18 @@ export default function ApplicantBestSeats({ app, conferenceSlug, accessToken }:
 
   // ── Best three open seats ──
   const seatColumn = (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-1">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <h3 style={titleStyle}>Best Matches</h3>
         {canAssign && (
-          <Link href={boardHref} className="focus:outline-none" style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: C.forest, textDecoration: 'underline' }}>
+          <Link href={boardHref} className="focus:outline-none" style={{ fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, color: C.ink, textDecoration: 'underline', textUnderlineOffset: 3 }}>
             Open in Allocations
           </Link>
         )}
       </div>
       {error ? (
-        <div className="flex items-center gap-3 flex-wrap" style={{ ...rowCard, padding: '12px 14px' }}>
-          <span style={{ fontFamily: OUTFIT, fontSize: 13, color: C.ink, flex: 1, minWidth: 160 }}>{error}</span>
+        <div className="flex items-center gap-3 flex-wrap" style={{ padding: '4px 0' }}>
+          <span style={{ fontFamily: OUTFIT, fontSize: 14.5, color: C.ink, flex: 1, minWidth: 160 }}>{error}</span>
           <button
             type="button"
             onClick={() => setAttempt(n => n + 1)}
@@ -285,22 +277,22 @@ export default function ApplicantBestSeats({ app, conferenceSlug, accessToken }:
           <Skeleton h={74} />
         </>
       ) : bestThree.length === 0 ? (
-        <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 13, color: C.inkSoft }}>No open place fits them right now</p>
+        <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 14.5, color: C.inkSoft }}>No open place fits them right now</p>
       ) : (
         <>
-          {bestThree.map(sug => {
+          {bestThree.map((sug, i) => {
             const labels = committeeLabels(sug.committee);
             return (
-              <div key={`${sug.committee.id}-${sug.slot.id}`} className="flex items-center gap-3.5 flex-wrap" style={{ ...rowCard, padding: '12px 14px' }}>
-                <span style={{ fontFamily: OUTFIT, fontSize: 30, fontWeight: 700, color: fitColor(sug.score), fontVariantNumeric: 'tabular-nums', lineHeight: 1, minWidth: 44 }}>{fitPercent(sug.score)}%</span>
+              <div key={`${sug.committee.id}-${sug.slot.id}`} className="flex items-center gap-3.5 flex-wrap" style={{ ...(i ? rowLine : null), padding: '12px 0' }}>
+                <span style={{ fontFamily: OUTFIT, fontSize: 28, fontWeight: 800, letterSpacing: '-0.04em', color: fitColor(sug.score), fontVariantNumeric: 'tabular-nums', lineHeight: 1, minWidth: 66 }}>{fitPercent(sug.score)}%</span>
                 <div className="flex-1 min-w-0" style={{ minWidth: 170 }}>
                   <div className="flex items-center gap-2 flex-wrap">
                     <CommitteeLogo committee={sug.committee} size={24} alt={labels.big} />
-                    <span title={sug.committee.name} style={{ fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, color: C.ink }}>{labels.big}</span>
-                    <CountryFlag code={sug.slot.country_code} w={18} h={18} alt={sug.slot.country_name} logoUrl={slotLogoUrl(sug.committee, sug.slot)} />
+                    <span title={sug.committee.name} style={{ fontFamily: OUTFIT, fontSize: 15.5, fontWeight: 700, color: C.ink }}>{labels.big}</span>
+                    <CountryFlag code={sug.slot.country_code} w={22} h={22} alt={sug.slot.country_name} logoUrl={slotLogoUrl(sug.committee, sug.slot)} />
                     <CountryName name={sug.slot.country_name} code={sug.slot.country_code} style={{ fontFamily: OUTFIT, fontSize: 14, fontWeight: 600, color: C.ink, whiteSpace: 'normal', overflowWrap: 'anywhere' }} />
                   </div>
-                  <div className="flex items-center gap-1.5 flex-wrap mt-2">
+                  <div className="apdWhy mt-0.5">
                     <SuggestionReasons sug={sug} max={4} />
                   </div>
                 </div>
@@ -309,7 +301,7 @@ export default function ApplicantBestSeats({ app, conferenceSlug, accessToken }:
             );
           })}
           {!canAssign && (
-            <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 13, color: C.inkSoft }}>
+            <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 14.5, color: C.inkSoft }}>
               {app.status === 'accepted' ? 'Marked as not attending, so there is nothing to allocate' : 'Accept them to give them an allocation'}
             </p>
           )}
@@ -318,10 +310,5 @@ export default function ApplicantBestSeats({ app, conferenceSlug, accessToken }:
     </div>
   );
 
-  return (
-    <section className="apdTwo" style={{ marginBottom: 28 }}>
-      {heldColumn ?? seatColumn}
-      {prefColumn}
-    </section>
-  );
+  return <>{children({ seats: heldColumn ?? seatColumn, prefs: prefColumn })}</>;
 }

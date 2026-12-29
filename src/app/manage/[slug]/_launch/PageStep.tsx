@@ -70,7 +70,8 @@ export const PAGE_CSS = `
 .lt-bub .lt-desc [contenteditable]{min-height:190px!important}
 .lt-pg2>div{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;min-width:0}
 .lt-when{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
-@media (min-width:1400px){.lt-when{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.25fr);gap:10px}.lt-when button[id^=lt-]{padding-inline:12px!important;font-size:14px!important;min-height:42px!important;height:42px!important}.lt-when #lt-start svg,.lt-when #lt-end svg{display:none}}
+@media (min-width:1400px){.lt-when{grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.25fr);gap:10px}.lt-when button[id^=lt-]{padding-inline:12px!important;font-size:14px!important;min-height:42px!important;height:42px!important}.lt-when #lt-start svg,.lt-when #lt-end svg{display:none}.lt-when #lt-country{height:auto!important;line-height:1.2!important}}
+@media (min-width:1400px) and (max-width:1599px){.lt-when{grid-template-columns:113px 113px minmax(0,1fr) minmax(0,1.7fr)}}
 @media (min-width:901px) and (max-height:860px){.lt-pg2 .lt-bnp{height:100px}.lt-bub .lt-desc,.lt-bub .lt-desc [contenteditable]{min-height:104px!important}.lt-bub{padding-top:14px}.lt-box>h3{margin-bottom:10px}}
 @media (min-width:1101px) and (max-width:1399px) and (max-height:860px){.lt-bub .lt-desc,.lt-bub .lt-desc [contenteditable]{min-height:72px!important}.lt-pg2,.lt-pg2>div{gap:10px}.lt-when{gap:6px 10px}.lt-whenh{margin-bottom:6px}.lt-pg2 .lt-box{padding-block:12px}.lt-bub{padding-bottom:6px}}
 .lt-bnp{height:150px;position:relative;margin-bottom:34px;border-radius:14px}

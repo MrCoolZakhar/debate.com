@@ -70,7 +70,7 @@ import {
  *  counts shrinks (minmax 0) and wraps, so nothing is pushed past the card at
  *  1280 (owner, 21 Oct 2026: the Open button was cut off and the row was mostly
  *  blank). The whole row opens the pop-up; the chevron says so. */
-const ROW_COLUMNS = 'minmax(0, 1.55fr) minmax(0, 1.15fr) max-content minmax(150px, 1fr) 20px';
+const ROW_COLUMNS = 'minmax(0, 1.4fr) minmax(0, 1fr) max-content minmax(150px, 1.25fr) 20px';
 
 type SortKey = 'az' | 'needs' | 'members' | 'newest';
 
@@ -130,12 +130,14 @@ export interface DelegationsTabProps<M extends DelegationMemberLite> {
   search: string;
   /** Open this delegation's pop-up when the value changes (?delegation=, a person row's delegation link). */
   focusId: string | null;
+  /** People or Delegations, drawn by the page, at the right of the first line. */
+  switcher?: React.ReactNode;
   /** A write changed applications: the page re-reads them silently. */
   onChanged: () => void;
 }
 
 export default function DelegationsTab<M extends DelegationMemberLite>(props: DelegationsTabProps<M>) {
-  const { conference, applications, drafts, search, focusId, onChanged } = props;
+  const { conference, applications, drafts, search, focusId, switcher, onChanged } = props;
   const { conference: managed, refreshConferenceQuiet } = useManage();
   const data = useDelegationsData<M>({ conferenceId: conference.id, currency: conference.fee_currency, applications, drafts });
 
@@ -225,7 +227,20 @@ export default function DelegationsTab<M extends DelegationMemberLite>(props: De
   const reshuffleOn = swapMode === 'self_serve';
 
   return (
-    <div className="flex flex-col xl:flex-row items-stretch xl:items-start" style={{ gap: 24 }}>
+    <>
+    {/* How many and in what order on the left, People or Delegations on the right. */}
+    <div className="flex items-center justify-between flex-wrap" style={{ gap: 12, minHeight: 48, marginBottom: 10 }}>
+      {data.rows.length > 0 ? (
+        <span className="inline-flex items-center flex-wrap" style={{ gap: '8px 16px', paddingInlineStart: 4 }}>
+          <span style={{ fontFamily: FONT, fontSize: 17, fontWeight: 800, letterSpacing: '-0.02em', color: INK, fontVariantNumeric: 'tabular-nums' }}>
+            {visible.length === 1 ? '1 delegation' : `${visible.length} delegations`}
+          </span>
+          <GSelect<SortKey> aria-label="Sort" value={sort} onChange={setSort} options={SORT_OPTIONS} size="sm" style={{ width: 'auto', minWidth: 176 }} />
+        </span>
+      ) : <span />}
+      {switcher}
+    </div>
+    <div className="flex flex-col xl:flex-row items-stretch xl:items-start" style={{ gap: 20 }}>
       {/* ── The cards ── */}
       <div className="flex-1 min-w-0 flex flex-col" style={{ gap: 12 }}>
         {data.loading && <div style={{ ...cardStyle, padding: '16px 20px' }}><SkeletonRows rows={4} height={64} /></div>}
@@ -254,26 +269,6 @@ export default function DelegationsTab<M extends DelegationMemberLite>(props: De
           </p>
         ))}
 
-        {data.rows.length > 0 && (
-          <div className="flex items-center justify-between flex-wrap" style={{ gap: 10, padding: '0 4px' }}>
-            <span style={{ fontFamily: FONT, fontSize: 14, color: INK_SOFT, fontVariantNumeric: 'tabular-nums' }}>
-              {visible.length === 1 ? '1 delegation' : `${visible.length} delegations`}
-            </span>
-            <span className="inline-flex items-center" style={{ gap: 8 }}>
-              <span id="dlg-sort" style={{ fontFamily: FONT, fontSize: 13, color: INK_SOFT }}>Sort</span>
-              <GSelect<SortKey>
-                aria-labelledby="dlg-sort"
-                value={sort}
-                onChange={setSort}
-                options={SORT_OPTIONS}
-                size="sm"
-                align="end"
-                style={{ width: 'auto', minWidth: 170 }}
-              />
-            </span>
-          </div>
-        )}
-
         {!data.loading && data.rows.length > 0 && visible.length === 0 && (
           <p style={{ ...cardStyle, padding: '22px 24px', fontFamily: FONT, fontSize: 14, color: INK_SOFT }}>No delegation matches that search.</p>
         )}
@@ -282,7 +277,7 @@ export default function DelegationsTab<M extends DelegationMemberLite>(props: De
           <div style={{ ...cardStyle, padding: 0, overflow: 'hidden' }}>
             <div className="dlgV2Head" style={{ gridTemplateColumns: ROW_COLUMNS, gap: 18, padding: '12px 20px', borderBottom: `1px solid ${ROW_LINE}` }}>
               {['Delegation', 'Leaders', 'Members', 'Allocations', ''].map((h, i) => (
-                <span key={i} style={{ fontFamily: FONT, fontSize: 12, fontWeight: 500, color: INK_SOFT }}>{h}</span>
+                <span key={i} style={{ fontFamily: FONT, fontSize: 13.5, fontWeight: 600, color: INK_SOFT }}>{h}</span>
               ))}
             </div>
             {visible.map((r, i) => {
@@ -301,7 +296,7 @@ export default function DelegationsTab<M extends DelegationMemberLite>(props: De
                   style={{ gridTemplateColumns: ROW_COLUMNS, gap: 18, padding: '14px 20px', borderTop: i === 0 ? 'none' : `1px solid ${ROW_LINE}`, cursor: 'pointer' }}
                 >
                   <div className="flex items-center min-w-0" style={{ gap: 12 }}>
-                    <DelegationCrest name={r.name} logoUrl={r.logoUrl} size={52} />
+                    <DelegationCrest name={r.name} logoUrl={r.logoUrl} size={60} />
                     <div className="flex flex-col min-w-0" style={{ gap: 4 }}>
                       <DelegationNameLines name={r.name} size={17} restSize={12.5} />
                       <CountryLine row={r} />
@@ -313,10 +308,10 @@ export default function DelegationsTab<M extends DelegationMemberLite>(props: De
                       <span style={{ fontFamily: FONT, fontSize: 13, color: INK_SOFT }}>No leader accepted yet</span>
                     ) : shown.map(l => (
                       <span key={l.id} className="flex items-center gap-2 min-w-0" title={l.role}>
-                        <RoundAvatar name={l.name} url={l.avatarUrl} size={26} seed={l.id} />
+                        <RoundAvatar name={l.name} url={l.avatarUrl} size={32} seed={l.id} />
                         <span className="flex flex-col min-w-0" style={{ lineHeight: 1.2 }}>
-                          <span className="[overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 13.5, fontWeight: 500, color: INK }}>{l.name}</span>
-                          <span style={{ fontFamily: FONT, fontSize: 11.5, color: INK_SOFT }}>{l.role}</span>
+                          <span className="[overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 14.5, fontWeight: 700, color: INK }}>{l.name}</span>
+                          <span style={{ fontFamily: FONT, fontSize: 13, color: INK_SOFT }}>{l.role}</span>
                         </span>
                       </span>
                     ))}
@@ -328,11 +323,11 @@ export default function DelegationsTab<M extends DelegationMemberLite>(props: De
                   {/* Members big, the expected size small beneath (owner, 21 Oct 2026). */}
                   <div className="flex flex-col" style={{ gap: 2, minWidth: 84 }}>
                     <span className="inline-flex items-baseline" style={{ gap: 5 }}>
-                      <span style={{ fontFamily: FONT, fontSize: 22, fontWeight: 600, color: INK, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>{r.registered}</span>
+                      <span style={{ fontFamily: FONT, fontSize: 28, fontWeight: 800, letterSpacing: '-0.035em', color: INK, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>{r.registered}</span>
                       <span style={{ fontFamily: FONT, fontSize: 13, color: INK_SOFT }}>{r.registered === 1 ? 'member' : 'members'}</span>
                     </span>
                     {r.expected != null && (
-                      <span style={{ fontFamily: FONT, fontSize: 12, color: INK_SOFT, fontVariantNumeric: 'tabular-nums' }}>{r.expected} expected</span>
+                      <span style={{ fontFamily: FONT, fontSize: 14, color: INK_SOFT, fontVariantNumeric: 'tabular-nums' }}><b style={{ color: INK, fontWeight: 700 }}>{r.expected}</b> expected</span>
                     )}
                   </div>
 
@@ -340,11 +335,11 @@ export default function DelegationsTab<M extends DelegationMemberLite>(props: De
                     {/* Paid DELEGATE spots lead: allocations are given against them
                         (owner, 22 Oct 2026). Advisor tickets never count here. */}
                     <span className="inline-flex items-baseline" title="Delegate tickets paid (advisor tickets not counted)" style={{ gap: 5, fontFamily: FONT, fontVariantNumeric: 'tabular-nums' }}>
-                      <span style={{ fontSize: 17, fontWeight: 600, color: INK, lineHeight: 1.1 }}>{r.paid}</span>
-                      <span style={{ fontSize: 12.5, color: INK_SOFT }}>{r.paid === 1 ? 'ticket' : 'tickets'} paid</span>
+                      <span style={{ fontSize: 18, fontWeight: 800, color: INK, lineHeight: 1.1 }}>{r.paid}</span>
+                      <span style={{ fontSize: 14, color: INK_SOFT }}>{r.paid === 1 ? 'ticket' : 'tickets'} paid</span>
                     </span>
-                    <SeatMeter given={r.seatsGiven} filled={r.seatsFilled} target={r.target} height={6} />
-                    <span style={{ fontFamily: FONT, fontSize: 12.5, color: INK_SOFT, fontVariantNumeric: 'tabular-nums' }}>
+                    <SeatMeter given={r.seatsGiven} filled={r.seatsFilled} target={r.target} height={8} />
+                    <span style={{ fontFamily: FONT, fontSize: 13.5, color: INK_SOFT, fontVariantNumeric: 'tabular-nums' }}>
                       <b style={{ color: INK, fontWeight: 600 }}>{r.seatsGiven}</b>{r.target > 0 ? ` of ${r.target}` : ''} given · <b style={{ color: INK, fontWeight: 600 }}>{r.seatsFilled}</b> filled
                       {r.needSeats > 0 && <> · <b style={{ color: INK, fontWeight: 600 }}>{r.needSeats}</b> to give</>}
                     </span>
@@ -373,9 +368,12 @@ export default function DelegationsTab<M extends DelegationMemberLite>(props: De
       {/* ── The rail ── */}
       <div className="flex flex-col w-full xl:w-[330px] xl:flex-none" style={{ gap: 20 }}>
         <div className="flex flex-col" style={{ ...cardStyle, padding: 22, gap: 14 }}>
-          <div className="flex items-baseline gap-2 flex-wrap">
-            <span style={{ fontFamily: FONT, fontSize: 30, fontWeight: 600, color: INK, fontVariantNumeric: 'tabular-nums', lineHeight: 1.1 }}>{totals.need}</span>
-            <span style={{ fontFamily: FONT, fontSize: 15, color: INK_SOFT }}>{totals.need === 1 ? 'allocation' : 'allocations'} still to give</span>
+          <div className="flex items-center justify-between gap-3">
+            <span style={{ fontFamily: FONT, lineHeight: 1.2 }}>
+              <span className="block" style={{ fontSize: 46, fontWeight: 800, letterSpacing: '-0.045em', color: INK, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{totals.need}</span>
+              <span className="block" style={{ marginTop: 4, fontSize: 15.5, fontWeight: 600, color: INK }}>{totals.need === 1 ? 'allocation' : 'allocations'} still to give</span>
+            </span>
+            <GavelIcon name="pin" size={84} style={{ margin: '-16px -4px -6px 0', flexShrink: 0 }} />
           </div>
           <div className="flex flex-col" style={{ gap: 8, fontFamily: FONT, fontSize: 14 }}>
             {[
@@ -395,7 +393,7 @@ export default function DelegationsTab<M extends DelegationMemberLite>(props: De
         <div className="flex flex-col" style={{ ...cardStyle, padding: 22, gap: 12 }}>
           {DELEGATIONS_V2_DB && (
             <>
-              <span style={{ fontFamily: FONT, fontSize: 16, fontWeight: 600, color: INK }}>How many allocations a delegation can get</span>
+              <span style={{ fontFamily: FONT, fontSize: 17, fontWeight: 800, letterSpacing: '-0.02em', color: INK }}>How many allocations a delegation can get</span>
               <div role="radiogroup" aria-label="How many allocations a delegation can get" className="flex flex-col" style={{ gap: 8 }}>
                 {SEAT_LIMIT_OPTIONS.map(o => {
                   const active = limit === o.value;
@@ -415,7 +413,7 @@ export default function DelegationsTab<M extends DelegationMemberLite>(props: De
                       className={`${BTN_CLASS} flex items-center text-left`}
                       style={{
                         gap: 10, padding: '10px 12px', borderRadius: 10, cursor: 'pointer', fontFamily: FONT, fontSize: 14, color: INK,
-                        border: `1px solid ${active ? FOREST : 'rgba(27,56,40,0.12)'}`, background: active ? '#F5F8F5' : '#FFFFFF',
+                        border: 'none', boxShadow: active ? 'inset 0 0 0 2px #B6871F' : 'inset 0 0 0 1px rgba(28,20,16,0.14)', background: active ? '#FBF3D9' : '#FFFFFF', fontWeight: active ? 700 : 500,
                       }}
                     >
                       <span aria-hidden style={{ width: 16, height: 16, borderRadius: '50%', flexShrink: 0, boxSizing: 'border-box', border: active ? `5px solid ${FOREST}` : '1.5px solid rgba(27,56,40,0.35)' }} />
@@ -496,6 +494,6 @@ export default function DelegationsTab<M extends DelegationMemberLite>(props: De
         />
       )}
     </div>
+    </>
   );
 }
-

@@ -2,20 +2,18 @@
 
 // The applicant pop-up on Manage → Applications.
 //
-// Modelled on the admin conference pop-up (admin/ConferenceDetailDialog.tsx):
-// a forest hero with the person as protagonist, an ivory action bar, then the
-// content. Unlike that dialog it has a FIXED height, so switching tabs never
-// resizes it, and only the tab panel scrolls, so nothing (a shadow, a chip, a
-// long answer) is ever cut off by the card's edge. On a phone it is a
-// full-screen sheet with the decisions pinned to the bottom.
+// Peter, 29 Dec 2026 (no dark band): the person on white with their level filling the height of
+// the head, a segment control of tabs, white cards on a warm body, and one bar at the foot with
+// the decision. A question ("Accept Lucas Moreau?"), the note of a rejection or a role swap is
+// asked in that bar, never in a second pop-up. It has a FIXED height, so switching tabs never
+// resizes it, and only the tab panel scrolls. On a phone it is a full-screen sheet.
 //
 // Behaviour the page keeps owning, unchanged: every action and its handler
 // (passed in as rendered nodes), Escape, the focus trap and the scroll lock
 // (the page's effect works on `cardRef`), and closing (setReviewId(null)).
 
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
-import { LayoutDashboard, ListOrdered, Trophy, Wallet, X, Cake, StickyNote } from 'lucide-react';
-import type { LucideIcon } from 'lucide-react';
+import { X } from 'lucide-react';
 import Portal from '@/components/Portal';
 import ProfileLink from '@/components/ProfileLink';
 import { useApplicantCv, useApplicantLedger, ledgerTotals, type ApplicantApp } from './data';
@@ -23,7 +21,9 @@ import { OverviewTab, PreferencesTab, ExperienceTab, type AnswerItem, type Overv
 import PaymentTab, { type AidInfo } from './PaymentTab';
 import NotesPanel from './NotesPanel';
 import ApplicantBestSeats, { bestSeatsShown } from '../ApplicantBestSeats';
-import { C, OUTFIT, fmtDay } from './kit';
+import { Card, OUTFIT } from './kit';
+import { EmailText, LevelPanel } from '../rowParts';
+import { countryShortName } from '../../allocations/displayNames';
 import PersonFace from '@/components/PersonFace';
 import { getCountryByName } from '@/lib/countries';
 import { type ApplicantTab, initialApplicantTab, writeApplicantTab } from './url';
@@ -35,12 +35,8 @@ export { useApplicantUrlSync } from './url';
 
 // Answers live in Overview now (owner, 23 Sep 2026), so there is no Answers
 // tab; an old ?tab=answers link simply opens Overview.
-const TAB_META: Record<Exclude<ApplicantTab, 'answers'>, { label: string; icon: LucideIcon }> = {
-  overview: { label: 'Overview', icon: LayoutDashboard },
-  preferences: { label: 'Preferences', icon: ListOrdered },
-  experience: { label: 'Experience', icon: Trophy },
-  payment: { label: 'Payment', icon: Wallet },
-  notes: { label: 'Notes', icon: StickyNote },
+const TAB_LABEL: Record<Exclude<ApplicantTab, 'answers'>, string> = {
+  overview: 'Overview', preferences: 'Preferences', experience: 'Experience', payment: 'Payment', notes: 'Notes',
 };
 
 const CSS = `
@@ -48,53 +44,79 @@ const CSS = `
 @keyframes apdCardIn { from { opacity: 0; transform: translateY(12px) scale(0.985) } to { opacity: 1; transform: none } }
 .apdScrim { animation: apdScrimIn 180ms cubic-bezier(0.22,1,0.36,1); padding: 24px; }
 .apdCard {
-  width: min(1000px, 100%);
-  height: min(800px, 100%);
+  width: min(1060px, 100%); height: min(840px, 100%);
   display: flex; flex-direction: column; overflow: hidden;
-  background: ${C.cream}; border-radius: 26px; border: 1.5px solid ${C.parchment};
-  box-shadow: 0 28px 70px rgba(27,56,40,0.32);
-  animation: apdCardIn 220ms cubic-bezier(0.22,1,0.36,1);
-  font-family: ${OUTFIT};
+  background: #F4EEE2; border-radius: 26px; box-shadow: 0 30px 80px rgba(60,44,20,0.4);
+  animation: apdCardIn 220ms cubic-bezier(0.22,1,0.36,1); font-family: ${OUTFIT};
 }
-.apdHero { padding: 22px 64px 20px 26px; }
-.apdPad { padding-left: 26px; padding-right: 26px; }
-.apdBody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 22px 26px 30px; }
-.apdTabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+.apdHead { flex-shrink: 0; background: #FFFFFF; box-shadow: 0 1px 0 rgba(60,44,20,0.08); position: relative; z-index: 1; }
+.apdWho { display: grid; grid-template-columns: minmax(0,1fr) 138px 68px; align-items: stretch; }
+.apdPerson { display: flex; align-items: center; gap: 20px; min-width: 0; padding: 20px 20px 18px 26px; }
+.apdLevel { border-radius: 0 0 18px 18px; }
+.apdClose { width: 44px; height: 44px; margin: 12px 12px 0 auto; border-radius: 999px; border: none; background: #F4EEE2; color: #1C1410; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.apdTabs { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; margin: 0 26px 14px; padding: 4px; border-radius: 14px; background: #F4EEE2; width: fit-content; max-width: calc(100% - 52px); }
 .apdTabs::-webkit-scrollbar { display: none; }
-.apdTwo { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+.apdBody { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 26px 26px; }
+.apdFoot { flex-shrink: 0; background: #FFFFFF; padding: 14px 26px; box-shadow: 0 -1px 0 rgba(60,44,20,0.08), 0 -14px 28px -20px rgba(60,44,20,0.4); position: relative; z-index: 1; }
+.apdBar { display: flex; align-items: center; gap: 12px 18px; }
+.apdBarDo { display: flex; align-items: center; justify-content: flex-end; gap: 10px; margin-inline-start: auto; min-width: 0; }
+.apdBarDo.wide { flex: 0 1 470px; }
+.apdTwo { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.apdSeat { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 16px 24px; align-items: center; }
+/* Why a place fits: plain words, not pills. */
+.apdWhy { display: flex; flex-wrap: wrap; gap: 0 14px; }
+.apdWhy span[class*=rounded-full] { background: none !important; box-shadow: none !important; padding: 2px 0 !important; font: 600 13.5px/1.35 var(--font-brand), sans-serif !important; }
 .apdPrefGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
-.apdCard button:focus-visible, .apdCard a:focus-visible, .apdCard [tabindex]:focus-visible {
-  outline: 2.5px solid ${C.forestLight}; outline-offset: 2px;
-}
-.apdHero button:focus-visible, .apdHero a:focus-visible { outline-color: ${C.gold}; }
+.apdCard button:focus-visible, .apdCard a:focus-visible, .apdCard [tabindex]:focus-visible { outline: 2.5px solid #B6871F; outline-offset: 2px; }
 /* The page's overflow and payment menus are portaled out of the card. */
-.appRevMenu button:focus-visible { outline: 2.5px solid ${C.forestLight}; outline-offset: 2px; }
-.apdBig > .flex-col { flex-direction: row; }
-.apdBig > .flex-col > * { flex: 1 1 0; min-width: 0; }
-@media (max-width: 860px) {
-  .apdTwo { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-}
+.appRevMenu button:focus-visible { outline: 2.5px solid #B6871F; outline-offset: 2px; }
+/* The level beside the three numbers of their CV. */
+.apdLevelCard { width: 160px; }
+.apdStats { gap: 14px 40px; padding: 18px 28px; }
+@media (max-width: 860px) { .apdTwo { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 640px) {
   .apdScrim { padding: 0; }
-  .apdCard { width: 100%; height: 100%; height: 100dvh; border-radius: 0; border: none; }
-  .apdHero { padding: 18px 56px 16px 16px; padding-top: max(18px, env(safe-area-inset-top)); }
-  .apdPad { padding-left: 16px; padding-right: 16px; }
-  .apdBody { padding: 18px 16px 24px; }
-  .apdActions { order: 99; border-top: 1px solid ${C.parchment}; border-bottom: none !important; padding-bottom: max(12px, env(safe-area-inset-bottom)) !important; }
-  .apdBig > .flex-col { flex-direction: column; }
-  .apdPrefGrid { grid-template-columns: minmax(0, 1fr); }
-  .apdAvatar, .apdAvatar > span, .apdAvatar > span > :first-child { width: 58px !important; height: 58px !important; }
-  .apdName { font-size: 21px !important; }
-  .apdMoney { grid-template-columns: minmax(0, 1fr) !important; }
-  .apdMoney > div { border-inline-start: none !important; }
-  .apdMoney > div + div { border-top: 1px solid ${C.parchment}; }
+  .apdLevelCard { width: 108px; }
+  .apdStats { gap: 10px 14px; padding: 16px 12px 16px 16px; }
+  .apdStats p:first-child { font-size: 32px !important; }
+  .apdStats p:last-child { font-size: 13px !important; }
+  /* Two money cards side by side, what is still owed under them at full width. */
+  .apdMoney.full { grid-template-columns: 1fr 1fr !important; }
+  .apdMoney.full > :last-child { grid-column: 1 / -1; }
+  .apdCard { width: 100%; height: 100%; height: 100dvh; border-radius: 0; }
+  .apdHead { padding-top: env(safe-area-inset-top); }
+  /* The level keeps the full height of the head, with the close button over its top. */
+  .apdWho { grid-template-columns: minmax(0,1fr) 112px; }
+  .apdPerson { padding: 16px 12px 14px 16px; gap: 0; flex-direction: column; align-items: flex-start; }
+  .apdFace { transform: scale(0.74); transform-origin: 0 0; margin: 0 -24px -16px 0; }
+  .apdLevel { grid-column: 2; grid-row: 1; padding: 58px 4px 10px !important; border-radius: 0 0 0 18px; }
+  .apdClose { grid-column: 2; grid-row: 1; margin: 10px 10px 0 auto; background: rgba(255,255,255,0.75); z-index: 1; }
+  .apdName { font-size: 24px !important; }
+  .apdTabs { margin: 0; max-width: 100%; border-radius: 0; padding: 5px 12px; }
+  .apdTabs > button { padding: 0 11px !important; }
+  .apdHead { box-shadow: none !important; }
+  .apdBody { padding: 14px 16px 22px; }
+  .apdFoot { padding: 12px 16px max(12px, env(safe-area-inset-bottom)); }
+  .apdBar { flex-wrap: wrap; }
+  /* What they owe is a card in Overview and the top of Payment: the foot keeps to the decision. */
+  .apdBarPay { display: none; }
+  .apdBarDo, .apdBarDo.wide { flex: 1 1 100%; }
+  /* Up to four buttons on one line: the words stay, the small icons go. */
+  .apdBarDo:not(.wide) { gap: 8px; }
+  .apdBarDo:not(.wide) > * { flex: 1 1 auto; }
+  .apdBarDo:not(.wide) > :last-child:not(:only-child) { flex: 0 0 auto; }
+  .apdBarDo:not(.wide) > :not(:last-child) svg { display: none; }
+  .apdBarDo:not(.wide) > :not(:last-child), .apdBarDo:not(.wide) > span > * { padding-inline: 10px !important; }
+  .apdBarDo:not(.wide) > span:not(:last-child) { padding-inline: 0 !important; }
+  .apdBarDo:not(.wide) > span > * { width: 100%; }
+  .apdPrefGrid, .apdSeat { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .apdScrim, .apdCard { animation: none; } }
 `;
 
 export default function ApplicantDetailDialog({
   app, name, email, age, cardRef, onClose, conferenceSlug, accessToken,
-  chips, actions, actionsWithoutPayment, paymentControls, isDelegate, showsPreferences, feeCharged,
+  chips, source, actions, actionsWithoutPayment, paymentControls, isDelegate, showsPreferences, feeCharged,
   experienceLevel, answerItems, orphanAnswers, listedExperience, showListedExperience, aid, onOpenDelegation,
   dob, delegation, jobPicks = null, noteCount = 0,
 }: {
@@ -108,8 +130,10 @@ export default function ApplicantDetailDialog({
   onClose: () => void;
   conferenceSlug: string;
   accessToken: string | null;
-  /** The page's pill row (role, status, not attending, resubmitted, level). */
+  /** Role and status in plain words, then sent again and their other applications. */
   chips: ReactNode;
+  /** How they found the conference. */
+  source?: ReactNode;
   /** Every decision the old footer offered, rendered by the page. */
   actions: ReactNode;
   /** The same controls with the payment menu left out (it sits in the Payment tab instead). */
@@ -149,7 +173,14 @@ export default function ApplicantDetailDialog({
   const bodyRef = useRef<HTMLDivElement | null>(null);
 
   // A new tab starts at its top.
-  useEffect(() => { bodyRef.current?.scrollTo({ top: 0 }); }, [tab]);
+  useEffect(() => {
+    bodyRef.current?.scrollTo({ top: 0 });
+  }, [tab]);
+  useEffect(() => {
+    // On a phone the tabs scroll sideways: the open one is always in sight.
+    const el = tabRefs.current[tab], strip = el?.parentElement;
+    if (el && strip) strip.scrollLeft = el.offsetLeft - strip.offsetLeft - (strip.clientWidth - el.offsetWidth) / 2;
+  });
 
   // Data: the CV once per person, the ledger once per person and state, both
   // cached for the page session. The ledger is read for Overview too, because
@@ -176,21 +207,13 @@ export default function ApplicantDetailDialog({
   // the delegation is its own card in Overview, so neither is repeated here.
   const nationality = app.profiles?.nationality ?? null;
   const nationalityCode = nationality ? getCountryByName(nationality)?.code ?? null : null;
-  const meta: ReactNode[] = [];
-  if (nationality) {
-    meta.push(<span key="nat">{nationality}</span>);
-  }
-  if (dob) {
-    meta.push(<span key="dob" className="inline-flex items-center gap-1.5"><Cake size={14} aria-hidden style={{ color: C.gold }} />Born {fmtDay(dob)}{age !== null ? `, ${age}` : ''}</span>);
-  } else if (age !== null) {
-    meta.push(<span key="age" className="inline-flex items-center gap-1.5"><Cake size={14} aria-hidden style={{ color: C.gold }} />{age} years old</span>);
-  }
+  const cvCount = app.user_id ? (cv.data?.length ?? null) : null;
 
   return (
     <Portal>
       <div
         className="apdScrim fixed inset-0 z-50 flex items-center justify-center"
-        style={{ background: 'rgba(16,28,20,0.5)' }}
+        style={{ background: 'rgba(28,20,16,0.46)' }}
         onClick={onClose}
       >
         <style>{CSS}</style>
@@ -202,137 +225,93 @@ export default function ApplicantDetailDialog({
           className="apdCard"
           onClick={e => e.stopPropagation()}
         >
-          {/* ── Hero: the person ── */}
-          <header
-            className="apdHero relative flex items-center gap-4 flex-shrink-0"
-            style={{ background: `radial-gradient(120% 160% at 0% 0%, ${C.forestMid} 0%, ${C.forest} 62%)`, color: C.ivory }}
-          >
-            {/* Avatar → public MUN CV in a new tab, so the review stays open. */}
-            <ProfileLink userId={app.user_id} name={name} newTab style={{ display: 'block', flexShrink: 0, position: 'relative' }}>
-              <span className="apdAvatar block relative" style={{ width: 76, height: 76 }}>
-                <PersonFace name={name} url={app.profiles?.avatar_url} size={76} country={nationalityCode} style={{ outline: 'none', border: `2.5px solid ${C.gold}`, boxShadow: '0 10px 24px rgba(0,0,0,0.3)' }} />
-              </span>
-            </ProfileLink>
-
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center flex-wrap" style={{ gap: '4px 10px' }}>
-              <ProfileLink userId={app.user_id} name={name} newTab style={{ display: 'block', minWidth: 0, maxWidth: '100%', color: 'inherit', textDecoration: 'none' }}>
-                <h2
-                  id="apd-name"
-                  className="apdName"
-                  style={{
-                    fontFamily: OUTFIT, fontSize: 26, fontWeight: 900, lineHeight: 1.1, letterSpacing: '-0.01em', color: '#FFFFFF',
-                    overflowWrap: 'anywhere',
-                  }}
-                >
-                  {name}
-                </h2>
-              </ProfileLink>
+          <header className="apdHead">
+            <div className="apdWho">
+              <div className="apdPerson">
+                {/* The face opens their public MUN CV in a new tab, so the review stays open. */}
+                <ProfileLink userId={app.user_id} name={name} newTab className="apdFace" style={{ display: 'block', flexShrink: 0, lineHeight: 0 }}>
+                  <PersonFace name={name} url={app.profiles?.avatar_url} size={92} country={nationalityCode} />
+                </ProfileLink>
+                <div className="flex-1 min-w-0">
+                  <ProfileLink userId={app.user_id} name={name} newTab style={{ display: 'block', minWidth: 0, maxWidth: '100%', color: 'inherit', textDecoration: 'none' }}>
+                    <h2 id="apd-name" className="apdName" style={{ margin: 0, fontSize: 30, fontWeight: 800, lineHeight: 1.08, letterSpacing: '-0.035em', color: '#1C1410', overflowWrap: 'anywhere' }}>
+                      {name}{age !== null ? `, ${age}` : ''}
+                    </h2>
+                  </ProfileLink>
+                  <div className="flex flex-wrap items-center" style={{ gap: '0 16px', marginTop: 5, fontSize: 14.5, lineHeight: 1.4 }}>{chips}</div>
+                  <div className="flex flex-wrap items-center" style={{ gap: '1px 16px', marginTop: 4, fontSize: 14.5, lineHeight: 1.45, color: '#5C5048' }}>
+                    {email && <EmailText email={email} />}
+                    {nationality && <span title={nationality}>{countryShortName(nationality)}</span>}
+                    {source}
+                  </div>
+                </div>
               </div>
-              {email && (
-                <p style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 500, color: 'rgba(237,231,216,0.78)', marginTop: 2, overflowWrap: 'anywhere' }}>{email}</p>
-              )}
-              {meta.length > 0 && <div className="flex items-center flex-wrap gap-x-3.5 gap-y-1 mt-2" style={{ fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 700, color: 'rgba(237,231,216,0.92)' }}>
-                {meta.map((m, i) => (
-                  <span key={i} className="inline-flex items-center gap-3.5">
-                    {i > 0 && <span aria-hidden style={{ color: C.goldDeep, fontSize: 9 }}>◆</span>}
-                    {m}
-                  </span>
-                ))}
-              </div>}
-              <div className="flex flex-wrap items-center gap-2 mt-2.5">{chips}</div>
+              <LevelPanel className="apdLevel" level={experienceLevel} count={cvCount} size={48} />
+              <button type="button" onClick={onClose} aria-label="Close" className="apdClose focus:outline-none">
+                <X size={20} strokeWidth={2.3} aria-hidden />
+              </button>
             </div>
 
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close"
-              className="absolute flex items-center justify-center focus:outline-none"
-              style={{
-                top: 14, right: 14, width: 36, height: 36, borderRadius: 999, cursor: 'pointer',
-                border: '1.5px solid rgba(238,217,138,0.35)', background: 'rgba(0,0,0,0.2)', color: C.ivory,
-              }}
-            >
-              <X size={17} aria-hidden />
-            </button>
+            <div role="tablist" aria-label="Application sections" className="apdTabs" onKeyDown={onTabKey}>
+              {tabs.map(t => {
+                const on = t === tab;
+                const badge = t === 'preferences' ? (app.application_preferences?.length ?? 0)
+                  : t === 'experience' ? (cv.data?.length ?? null)
+                  : t === 'notes' ? (notesCount ?? noteCount)
+                  : null;
+                return (
+                  <button
+                    key={t}
+                    ref={el => { tabRefs.current[t] = el; }}
+                    role="tab"
+                    id={`apd-tab-${t}`}
+                    aria-selected={on}
+                    aria-controls="apd-panel"
+                    tabIndex={on ? 0 : -1}
+                    onClick={() => setTab(t)}
+                    className="inline-flex items-center flex-shrink-0 focus:outline-none"
+                    style={{
+                      gap: 6, height: 42, padding: '0 16px', borderRadius: 11, border: 'none', cursor: 'pointer', whiteSpace: 'nowrap',
+                      background: on ? '#FFFFFF' : 'transparent', boxShadow: on ? '0 1px 3px rgba(60,44,20,0.18)' : 'none',
+                      fontFamily: OUTFIT, fontSize: 15, fontWeight: on ? 800 : 600, color: '#1C1410',
+                    }}
+                  >
+                    {TAB_LABEL[t]}
+                    {badge !== null && badge > 0 && <span style={{ fontWeight: 700, color: '#8A6614', fontVariantNumeric: 'tabular-nums' }}>{badge}</span>}
+                  </button>
+                );
+              })}
+            </div>
           </header>
-
-          {/* ── Decisions: always reachable, never scrolled away ── */}
-          <div className="apdActions apdPad flex-shrink-0" style={{ paddingTop: 12, paddingBottom: 12, background: C.ivory, borderBottom: `1px solid ${C.parchment}` }}>
-            <div className="apdDecision">{tab === 'payment' ? actionsWithoutPayment : actions}</div>
-          </div>
-
-          {/* ── Tabs ── */}
-          <div
-            role="tablist"
-            aria-label="Application sections"
-            className="apdTabs apdPad flex-shrink-0"
-            onKeyDown={onTabKey}
-            style={{ borderBottom: `1px solid ${C.parchment}`, background: C.cream }}
-          >
-            {tabs.map(t => {
-              const on = t === tab;
-              const Icon = TAB_META[t].icon;
-              const badge = t === 'preferences' ? (app.application_preferences?.length ?? 0)
-                : t === 'experience' ? (cv.data?.length ?? null)
-                : t === 'notes' ? (notesCount ?? noteCount)
-                : null;
-              return (
-                <button
-                  key={t}
-                  ref={el => { tabRefs.current[t] = el; }}
-                  role="tab"
-                  id={`apd-tab-${t}`}
-                  aria-selected={on}
-                  aria-controls="apd-panel"
-                  tabIndex={on ? 0 : -1}
-                  onClick={() => setTab(t)}
-                  className="inline-flex items-center gap-2 flex-shrink-0 focus:outline-none"
-                  style={{
-                    position: 'relative', padding: '13px 14px 12px', border: 'none', background: 'transparent', cursor: 'pointer',
-                    fontFamily: OUTFIT, fontSize: 13.5, fontWeight: on ? 800 : 600, color: on ? C.forest : C.inkSoft,
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  <Icon size={16} strokeWidth={on ? 2.5 : 2.1} aria-hidden style={{ color: on ? C.goldDeep : C.inkSoft }} />
-                  {TAB_META[t].label}
-                  {badge !== null && badge > 0 && (
-                    <span style={{ fontSize: 12, fontWeight: 700, color: on ? C.goldDeep : '#8C7E6E', fontVariantNumeric: 'tabular-nums' }}>{badge}</span>
-                  )}
-                  <span aria-hidden style={{ position: 'absolute', left: 10, right: 10, bottom: 0, height: 3, borderRadius: 3, background: on ? C.goldDeep : 'transparent' }} />
-                </button>
-              );
-            })}
-          </div>
 
           {/* ── The one scrolling plane ── */}
           <div ref={bodyRef} id="apd-panel" role="tabpanel" aria-labelledby={`apd-tab-${tab}`} tabIndex={-1} className="apdBody">
-            {tab === 'overview' && isDelegate && (
-              <ApplicantBestSeats app={app} conferenceSlug={conferenceSlug} accessToken={accessToken} />
-            )}
-            {tab === 'overview' && (
-              <OverviewTab
-                app={app}
-                isDelegate={isDelegate}
-                conferenceSlug={conferenceSlug}
-                experienceLevel={experienceLevel}
-                cvCount={app.user_id ? (cv.data?.length ?? null) : 0}
-                totals={totals}
-                ledgerLoading={ledger.loading}
-                feeCharged={feeCharged}
-                onTab={setTab}
-                answerItems={answerItems}
-                orphanAnswers={orphanAnswers}
-                delegation={delegation}
-                onOpenDelegation={onOpenDelegation}
-                dob={dob}
-                age={age}
-                jobPicks={jobPicks}
-                prefsAbove={isDelegate && bestSeatsShown(app)}
-              />
-            )}
+            {tab === 'overview' && (() => {
+              const overview = (best: { seats: ReactNode; prefs: ReactNode } | null) => (
+                <OverviewTab
+                  app={app}
+                  isDelegate={isDelegate}
+                  conferenceSlug={conferenceSlug}
+                  totals={totals}
+                  ledgerLoading={ledger.loading}
+                  feeCharged={feeCharged}
+                  onTab={setTab}
+                  answerItems={answerItems}
+                  orphanAnswers={orphanAnswers}
+                  delegation={delegation}
+                  onOpenDelegation={onOpenDelegation}
+                  dob={dob}
+                  age={age}
+                  jobPicks={jobPicks}
+                  best={best}
+                />
+              );
+              return isDelegate && bestSeatsShown(app)
+                ? <ApplicantBestSeats app={app} conferenceSlug={conferenceSlug} accessToken={accessToken}>{overview}</ApplicantBestSeats>
+                : overview(null);
+            })()}
             {tab === 'preferences' && <PreferencesTab app={app} />}
-            {tab === 'notes' && <NotesPanel applicationId={app.id} onCount={setNotesCount} />}
+            {tab === 'notes' && <Card label="Notes"><NotesPanel applicationId={app.id} onCount={setNotesCount} /></Card>}
             {tab === 'experience' && (
               <ExperienceTab
                 app={app}
@@ -362,6 +341,9 @@ export default function ApplicantDetailDialog({
               />
             )}
           </div>
+
+          {/* ── The decision: always in reach ── */}
+          <div className="apdFoot">{tab === 'payment' ? actionsWithoutPayment : actions}</div>
         </div>
       </div>
     </Portal>

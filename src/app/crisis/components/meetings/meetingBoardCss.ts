@@ -63,7 +63,7 @@ export const MB_CSS = `
   .mb-3 > .mb-col:last-child { grid-column: 2; }
 }
 /* With little height the facts are one line of icons and values. */
-@container (max-height: 470px) {
+@container (max-height: 560px) {
   .mb-fact-label { display: none !important; }
   .mb-fact-short { display: inline; }
   .mb-facts { gap: 4px 16px; }
