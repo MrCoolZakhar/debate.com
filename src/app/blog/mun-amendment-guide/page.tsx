@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { pageMetadata, JSONLD_PUBLISHER } from '@/lib/seo';
 import ArticleLayout from '@/components/blog/ArticleLayout';
 import { H2, H3, Callout } from '@/components/blog/prose';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 
 export const metadata: Metadata = pageMetadata({
   title: 'MUN Amendments Explained: Friendly vs Unfriendly, How to Submit',

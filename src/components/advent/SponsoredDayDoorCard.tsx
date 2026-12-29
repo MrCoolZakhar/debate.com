@@ -5,7 +5,7 @@
 // conference reads as credit sponsored (gavelling_sponsored_now). This card only tells the person and sends
 // them to Explore. Design canvas "Advent Gifts 8 to 20", gift 10 boards. Never odds, limits or counts.
 
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ArrowRight } from 'lucide-react';
 import type { AdventDraw } from '@/lib/advent';
 import { GiftCountdown, GiftFrame, TermsLine } from './giftCardFrame';

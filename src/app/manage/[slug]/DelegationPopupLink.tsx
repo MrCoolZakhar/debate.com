@@ -18,7 +18,7 @@
 // conference's delegations and opens the one with exactly that name.
 
 import { useState } from 'react';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import DelegationPopup, { type DelegationPopupConference, type DelegationTab } from '@/app/manage/[slug]/applications/delegations/DelegationPopup';
 import { useDelegationsData } from '@/app/manage/[slug]/applications/delegations/useDelegationsData';
 

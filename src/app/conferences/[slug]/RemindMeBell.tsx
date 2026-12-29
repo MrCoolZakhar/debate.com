@@ -5,7 +5,7 @@
 // main-colour card in the rail.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { Bell, BellRing } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { openAuth, useAuthModalOpen } from '@/lib/authModal';

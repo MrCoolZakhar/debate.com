@@ -17,7 +17,7 @@
 
 import { useId, useState } from 'react';
 import { EMOJI_TO_ICON, GavelIcon } from '@/components/GavelIcon';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { Check, ChevronRight } from 'lucide-react';
 
 // ── Tokens ─────────────────────────────────────────────────────────────────

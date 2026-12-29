@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { cache, Suspense } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { absoluteUrl, pageMetadata, SITE_URL } from '@/lib/seo';
 import { fetchListedConferences, isUpcoming, type ListedConference } from '@/lib/listedConferences';
 import { hasNoDates } from '@/lib/conferenceDates';

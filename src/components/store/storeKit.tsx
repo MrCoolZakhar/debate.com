@@ -15,7 +15,7 @@
 // Got a question box that closes every Store page.
 
 import { useCallback, useEffect, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ArrowDown } from 'lucide-react';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';

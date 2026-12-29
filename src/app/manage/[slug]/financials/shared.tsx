@@ -16,7 +16,8 @@ import {
   Banknote, CreditCard, Eye, Gavel, GraduationCap, HandCoins, MinusCircle, PenLine, User, Users,
   type LucideIcon,
 } from 'lucide-react';
-import { useManage, type Conference } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
+import type { Conference } from '@/app/manage/[slug]/layout';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { roundMoney, formatFee } from '@/lib/finance';

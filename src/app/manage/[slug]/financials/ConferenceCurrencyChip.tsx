@@ -13,7 +13,7 @@
 // show the new code without a reload.
 
 import { useEffect, useRef, useState } from 'react';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import { CurrencyPicker } from '@/components/CurrencyPicker';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { CircleFlag } from '@/components/CircleFlag';

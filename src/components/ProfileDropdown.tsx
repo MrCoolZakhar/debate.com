@@ -55,7 +55,7 @@
  * The MUN CV and calendar rows moved to the account area's own menu.
  */
 
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';

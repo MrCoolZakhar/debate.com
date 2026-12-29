@@ -31,7 +31,7 @@ import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Search, Download, Radio } from 'lucide-react';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { NeuPill, NEU, NeuCard } from '@/components/neu';

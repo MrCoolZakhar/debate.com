@@ -11,7 +11,7 @@
 // above it.
 
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { CalendarClock, MapPin, ArrowUpRight, Sparkles, Users, RefreshCw } from 'lucide-react';
 import { getCountryByName, getFlagUrl } from '@/lib/countries';
 import { Pill, type PillTone, OUTFIT } from '@/app/account/accountUi';

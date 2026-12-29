@@ -21,7 +21,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Award, Check, ChevronRight, Minus, PenLine, Plus, Trophy, X } from 'lucide-react';
-import { useManage, type Conference } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
+import type { Conference } from '@/app/manage/[slug]/layout';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { Emoji3D } from '@/components/neu';
 import {

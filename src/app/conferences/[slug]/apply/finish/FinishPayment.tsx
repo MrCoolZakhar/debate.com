@@ -21,7 +21,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useModalEscape } from '@/components/ModalOverlay';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { CreditCard, Info } from 'lucide-react';
 import Loader from '@/components/Loader';
 import { useAuth } from '@/components/AuthProvider';

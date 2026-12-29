@@ -7,7 +7,7 @@ import {
   MousePointerClick, Plus, Layers, Gavel, 
   Clock,
 } from 'lucide-react';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { reportBlocked } from '@/lib/reportCrash';
 import { GavelIcon } from '@/components/GavelIcon';

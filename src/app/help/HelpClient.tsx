@@ -13,7 +13,7 @@
 // sticky from 1024px, and the answers as a calm 65ch reading column.
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ArrowRight, Search, X, Landmark, GraduationCap, Gavel, Briefcase, Wallet, type LucideIcon } from 'lucide-react';
 import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';

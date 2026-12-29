@@ -11,7 +11,7 @@ import {
 import Link from 'next/link';
 import { useTeamDecisions } from '../team/useTeamDecisions';
 import { writeApplicantTab } from './ApplicantDetail/url';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import NotPaidView from './NotPaidView';
 import ThingsToDoPopup from '../financials/ThingsToDoPopup';
 import { DASH_CSS } from '../financials/dashboardKit';

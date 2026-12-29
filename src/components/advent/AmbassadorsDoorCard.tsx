@@ -6,7 +6,7 @@
 // sparkles, the /about gold dot world map with a pin on every country we have an ambassador in today
 // (src/app/about/ambassadors.ts, the same projection as /about). Never odds, limits or counts.
 
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ArrowRight } from 'lucide-react';
 import type { AdventDraw } from '@/lib/advent';
 import { AMBASSADORS, COUNTRY_POINTS, MAP_ASPECT, projectToMap } from '@/app/about/ambassadors';

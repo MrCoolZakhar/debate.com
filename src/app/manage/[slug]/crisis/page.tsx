@@ -20,7 +20,7 @@ import PriceNote from '@/app/crisis/components/PriceNote';
 import { crisisCanCreate, crisisError, enableCrisis, mergeCrises, setCrisisArchived, type MergeCrisesResult } from '@/lib/crisis/api';
 import { getCrisisClient } from '@/lib/crisis/client';
 import { SETUP_STEPS, computeSetup, setupHref, type SetupProgress } from '@/app/crisis/components/setup/setupSteps';
-import { useManage } from '../layout';
+import { useManage } from '../manageContext';
 
 interface Committee { id: string; name: string; roles: number }
 

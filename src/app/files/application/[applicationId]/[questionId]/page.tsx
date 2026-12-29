@@ -11,7 +11,7 @@
 // (`/files/:path*`). Built like /files/study-guide/[id].
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { useParams } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { openAuth } from '@/lib/authModal';

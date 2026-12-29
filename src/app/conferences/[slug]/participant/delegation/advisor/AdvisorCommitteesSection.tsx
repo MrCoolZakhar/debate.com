@@ -14,7 +14,7 @@
 // An advisor with no delegation keeps the old all-committees card.
 
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ChevronDown, Landmark, Radio } from 'lucide-react';
 import { CircleFlag } from '@/components/CircleFlag';
 import { SkeletonBlock } from '@/components/Skeleton';

@@ -10,7 +10,7 @@
 // asks.
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { useParams } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import SiteNav from '@/components/SiteNav';

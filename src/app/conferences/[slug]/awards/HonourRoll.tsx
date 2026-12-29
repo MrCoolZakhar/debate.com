@@ -6,7 +6,7 @@
 // configured award order. Matches the conference detail page's ivory look.
 
 import { useMemo } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ArrowLeft, Trophy } from 'lucide-react';
 import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';

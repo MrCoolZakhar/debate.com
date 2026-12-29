@@ -7,7 +7,7 @@
 // only, no image files. Never show odds, limits or how many jackpots exist (owner rule, 5 Dec 2026).
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ArrowRight } from 'lucide-react';
 import { GoldWord } from '@/components/BrandHeading';
 import { WHEEL_PCTS, announceCreditDiscountChanged, type AdventDraw } from '@/lib/advent';

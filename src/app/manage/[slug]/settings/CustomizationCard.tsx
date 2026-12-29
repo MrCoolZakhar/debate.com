@@ -25,7 +25,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Check, Eye } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { useConfirmModal } from '@/components/ConfirmModal';
 import { friendlyError } from '@/lib/friendlyError';

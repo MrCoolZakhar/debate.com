@@ -11,7 +11,8 @@ import {
   ChevronRight as ChevronRightIcon, CalendarDays, Palette,  History,
    ReceiptText, Gift, Ticket, HandHeart, Coins, type LucideIcon,
 } from 'lucide-react';
-import { useManage, type Conference } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
+import type { Conference } from '@/app/manage/[slug]/layout';
 
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { useAuth } from '@/components/AuthProvider';

@@ -24,7 +24,7 @@ import { useEffect, useState, type KeyboardEvent } from 'react';
 import { ChevronDown, CreditCard, Landmark } from 'lucide-react';
 import { compareMoneyItems, groupLabel, groupMoneyItems } from '@/lib/moneyItemOrder';
 import GSelect from '@/components/GSelect';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { invoiceLabel } from '@/lib/invoices';

@@ -8,7 +8,7 @@
 // already is one.
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ClipboardList, CreditCard, FileText, FolderOpen, Gavel, Landmark, LayoutDashboard, LifeBuoy, LogOut, Pencil, Radio, Trophy, Users, X } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';

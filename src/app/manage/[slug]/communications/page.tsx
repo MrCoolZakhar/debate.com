@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { PillToggle } from '@/app/account/accountUi';
 import { saveAllocationEmailAuto, allocationAutoSavedMessage } from '@/app/manage/[slug]/allocations/allocationEmails';
 import { AlertTriangle, FileText, Info } from 'lucide-react';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { readAllRows } from '@/lib/publicConferences';
 import { readFeeTokens } from '@/lib/feeToken';

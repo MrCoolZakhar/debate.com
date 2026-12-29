@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { cache } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import SpotlightShelf from '@/components/conferences/SpotlightShelf';
 import { loadSpotlights, spotlightsFor } from '@/lib/runningSpotlights';
 import { notFound, redirect } from 'next/navigation';

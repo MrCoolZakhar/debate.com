@@ -17,7 +17,7 @@
 //   own still payable with money due (a covered or waived ticket is not).
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError } from '@/lib/friendlyError';
 import { PayLink } from '../participant/PaymentsLocked';

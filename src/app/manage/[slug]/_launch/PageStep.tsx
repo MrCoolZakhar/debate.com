@@ -44,7 +44,7 @@ import { SUPABASE_URL, SUPABASE_ANON_KEY } from '@/lib/supabase';
 import { shrinkImage, MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, TOO_BIG_MESSAGE } from '@/lib/shrinkImage';
 import { notifyErr } from '@/lib/appNotify';
 import { friendlyError } from '@/lib/friendlyError';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import { LT, NextStepButton } from './launchKit';
 import type { LaunchData } from './launchTypes';
 

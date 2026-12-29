@@ -16,7 +16,7 @@ import PageTitle from '@/app/manage/[slug]/PageTitle';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Check, Mail, Megaphone } from 'lucide-react';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import { NEU,  OUTFIT } from '@/components/neu';
 import { InfoHint } from '../settings/applicationsUi';
 import { PURCHASE_CSS } from '@/components/purchase/purchaseKit';

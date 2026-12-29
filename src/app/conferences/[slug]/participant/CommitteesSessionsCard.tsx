@@ -15,7 +15,7 @@
 // back, so a committee always renders even when its button can't.
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { Eye } from 'lucide-react';
 import { useNow } from '@/lib/useNow';
 import { useAuth } from '@/components/AuthProvider';

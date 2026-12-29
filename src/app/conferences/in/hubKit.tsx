@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { CalendarDays, Globe } from 'lucide-react';
 import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';

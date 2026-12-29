@@ -16,7 +16,7 @@
 
 import { useState, type FormEvent } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { useRouter } from 'next/navigation';
 import { useT } from '@/contexts/LanguageContext';
 import { GoldButton } from '@/components/GoldButton';

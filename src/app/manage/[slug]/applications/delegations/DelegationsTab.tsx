@@ -45,7 +45,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ChevronRight } from 'lucide-react';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import { GavelIcon } from '@/components/GavelIcon';
 import { DatePicker } from '@/components/DatePicker';
 import GSelect from '@/components/GSelect';

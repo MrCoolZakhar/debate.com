@@ -21,7 +21,7 @@
 // caller's own items only), so the ticket rows say "Your" when another leader
 // has tickets too.
 
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { CreditCard } from 'lucide-react';
 import { PayLink } from '../PaymentsLocked';
 import { money, type PayItem, type PayOverview } from '../../pay/payApi';

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { sortCvEntries } from '@/lib/cvOrder';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ArrowRight, Download, Loader2, Lock, ScrollText } from 'lucide-react';
 import { getCountryByName } from '@/lib/countries';
 import { CircleFlag } from '@/components/CircleFlag';

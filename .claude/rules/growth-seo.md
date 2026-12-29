@@ -41,6 +41,8 @@ paths:
 ## What every visit costs (29 Dec 2026)
 Vercel charges for each file and each GB, and most visits are one-page Google visits on a phone, so what the first screen loads is the bill.
 - Links use `IntentLink`: it pre-loads a page only when a mouse rests on the link or the keyboard reaches it, never on touch or scroll. A plain `Link` in a list needs `prefetch={false}`.
+- **The production build is webpack** (`next build --webpack`), packed by `scripts/build/fewFiles.ts` into the runtime, one shared `core` file and the page's own; dev stays on Turbopack. A `page.tsx` or `layout.tsx` may export only what Next allows, or the build fails. After touching the packing, open a real PDF, a crisis map and a share card: background workers must stay out of it.
+- MUNillion and the Krillion posts are quick visits (`src/lib/quickVisit.ts`): nothing loads there that is not the game or the article.
 - Site-wide parts (`layout.tsx`, `SiteNav.tsx`) load menus and pop-ups with `dynamic(loadPopup(...))`, only when opened.
 - One Inter instance, `subsets: ['latin']`; other alphabets load by themselves when a page needs them. A decorative font gets `preload: false`.
 - Page pictures are WebP or AVIF at the size shown. The `.jpg` copies of `/banners/preset-N` are only for share cards.

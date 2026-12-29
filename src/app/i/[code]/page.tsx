@@ -11,7 +11,7 @@
 // never added to robots.ts.
 
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { permanentRedirect } from 'next/navigation';
 import { pageMetadata } from '@/lib/seo';
 import { supabase } from '@/lib/supabase';

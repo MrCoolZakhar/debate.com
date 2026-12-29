@@ -4,7 +4,7 @@ import ArticleLayout from '@/components/blog/ArticleLayout';
 import TutorialVideo, { TutorialVideoJsonLd } from '@/components/blog/TutorialVideo';
 import { PhotoFigure } from '@/components/blog/BlogPhoto';
 import { H2, H3, Callout, ChairScript } from '@/components/blog/prose';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 
 // Tutorial videos appear on release (src/lib/tutorialVideos.ts); the hourly
 // revalidation brings the server HTML and the VideoObject JSON-LD up to date.

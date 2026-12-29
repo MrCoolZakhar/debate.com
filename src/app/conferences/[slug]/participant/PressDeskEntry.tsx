@@ -8,7 +8,7 @@
 // applied (`my_press_access` missing), sees nothing: no heading, no empty card.
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ArrowRight, Newspaper } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { OUTFIT } from '@/components/neu';

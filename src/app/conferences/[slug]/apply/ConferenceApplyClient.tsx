@@ -4,7 +4,7 @@ import { useExternalApplyLinks } from '@/lib/externalApplyLinks';
 import { openAuth } from '@/lib/authModal';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import SiteNav from '@/components/SiteNav';
 import Portal from '@/components/Portal';
 import { useAuth } from '@/components/AuthProvider';

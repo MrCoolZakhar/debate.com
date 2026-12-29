@@ -1,6 +1,6 @@
 'use client';
 
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { Clock, Coins, Loader2, Lock, LockOpen } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { openUnlimitedPopup } from '@/lib/purchasePopup';

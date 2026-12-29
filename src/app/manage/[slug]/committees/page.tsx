@@ -6,7 +6,7 @@ import { CircleFlag } from '@/components/CircleFlag';
 import { committeeLanguageFlag } from '@/lib/committeeLanguage';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Plus, Copy, Check,  CalendarClock, Trash2, ArrowDown, ArrowUp, ArrowUpDown, LayoutGrid, LayoutList, Languages } from 'lucide-react';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { useAuth } from '@/components/AuthProvider';
 import {

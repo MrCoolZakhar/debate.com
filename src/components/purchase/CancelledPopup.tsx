@@ -6,7 +6,7 @@
 // "Resume subscription"; the right is Gavin, large. The X closes it and the
 // page's cancelled state is underneath, unchanged.
 
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { PurchaseShell, PURCHASE_CSS, ErrorLine } from './purchaseKit';
 
 const FONT = "var(--font-brand), sans-serif";

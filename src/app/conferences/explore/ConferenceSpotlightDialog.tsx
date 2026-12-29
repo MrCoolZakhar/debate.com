@@ -14,7 +14,7 @@
 
 import { useEffect, useState } from 'react';
 import { PreviewHint } from '@/lib/spotlightPreview';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { LogoDisc } from '@/components/LogoDisc';
 import { PurchaseShell, PURCHASE_CSS } from '@/components/purchase/purchaseKit';
 import { conferenceAcronymLabel } from '@/lib/conferenceLabels';

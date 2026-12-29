@@ -9,7 +9,7 @@
 // conference's inbox when the message names a conference the sender applied to.
 
 import { useId, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ArrowRight, Check } from 'lucide-react';
 import { useFitOneLine } from '@/lib/useFitOneLine';
 import { CALL_URL } from '@/lib/contactLinks';

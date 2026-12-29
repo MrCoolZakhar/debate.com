@@ -23,7 +23,8 @@ import {
   Award, CheckCircle2, ChevronRight, CircleDashed,  ExternalLink, Inbox,
   Loader2, PartyPopper, PenLine, Undo2,
 } from 'lucide-react';
-import { useManage, type Conference } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
+import type { Conference } from '@/app/manage/[slug]/layout';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { Emoji3D } from '@/components/neu';
 import { LogoDisc } from '@/components/LogoDisc';

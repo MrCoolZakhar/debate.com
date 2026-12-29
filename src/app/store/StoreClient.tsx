@@ -17,7 +17,7 @@
 import ChristmasDiscountStrip from '@/components/store/ChristmasDiscountStrip';
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { MotionPlacards } from '@/components/store/MotionPlacards';

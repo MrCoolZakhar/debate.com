@@ -8,7 +8,7 @@
 // text, CSS only, from a fixed list so the server and the browser agree; none under reduced motion.
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { Infinity as InfinityIcon } from 'lucide-react';
 import type { AdventDraw } from '@/lib/advent';
 import { formatUsd } from '@/lib/creditPricing';

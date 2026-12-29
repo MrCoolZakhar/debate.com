@@ -21,7 +21,7 @@
 // the end lands on the copy and jumps back to the start with no transition.
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ChevronLeft, ChevronRight, Clock, Star } from 'lucide-react';
 import { fetchConferenceListings, fetchJobListing, jobOfferChips, jobAppliesOutside, recordJobEvent, JOB_ROLE_LABEL, type JobCard } from '@/lib/jobBoard';
 import { JobRoleGlyph } from '@/lib/jobRoleIcon';

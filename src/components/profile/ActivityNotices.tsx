@@ -23,7 +23,7 @@
  * rows, then a quiet "N more" line to /account/conferences.
  */
 
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { useState } from 'react';
 import {
   Gavel, UserPlus, Ticket, CreditCard, FileWarning, MessageSquareText, FileClock, MapPin, BadgeCheck,

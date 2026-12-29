@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import type { Metadata } from 'next';
 import BlogChrome from '@/components/blog/BlogChrome';
 import { JSONLD_PUBLISHER, SITE_URL, pageMetadata } from '@/lib/seo';

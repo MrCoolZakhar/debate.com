@@ -6,7 +6,7 @@
 // next edition does not refresh the old edition's page.
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ArrowRight } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { findNextEdition, type EditionSource, type NextEdition } from '@/lib/nextEdition';

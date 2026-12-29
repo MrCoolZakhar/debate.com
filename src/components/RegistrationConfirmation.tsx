@@ -31,7 +31,7 @@
 // schema, so the pass promises no date it cannot keep.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { Check, CalendarDays, CreditCard, Clock } from 'lucide-react';
 import { LogoDisc } from '@/components/LogoDisc';
 import { NEU } from '@/components/neu';

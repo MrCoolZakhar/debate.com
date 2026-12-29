@@ -20,7 +20,7 @@
 
 import ChristmasDiscountStrip from '@/components/store/ChristmasDiscountStrip';
 import { Suspense, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ArrowRight, Check } from 'lucide-react';
 import { MotionPlacard } from '@/components/store/MotionPlacards';
 import { ChristmasPresents } from '@/components/store/ChristmasPresents';

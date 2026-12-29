@@ -13,7 +13,7 @@
 // shadow, questions as a roomy two-column list on wide screens. Below lg the
 // phone tab bar (MobileTabBar, fixed, 62px + safe area) covers the foot, so the
 // section pads for it.
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { useT } from '@/contexts/LanguageContext';
 import { GoldWord } from '@/components/BrandHeading';
 import { C, SHADOW } from './joinUi';

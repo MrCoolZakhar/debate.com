@@ -31,7 +31,7 @@ import { openAuth } from '@/lib/authModal';
 import MobileTabBar from '@/components/MobileTabBar';
 import { useState, useEffect, useRef, Suspense, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import {
   AlertCircle, ArrowRight, BadgeCheck, CheckCircle2, Eye, Gavel, Globe2, KeyRound,
   Loader2, Lock, LogIn, Mail, Plus, RotateCw, UserRound, Users,

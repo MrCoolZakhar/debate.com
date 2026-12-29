@@ -11,7 +11,7 @@
  * (SECTION_PERMS in the manage layout keys on the `financials` segment).
  */
 
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import { NEU, OUTFIT } from '@/components/neu';
 import AidFormEditor from './AidFormEditor';
 import AidRequestsSection from '../../applications/AidRequestsSection';

@@ -6,6 +6,7 @@ import Link from '@/app/conferences/IntentLink';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import { loadPopup } from '@/lib/loadPopup';
+import { isQuickVisitPage } from '@/lib/quickVisit';
 import { useState, useEffect, useRef, useMemo, type CSSProperties } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { useLanguage, useT } from '@/contexts/LanguageContext';
@@ -161,7 +162,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
   const t = useT();
   // The Store bubble shows only while the Store's sale is running (the same read as the sale bar),
   // Black Friday for every sale but Christmas, which gets the Santa hat (prompt 19).
-  const runningSale = useRunningSale();
+  const runningSale = useRunningSale(isQuickVisitPage(pathname));
   // Christmas draws a pixel Santa hat instead of words (prompt 19).
   const xmasHat = runningSale?.key === CHRISTMAS_SALE_KEY;
   // The person's Christmas discount (advent gift 6) takes the Store's bubble while it is live.

@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { X, ArrowRight, TicketCheck, BadgePercent, BookOpen, Users, Store } from 'lucide-react';
 import { NEU, OUTFIT } from '@/components/neu';
 import Portal from '@/components/Portal';

@@ -19,7 +19,7 @@
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import JobBoardPanel from '../jobs/JobBoardPanel';
 import ApplicationsView from '../applications/ApplicationsView';
 import TeamMembers from './TeamMembers';

@@ -7,7 +7,7 @@
 // (and so the URL query the page already writes); nothing new is filtered.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { useRouter } from 'next/navigation';
 import {
   Search, ChevronLeft, ChevronRight, ChevronDown, Check, X, Globe, MapPin,

@@ -3,7 +3,7 @@
 // The root layout renders no nav, so this page mounts SiteNav and SiteFooter like the other public pages.
 // A short message card, centred and at most 480 px wide on every screen, in the same look as error.tsx.
 
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { Compass, Home, MapPinOff } from 'lucide-react';
 import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';

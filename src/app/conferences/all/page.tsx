@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import SpotlightShelf from '@/components/conferences/SpotlightShelf';
 import { loadSpotlights, spotlightsFor } from '@/lib/runningSpotlights';
 import { H2 as h2Style } from '../in/hubKit';

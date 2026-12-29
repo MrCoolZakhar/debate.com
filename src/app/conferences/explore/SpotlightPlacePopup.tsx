@@ -19,7 +19,7 @@
 
 import { useEffect } from 'react';
 import { PreviewHint } from '@/lib/spotlightPreview';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { CheckCircle2, MapPin, CalendarDays, Globe2 } from 'lucide-react';
 import { LogoDisc } from '@/components/LogoDisc';
 import { PurchaseShell, PURCHASE_CSS } from '@/components/purchase/purchaseKit';

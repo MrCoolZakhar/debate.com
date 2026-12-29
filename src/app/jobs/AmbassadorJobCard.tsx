@@ -4,7 +4,7 @@
 // ambassador_program().open: it obeys no filter and is not a job_listings row. Read once per page (anon).
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ArrowRight } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 

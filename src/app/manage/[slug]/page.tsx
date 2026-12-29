@@ -14,7 +14,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import CrispButton from '@/components/CrispButton';
 import { notifyOk } from '@/lib/appNotify';
 import { notify } from '@/lib/sessionNotifications';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { useAuth } from '@/components/AuthProvider';
 import { formatFee } from '@/lib/utils';

@@ -24,7 +24,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { formatLongDate, manageErrorText, manageSubscription, notifyPlanChanged, useUnlimitedDetail } from '@/lib/subscriptionManage';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { BarChart3, Bell, BookOpen, Gift, Infinity as InfinityIcon, Loader2, Archive, Rocket } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { Emoji3D } from '@/components/neu';

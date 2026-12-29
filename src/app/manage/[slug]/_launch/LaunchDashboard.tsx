@@ -46,7 +46,7 @@ import {
   Check, Wallet,
 } from 'lucide-react';
 import type { Conference } from '@/app/manage/[slug]/layout';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import PaymentFlow from '@/app/manage/[slug]/financials/onboarding/PaymentFlow';
 import { useConferencePublicUrl } from '@/components/conferences/ShareConferenceLink';
 import { hasVisitedOrganiserPage, markOrganiserVisit } from '@/lib/organiserVisits';

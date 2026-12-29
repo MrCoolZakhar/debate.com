@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { usePathname } from 'next/navigation';
 import { X, ArrowRight, ChevronRight } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';

@@ -10,7 +10,7 @@
 // counts or how many free tickets exist.
 
 import { useEffect, useId, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { supabase } from '@/lib/supabase';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { ADVENT_TERMS_PATH, type AdventDraw } from '@/lib/advent';

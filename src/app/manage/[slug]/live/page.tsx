@@ -4,7 +4,7 @@ import PageTitle from '@/app/manage/[slug]/PageTitle';
 import CrispButton from '@/components/CrispButton';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Plus, RefreshCw, PauseCircle, Megaphone, Newspaper } from 'lucide-react';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import { useAuth } from '@/components/AuthProvider';
 import { getFreshAuthedClient, refreshSessionNow } from '@/lib/supabase-auth';
 import {

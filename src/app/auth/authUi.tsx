@@ -11,7 +11,7 @@
  * eyebrow underneath.
  */
 
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, Globe2, KeyRound, RotateCw, Sparkles, Star } from 'lucide-react';
 import type { SupabaseClient } from '@supabase/supabase-js';

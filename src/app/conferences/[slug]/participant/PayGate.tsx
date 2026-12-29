@@ -2,7 +2,7 @@
 
 // The cards that replace a rejected or withdrawn application's content.
 
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { XCircle, RotateCcw, LogOut } from 'lucide-react';
 import { SectionCard, OUTFIT } from './shared';
 import { BTN_CLASS } from './delegation/leaderKit';

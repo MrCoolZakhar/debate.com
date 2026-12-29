@@ -35,7 +35,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ArrowRight, ChevronLeft, ExternalLink } from 'lucide-react';
 import Portal from '@/components/Portal';
 import { LogoDisc } from '@/components/LogoDisc';

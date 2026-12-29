@@ -11,7 +11,7 @@
 
 import { useState, useEffect, useMemo } from 'react';
 import { Share2, Link2, Check, Trophy } from 'lucide-react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { AwardChip } from '@/app/account/accountUi';

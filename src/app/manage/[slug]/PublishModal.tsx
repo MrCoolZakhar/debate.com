@@ -12,7 +12,7 @@ import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError } from '@/lib/friendlyError';
 import LogoToPublish from '@/components/LogoToPublish';
 import { uploadConferenceAsset } from '@/lib/conferenceAssets';
-import { useManage } from './layout';
+import { useManage } from './manageContext';
 import { useAuth } from '@/components/AuthProvider';
 import { ensureRealName, openNameGateOnRefusal } from '@/lib/requireName';
 

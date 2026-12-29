@@ -8,7 +8,7 @@
 // game is over; the intro's coloured board is a fixed example scored against GAVELS.
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { Delete } from 'lucide-react';
 import type { AdventDraw } from '@/lib/advent';
 import {

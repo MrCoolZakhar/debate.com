@@ -13,7 +13,7 @@
 // returns to where it was.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { usePathname } from 'next/navigation';
 import { X } from 'lucide-react';
 import Portal from '@/components/Portal';

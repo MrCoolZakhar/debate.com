@@ -7,7 +7,7 @@
 // button that opens a purchase pop-up. Plain disclosure rows, no cards.
 
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ChevronDown } from 'lucide-react';
 import { OUTFIT } from '@/components/neu';
 import { openCreditsPopup, openUnlimitedPopup } from '@/lib/purchasePopup';

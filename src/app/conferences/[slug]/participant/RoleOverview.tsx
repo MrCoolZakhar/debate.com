@@ -20,7 +20,7 @@
 // conference_organizers row under RLS; a failed read draws the plain role).
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import type { LucideIcon } from 'lucide-react';
 import {
   ArrowDown, ArrowRight, BadgeCheck, Briefcase, CheckCircle2, Crown, Eye, Flag, Gavel, GraduationCap,

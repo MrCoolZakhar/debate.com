@@ -44,7 +44,7 @@
 //                 reshuffle line (both DELEGATIONS_V2_DB only)
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { Minus, Plus, UserPlus } from 'lucide-react';
 import { InfoHint } from '@/components/HoverHint';
 import { CircleFlag } from '@/components/CircleFlag';

@@ -13,7 +13,7 @@
 import { useState } from 'react';
 import { Copy, Download, MessageCircle, Link2 } from 'lucide-react';
 import { GavelIcon, type GavelIconName } from '@/components/GavelIcon';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import PublishModal from '@/app/manage/[slug]/PublishModal';
 import { notifyOk, notifyErr } from '@/lib/appNotify';
 import { friendlyError } from '@/lib/friendlyError';

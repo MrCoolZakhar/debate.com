@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { packFewFiles } from "./scripts/build/fewFiles";
 
 // ── Indexability: noindex by HEADER, never by robots.txt ─────────────────────
 // Private and per-person routes answer `X-Robots-Tag: noindex, nofollow`. A
@@ -47,7 +48,15 @@ const NOINDEX_ROUTES = [
 const LOCAL_MACHINE = !process.env.VERCEL && !process.env.CI;
 
 const nextConfig: NextConfig = {
+  // Few, larger code files (scripts/build/fewFiles.ts). `npm run build` runs `next build --webpack`; dev stays on Turbopack.
+  webpack(config, { isServer, dev }) {
+    if (!isServer && !dev) packFewFiles(config);
+    return config;
+  },
+  turbopack: {},
   experimental: {
+    webpackBuildWorker: true,
+    webpackMemoryOptimizations: true,
     ...(LOCAL_MACHINE && {
       turbopackMemoryLimit: 2 * 1024 ** 3,
       cpus: 2,

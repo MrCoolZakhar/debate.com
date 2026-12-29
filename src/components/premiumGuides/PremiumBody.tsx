@@ -13,7 +13,7 @@
 // so this component deciding "can read" is a hint, never the permission.
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { Coins, Loader2, Lock, RotateCcw } from 'lucide-react';
 import { GoldButton, GoldButtonStyles } from '@/components/GoldButton';
 import { useAuth } from '@/components/AuthProvider';

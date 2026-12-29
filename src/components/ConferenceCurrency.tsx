@@ -12,7 +12,7 @@
  * the bordered trigger it replaced), so nothing beside it moves.
  */
 
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { Lock } from 'lucide-react';
 import { findCurrency, currencyFlagCode } from '@/lib/currencies';
 import { FlagImg } from '@/components/FlagImg';

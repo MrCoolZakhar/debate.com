@@ -10,7 +10,7 @@
 // here, not a control). "List your conference" sits on the right of the head,
 // "Free for organizers" directly under it (owner, 25 Sep 2026).
 
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { useT } from '@/contexts/LanguageContext';
 import { CommitteeCard } from '@/app/manage/[slug]/live/CommitteeCard';
 import { committeeIdentity } from '@/app/manage/[slug]/live/identity';

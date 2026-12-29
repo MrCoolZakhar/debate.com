@@ -11,7 +11,7 @@
 // the shared src/components/YouTubeClickToLoad.tsx.
 
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { Play, Clapperboard } from 'lucide-react';
 import YouTubeClickToLoad, { CHAIR_GUIDE_VIDEO_ID as VIDEO_ID } from '@/components/YouTubeClickToLoad';
 import { useT } from '@/contexts/LanguageContext';

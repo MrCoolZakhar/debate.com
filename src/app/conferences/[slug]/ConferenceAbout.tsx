@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import type { ConferenceAboutContent } from '@/lib/conferenceAbout';
 
 // The server-rendered "About {short name}" section of a

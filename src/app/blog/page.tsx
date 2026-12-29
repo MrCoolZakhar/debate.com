@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import type { Metadata } from 'next';
 import { pageMetadata, SITE_URL } from '@/lib/seo';
 import { articles, type BlogCategory } from './posts';
