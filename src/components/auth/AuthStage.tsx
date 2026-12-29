@@ -7,9 +7,13 @@
 // Gavelling screens, tilted, showing what they can do here (never loose icons;
 // made by scripts/auth-previews.py into public/auth/preview/):
 //
-//   first screens    one of three per opening: chairing, being a delegate, organising
-//   applying         the conference itself: its photo, its logo on the seam
-//   MUNillion        the game on a phone and the leaderboard
+//   first screens    one of three per opening, also from MUNillion (Peter: show
+//                    people what Gavelling does, no scene of its own):
+//                      chairing      three committee medals, the laptop, the phone
+//                      a delegate    the phone and "You are Spain"
+//                      organising    how many conferences there are, on the wall
+//   applying         the conference itself: its photo and its logo on the seam, nothing
+//                    else (they have already picked their countries)
 //   organising       the organiser with the laptop; also beside the questions
 //   the details      a lanyard badge that fills in as they type. Only here: a
 //                    badge belongs to a real person. Press it to add a photo.
@@ -22,7 +26,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { Camera } from 'lucide-react';
-import { FlagImg } from '@/components/FlagImg';
+import { CircleFlag } from '@/components/CircleFlag';
 import { supabase } from '@/lib/supabase';
 import { getCountryByName } from '@/lib/countries';
 import { formatConferenceDates } from '@/lib/conferenceDates';
@@ -50,7 +54,7 @@ export interface AuthConference {
   listed_by?: string | null;
 }
 
-export type SceneName = 'chair' | 'munillion' | 'organiser' | 'conference' | 'badge' | 'envelope';
+export type SceneName = 'chair' | 'organiser' | 'conference' | 'badge' | 'envelope';
 
 export interface BadgeState { name: string; country: string; photo: string | null }
 
@@ -91,7 +95,7 @@ export function ConferenceLine({ conf }: { conf: AuthConference }) {
   if (!text) return null;
   return (
     <p className="gv-new-conf">
-      {code && !online && <FlagImg code={code} size={22} />}
+      {code && !online && <CircleFlag code={code} size={22} decorative />}
       <span>{text}</span>
     </p>
   );
@@ -101,20 +105,35 @@ export function ConferenceLine({ conf }: { conf: AuthConference }) {
 
 type Set = { bg: string; who: 'chair' | 'organiser'; name: string; pieces: string[] };
 const SETS: Set[] = [
-  { bg: '#EED98A', who: 'chair', name: 'chairing', pieces: ['motion', 'laptop', 'clock'] },
+  { bg: '#EED98A', who: 'chair', name: 'chairing', pieces: ['m-un', 'm-crisis', 'm-court', 'laptop', 'handset'] },
   { bg: '#C3D3BD', who: 'chair', name: 'delegate', pieces: ['phone', 'spain'] },
   { bg: '#F0CDB6', who: 'organiser', name: 'organising', pieces: ['graph', 'coming'] },
 ];
 
 function sceneOf(scene: SceneName, set: number): Set {
   switch (scene) {
-    case 'munillion': return { bg: '#EED98A', who: 'chair', name: 'munillion', pieces: ['game', 'leaders'] };
     case 'organiser': return SETS[2];
     case 'badge': return { bg: '#EED98A', who: 'chair', name: 'badge', pieces: ['awards'] };
     case 'envelope': return { bg: '#EED98A', who: 'chair', name: 'envelope', pieces: [] };
-    case 'conference': return { bg: '#E9DFC9', who: 'chair', name: 'conference', pieces: ['phone', 'ranks'] };
+    case 'conference': return { bg: '#E9DFC9', who: 'chair', name: 'conference', pieces: [] };
     default: return SETS[set % SETS.length];
   }
+}
+
+interface Counts { conferences: number; countries: number }
+let countsOnce: Promise<Counts | null> | null = null;
+
+/** How many conferences are on Gavelling: the site's one count, read once per visit and only for the organiser. */
+function useSiteCounts(on: boolean): Counts | null {
+  const [counts, setCounts] = useState<Counts | null>(null);
+  useEffect(() => {
+    if (!on) return;
+    let gone = false;
+    countsOnce ??= fetch('/api/site-counts').then((r) => (r.ok ? r.json() as Promise<Counts | null> : null)).catch(() => null);
+    void countsOnce.then((c) => { if (!c) countsOnce = null; if (!gone && c?.conferences) setCounts(c); });
+    return () => { gone = true; };
+  }, [on]);
+  return on ? counts : null;
 }
 
 /** One of the three sets per opening. */
@@ -127,8 +146,9 @@ export function AuthStage({ scene, set, conf, badge, onPhoto }: {
   scene: SceneName; set: number; conf: AuthConference | null; badge: BadgeState; onPhoto: (f: File) => void;
 }) {
   const { bg, who } = sceneOf(scene, set);
-  const person = scene === 'chair' || scene === 'munillion' || scene === 'organiser';
+  const person = scene === 'chair' || scene === 'organiser';
   const banner = conf ? conferenceImageSrc(conf, 'banner', conf.banner_url) : null;
+  const counts = useSiteCounts(person && who === 'organiser');
   return (
     <div className={`gv-stage gv-scene-${scene}`} style={{ '--stage': bg } as React.CSSProperties}>
       <div className="gv-stage-bg">
@@ -137,8 +157,11 @@ export function AuthStage({ scene, set, conf, badge, onPhoto }: {
           <img src={banner} alt="" className="gv-stage-photo" />
         )}
       </div>
+      {counts && (
+        <p className="gv-stage-count"><b>{counts.conferences.toLocaleString('en')}</b><span>conferences in {counts.countries} countries</span></p>
+      )}
       {(person || (scene === 'conference' && !banner)) && (
-        <div className="gv-stage-cut">
+        <div className={`gv-stage-cut gv-cut-${who}`}>
           {who === 'organiser'
             ? <Cut src="/landing/organiser-laptop.webp" cls="gv-stage-org" alt="An organiser holding a laptop" />
             : <Cut src="/landing/chair-gavel.webp" cls="gv-stage-chair" alt="A chair raising a gavel" />}
@@ -197,7 +220,7 @@ function Badge({ badge, onPhoto }: { badge: BadgeState; onPhoto: (f: File) => vo
           <span className={`gv-badge-cam${badge.photo || initials ? '' : ' gv-badge-cam-mid'}`}><Camera strokeWidth={2.1} aria-hidden /></span>
         </span>
         <span className={`gv-badge-name${badge.name.trim() ? '' : ' gv-badge-empty'}${badge.name.trim().length > 20 ? ' gv-badge-long' : ''}`}>{badge.name.trim() || 'Your name'}</span>
-        <span className="gv-badge-land">{code && <FlagImg code={code} size={24} />}{badge.country || 'Your country'}</span>
+        <span className="gv-badge-land">{code && <CircleFlag code={code} size={24} decorative />}{badge.country || 'Your country'}</span>
         <span className="gv-badge-add">{badge.photo ? 'Change picture' : 'Add a picture'}</span>
       </button>
       <input ref={file} type="file" accept="image/*" hidden tabIndex={-1} aria-hidden
@@ -256,7 +279,6 @@ export const STAGE_CSS = `
 .gv-new .gv-opt-on{border-color:#1B3828;box-shadow:inset 0 0 0 1px #1B3828;background:#F6EFDC}
 .gv-new .gv-opt-title{font-size:18px;font-weight:800}
 .gv-new .gv-opt-sub{font-size:14px;color:${SOFT}}
-.gv-new .gv-list{border-color:${EDGE};border-radius:14px}
 /* ── The scene, shared ── */
 .gv-stage-bg{position:absolute;inset:0;background:var(--stage);overflow:hidden}
 .gv-stage-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
@@ -298,6 +320,7 @@ export const STAGE_CSS = `
   .gv-new .gv-stage-bg{border-radius:28px 0 0 28px}
   .gv-new .gv-auth-main{border-radius:0 28px 28px 0}
   .gv-new.gv-picks .gv-auth-main{border-radius:28px}
+  .gv-auth-panel.gv-new.gv-split.gv-picks{min-height:min(700px,calc(100dvh - 48px - var(--out)))}
   .gv-new.gv-picks .gv-stage,.gv-new.gv-picks .gv-floats{display:none}
   .gv-new .gv-auth-body{padding:2px 48px 34px}
   .gv-new.gv-seamed .gv-auth-body{padding-left:74px}
@@ -305,18 +328,20 @@ export const STAGE_CSS = `
   .gv-stage-cut{position:absolute;left:0;bottom:0;width:400px;height:calc(100% + var(--out));overflow:hidden;border-radius:0 0 0 28px}
   .gv-stage-chair{position:absolute;left:6px;bottom:0;width:382px;height:auto;max-width:none}
   .gv-stage-chair,.gv-stage-org{transform-origin:50% 100%}
-  .gv-stage-org{position:absolute;left:0;bottom:-2px;width:404px;height:auto;max-width:none}
+  .gv-stage-org{position:absolute;left:26px;bottom:-162px;width:372px;height:auto;max-width:none}
   .gv-stage-env{position:absolute;left:20px;top:50%;width:372px;max-width:none;translate:0 -54%;rotate:-5deg;filter:drop-shadow(0 26px 24px rgba(60,40,10,0.32))}
-  .gv-pv-motion{left:-54px;bottom:258px;width:178px}
-  .gv-pv-laptop{left:-54px;bottom:12px;width:292px}
-  .gv-pv-clock{right:-28px;bottom:168px;width:166px}
-  .gv-pv-phone,.gv-pv-game{left:-52px;bottom:26px;width:168px}
+  .gv-pv-m-un{left:-40px;bottom:262px;width:132px}
+  .gv-pv-m-crisis{right:-38px;bottom:420px;width:114px}
+  .gv-pv-m-court{right:-4px;bottom:296px;width:100px}
+  .gv-pv-laptop{left:-54px;bottom:12px;width:276px}
+  .gv-pv-handset{right:-38px;bottom:14px;width:132px}
+  .gv-pv-phone{left:-52px;bottom:26px;width:168px}
+  .gv-stage-count{position:absolute;left:30px;right:16px;top:26px;margin:0;color:#4A1F12;font-weight:700;font-size:19px;line-height:1.25}
+  .gv-stage-count b{display:block;font-size:112px;line-height:0.86;font-weight:800;letter-spacing:-0.065em;margin:0 0 20px -6px;font-variant-numeric:lining-nums}
   .gv-pv-spain{right:-40px;bottom:36px;width:166px}
-  .gv-pv-leaders{right:-38px;bottom:40px;width:156px}
-  .gv-pv-graph{left:-52px;bottom:44px;width:186px}
-  .gv-pv-coming{right:-40px;bottom:26px;width:182px}
+  .gv-pv-graph{left:-52px;bottom:34px;width:172px}
+  .gv-pv-coming{right:-40px;bottom:20px;width:172px}
   .gv-pv-awards{left:-44px;bottom:10px;width:270px}
-  .gv-pv-ranks{right:-30px;bottom:52px;width:176px}
   .gv-seam{left:342px;top:28px;width:116px;height:116px}
   .gv-strap{position:absolute;left:100px;top:calc(-1*var(--out));width:200px;height:calc(50% - 190px + var(--out));min-height:60px;display:block}
   .gv-badge{left:56px;top:calc(50% - 176px);width:288px}
@@ -342,25 +367,29 @@ export const STAGE_CSS = `
   .gv-auth-panel.gv-new[data-step="questions"]{--hero:0px}
   .gv-new .gv-stage{display:block;position:relative;flex:0 0 var(--hero);height:var(--hero)}
   .gv-new .gv-stage-bg{bottom:-40px}
-  .gv-new .gv-floats{display:block;position:absolute;z-index:2;left:0;right:0;top:0;height:var(--hero);pointer-events:none;overflow:hidden}
-  .gv-new .gv-floats-conference{overflow:visible}
+  .gv-new .gv-floats{display:block;position:absolute;z-index:0;left:0;right:0;top:0;height:var(--hero);pointer-events:none}
+  /* The sheet covers the feet of the floating screens, so no shadow ends in a straight cut. */
+  .gv-new .gv-floats-conference{z-index:2}
   .gv-auth-panel.gv-new .gv-auth-main{margin-top:calc(-1*min(28px,var(--hero)))!important;border-radius:28px 28px 0 0!important;box-shadow:none!important}
-  .gv-new .gv-auth-main{position:static}
+  .gv-new .gv-auth-main{position:static;z-index:1}
   .gv-auth-panel.gv-new .gv-auth-main::before{content:none!important}
   .gv-auth-panel.gv-new[data-step="questions"] .gv-auth-main{border-radius:0!important}
   .gv-new .gv-stage-cut{position:absolute;inset:0 0 -28px;overflow:hidden}
   .gv-stage-chair{position:absolute;left:50%;top:14px;height:calc(var(--hero)*1.56);width:auto;max-width:none;translate:-50% 0}
-  .gv-stage-org{position:absolute;left:50%;top:14px;height:calc(var(--hero)*1.4);width:auto;max-width:none;translate:-50% 0}
+  .gv-stage-org{position:absolute;left:66%;top:calc(var(--hero)*0.17);height:calc(var(--hero)*1.32);width:auto;max-width:none;translate:-50% 0}
   .gv-stage-env{position:absolute;left:50%;top:50%;width:calc(var(--hero)*0.86);translate:-50% -52%;rotate:-5deg}
-  .gv-pv-motion,.gv-pv-awards{display:none}
+  .gv-pv-awards{display:none}
   .gv-pv-laptop{left:-4%;bottom:26px;width:calc(var(--hero)*0.58)}
-  .gv-pv-clock{right:3%;top:30%;width:calc(var(--hero)*0.33)}
-  .gv-pv-phone,.gv-pv-game{left:3%;bottom:6px;width:calc(var(--hero)*0.31)}
-  .gv-pv-spain,.gv-pv-leaders{right:3%;bottom:34px;width:calc(var(--hero)*0.31)}
+  .gv-pv-m-un{left:4%;bottom:46%;width:calc(var(--hero)*0.25)}
+  .gv-pv-m-crisis{right:17%;top:3%;width:calc(var(--hero)*0.21)}
+  .gv-pv-m-court{right:3%;top:24%;width:calc(var(--hero)*0.19)}
+  .gv-pv-handset{right:4%;bottom:-22px;width:calc(var(--hero)*0.27)}
+  .gv-stage-count{position:absolute;left:22px;top:calc(18px + env(safe-area-inset-top));margin:0;width:118px;color:#4A1F12;font-weight:700;font-size:15px;line-height:1.25}
+  .gv-stage-count b{display:block;font-size:64px;line-height:0.9;font-weight:800;letter-spacing:-0.06em;margin:0 0 11px -3px}
+  .gv-pv-phone{left:3%;bottom:-22px;width:calc(var(--hero)*0.31)}
+  .gv-pv-spain{right:3%;bottom:34px;width:calc(var(--hero)*0.31)}
   .gv-pv-graph{left:3%;bottom:34px;width:calc(var(--hero)*0.35)}
   .gv-pv-coming{right:3%;bottom:34px;width:calc(var(--hero)*0.35)}
-  .gv-floats-conference .gv-pv-phone{display:none}
-  .gv-pv-ranks{right:4%;bottom:12px;width:calc(var(--hero)*0.44)}
   .gv-seam{left:20px;top:calc(var(--hero) - 94px);width:100px;height:100px}
   /* A phone has room for a badge lying down: the face left, the name right. */
   .gv-new .gv-strap{position:absolute;left:50%;top:0;width:96px;height:36px;margin-left:-48px;display:block}
@@ -394,7 +423,7 @@ export const STAGE_CSS = `
   .gv-auth-panel.gv-new[data-step="questions"] .gv-auth-body .gv-green{position:sticky;margin-top:auto;box-shadow:0 0 0 10px #FFFFFF}
   .gv-auth-panel.gv-new[data-step="questions"] .gv-auth-col>.gv-auth-screen{flex:1}
 }
-@media (max-width:743px) and (max-height:760px){.gv-floats-conference .gv-float{display:none}}
+@media (max-width:743px) and (max-height:740px){.gv-pv-m-un,.gv-pv-m-crisis,.gv-pv-m-court,.gv-pv-graph{display:none}.gv-stage-count{top:16px;font-size:14px}.gv-stage-count b{font-size:50px;margin-bottom:8px}}
 @media (max-width:743px) and (max-height:600px){.gv-new .gv-stage,.gv-new .gv-floats{display:none}.gv-auth-panel.gv-new{--hero:0px!important}}
 @media (prefers-reduced-motion:reduce){.gv-float{animation:none}.gv-badge{transition:none}}
 `;

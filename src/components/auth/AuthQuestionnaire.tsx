@@ -20,14 +20,12 @@
 // Question 4 can be skipped (Christian, 27 Dec 2026, replacing Peter's required one of 19 Dec).
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Check, X } from 'lucide-react';
 import { supabaseAuthClient } from '@/lib/supabase-auth';
 import { LevelInsignia } from '@/app/account/accountUi';
-import { FlagImg } from '@/components/FlagImg';
-import { UN_COUNTRIES } from '@/lib/countries';
 import { countryNamesFromCodes } from '@/lib/conferencePicks';
 import ConferencePickStep from './ConferencePickStep';
-import { ErrorLine, FloatInput, GreenButton, OptionRow } from './authModalKit';
+import CountryCircles from './CountryCircles';
+import { ErrorLine, GreenButton, OptionRow } from './authModalKit';
 
 export const QUESTION_COUNT = 4;
 
@@ -46,7 +44,7 @@ const LEVELS = [
 
 export const QUESTION_TITLES = [
   'Where Do You Do MUN?',
-  'Where Do You Usually Compete?',
+  'Which Countries Do You Go To?',
   'How Experienced Are You?',
   'Pick 3 or More Conferences',
 ];
@@ -62,7 +60,6 @@ export default function AuthQuestionnaire({
   const [education, setEducation] = useState<string | null>(null);
   const [countries, setCountries] = useState<string[]>([]);
   const [level, setLevel] = useState<string | null>(null);
-  const [query, setQuery] = useState('');
   const [saveFailed, setSaveFailed] = useState(false);
 
   useEffect(() => {
@@ -84,12 +81,6 @@ export default function AuthQuestionnaire({
   }, [userId, education, countries, level]);
 
   const countryNames = useMemo(() => countryNamesFromCodes(countries), [countries]);
-
-  const shownCountries = useMemo(() => {
-    const t = query.trim().toLowerCase();
-    const list = t ? UN_COUNTRIES.filter((c) => c.name.toLowerCase().includes(t)) : UN_COUNTRIES;
-    return list.slice(0, 200);
-  }, [query]);
 
   /** ConferencePickStep saved the picks; now the three answers, then land. */
   async function finish() {
@@ -131,48 +122,7 @@ export default function AuthQuestionnaire({
 
       {q === 1 && (
         <>
-          <p className="gv-auth-sub" style={{ margin: '0 0 6px' }}>Pick at least one, and we will surface conferences in your region.</p>
-          <FloatInput id="gv-q-country" label="Search countries" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" />
-          {countries.length > 0 && (
-            <div className="gv-pills" aria-label="Chosen countries">
-              {countries.map((code) => {
-                const c = UN_COUNTRIES.find((x) => x.code === code);
-                return (
-                  <button
-                    key={code}
-                    type="button"
-                    className="gv-pill"
-                    onClick={() => setCountries((p) => p.filter((x) => x !== code))}
-                    aria-label={`Remove ${c?.name ?? code}`}
-                  >
-                    <FlagImg code={code} size={18} />
-                    {c?.name ?? code}
-                    <X size={13} strokeWidth={2.4} aria-hidden />
-                  </button>
-                );
-              })}
-            </div>
-          )}
-          <div className="gv-list" role="group" aria-label={QUESTION_TITLES[1]}>
-            {shownCountries.map((c) => {
-              const on = countries.includes(c.code);
-              return (
-                <button
-                  key={c.code}
-                  type="button"
-                  role="checkbox"
-                  aria-checked={on}
-                  className="gv-list-row"
-                  onClick={() => setCountries((p) => (on ? p.filter((x) => x !== c.code) : [...p, c.code]))}
-                >
-                  <FlagImg code={c.code} size={24} />
-                  <span>{c.name}</span>
-                  <span className={`gv-check${on ? ' gv-check-on' : ''}`} aria-hidden>{on ? <Check size={14} strokeWidth={3} /> : null}</span>
-                </button>
-              );
-            })}
-            {shownCountries.length === 0 && <p className="gv-hint" style={{ padding: 14 }}>No country matches that.</p>}
-          </div>
+          <CountryCircles chosen={countries} onChange={setCountries} label={QUESTION_TITLES[1]} />
           <GreenButton type="button" disabled={countries.length === 0} onClick={() => { if (countries.length > 0) setQ(2); }}>Continue</GreenButton>
         </>
       )}
@@ -197,7 +147,6 @@ export default function AuthQuestionnaire({
 
       {q === 3 && (
         <>
-          <p className="gv-auth-sub" style={{ margin: '0 0 6px' }}>Ones you want to go to, and ones you have been to.</p>
           {saveFailed && <ErrorLine>We could not save your answers. Press Finish to try again</ErrorLine>}
           <ConferencePickStep countryNames={countryNames} onDone={finish} />
         </>

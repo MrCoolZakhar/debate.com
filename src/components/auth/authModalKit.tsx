@@ -227,12 +227,6 @@ export const KIT_CSS = `
 .gv-end::after{content:'';position:absolute;left:0;right:0;top:100%;height:48px;background:#FFFFFF}
 .gv-skip{min-height:52px;padding:0 20px;border:none;border-radius:15px;background:#FFFFFF;color:${INK};font-family:${OUTFIT};font-size:16px;font-weight:700;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(28,20,16,0.18)}
 .gv-skip:hover{background:#FAF8F3}.gv-skip:disabled{opacity:0.5;cursor:default}
-.gv-list{max-height:280px;overflow-y:auto;border:1px solid ${HAIR};border-radius:12px}
-.gv-list-row{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border:none;border-bottom:1px solid #F0F0F0;background:#FFFFFF;font-family:${OUTFIT};font-size:15px;color:${INK};text-align:left;cursor:pointer}
-.gv-list-row:last-child{border-bottom:none}
-.gv-list-row:hover{background:#F7F7F7}
-.gv-check{margin-left:auto;width:22px;height:22px;border-radius:6px;border:1px solid ${BORDER};display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:#FFFFFF}
-.gv-check-on{background:${FOREST};border-color:${FOREST}}
 .gv-pills{display:flex;flex-wrap:wrap;gap:8px}
 .gv-pill{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px 0 8px;border:1px solid ${HAIR};border-radius:999px;background:#FFFFFF;font-family:${OUTFIT};font-size:13.5px;color:${INK};cursor:pointer}
 .gv-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:56px;border:1px dashed ${BORDER};border-radius:12px;background:#FFFFFF;font-family:${OUTFIT};font-size:15px;font-weight:600;color:${INK};cursor:pointer}
@@ -329,7 +323,6 @@ export const KIT_CSS = `
   .gv-social{width:100%;height:56px;gap:12px;border:1px solid ${INK};border-radius:12px;font-family:${OUTFIT};font-size:16px;font-weight:600;color:${INK}}
   .gv-social-label{display:inline}
   .gv-opt{padding:16px}
-  .gv-list{max-height:min(46svh,340px)}
   /* The long steps: the action stays on screen above the safe area. */
   /* margin-top:auto so a SHORT long-step (a questionnaire question with two
      answers) puts its action at the foot of the sheet instead of leaving the

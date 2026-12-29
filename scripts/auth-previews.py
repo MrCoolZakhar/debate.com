@@ -4,6 +4,8 @@ tilted slabs with an edge and a shadow, saved to public/auth/preview/.
 The screens come from the marketing chat's redrawn ones (made-up people, live design):
 ~/Documents/Videos & Recordings/edit/munik/posts/highlights/in (ui.py) and carousels/pinned.
 Run: python3 scripts/auth-previews.py [name ...]
+The three committee medals (m-un, m-crisis, m-court) are Blender renders made with the marketing
+chat's medal kit (edit/munik/b3d) by ~/Documents/Gavelling/Icons/source/medals.py.
 """
 import base64, io, os, sys
 from PIL import Image
@@ -24,23 +26,13 @@ def cut(path, box): return Image.open(path).convert('RGBA').crop(box)
 
 # name: (picture, drawn width, corner, edge colour, rotateX, rotateY, rotateZ, saved width)
 P = {
-    'clock':     (lambda: clock(), 440, 24, '#CFC5B0', 10, -24, 4, 440),
-    'motion':    (lambda: pop('h4_a'), 420, 22, '#D8D2C6', 10, 24, -4, 420),
     'phone':     (lambda: Image.open(SHOTS + 'seat.png').convert('RGBA'), 330, 46, '#17130F', 8, 26, -5, 340),
+    'handset':   (lambda: Image.open(SHOTS + 'seat.png').convert('RGBA'), 330, 46, '#17130F', 8, -26, 5, 320),
     'spain':     (lambda: pop('reveal'), 330, 26, '#D8D2C6', 8, -24, 5, 340),
     'graph':     (lambda: pop('h_app'), 400, 24, '#D8D2C6', 8, 24, -4, 380),
     'coming':    (lambda: pop('h_del'), 440, 24, '#D8D2C6', 8, -24, 4, 400),
-    'ranks':     (lambda: stack(['a4_a', 'a4_b', 'a4_c'], bg='#EFE7D6'), 400, 26, '#D8CDB6', 9, 24, -4, 380),
     'awards':    (lambda: stack(['c2_a', 'c2_b'], bg='#EFE7D6'), 560, 24, '#D8CDB6', 10, -22, 4, 460),
-    'game':      (lambda: Image.open(PIN + 'shots/munillion.png').convert('RGBA'), 330, 46, '#17130F', 8, 26, -5, 340),
-    'leaders':   (lambda: leaders(), 330, 6, '#0B0907', 8, -24, 4, 340),
 }
-def clock():  # the same speaker as on the laptop beside it
-    im = Image.open(PIN + 'img/v208-card-console.png').convert('RGBA'); w, h = im.size
-    return im.crop((round(w*.372), round(h*.262), round(w*.93), round(h*.893)))
-def leaders():
-    im = Image.open(PIN + 'img/v208-card-munillion.png').convert('RGBA'); w, h = im.size
-    return im.crop((round(w*.646), round(h*.315), round(w*.973), round(h*.815)))
 
 def uri(im):
     b = io.BytesIO(); im.save(b, 'PNG'); return 'data:image/png;base64,' + base64.b64encode(b.getvalue()).decode()
@@ -62,9 +54,9 @@ if __name__ == '__main__':
         for n, (get, w, r, edge, x, y, z, save) in P.items():
             if want and n not in want: continue
             im = get()
-            if n in ('phone', 'game'):  # the status bar's room, so the island covers nothing
+            if n in ('phone', 'handset'):  # the status bar's room, so the island covers nothing
                 c = Image.new('RGBA', (im.width, im.height + 130), im.getpixel((8, 8))); c.alpha_composite(im, (0, 130)); im = c
-            g.set_content(slab(im, w, r, edge, x, y, z, n in ('phone', 'game'))); g.wait_for_timeout(150)
+            g.set_content(slab(im, w, r, edge, x, y, z, n in ('phone', 'handset'))); g.wait_for_timeout(150)
             o = Image.open(io.BytesIO(g.locator('#w').screenshot(omit_background=True))).convert('RGBA'); o = o.crop(o.getchannel('A').getbbox())
             o = o.resize((save, round(save*o.height/o.width)), Image.LANCZOS); o.save(f'{OUT}{n}.webp', quality=86, method=6); print(n, o.size, os.path.getsize(f'{OUT}{n}.webp')//1024, 'KB')
         b.close()

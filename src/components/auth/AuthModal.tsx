@@ -36,7 +36,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { supabaseAuthClient } from '@/lib/supabase-auth';
 import { CountryField } from '@/components/CountryField';
 import { DatePicker } from '@/components/DatePicker';
-import { GeoGuessNote, useNationalityPrefill } from '@/components/GeoCountryGuess';
+import { useNationalityPrefill } from '@/components/GeoCountryGuess';
 import { useModalEscape } from '@/components/ModalOverlay';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { validateBasics } from '@/lib/pendingBasics';
@@ -233,14 +233,12 @@ function AuthModal({ request }: { request: AuthRequest }) {
   const set = useSceneSet();
   const inQuestions = step === 'questions';
   const going = request.next ?? here;
-  const munillion = going.startsWith('/munillion') || here.startsWith('/munillion');
   const organising = going.startsWith('/conferences/new') || here.startsWith('/conferences/new');
   const scene: SceneName =
     step === 'signup' || step === 'finish' ? 'badge'
     : step === 'confirm' || step === 'forgotSent' ? 'envelope'
     : inQuestions || (organising && !conf) ? 'organiser'
-    : conf ? 'conference'
-    : munillion ? 'munillion' : 'chair';
+    : conf ? 'conference' : 'chair';
   // Owner, 23 Sep 2026: the required questions cannot be left either. Same rule
   // as the basics step: no X, no Escape, no backdrop; Sign out (in the header)
   // is the only other way out. Since 19 Dec 2026 all four are required.
@@ -512,7 +510,7 @@ function AuthModal({ request }: { request: AuthRequest }) {
                 <h2 id="gv-auth-title" className={`gv-auth-big${firstTitle.length > 26 ? ' gv-long' : ''}`}>{firstTitle}</h2>
                 {scene === 'conference' && conf ? <ConferenceLine conf={conf} /> : (
                   <p className="gv-auth-intro">
-                    {munillion ? 'One free account saves your score and your streak.' : 'One free account to apply, chair and organise.'}
+                    One free account to apply, chair and organise.
                   </p>
                 )}
               </div>
@@ -859,7 +857,7 @@ function SignupStep({
         <ErrorLine id="gv-auth-name-note">{nameErr.text}</ErrorLine>
       ) : (
         <Hint id="gv-auth-name-note">
-          Your own name, as on a certificate. Not your society&apos;s
+          Your own name, as on a certificate, not your society&apos;s
           {caseSuggestion && (
             <>
               {' '}
@@ -883,11 +881,10 @@ function SignupStep({
       </div>
       <div className="gv-static">
         <label className="gv-static-label" htmlFor="gv-auth-nat">Nationality</label>
-        <CountryField id="gv-auth-nat" value={nationality} onChange={setNationality} placeholder="Country" inputStyle={COUNTRY_INPUT} />
+        <CountryField id="gv-auth-nat" value={nationality} onChange={setNationality} placeholder="Country" circleFlag inputStyle={COUNTRY_INPUT} />
       </div>
       </div>
-      {guessed && <GeoGuessNote countryName={guessed} />}
-      <Hint>You must be at least 13. Conferences only see your age</Hint>
+      {guessed && <Hint>We guessed your nationality from your location. Change it if it is wrong</Hint>}
 
       {/* Hidden, so a password manager files the password under the right address. */}
       <input type="email" autoComplete="username" value={email} readOnly hidden tabIndex={-1} aria-hidden />
@@ -1131,7 +1128,7 @@ function FinishStep({
     <form className="gv-auth-screen" onSubmit={save} noValidate>
       <p className="gv-auth-lead">
         {loaded.name ? <>Welcome, <strong>{loaded.name.split(' ')[0]}</strong>. </> : null}
-        Conferences use your nationality to allocate, and some set an age range, so we need {loaded.needNat && loaded.needDob ? 'both of these' : 'this'} before you carry on.
+        Conferences ask for {loaded.needNat && loaded.needDob ? 'these two' : 'this'}.
       </p>
       {loaded.needDob && (
         <>
@@ -1139,16 +1136,15 @@ function FinishStep({
             <label className="gv-static-label" htmlFor="gv-auth-finish-dob">Date of birth</label>
             <DatePicker id="gv-auth-finish-dob" value={dob} onChange={(v) => { setDob(v); setError(''); }} max={todayIso()} pickAll placeholder="Select your date of birth" />
           </div>
-          <Hint>You must be at least 13. Conferences only ever see your age.</Hint>
         </>
       )}
       {loaded.needNat && (
         <>
           <div className="gv-static" style={{ marginTop: 8 }}>
             <label className="gv-static-label" htmlFor="gv-auth-finish-nat">Nationality</label>
-            <CountryField id="gv-auth-finish-nat" value={nationality} onChange={(v) => { setNationality(v); setError(''); }} placeholder="Start typing a country" inputStyle={COUNTRY_INPUT} />
+            <CountryField id="gv-auth-finish-nat" value={nationality} onChange={(v) => { setNationality(v); setError(''); }} placeholder="Start typing a country" circleFlag inputStyle={COUNTRY_INPUT} />
           </div>
-          {guessed ? <GeoGuessNote countryName={guessed} /> : <Hint>Your nationality, not where you study.</Hint>}
+          <Hint>{guessed ? 'We guessed this from your location. Change it if it is wrong' : 'Your nationality, not where you study'}</Hint>
         </>
       )}
       {error && <ErrorLine>{error}</ErrorLine>}
