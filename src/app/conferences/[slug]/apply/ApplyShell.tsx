@@ -32,7 +32,7 @@ export const CONF_BUTTON: React.CSSProperties = {
 };
 
 export function WizardShell({
-  step, total, title, sub, onBack, labels, subStep, minBodyHeight = 0, extraChrome = 0, children,
+  step, total, title, sub, onBack, labels, subStep, children,
 }: {
   step: number;
   total: number;
@@ -42,19 +42,14 @@ export function WizardShell({
   labels: string[];
   /** The page of a step that has several (the questions). */
   subStep?: { index: number; total: number };
-  minBodyHeight?: number;
-  /** Fixed height above the shell (the preview strip). */
-  extraChrome?: number;
   children: React.ReactNode;
 }) {
   return (
     <div className="mx-auto flex w-full flex-col items-center pb-8" style={{ fontFamily: FONT }}>
       <StepRail step={step} total={total} labels={labels} subStep={subStep} />
-      {/* One column with a floor, so Continue does not jump between short steps. */}
-      <div
-        className="flex w-full flex-col"
-        style={{ minHeight: `min(${minBodyHeight}px, calc(100dvh - ${200 + extraChrome}px))` }}
-      >
+      {/* No floor under a short step: Continue follows the last answer, with no empty band
+          above it (Peter, 29 Dec 2026). */}
+      <div className="flex w-full flex-col">
         <div className="relative mb-6 w-full sm:mb-7">
           {onBack && (
             <CrispButton

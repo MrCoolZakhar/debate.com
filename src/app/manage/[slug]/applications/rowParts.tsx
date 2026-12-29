@@ -1,11 +1,11 @@
 'use client';
 
 // The pieces of Applications (Peter, 29 Dec 2026): the number cards on top, the People and
-// Delegations and Drafts switch, the level badge, and the drafts.
+// Delegations switch, the level badge, and the drafts.
 // Presentational only: every handler and every count comes from ApplicationsView.
 
 import { useMemo } from 'react';
-import { PencilLine, Send, UserRound, UsersRound } from 'lucide-react';
+import { Send, UserRound, UsersRound } from 'lucide-react';
 import { GavelIcon, type GavelIconName } from '@/components/GavelIcon';
 import CrispButton from '@/components/CrispButton';
 import { HoverHint } from '@/components/HoverHint';
@@ -39,8 +39,8 @@ const LEVEL_LOOK: Record<string, { bg: string; ink: string }> = {
   expert: { bg: '#F6EAB8', ink: '#6F5208' },
 };
 
-/** The badge: the insignia, the level, then how many conferences. It hangs from the top edge of a
- *  row and of the review window (Peter, 29 Dec 2026: a badge, never a full column of colour). */
+/** The badge of the review window: the insignia, the level, then how many conferences, hanging from
+ *  the top edge (Peter, 29 Dec 2026: "looks very clean"). The list uses LevelBadge. */
 export function LevelPanel({ level, count, size = 34, style, className = '' }: {
   level: string; count?: number | null; size?: number; style?: React.CSSProperties; className?: string;
 }) {
@@ -64,6 +64,32 @@ export function LevelPanel({ level, count, size = 34, style, className = '' }: {
   );
 }
 
+/** The level in the list of people: the insignia in a small circle, the level and the number of
+ *  conferences under it (Peter, 29 Dec 2026). The review window keeps LevelPanel. */
+export function LevelBadge({ level, count, style, className = '' }: {
+  level: string; count?: number | null; style?: React.CSSProperties; className?: string;
+}) {
+  const key = (level ?? '').toLowerCase();
+  const look = LEVEL_LOOK[key] ?? { bg: '#ECE7DD', ink: '#4A4037' };
+  return (
+    <div
+      className={`flex flex-col items-center text-center ${className}`}
+      title={count == null ? undefined : `${count} conference${count === 1 ? '' : 's'} on their MUN CV`}
+      style={{ fontFamily: OUTFIT, ...style }}
+    >
+      <span className="grid place-items-center" style={{ width: 38, height: 38, borderRadius: '50%', background: look.bg }}>
+        <LevelInsignia level={key} size={21} />
+      </span>
+      <span style={{ fontSize: 13.5, fontWeight: 700, color: look.ink, letterSpacing: '-0.01em', lineHeight: 1.2, marginTop: 5 }}>{key ? key.charAt(0).toUpperCase() + key.slice(1) : 'No level'}</span>
+      {count != null && (
+        <span style={{ fontSize: 13, fontWeight: 500, color: SOFT, lineHeight: 1.25, marginTop: 1, whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+          {`${count} conference${count === 1 ? '' : 's'}`}
+        </span>
+      )}
+    </div>
+  );
+}
+
 // ── The number cards ─────────────────────────────────────────────────────────
 
 export interface NumberCard {
@@ -76,7 +102,7 @@ export interface NumberCard {
   hint: string;
   active: boolean;
   onClick: () => void;
-  /** Not sent: people who have not reached the organiser yet. */
+  /** Drafts and Not sent: people who have not reached the organiser yet. */
   small?: boolean;
 }
 
@@ -84,12 +110,12 @@ export function NumberCards({ items }: { items: NumberCard[] }) {
   const small = items.filter(i => i.small).length;
   const big = items.length - small;
   return (
-    <div className={`apTiles${items.length === 5 ? ' five' : ''}`} style={{ '--ap-tiles': `repeat(${big}, minmax(0,1fr))${small ? ` repeat(${small}, 112px)` : ''}` } as React.CSSProperties}>
+    <div className={`apTiles${items.length === 5 ? ' five' : items.length === 7 ? ' seven' : ''}`} style={{ '--ap-tiles': `repeat(${big}, minmax(0,1fr))${small ? ` repeat(${small}, 112px)` : ''}` } as React.CSSProperties}>
       <style>{`
         .apTiles{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:26px 10px;margin:32px 0 16px}
-        /* Five cards on a phone: two, then three, with no hole at the end. */
+        /* Five or seven cards on a phone leave no hole at the end. */
         .apTiles>:not(style){grid-column:span 2}
-        .apTiles.five>:nth-child(-n+3){grid-column:span 3}
+        .apTiles.five>:nth-child(-n+3),.apTiles.seven>:nth-child(n+5){grid-column:span 3}
         .apTile{position:relative;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;width:100%;height:84px;padding:12px;border:none;border-radius:18px;cursor:pointer;text-align:start;font-family:${OUTFIT};transition:transform 160ms ease,box-shadow 160ms ease}
         .apTile img{position:absolute;top:-17px;right:5px;width:44px;height:44px;object-fit:contain}
         .apTile.s img{width:36px;height:36px}
@@ -100,7 +126,7 @@ export function NumberCards({ items }: { items: NumberCard[] }) {
         @media (hover:hover){.apTile:hover{transform:translateY(-2px)}}
         @media (min-width:900px){
           .apTiles{grid-template-columns:var(--ap-tiles);gap:12px;margin:36px 0 12px}
-          .apTiles>:not(style),.apTiles.five>:nth-child(-n+3){grid-column:auto}
+          .apTiles>:not(style),.apTiles.five>:nth-child(-n+3),.apTiles.seven>:nth-child(n+5){grid-column:auto}
           .apTile{height:96px;padding:14px 18px;border-radius:20px}
           .apTile.s{padding:14px 14px}
           .apTile img{top:-22px;right:14px;width:64px;height:64px}
@@ -129,19 +155,14 @@ export function NumberCards({ items }: { items: NumberCard[] }) {
   );
 }
 
-// ── People, Delegations or Drafts ────────────────────────────────────────────
-// A draft is not an application yet, so it has no number card beside Total: it is its own list
-// here, shown while there is one (Peter, 29 Dec 2026: "rethink how drafts show up").
+// ── People or Delegations ────────────────────────────────────────────────────
 
-export type ListChoice = 'people' | 'delegations' | 'drafts';
+export type ListChoice = 'people' | 'delegations';
 
-export function ListSwitch({ view, onChange, applications, drafts, withDelegations }: {
+export function ListSwitch({ view, onChange, applications }: {
   view: ListChoice;
   onChange: (v: ListChoice) => void;
   applications: { status: string; attending: boolean; society_id: string | null }[];
-  drafts: number;
-  /** Team Applications has no delegations. */
-  withDelegations: boolean;
 }) {
   // Delegations with somebody still waiting for an answer.
   const waiting = useMemo(() => {
@@ -151,10 +172,8 @@ export function ListSwitch({ view, onChange, applications, drafts, withDelegatio
   }, [applications]);
   const opts = [
     { v: 'people' as const, label: 'People', icon: UserRound, n: 0, title: '' },
-    ...(withDelegations ? [{ v: 'delegations' as const, label: 'Delegations', icon: UsersRound, n: waiting, title: `${waiting} ${waiting === 1 ? 'delegation' : 'delegations'} with members waiting for an answer` }] : []),
-    ...(drafts > 0 || view === 'drafts' ? [{ v: 'drafts' as const, label: 'Drafts', icon: PencilLine, n: drafts, title: `${drafts} ${drafts === 1 ? 'person' : 'people'} started and did not send it yet. Not in your totals.` }] : []),
+    { v: 'delegations' as const, label: 'Delegations', icon: UsersRound, n: waiting, title: `${waiting} ${waiting === 1 ? 'delegation' : 'delegations'} with members waiting for an answer` },
   ];
-  if (opts.length < 2) return null;
   return (
     <div role="tablist" aria-label="Show applications by" className="flex sm:inline-flex w-full sm:w-auto flex-shrink-0" style={{ gap: 2, padding: 4, borderRadius: 14, background: '#FFFFFF', boxShadow: CARD_SHADOW }}>
       {opts.map(o => {
@@ -185,10 +204,10 @@ export function ListSwitch({ view, onChange, applications, drafts, withDelegatio
 }
 
 // ── Drafts ───────────────────────────────────────────────────────────────────
-// Who started an application and did not send it, sorted by what the organiser can do about it:
-// whoever stopped writing (worth a reminder), whoever is still at it, and whoever cannot be
-// reminded now. Nothing they typed is ever shown, and there is no "remind everyone": one press
-// that mails forty people gets a domain blocked.
+// Who started an application and did not send it: one plain list, whoever edited last on top
+// (Peter, 29 Dec 2026: "do not have different sections literally just a list"). Nothing they typed
+// is ever shown, and there is no "remind everyone": one press that mails forty people gets a
+// domain blocked.
 
 export interface DraftCard {
   id: string;
@@ -198,7 +217,6 @@ export interface DraftCard {
   avatarUrl: string | null;
   /** Two-letter code of a real country, for the flag on the face. */
   countryCode: string | null;
-  nationality: string | null;
   role: string;
   societyId: string | null;
   societyName: string | null;
@@ -211,12 +229,6 @@ export interface DraftCard {
   waitHours: number;
   sending: boolean;
 }
-
-/** This many days without an edit and they have stopped. */
-const STOPPED_DAYS = 3;
-
-/** Can this person be reminded right now? */
-const canRemind = (d: DraftCard) => !d.optOut && d.sent < 10 && d.waitHours === 0;
 
 const lastEdit = (days: number) => (days <= 0 ? 'Edited today' : days === 1 ? 'Edited yesterday' : `Edited ${days} days ago`);
 
@@ -234,16 +246,12 @@ export function DraftsList({ drafts, total, onRemind }: {
       </div>
     );
   }
-  const groups = [
-    { key: 'stopped', title: 'Stopped writing', note: `No edit for ${STOPPED_DAYS} days or more`, rows: drafts.filter(d => canRemind(d) && d.days >= STOPPED_DAYS) },
-    { key: 'writing', title: 'Still writing', note: `Edited in the last ${STOPPED_DAYS} days`, rows: drafts.filter(d => canRemind(d) && d.days < STOPPED_DAYS) },
-    { key: 'later', title: 'Reminded already', note: 'Or they turned reminders off', rows: drafts.filter(d => !canRemind(d)) },
-  ].filter(g => g.rows.length > 0);
   return (
-    <div className="apDrafts flex flex-col" style={{ gap: 14, fontFamily: OUTFIT }}>
+    <section aria-label="Drafts" className="apDrafts" style={{ borderRadius: 20, background: '#FFFFFF', boxShadow: CARD_SHADOW, overflow: 'hidden', fontFamily: OUTFIT }}>
       <style>{`
         .apDrafts{container-type:inline-size}
-        .apDraft{display:grid;align-items:center;column-gap:20px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 190px 132px;grid-template-areas:"who mail when do";padding:12px 20px;border-top:1px solid #EFE8DA}
+        .apDraft{display:grid;align-items:center;column-gap:20px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) 190px 132px;grid-template-areas:"who mail when do";padding:12px 20px}
+        .apDraft+.apDraft{border-top:1px solid #EFE8DA}
         .apDraft>.d-who{grid-area:who}.apDraft>.d-mail{grid-area:mail}.apDraft>.d-when{grid-area:when}.apDraft>.d-do{grid-area:do;justify-self:end;text-align:end}
         @container (max-width:819px){
           .apDraft{grid-template-columns:minmax(0,1fr) auto;column-gap:12px;padding:14px;grid-template-areas:"who do" "mail mail" "when when"}
@@ -251,56 +259,47 @@ export function DraftsList({ drafts, total, onRemind }: {
           .apDraft>.d-when{display:flex;flex-wrap:wrap;gap:0 10px}
         }
       `}</style>
-      {groups.map(g => (
-        <section key={g.key} aria-label={g.title} style={{ borderRadius: 20, background: '#FFFFFF', boxShadow: CARD_SHADOW, overflow: 'hidden' }}>
-          <h2 className="flex flex-wrap items-baseline" style={{ margin: 0, gap: '0 10px', padding: '14px 20px 12px', fontSize: 18, fontWeight: 800, letterSpacing: '-0.02em', color: INK }}>
-            <span>{g.title} <span style={{ color: '#8A5A12', fontVariantNumeric: 'tabular-nums' }}>{g.rows.length}</span></span>
-            <span style={{ fontSize: 14, fontWeight: 500, letterSpacing: 0, color: SOFT }}>{g.note}</span>
-          </h2>
-          {g.rows.map(d => {
-            const name = d.name ?? 'Unknown applicant';
-            const state = d.sending ? 'Sending' : d.optOut ? 'Reminders off' : d.sent >= 10 ? 'No more reminders' : d.waitHours > 0 ? `Again in ${d.waitHours >= 48 ? `${Math.ceil(d.waitHours / 24)} days` : `${d.waitHours}h`}` : null;
-            return (
-              <article key={d.id} className="apDraft">
-                <div className="d-who flex items-center min-w-0" style={{ gap: 14 }}>
-                  {/* The one link allowed: their public MUN CV, in a new tab. */}
-                  <ProfileLink userId={d.user_id} name={d.name} newTab style={{ display: 'block', flexShrink: 0, lineHeight: 0 }}>
-                    <PersonFace name={name} url={d.avatarUrl} size={50} country={d.countryCode} />
-                  </ProfileLink>
-                  <div className="min-w-0 flex-1" style={{ lineHeight: 1.3 }}>
-                    <ProfileLink userId={d.user_id} name={d.name} newTab style={{ display: 'block', minWidth: 0 }}>
-                      <span className="[overflow-wrap:anywhere]" style={{ fontSize: 17, fontWeight: 800, letterSpacing: '-0.02em', color: INK }}>{name}</span>
-                    </ProfileLink>
-                    <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontSize: 14.5, color: INK }}>
-                      {d.role}{d.societyName ? ', ' : ''}
-                      {d.societyName && (
-                        <HoverHint text={d.societyId ? `They picked the delegation ${d.societyName}.` : `They typed "${d.societyName}". It is not matched to a delegation here yet.`}>
-                          <span style={{ fontWeight: d.societyId ? 700 : 500 }}>{d.societyName}{d.societyId ? '' : ' (typed)'}</span>
-                        </HoverHint>
-                      )}
-                    </p>
-                  </div>
-                </div>
-                <div className="d-mail min-w-0" style={{ fontSize: 14.5, lineHeight: 1.4, color: SOFT }}>
-                  {d.email && <EmailLine email={d.email} />}
-                  {d.nationality && <span className="block">{d.nationality}</span>}
-                </div>
-                <div className="d-when" title={`Last edited ${d.editedFull}`} style={{ fontSize: 14.5, lineHeight: 1.4, color: SOFT, fontVariantNumeric: 'tabular-nums' }}>
-                  <span className="block" style={{ color: INK, fontWeight: 600 }}>{lastEdit(d.days)}</span>
-                  {d.sent > 0 && <span className="block">{d.sent} {d.sent === 1 ? 'reminder' : 'reminders'} sent</span>}
-                </div>
-                <div className="d-do">
-                  {state ? <span style={{ fontSize: 14.5, lineHeight: 1.3, color: SOFT, fontVariantNumeric: 'tabular-nums' }}>{state}</span> : (
-                    <CrispButton tone="line" size={42} onClick={() => onRemind(d.id)} ariaLabel={`Remind ${name}`}>
-                      <Send size={16} strokeWidth={2.2} aria-hidden />Remind
-                    </CrispButton>
+      {drafts.map(d => {
+        const name = d.name ?? 'Unknown applicant';
+        const state = d.sending ? 'Sending' : d.optOut ? 'Reminders off' : d.sent >= 10 ? 'No more reminders' : d.waitHours > 0 ? `Again in ${d.waitHours >= 48 ? `${Math.ceil(d.waitHours / 24)} days` : `${d.waitHours}h`}` : null;
+        return (
+          <article key={d.id} className="apDraft">
+            <div className="d-who flex items-center min-w-0" style={{ gap: 14 }}>
+              {/* The one link allowed: their public MUN CV, in a new tab. */}
+              <ProfileLink userId={d.user_id} name={d.name} newTab style={{ display: 'block', flexShrink: 0, lineHeight: 0 }}>
+                <PersonFace name={name} url={d.avatarUrl} size={50} country={d.countryCode} />
+              </ProfileLink>
+              <div className="min-w-0 flex-1" style={{ lineHeight: 1.3 }}>
+                <ProfileLink userId={d.user_id} name={d.name} newTab style={{ display: 'block', minWidth: 0 }}>
+                  <span className="[overflow-wrap:anywhere]" style={{ fontSize: 17, fontWeight: 800, letterSpacing: '-0.02em', color: INK }}>{name}</span>
+                </ProfileLink>
+                <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontSize: 14.5, color: INK }}>
+                  {d.role}{d.societyName ? ', ' : ''}
+                  {d.societyName && (
+                    <HoverHint text={d.societyId ? `They picked the delegation ${d.societyName}.` : `They typed "${d.societyName}". It is not matched to a delegation here yet.`}>
+                      <span style={{ fontWeight: d.societyId ? 700 : 500 }}>{d.societyName}{d.societyId ? '' : ' (typed)'}</span>
+                    </HoverHint>
                   )}
-                </div>
-              </article>
-            );
-          })}
-        </section>
-      ))}
-    </div>
+                </p>
+              </div>
+            </div>
+            <div className="d-mail min-w-0" style={{ fontSize: 14.5, lineHeight: 1.4, color: SOFT }}>
+              {d.email && <EmailLine email={d.email} />}
+            </div>
+            <div className="d-when" title={`Last edited ${d.editedFull}`} style={{ fontSize: 14.5, lineHeight: 1.4, color: SOFT, fontVariantNumeric: 'tabular-nums' }}>
+              <span className="block" style={{ color: INK, fontWeight: 600 }}>{lastEdit(d.days)}</span>
+              {d.sent > 0 && <span className="block">{d.sent} {d.sent === 1 ? 'reminder' : 'reminders'} sent</span>}
+            </div>
+            <div className="d-do">
+              {state ? <span style={{ fontSize: 14.5, lineHeight: 1.3, color: SOFT, fontVariantNumeric: 'tabular-nums' }}>{state}</span> : (
+                <CrispButton tone="line" size={42} onClick={() => onRemind(d.id)} ariaLabel={`Remind ${name}`}>
+                  <Send size={16} strokeWidth={2.2} aria-hidden />Remind
+                </CrispButton>
+              )}
+            </div>
+          </article>
+        );
+      })}
+    </section>
   );
 }

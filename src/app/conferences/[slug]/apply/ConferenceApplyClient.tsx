@@ -233,11 +233,13 @@ const DIFFICULTY_META: Record<string, { label: string; accent: string; icon: Ico
   expert: { label: 'Expert', accent: 'var(--gv-accent)', icon: Crown },
 };
 
-/** The two pictures of the first step, from the blog's own licensed set (src/components/blog/photos.ts).
- *  One delegate at his place, and one team: both sharp, light and in suits (Peter, 29 Dec 2026). */
+/** The two pictures of the first step: one delegate at his place, and one team, both sharp, light
+ *  and in suits. No credit line here (Peter, 29 Dec 2026). Both are CC BY-SA and are credited with
+ *  their licence in the Photo Credits list at the foot of /blog (src/components/blog/photos.ts), so
+ *  keep them in that table while they are used here. */
 const PICK_PHOTOS = {
-  alone: { src: '/blog/photos/mun-delegate-notes.webp', by: 'PSS 2011', source: 'https://commons.wikimedia.org/wiki/File:OSN_2011.jpg', licence: 'CC BY-SA 3.0', deed: 'https://creativecommons.org/licenses/by-sa/3.0' },
-  team: { src: '/blog/photos/mun-award-plaques.webp', by: 'Forest Hills Eastern High School', source: 'https://commons.wikimedia.org/wiki/File:FHEmModelUnitedNations.jpg', licence: 'CC BY-SA 4.0', deed: 'https://creativecommons.org/licenses/by-sa/4.0' },
+  alone: '/blog/photos/mun-delegate-notes.webp',
+  team: '/blog/photos/mun-award-plaques.webp',
 };
 
 const PREF_COMMITTEE_GONE = 'One of the committees you picked is no longer offered. Pick your committees again.';
@@ -246,29 +248,6 @@ const PREF_COMMITTEE_GONE = 'One of the committees you picked is no longer offer
  *  through its conditional spreads, so the step kind was never actually
  *  narrowed — naming the union here fixes that and types the label lookup. */
 type StepKindName = 'society' | 'invoicing' | 'preferences' | 'experience' | 'munExperience' | 'questions' | 'overview';
-
-/**
- * Floor height (px) for a step's title block + body, passed to every
- * WizardShell in this flow.
- *
- * THE PROBLEM IT SOLVES: each step's content is a different height, so the
- * Continue pill sat at a different y on every screen and slid out from under
- * the pointer on each advance. Measured on the LIMUN delegate flow at a 936px
- * viewport, the button's page y ran 694 (Questions, "Logistics") → 794 → 837 →
- * 769 (Experience) → 744 (Society) → 913 (Preferences) — a 300px+ wander
- * between consecutive clicks.
- *
- * 560 is about the height of the first step (two pictures and Continue), so no
- * short step shows an empty band above its button (Peter, 29 Dec 2026).
- *
- * WizardShell caps this at `calc(100dvh - 200px)`, so on a short phone it
- * simply goes inert rather than inventing a scrollbar.
- */
-const STEP_MIN_BODY = 560;
-
-/** Height of the preview banner, in px. WizardShell subtracts this from its
- *  viewport cap so the Continue pill sits where it does in the real flow. */
-const PREVIEW_BANNER_H = 35;
 
 /** The Preferences committee list. A scrollport on a pointer screen, plain
  *  page flow on a phone — see the comment at its render site. `dvh` rather
@@ -766,9 +745,6 @@ function ConferenceApplyInner() {
   // An organizer previewing sees their unpublished draft colours; everyone
   // else sees the published ones. conference can be null before it loads.
   const activeTheme: ConferenceTheme = previewing ? (conference?.theme_draft ?? {}) : (conference?.theme ?? {});
-  // WizardShell's viewport cap needs to know about the banner's chrome too,
-  // or a short window pushes the Continue pill below the fold in preview.
-  const wizardExtraChrome = previewing ? PREVIEW_BANNER_H : 0;
 
   // ── Basics wall (nationality + date of birth), both read from the profile.
   // Nationality drives allocation, date of birth drives every age check a
@@ -3746,8 +3722,6 @@ function ConferenceApplyInner() {
           step={step}
           total={totalSteps}
           labels={stepLabels}
-          minBodyHeight={STEP_MIN_BODY}
-          extraChrome={wizardExtraChrome}
           onBack={step > 1 ? () => setStep(s => s - 1) : undefined}
           title={withDelegation ? 'Your delegation' : 'How you are applying'}
           sub="This is saved with your application."
@@ -3822,8 +3796,6 @@ function ConferenceApplyInner() {
         step={step}
         total={totalSteps}
         labels={stepLabels}
-        minBodyHeight={STEP_MIN_BODY}
-        extraChrome={wizardExtraChrome}
         onBack={step > 1 ? () => setStep(s => s - 1) : undefined}
         title={!showSociety ? 'A little background' : isInvoicingRole ? 'Your delegation' : 'How are you applying?'}
         sub={
@@ -3873,14 +3845,14 @@ function ConferenceApplyInner() {
                   {
                     key: 'independent',
                     label: 'Individual delegate',
-                    image: PICK_PHOTOS.alone.src,
+                    image: PICK_PHOTOS.alone,
                     imagePosition: '100% 50%',
                     hint: 'Applying without a delegation',
                   },
                   {
                     key: 'society',
                     label: 'With a delegation',
-                    image: PICK_PHOTOS.team.src,
+                    image: PICK_PHOTOS.team,
                     hint: 'Part of a society or school',
                   },
                 ]}
@@ -4124,7 +4096,7 @@ function ConferenceApplyInner() {
                           options={[{
                             key: 'society',
                             label: 'With a delegation',
-                            image: PICK_PHOTOS.team.src,
+                            image: PICK_PHOTOS.team,
                             sub: role === 'faculty-advisor' ? 'The society or school you advise' : 'The society or school you lead',
                           }]}
                         />
@@ -4135,21 +4107,6 @@ function ConferenceApplyInner() {
               </>
             </DropDown>
           </>
-        )}
-
-        {/* Both pictures are CC BY-SA: the name and the licence stay beside them. */}
-        {showSociety && !isInvoicingRole && (
-          <p className="order-last mt-4 text-center text-[12.5px]" style={{ color: '#75654F', fontFamily: OUTFIT }}>
-            Photos:{' '}
-            {[PICK_PHOTOS.alone, PICK_PHOTOS.team].map((p, i) => (
-              <span key={p.src}>
-                {i > 0 ? '; ' : ''}
-                <a href={p.source} target="_blank" rel="noopener" className="underline underline-offset-2">{p.by}</a>
-                {', '}
-                <a href={p.deed} target="_blank" rel="license noopener" className="underline underline-offset-2">{p.licence}</a>
-              </span>
-            ))}
-          </p>
         )}
 
         {conference && user && session && (
@@ -4278,8 +4235,6 @@ function ConferenceApplyInner() {
         step={step}
         total={totalSteps}
         labels={stepLabels}
-        minBodyHeight={STEP_MIN_BODY}
-        extraChrome={wizardExtraChrome}
         onBack={() => setStep(s => s - 1)}
         title="Paying for your delegation?"
         sub="You can pay your delegates' fees for them"
@@ -4556,8 +4511,6 @@ function ConferenceApplyInner() {
           step={step}
           total={totalSteps}
           labels={stepLabels}
-          minBodyHeight={STEP_MIN_BODY}
-          extraChrome={wizardExtraChrome}
           onBack={step > 1 ? () => setStep(s => s - 1) : undefined}
           title="Your preferences"
           sub={subtitle}
@@ -4574,8 +4527,6 @@ function ConferenceApplyInner() {
         step={step}
         total={totalSteps}
         labels={stepLabels}
-        minBodyHeight={STEP_MIN_BODY}
-        extraChrome={wizardExtraChrome}
         onBack={step > 1 ? () => setStep(s => s - 1) : undefined}
         title="Your preferences"
         sub={minPrefs > 0 ? undefined : subtitle}
@@ -4781,8 +4732,6 @@ function ConferenceApplyInner() {
         step={step}
         total={totalSteps}
         labels={stepLabels}
-        minBodyHeight={STEP_MIN_BODY}
-        extraChrome={wizardExtraChrome}
         onBack={step > 1 ? () => setStep(s => s - 1) : undefined}
         title="About you"
         sub="Set your MUN level, or import it from your MUN CV."
@@ -5088,8 +5037,6 @@ function ConferenceApplyInner() {
         step={step}
         total={totalSteps}
         labels={stepLabels}
-        minBodyHeight={STEP_MIN_BODY}
-        extraChrome={wizardExtraChrome}
         onBack={step > 1 ? () => setStep(s => s - 1) : undefined}
         title="MUN experience"
         sub="The conferences you have chaired or staffed. A conference you add here is saved to your MUN CV too."
@@ -5364,8 +5311,6 @@ function ConferenceApplyInner() {
         step={step}
         total={totalSteps}
         labels={stepLabels}
-        minBodyHeight={STEP_MIN_BODY}
-        extraChrome={wizardExtraChrome}
         subStep={pages.length > 1 ? { index: questionPage, total: pages.length } : undefined}
         onBack={canGoBack ? handleBackQuestions : undefined}
         title={heading}
@@ -5464,8 +5409,6 @@ function ConferenceApplyInner() {
         step={step}
         total={totalSteps}
         labels={stepLabels}
-        minBodyHeight={STEP_MIN_BODY}
-        extraChrome={wizardExtraChrome}
         onBack={() => {
           // Landing back on Experience (skipped entirely for advisors) always
           // re-opens the Questions step's first section page.
@@ -5525,7 +5468,7 @@ function ConferenceApplyInner() {
                     const c = committees.find(x => x.id === p.committeeId);
                     const flag = p.countryCode || (p.countryName ? getCountryByName(p.countryName)?.code || '' : '');
                     return (
-                      <li key={i} className="grid grid-cols-[18px_38px_minmax(0,1fr)_auto] items-center gap-3">
+                      <li key={i} className="grid grid-cols-[18px_38px_minmax(0,1fr)_52px] items-center gap-3 sm:grid-cols-[18px_38px_minmax(0,1fr)_52px_minmax(0,0.55fr)]">
                         <span style={{ fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: '#65563F' }}>{i + 1}</span>
                         {p.countryName && flag
                           ? <CircleFlag code={flag} size={38} decorative />
@@ -5538,6 +5481,7 @@ function ConferenceApplyInner() {
                             {c && <DifficultyBadge difficulty={c.difficulty} />}
                           </span>
                         </span>
+                        {/* One column in the middle of the line, the same spot in every row (Peter, 29 Dec 2026). */}
                         {isObserverSlot(p.committeeId, p.countryCode) ? <ObserverMark /> : <span />}
                       </li>
                     );

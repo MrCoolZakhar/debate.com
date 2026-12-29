@@ -38,7 +38,6 @@ import { LogoDisc } from '@/components/LogoDisc';
 import Portal from '@/components/Portal';
 import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT } from '@/components/ModalOverlay';
 import CrispButton from '@/components/CrispButton';
-import { GavelIcon } from '@/components/GavelIcon';
 import { CircleFlag } from '@/components/CircleFlag';
 import ProfileLink from '@/components/ProfileLink';
 import { getCountryByName, UN_COUNTRIES } from '@/lib/countries';
@@ -56,7 +55,7 @@ import { type CustomQuestion, type CustomAnswers, normalizeBlocks, questionsOf, 
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { CommitteeLogo } from '@/app/manage/[slug]/allocations/assignmentKit';
 import {
-  CARD_SHADOW, DraftsList, EmailLine, LevelPanel, ListSwitch, NumberCards, type DraftCard, type NumberCard } from './rowParts';
+  CARD_SHADOW, DraftsList, EmailLine, LevelBadge, ListSwitch, NumberCards, type DraftCard, type NumberCard } from './rowParts';
 import AskHere from './ApplicantDetail/AskHere';
 import type { AllocatePick } from './ApplicantBestSeats';
 import { insertAllocation } from '../allocations/insertAllocation';
@@ -330,13 +329,13 @@ const TOOL_BTN: React.CSSProperties = {
 
 /** One person's card. It follows the room the list has, not the screen: one line of six parts when
  *  wide, the money under the delegation when narrower, a stacked card on a phone. The level is
- *  a badge hanging from the top edge, as in the review window. */
+ *  a small circle with its name and their number of conferences under it. */
 const ROW_CSS = `
 .apList{container-type:inline-size}
 .apRow{position:relative;display:grid;align-items:center;column-gap:18px;overflow:hidden;border-radius:20px;background:#FFFFFF;box-shadow:${CARD_SHADOW};cursor:pointer;transition:box-shadow 160ms ease;
   grid-template-columns:24px minmax(0,1fr) 112px 262px 126px 318px;grid-template-areas:"box who level del pay act";padding-inline:20px;min-height:104px}
 .apList.team .apRow{grid-template-columns:24px minmax(0,1fr) 112px 136px 340px;grid-template-areas:"box who level pay act"}
-.apRow>.a-box{grid-area:box}.apRow>.a-who{grid-area:who}.apRow>.a-level{grid-area:level;align-self:start;border-radius:0 0 16px 16px;padding:9px 6px 10px !important}.apRow>.a-del{grid-area:del}.apRow>.a-pay{grid-area:pay}.apRow>.a-act{grid-area:act}
+.apRow>.a-box{grid-area:box}.apRow>.a-who{grid-area:who}.apRow>.a-level{grid-area:level}.apRow>.a-del{grid-area:del}.apRow>.a-pay{grid-area:pay}.apRow>.a-act{grid-area:act}
 .apRow>.a-who,.apRow>.a-act{padding-block:14px}.apRow>.a-del,.apRow>.a-pay{padding-block:12px}
 .apRow:focus-visible{outline:2.5px solid #B6871F;outline-offset:2px}
 @media (hover:hover){.apRow:hover{box-shadow:0 2px 4px rgba(60,44,20,.07),0 18px 34px -16px rgba(60,44,20,.5)}.apDeleg:hover{background:#FBF8F1 !important}}
@@ -352,7 +351,6 @@ const ROW_CSS = `
   .apRow.solo,.apList.team .apRow{grid-template-areas:"who who level" "pay pay pay" "act act act"}
   .apRow>.a-who{padding-block:14px;gap:11px !important}
   .apRow .apName{font-size:17.5px !important}
-  .apRow>.a-level{border-radius:0 0 14px 14px}
   .apRow:not(.solo)>.a-del{padding-block:12px 0}
   .apRow>.a-pay,.apRow:not(.solo)>.a-pay{padding-block:12px 0;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px}
   /* The tick sits on the corner of their photo, so the money line has nothing in front of it. */
@@ -4131,6 +4129,8 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
       hint: 'People who still owe part of their own fee, including those whose proof of payment waits for your review. Everyone who paid is under Filters.' },
     { key: 'checked-in', label: 'Checked in', value: stats.checkedIn, icon: 'badges', bg: '#CCE8EC', ink: '#145A68', active: statusTileActive('checked-in') && !otherView, onClick: () => toggleStatusTile('checked-in'),
       hint: 'People marked as arrived at the conference.' },
+    { key: 'drafts', label: 'Drafts', value: drafts.length, icon: 'clipboard', bg: '#E3E1DC', ink: '#4A453F', small: true, active: draftsView, onClick: () => { clearSelection(); setNotPaidView(false); setDraftsView(v => !v); },
+      hint: 'People who started an application and have not sent it yet. You see who, never what they wrote. They are not in your totals.' },
     ...(showNotSent ? [{ key: 'not-sent', label: 'Not sent', value: notPaid.length, icon: 'hourglass' as const, bg: '#F3E3C4', ink: '#6B4A0E', small: true, active: notPaidView, onClick: () => { clearSelection(); setDraftsView(false); setNotPaidView(v => !v); },
       hint: 'People who applied but have not paid yet, so their application has not reached you. They get reminders to pay.' }] : []),
   ];
@@ -4138,21 +4138,19 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
     const cooldownMs = d.last_reminder_at ? new Date(d.last_reminder_at).getTime() + 72 * 3600_000 - Date.now() : 0;
     return {
       id: d.id, user_id: d.user_id, name: d.display_name, email: d.email, avatarUrl: d.avatar_url,
-      countryCode: resolveRealCountryCode(d.nationality), nationality: d.nationality ? countryShortName(d.nationality) : null, role: roleLabel(d.role),
+      countryCode: resolveRealCountryCode(d.nationality), role: roleLabel(d.role),
       societyId: d.society_id, societyName: d.society_name, editedFull: formatDateTime(d.updated_at),
       days: Math.max(0, Math.floor((Date.now() - new Date(d.updated_at).getTime()) / 86_400_000)),
       sent: d.reminders_sent, optOut: d.reminder_opt_out, waitHours: cooldownMs > 0 ? Math.ceil(cooldownMs / 3600_000) : 0, sending: remindingId === d.id,
     };
   });
-  // The search narrows the drafts too: who they are, their delegation and their country.
-  const shownDrafts = search ? draftCards.filter(d => [d.name, d.email, d.societyName, d.nationality, d.role].some(t => t?.toLowerCase().includes(search))) : draftCards;
-  const switcher = scope === 'team' && drafts.length === 0 && !draftsView ? null : (
+  // The search narrows the drafts too: who they are and their delegation.
+  const shownDrafts = search ? draftCards.filter(d => [d.name, d.email, d.societyName, d.role].some(t => t?.toLowerCase().includes(search))) : draftCards;
+  const switcher = scope === 'team' ? null : (
     <ListSwitch
-      view={listView === 'delegations' ? 'delegations' : draftsView ? 'drafts' : 'people'}
-      onChange={v => { clearSelection(); setNotPaidView(false); setDraftsView(v === 'drafts'); setListView(v === 'delegations' ? 'delegations' : 'people'); }}
+      view={listView}
+      onChange={v => { clearSelection(); setNotPaidView(false); setDraftsView(false); setListView(v); }}
       applications={applications}
-      drafts={drafts.length}
-      withDelegations={scope !== 'team'}
     />
   );
 
@@ -4220,10 +4218,9 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
         }}
       />
 
-      {/* The numbers, each one a filter. Not sent is smaller: those people have not
-          reached the organiser yet (Peter, 29 Dec 2026; no Waiting or Paid card). Drafts are a list of
-          their own in the switch below. */}
-      {listView === 'people' && !draftsView && <NumberCards items={tiles} />}
+      {/* The numbers, each one a filter. Drafts and Not sent are smaller: those people have not
+          reached the organiser yet (Peter, 29 Dec 2026; no Waiting or Paid card). */}
+      {listView === 'people' && <NumberCards items={tiles} />}
 
       {/* Accept payment (prompt 12): Things to do on this application's one proof. */}
       {acceptPay && conference && (
@@ -4266,12 +4263,8 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
       {listView === 'people' && !loading && (switcher || (!otherView && filtered.length > 0)) && (
         <div className="flex items-center justify-between gap-x-3 gap-y-2 flex-wrap" style={{ minHeight: 48, marginBottom: 10 }}>
           {draftsView ? (
-            <span className="inline-flex items-center min-w-0" style={{ gap: 12, fontFamily: OUTFIT, color: NEU.ink }}>
-              <span className="hidden sm:inline-flex"><GavelIcon name="clipboard" size={54} style={{ margin: '-4px -2px -4px 0' }} /></span>
-              <span className="min-w-0" style={{ lineHeight: 1.3 }}>
-                <b className="block" style={{ fontSize: 20, fontWeight: 800, letterSpacing: '-0.025em' }}>{drafts.length} {drafts.length === 1 ? 'application' : 'applications'} started, not sent</b>
-                <span className="block" style={{ fontSize: 14.5, color: '#5C5048' }}>You see who they are, never what they wrote</span>
-              </span>
+            <span className="ps-1 sm:ps-5" style={{ fontFamily: OUTFIT, fontSize: 15, fontWeight: 700, color: NEU.ink, fontVariantNumeric: 'tabular-nums' }}>
+              {drafts.length} {drafts.length === 1 ? 'draft' : 'drafts'}, last edited first
             </span>
           ) : notPaidView || filtered.length === 0 ? <span /> : (
             <span className="inline-flex items-center gap-3 ps-3.5 sm:ps-5">
@@ -4584,7 +4577,7 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
                   </div>
                 </div>
 
-                <LevelPanel className="a-level" level={expLabel} count={confCount} size={28} style={notAttendingFade} />
+                <LevelBadge className="a-level" level={expLabel} count={confCount} style={notAttendingFade} />
 
                 {delegationCell && <div className="a-del min-w-0" style={notAttendingFade}>{delegationCell}</div>}
 

@@ -203,8 +203,8 @@ const GRAIN: CSSProperties = {
 };
 
 const CSS = `
-/* The hero has the first screen to itself, the video's top edge just showing (Peter, 29 Dec 2026). */
-.sl-hero { min-height: min(92svh, 900px); display: flex; align-items: center; }
+/* Ends early enough that the video shows on a laptop's first screen (Peter, 29 Dec 2026, asked twice). */
+.sl-hero { min-height: min(82svh, 800px); display: flex; align-items: center; }
 .sl-film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .42; filter: blur(2px) saturate(.75);
   -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); }
 .sl-wash { position: absolute; inset: 0; background:

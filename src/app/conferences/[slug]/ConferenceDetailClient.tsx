@@ -3970,6 +3970,10 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                       >
                                         {s.country_name}
                                       </span>
+                                      {/* One column in the middle, the same spot in every row (Peter, 29 Dec 2026). */}
+                                      {hasObservers && (
+                                        <span className="flex w-[52px] flex-shrink-0 justify-center sm:me-6">{s.is_observer && <ObserverMark />}</span>
+                                      )}
                                       {showSeatChips && (
                                       <div className={`grid items-center gap-y-1 flex-shrink-0 ${chipCols}`}>
                                         {Array.from({ length: seatsTakenHere }, (_, ti) => (
@@ -3993,10 +3997,6 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                           </span>
                                         ))}
                                       </div>
-                                      )}
-                                      {/* One column at the right edge, so every mark lines up (Peter, 29 Dec 2026). */}
-                                      {hasObservers && (
-                                        <span className="flex w-[52px] flex-shrink-0 justify-center">{s.is_observer && <ObserverMark />}</span>
                                       )}
                                     </div>
                                     </Fragment>

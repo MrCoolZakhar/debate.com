@@ -374,8 +374,7 @@ export default function JoinSeatPicker({
                   ring
                 />
                 <SeatName name={label} max={26} className="min-w-0 flex-1" style={{ fontFamily: OUTFIT, fontSize: 16, lineHeight: 1.25, fontWeight: picked ? 700 : 600, color: C.ink }} subScale={0.8} />
-                {picked ? <Check size={20} strokeWidth={3} color={C.goldDeep} /> : chipFor(seat)}
-                {/* Its own column at the far right, so every mark stands under the next (Peter, 29 Dec 2026). */}
+                {/* Its own column in the middle, the same spot in every row (Peter, 29 Dec 2026). */}
                 {hasObservers && (
                   <span className="flex flex-shrink-0" style={{ width: 15, color: '#8A6414' }}>
                     {seat.isObserver && (
@@ -385,6 +384,9 @@ export default function JoinSeatPicker({
                     )}
                   </span>
                 )}
+                <span className="flex flex-shrink-0 justify-end" style={hasObservers ? { width: 104 } : undefined}>
+                  {picked ? <Check size={20} strokeWidth={3} color={C.goldDeep} /> : chipFor(seat)}
+                </span>
               </div>
               </Fragment>
             );

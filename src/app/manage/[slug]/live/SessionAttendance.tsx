@@ -200,11 +200,7 @@ export function SessionAttendance({ sessionId, seats, endedAt = null }: {
             </div>
           )}
         </div>
-        <div className="shrink-0 text-right" style={{ minWidth: 92 }}>
-          <p className="text-[13.5px] font-semibold tabular-nums" style={{ color: st === 'absent' ? SOFT : NEU.forest }}>{when}</p>
-          {log && total > 0 && <p className="text-[13px] tabular-nums" style={{ color: SOFT }}>{fmtDuration(total)} in total</p>}
-        </div>
-        {/* Its own column at the far right, so every mark stands under the next (Peter, 29 Dec 2026). */}
+        {/* Its own column in the middle, the same spot in every row (Peter, 29 Dec 2026). */}
         {hasObservers && (
           <span className="flex shrink-0" style={{ width: 15, color: '#8A6414' }}>
             {s.isObserver && (
@@ -214,6 +210,10 @@ export function SessionAttendance({ sessionId, seats, endedAt = null }: {
             )}
           </span>
         )}
+        <div className="shrink-0 text-right" style={hasObservers ? { width: 116 } : { minWidth: 92 }}>
+          <p className="text-[13.5px] font-semibold tabular-nums" style={{ color: st === 'absent' ? SOFT : NEU.forest }}>{when}</p>
+          {log && total > 0 && <p className="text-[13px] tabular-nums" style={{ color: SOFT }}>{fmtDuration(total)} in total</p>}
+        </div>
       </li>
     );
   };
