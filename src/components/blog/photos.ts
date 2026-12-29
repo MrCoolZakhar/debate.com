@@ -418,7 +418,7 @@ export const HERO_FOCUS: Record<PhotoId, number> = {
   'mun-beijing-disec': 45,
   'mun-best-delegation-award': 54,
   'mun-bratislava-vote': 46,
-  'mun-chairs-dais': 14,
+  'mun-chairs-dais': 28,
   'mun-delegate-notes': 7,
   'mun-general-assembly-hemicycle': 68,
   'mun-geneva-students': 18,

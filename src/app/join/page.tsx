@@ -806,7 +806,7 @@ function JoinPageInner() {
           {user ? (
             <ProfileAvatarMenu size={52} />
           ) : (
-            <CrispButton tone="forest" onClick={goSignIn} disabled={authLoading} ariaLabel={t('join_signin_cta')} style={{ paddingInline: 14, opacity: authLoading ? 0 : 1 }}>
+            <CrispButton tone="gold" onClick={goSignIn} disabled={authLoading} ariaLabel={t('join_signin_cta')} style={{ paddingInline: 14, opacity: authLoading ? 0 : 1 }}>
               {/* Icon only under 400px: "Se connecter" / "Iniciar sesión" pushed the bar off a 360px phone. */}
               <LogIn size={17} strokeWidth={2.6} className="min-[400px]:hidden" />
               <span className="max-[399px]:hidden">{t('join_signin_cta')}</span>
