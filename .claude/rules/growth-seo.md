@@ -37,3 +37,10 @@ paths:
 - `/api/contact` takes one-line name, email and subject (no line breaks, a real email shape) and never returns a raw database error (22 Dec 2026).
 - Explore's first 12 cards are read on the server (`firstCards` in `explore/ExploreShell.tsx`) and stand in until the browser has the whole list; both use the one order in `explore/exploreOrder.ts` (Christian, 23 Dec 2026: the page showed nothing for 2 seconds). Change the order there only.
 - **Explore is two pages** (Christian, 23 Dec 2026), one shell (`conferences/explore/ExploreShell.tsx`): `/explore` is the opening page (the banner, twelve conferences taking applications, the open roles, "List your conference"); `/explore/conferences` is All Conferences (every filter lives in its address; "List a conference" and "Promote a conference"). Plain "Explore" links go to `/explore`; a link with a filter or a search goes to `/explore/conferences`. The banner shows only conferences with a Spotlight running today, wherever it was booked, Banner Spotlights first, five at most (`HERO_PLACES`), and is never filled up with others (Peter, 28 Dec 2026: "only conferences that currently have a spotlight"); none running, it is one still photo. The opening page shows no Spotlight cards and no Spotlight pop-up; those belong to All Conferences.
+
+## What every visit costs (29 Dec 2026)
+Vercel charges for each file and each GB, and most visits are one-page Google visits on a phone, so what the first screen loads is the bill.
+- Links use `IntentLink`: it pre-loads a page only when a mouse rests on the link or the keyboard reaches it, never on touch or scroll. A plain `Link` in a list needs `prefetch={false}`.
+- Site-wide parts (`layout.tsx`, `SiteNav.tsx`) load menus and pop-ups with `dynamic(loadPopup(...))`, only when opened.
+- One Inter instance, `subsets: ['latin']`; other alphabets load by themselves when a page needs them. A decorative font gets `preload: false`.
+- Page pictures are WebP or AVIF at the size shown. The `.jpg` copies of `/banners/preset-N` are only for share cards.
