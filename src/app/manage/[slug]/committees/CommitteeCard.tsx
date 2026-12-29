@@ -52,7 +52,7 @@ export const COMMITTEE_CARD_CSS = `
 .cmr-foot{display:flex;align-items:center;gap:6px;justify-content:flex-end}
 @media (max-width:639px){.cm-page .gv-title-side{display:contents}}
 @media (max-width:1180px){.cmr{grid-template-columns:60px minmax(0,1fr) auto;gap:12px}.cmr-dais{grid-column:1/-1;justify-content:flex-start}.cmr-codes{grid-column:1/3;justify-content:flex-start}.cmr-codes:empty{display:block}.cmr-foot{grid-column:3}}
-@media (max-width:620px){.cmr{grid-template-columns:52px minmax(0,1fr) auto;gap:10px;padding:12px 14px}.cmr-logo{width:52px;height:52px}.cmr-codes{flex-wrap:wrap}.cmr-codes:empty{display:none}.cmr:has(.cmr-codes:empty) .cmr-dais{grid-column:1/3}}
+@media (max-width:620px){.cmr{grid-template-columns:52px minmax(0,1fr) auto;gap:8px 10px;padding:12px 14px}.cmr-logo{width:52px;height:52px}.cmr-name{grid-column:2/4}.cmr-dais{grid-area:2/1/3/3}.cmr-level{grid-area:2/3/3/4;justify-content:flex-end}.cmr-codes{flex-wrap:wrap}.cmr-codes:empty{display:none}}
 @supports not (grid-template-rows:subgrid){.cmc{display:flex;flex-direction:column}.cmc-foot{margin-top:auto;padding-top:12px}}
 `;
 
