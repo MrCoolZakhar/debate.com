@@ -44,8 +44,8 @@ import { PRESET_LOGOS, deriveCommitteeAcronym, matchPresetEmblem } from '@/lib/p
 import { CircleFlag } from '@/components/CircleFlag';
 import { DEFAULT_EMBLEM } from '@/components/CommitteeIdentityBadge';
 import {
-  type BrandRoom, C, CHOSEN, FieldLabel, GhostAction, INK_LINE, JoinCard, MessageRail, OUTFIT,
-  PAGE_BG, PhonePreview, PrimaryAction, RoleTile, RoomHead,
+  type BrandRoom, C, CHOSEN, FieldLabel, GhostAction, CodeBoxes, INK_LINE, JoinCard, MessageRail, OUTFIT,
+  PAGE_BG, RoomPreview, PrimaryAction, RoleTile, RoomHead,
 } from './joinUi';
 import CrispButton from '@/components/CrispButton';
 import { GavelIcon, type GavelIconName } from '@/components/GavelIcon';
@@ -778,6 +778,13 @@ function JoinPageInner() {
   // Up to 20 characters fit the field: a longer code is drawn smaller.
   const codeSize = found ? (code.length > 11 ? 17 : code.length > 7 ? 23 : 28)
     : code.length > 11 ? 'clamp(17px, 4.6vw, 24px)' : code.length > 7 ? 'clamp(23px, 6.4vw, 34px)' : 'clamp(32px, 9vw, 46px)';
+  // Six boxes while a plain code is being typed. A longer code, or one with the chair password
+  // (ABC123-4821), goes back to one line: it is the same input either way.
+  const boxed = !found && /^[A-Z0-9]{0,6}$/.test(code);
+  // Rooms are looked up from four characters (custom codes can be short), so somebody still
+  // typing their six would be told "not found" on the way. Say nothing until the boxes are full;
+  // a lost connection still speaks up.
+  const stillTyping = boxed && code.length < 6 && !lookupFailed;
   const linkClass = 'rounded-sm font-bold underline decoration-[1.5px] underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2';
 
   const signedInLine = user && (
@@ -847,11 +854,12 @@ function JoinPageInner() {
                 value={code}
                 onChange={(e) => handleCodeChange(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && foundCommittee && !joinDisabled) handleJoin(); }}
-                placeholder={t('join_code_placeholder')}
+                placeholder={boxed ? '' : t('join_code_placeholder')}
                 maxLength={20}
                 autoFocus={!searchParams.get('code')}
                 data-status={codeStatus}
-                aria-invalid={codeStatus === 'error'}
+                data-boxed={boxed}
+                aria-invalid={codeStatus === 'error' && !stillTyping}
                 className={`gv-join-code w-full text-center uppercase focus:outline-none placeholder:normal-case placeholder:font-medium placeholder:tracking-normal placeholder:text-[#A3967F] ${code ? '' : '!text-[17px] sm:!text-[20px]'}`}
                 style={{
                   paddingInline: codeStatus === 'idle' ? 16 : 44,
@@ -859,7 +867,8 @@ function JoinPageInner() {
                   letterSpacing: code.length > 11 ? '0.06em' : '0.16em', fontVariantNumeric: 'tabular-nums',
                 }}
               />
-              <span aria-hidden className="pointer-events-none absolute inset-y-0 flex items-center" style={{ insetInlineEnd: 16 }}>
+              {boxed && <CodeBoxes code={code} status={stillTyping ? 'idle' : codeStatus} />}
+              <span aria-hidden className="pointer-events-none absolute inset-y-0 flex items-center" style={{ insetInlineEnd: 16, display: boxed ? 'none' : undefined }}>
                 {codeStatus === 'busy' && <Loader2 size={24} className="animate-spin" color={C.forest} />}
                 {codeStatus === 'found' && <CheckCircle2 size={24} strokeWidth={2.4} color={C.moss} />}
                 {codeStatus === 'error' && <AlertCircle size={24} strokeWidth={2.4} color={C.danger} />}
@@ -869,7 +878,9 @@ function JoinPageInner() {
 
           {/* ── 2. The message rail: always the same height ─────────────── */}
           <div className="gv-join-rail pt-1.5">
-            {error ? (
+            {stillTyping && !foundCommittee ? (
+              <MessageRail tone="hint">{t('join_code_hint')}</MessageRail>
+            ) : error ? (
               <MessageRail
                 tone="error"
                 action={lookupFailed && lookupCode.length >= 4 ? (
@@ -1234,14 +1245,15 @@ function JoinPageInner() {
             </div>
           )}
 
-          {/* ── 4. The action: a bar on a phone's screen, over the tab bar or the keyboard ── */}
-          <div ref={joinBarRef} className="gv-join-bar join-action-bar">
+          {/* ── 4. The action: a bar on a phone's screen, over the tab bar or the keyboard.
+              Hidden until there is a room: the code opens it by itself. ── */}
+          <div ref={joinBarRef} className="gv-join-bar join-action-bar" hidden={!found}>
             <PrimaryAction onClick={handleJoin} disabled={joinDisabled}>
               <span className="min-w-0 text-center leading-[1.15] [overflow-wrap:anywhere]">{joinLabel}</span>
             </PrimaryAction>
           </div>
 
-          {!found && <PhonePreview label={t('join_stage_empty_title')} />}
+          {!found && <RoomPreview typed={code.length} />}
 
           {/* ── 5. Sign in, once the room is known ── */}
           {found && !authLoading && (

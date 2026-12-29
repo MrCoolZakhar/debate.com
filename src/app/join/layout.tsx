@@ -21,6 +21,9 @@ export const metadata: Metadata = pageMetadata({
   description:
     'Enter your session code to join your Model UN committee as a delegate, chair or faculty advisor. Follow the speakers list, ask to speak, chat and vote from your own phone. Free.',
   path: '/join',
+  image: 'https://gavelling.com/og/join.jpg?v=1',
+  imageAlt: 'Join your committee on Gavelling',
+  imageSize: { width: 1200, height: 630 },
   keywords: [
     'join MUN committee',
     'MUN session code',

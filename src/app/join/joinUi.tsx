@@ -145,17 +145,49 @@ export function RoleTile({ icon, label, desc, active, onClick }: {
   );
 }
 
-// ── The phone ────────────────────────────────────────────────────────────────
-// What a delegate sees after joining: the whole phone, never cropped (Peter, 29 Dec 2026).
-// The picture shows no room code on purpose, so nobody types that one.
-export function PhonePreview({ label }: { label: string }) {
+// ── The code, as six boxes ───────────────────────────────────────────────────
+// Drawn over the one real input, which stays see-through on top and keeps the focus, the
+// paste and the screen reader.
+export function CodeBoxes({ code, status }: { code: string; status: 'idle' | 'busy' | 'found' | 'error' }) {
   return (
-    <figure className="gv-join-pic">
-      <figcaption className="lg:hidden" style={{ fontFamily: OUTFIT, fontSize: 17, fontWeight: 700, color: C.ink, textAlign: 'center', textWrap: 'balance' }}>{label}</figcaption>
+    <span aria-hidden className="gv-join-boxes" data-status={status}>
+      {Array.from({ length: 6 }, (_, i) => (
+        <span key={i} data-on={!!code[i]} data-next={i === code.length}>
+          {code[i] && <b key={code[i]}>{code[i]}</b>}
+        </span>
+      ))}
+    </span>
+  );
+}
+
+// ── The room wakes up ────────────────────────────────────────────────────────
+// Peter, 29 Dec 2026: a committee photo with the whole delegate phone over it, never cropped,
+// and pieces of the live room round it, more of them with every other letter typed. The pieces
+// are real screens made solid in Blender (~/Documents/Gavelling/Icons/source/join-cards/);
+// the phone shows no room code on purpose, so nobody types that one.
+const PIECES: { name: string; w: number; h: number; from: number }[] = [
+  { name: 'timer', w: 340, h: 382, from: 0 },
+  { name: 'ballot', w: 420, h: 439, from: 0 },
+  { name: 'chat', w: 540, h: 230, from: 1 },
+  { name: 'motion', w: 500, h: 208, from: 3 },
+  { name: 'paper', w: 450, h: 273, from: 5 },
+];
+
+export function RoomPreview({ typed }: { typed: number }) {
+  return (
+    <div aria-hidden className="gv-join-pic">
+      {/* The wrapper the photo is cut to, so the phone and the pieces can stand out of it. */}
+      <span className="gv-join-photo" />
       <span className="gv-join-phone">
-        <Image src="/sessions/hero-phone-2026-12.webp" alt="" width={660} height={1141} priority sizes="(min-width: 1024px) 24vw, 200px" />
+        <Image src="/sessions/hero-phone-2026-12.webp" alt="" width={660} height={1141} priority sizes="(min-width: 1024px) 28vw, 240px" />
       </span>
-    </figure>
+      {PIECES.map((p) => (
+        <span key={p.name} className={`gv-join-piece gv-join-${p.name}`} data-on={typed >= p.from}>
+          {/* eslint-disable-next-line @next/next/no-img-element -- small, already the right size: no resizing to pay for */}
+          <img src={`/join/${p.name}.webp`} alt="" width={p.w} height={p.h} decoding="async" fetchPriority="low" />
+        </span>
+      ))}
+    </div>
   );
 }
 
@@ -313,13 +345,42 @@ const JOIN_CARD_CSS = `
 .gv-join-card[data-found="false"] .gv-join-rail { text-align: center; }
 .join-action-bar { position: sticky; bottom: max(var(--join-kb, 0px), calc(62px + env(safe-area-inset-bottom, 0px))); z-index: 20; margin: 8px -20px 0; padding: 12px 20px; background: #fff; }
 .gv-join-card[data-found="true"] .join-action-bar { box-shadow: 0 -12px 20px -16px rgba(60,44,20,0.4); }
-.gv-join-pic { margin: 12px 0 0; }
-.gv-join-phone { position: relative; display: block; width: min(50vw, 200px); margin: 14px auto 0; }
-.gv-join-phone img { display: block; width: 100%; height: auto; filter: drop-shadow(0 18px 20px rgba(40,30,12,0.30)); }
+.gv-join-code[data-boxed="true"] { position: relative; z-index: 1; color: transparent !important; caret-color: transparent; background: none; box-shadow: none !important; }
+.gv-join-boxes { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 7px; direction: ltr; }
+.gv-join-boxes > span { display: grid; place-items: center; border-radius: 14px; background: #FBF8F1; box-shadow: ${INK_LINE}; transition: background-color 150ms, box-shadow 150ms; }
+.gv-join-boxes > span[data-on="true"] { background: ${C.gold}; box-shadow: inset 0 0 0 1.5px rgba(120,88,10,0.35); }
+.gv-join-code:focus ~ .gv-join-boxes > span[data-next="true"] { box-shadow: inset 0 0 0 3px ${C.forest}; }
+.gv-join-boxes[data-status="error"] > span { background: #FBEDEA; box-shadow: inset 0 0 0 2px ${C.danger}; }
+.gv-join-boxes[data-status="busy"] > span { animation: gv-join-busy 900ms ease-in-out infinite alternate; }
+.gv-join-boxes b { font-size: clamp(30px, 8.6vw, 38px); font-weight: 800; line-height: 1; color: ${C.ink}; animation: gv-join-pop 260ms cubic-bezier(.2,1.5,.4,1) both; }
+.gv-join-bar[hidden] { display: none; }
+.gv-join-pic { position: relative; height: 470px; margin: 16px -20px -24px; }
+.gv-join-photo { position: absolute; inset: 0; border-radius: 0 0 20px 20px; background: linear-gradient(180deg, rgba(28,20,16,0) 60%, rgba(28,20,16,0.3)), url(/blog/photos/mun-bratislava-vote.webp) 58% 40% / cover; }
+.gv-join-phone { position: absolute; top: 20px; left: 50%; width: 248px; margin-left: -124px; }
+.gv-join-phone img { display: block; width: 100%; height: auto; filter: drop-shadow(0 20px 20px rgba(30,20,8,0.5)); }
+.gv-join-piece { position: absolute; opacity: 0; transform: translateY(26px) scale(0.72); transition: opacity 220ms, transform 420ms cubic-bezier(.2,1.45,.4,1); }
+.gv-join-piece[data-on="true"] { opacity: 1; transform: none; }
+.gv-join-piece img { display: block; width: 100%; height: auto; filter: drop-shadow(0 16px 14px rgba(30,20,8,0.42)); animation: gv-join-float 5.5s ease-in-out infinite; }
+.gv-join-timer { inset-inline-start: 10px; top: 34px; width: 112px; }
+.gv-join-ballot { inset-inline-end: 6px; top: 150px; width: 142px; }
+.gv-join-ballot img { animation-delay: -1.6s; }
+.gv-join-chat { inset-inline-start: 6px; bottom: 26px; width: 186px; }
+.gv-join-chat img { animation-delay: -3s; }
+.gv-join-motion, .gv-join-paper { display: none; }
+.gv-join-motion img { animation-delay: -4.2s; }
+.gv-join-paper img { animation-delay: -2.3s; }
+@keyframes gv-join-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+@keyframes gv-join-pop { from { transform: scale(0.4); opacity: 0; } }
+@keyframes gv-join-busy { to { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) {
+  .gv-join-piece, .gv-join-piece img, .gv-join-boxes > span, .gv-join-boxes b { animation: none; transition: none; }
+}
 @media (min-width: 640px) {
   .gv-join-card { padding: 32px 32px 28px; }
   .gv-join-card[data-found="false"] { max-width: 620px; }
   .join-action-bar { margin-inline: -32px; padding-inline: 32px; }
+  .gv-join-boxes { gap: 10px; }
+  .gv-join-pic { margin: 20px -32px -28px; }
 }
 @media (min-width: 1024px) {
   .gv-join-main { min-height: calc(100dvh - 64px); }
@@ -329,10 +390,10 @@ const JOIN_CARD_CSS = `
   .gv-join-card[data-found="true"] .join-action-bar { box-shadow: none; }
 
   .gv-join-card[data-found="false"] {
-    max-width: 1120px; padding: 0 96px 0 80px; column-gap: 72px;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: minmax(40px, 1fr) auto auto auto auto minmax(40px, 1fr);
-    grid-template-areas: ". pic" "title pic" "code pic" "rail pic" "bar pic" ". pic";
+    max-width: 1120px; min-height: clamp(470px, 100dvh - 260px, 600px); padding: 0; padding-inline-start: clamp(36px, 4vw, 60px); column-gap: clamp(76px, 9vw, 124px);
+    grid-template-columns: minmax(0, 1fr) clamp(380px, 41vw, 500px);
+    grid-template-rows: minmax(40px, 1fr) auto auto auto minmax(40px, 1fr);
+    grid-template-areas: ". pic" "title pic" "code pic" "rail pic" ". pic";
   }
   .gv-join-title { grid-area: title; margin-bottom: 26px; text-align: start; font-size: clamp(44px, 4.4vw, 60px); }
   .gv-join-codebox { grid-area: code; }
@@ -340,15 +401,25 @@ const JOIN_CARD_CSS = `
   .gv-join-rail { grid-area: rail; }
   .gv-join-card[data-found="false"] .gv-join-rail { text-align: start; }
   .gv-join-bar { grid-area: bar; }
-  .gv-join-card[data-found="false"] .gv-join-bar { margin-top: 14px; }
-  .gv-join-pic { grid-area: pic; align-self: center; margin: -34px 0; }
-  .gv-join-phone { width: calc(clamp(400px, 100dvh - 300px, 600px) * 0.5784); margin: 0; }
+  .gv-join-boxes { gap: clamp(7px, 0.8vw, 11px); }
+  .gv-join-boxes > span { border-radius: 18px; }
+  .gv-join-boxes b { font-size: clamp(38px, 3.7vw, 50px); }
+  .gv-join-pic { grid-area: pic; height: auto; margin: 0; --ph: clamp(500px, 100dvh - 180px, 680px); --k: 0.8; }
+  .gv-join-photo { border-radius: 0; border-start-end-radius: 20px; border-end-end-radius: 20px; }
+  .gv-join-phone { top: 50%; width: calc(var(--ph) * 0.5784); margin: calc(var(--ph) * -0.5) 0 0 calc(var(--ph) * -0.2892); }
+  .gv-join-timer { inset-inline-start: calc(-74px * var(--k)); top: 6%; width: calc(152px * var(--k)); }
+  .gv-join-ballot { inset-inline-end: calc(-18px * var(--k)); top: 9%; width: calc(186px * var(--k)); }
+  .gv-join-chat { inset-inline-start: calc(-96px * var(--k)); top: 47%; bottom: auto; width: calc(250px * var(--k)); }
+  .gv-join-motion { display: block; inset-inline-end: calc(-22px * var(--k)); top: 50%; width: calc(228px * var(--k)); }
+  .gv-join-paper { display: block; inset-inline-start: calc(-70px * var(--k)); top: 74%; width: calc(206px * var(--k)); }
 
   .gv-join-card[data-found="true"] {
-    height: calc(100dvh - 92px - var(--join-note, 0px)); min-height: 460px; max-height: 600px;
+    height: calc(100dvh - 92px - var(--join-note, 0px)); min-height: 460px; max-height: 700px;
     padding: 28px 28px 28px 32px; column-gap: 40px;
     grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
-    grid-template-rows: minmax(0, max-content) auto auto minmax(0, 1fr) auto;
+    /* 50px and the Join bar's row together hold the sign-in lines: with a long topic the room
+       scrolls instead of the two printing over each other. */
+    grid-template-rows: minmax(0, max-content) auto auto minmax(50px, 1fr) auto;
     grid-template-areas: "room stage" "code stage" "rail stage" "foot stage" "foot bar";
   }
   /* Only the country list uses a tall card: the other steps would leave it half empty. */
@@ -367,6 +438,7 @@ const JOIN_CARD_CSS = `
   .gv-join-steps > *, .gv-join-picker > * { flex-shrink: 0; }
   .gv-join-picker > .gv-join-picker-list { flex: 1 0 200px; height: 200px; min-height: 0; }
 }
+@media (min-width: 1280px) { .gv-join-pic { --k: 1; } }
 `;
 
 export function JoinCard({ found, children }: { found: boolean; children: ReactNode }) {
