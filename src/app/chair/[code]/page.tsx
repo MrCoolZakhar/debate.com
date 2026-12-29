@@ -6363,8 +6363,9 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
                       control runs the width of the floor, the speaking-time presets sit
                       beside it instead of on their own line above. */}
                   {!isViewOnly && (
-                  <div className="flex items-center gap-3" data-tutorial="speakers-bottom-bar">
-                    <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-tutorial="speakers-bottom-bar">
+                    {/* On a tablet the presets take a second line instead of covering the field. */}
+                    <div className="flex-1 min-w-[11.5rem]">
                       <AddSpeakerInput committee={committee} onAdd={belowQuorum ? () => {} : handleAddToSpeakersList} showAbsent={!belowQuorum} />
                     </div>
                     <div className="shrink-0 flex items-center gap-1.5">

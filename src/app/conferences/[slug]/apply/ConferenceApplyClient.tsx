@@ -2242,7 +2242,7 @@ function ConferenceApplyInner() {
     // The auth pop-up opens over the form (src/lib/authModal.ts); `apply`
     // gives it the "carry on with your application" line. Closing it leaves
     // the form exactly as it was.
-    openAuth({ next: buildSignInReturn(), apply: true });
+    openAuth({ next: buildSignInReturn(), apply: true, conference: conference ? { ...conference, slug } : undefined });
   }
 
   /** Drop the draft row once the application it drafted actually exists (or

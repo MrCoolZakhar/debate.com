@@ -45,8 +45,8 @@ import { IdentityStep } from './IdentityStep';
 import IntentStep from './IntentStep';
 import ReviewStep, { type ReviewValues } from './ReviewStep';
 import { LogoCropModal } from '@/components/LogoCropModal';
-import { hasOwnPicture } from '@/lib/publishReadiness';
-import PictureToPublish from '@/components/PictureToPublish';
+import { hasLogo } from '@/lib/publishReadiness';
+import LogoToPublish from '@/components/LogoToPublish';
 import { uploadConferenceAsset } from '@/lib/conferenceAssets';
 import { normalizeSocialUrl } from '@/lib/socialLinks';
 import { acronymProblem } from '@/lib/conferenceLabels';
@@ -449,11 +449,12 @@ export default function NewConferencePage() {
   const [bannerUrl, setBannerUrl] = useState('');
   const [bannerUploading, setBannerUploading] = useState(false);
   const [bannerError, setBannerError] = useState('');
-  // Signed out, the picture waits here and is uploaded once there is an account
+  const pendingLogoRef = useRef<File | null>(null);
+  // Signed out, the picture (and the logo) waits here and is uploaded once there is an account
   // (Peter, 29 Dec 2026: publishing needs a picture, so everyone must be able to add one).
   const pendingBannerRef = useRef<File | null>(null);
-  // Publish pressed without a picture of their own: the pop-up asks for one.
-  const [askPicture, setAskPicture] = useState(false);
+  // Publish pressed without a logo: the pop-up asks for one.
+  const [askLogo, setAskLogo] = useState(false);
 
   // Free or paid (step 7). Required, and written as part of the conferences insert.
   const [payChoice, setPayChoice] = useState<PayChoice>('');
@@ -497,7 +498,7 @@ export default function NewConferencePage() {
     conferenceId: conferenceIdRef.current,
     fullName, acronym, contactEmail, format, studentLevel, country, city,
     startDate, endDate, datesTbd, delegateRange, expectedDelegates,
-    committees, logoUrl, bannerUrl: bannerUrl.startsWith('blob:') ? '' : bannerUrl, payChoice, intentKeys,
+    committees, logoUrl: logoUrl.startsWith('blob:') ? '' : logoUrl, bannerUrl: bannerUrl.startsWith('blob:') ? '' : bannerUrl, payChoice, intentKeys,
     description, instagram, facebook, tiktok, whatsapp, website,
     feeAmount, feeCurrency,
   }), [
@@ -570,7 +571,7 @@ export default function NewConferencePage() {
   });
 
   // A STAND-IN IS ALWAYS SET (owner, 22 Nov 2026), so a private page never looks bare. It does
-  // not count as their picture (hasOwnPicture; Peter, 29 Dec 2026). With none (a fresh start, or a
+  // not count as their own picture. With none (a fresh start, or a
   // restored draft that had none) one of the bundled presets is picked at
   // random, in an effect after mount and after the draft restore, never during
   // render, so server and client HTML match.
@@ -725,20 +726,32 @@ export default function NewConferencePage() {
 
   // ── Logo + banner uploads (same recipe as Settings) ──────────────────────
   async function handleLogoUpload(file: File) {
+    // Signed out, it waits in this tab like the picture below (publishing needs a logo, so
+    // everyone must be able to add one) and goes up once there is an account.
     if (!session) {
-      setLogoError('Sign in to upload your logo. Your answers are saved.');
-      dropPendingCreate();
-      if (draft.available) openAuth();
+      if (!file.type.startsWith('image/')) { setLogoError('Only image files are accepted.'); return; }
+      if (file.size > 5 * 1024 * 1024) { setLogoError('This image is larger than 5 MB. Upload a smaller one.'); return; }
+      if (logoUrl.startsWith('blob:')) URL.revokeObjectURL(logoUrl);
+      pendingLogoRef.current = file;
+      setLogoError('');
+      setLogoUrl(URL.createObjectURL(file));
       return;
     }
+    pendingLogoRef.current = null;
+    await storeLogo(file);
+  }
+
+  /** Uploads the logo and shows it; the stored address, or '' with the reason on screen. */
+  async function storeLogo(file: File): Promise<string> {
     setLogoUploading(true);
     setLogoError('');
     const supabase = getAuthedClient();
     const res = await uploadConferenceAsset(supabase, 'logos', conferenceIdRef.current, file);
     setLogoUploading(false);
-    if (res.error || !res.url) { setLogoError(res.error || 'Upload failed.'); return; }
+    if (res.error || !res.url) { setLogoError(res.error || 'Upload failed.'); return ''; }
     setLogoUrl(res.url);
     setStepError('');
+    return res.url;
   }
 
   async function handleBannerUpload(file: File) {
@@ -773,11 +786,11 @@ export default function NewConferencePage() {
     // before the sign-in pop-up comes back from the ref (or sessionStorage).
     const mode: CreateMode = modeArg ?? createModeRef.current ?? recallCreateMode();
 
-    // Publishing needs their own picture (Peter, 29 Dec 2026). Without one the pop-up asks for
-    // it and recommends listing the conference privately for now. Also after a sign-in that
-    // reloaded the page, which loses a picture still waiting in the tab.
-    if (mode === 'publish' && !hasOwnPicture(bannerUrl)) { setAskPicture(true); return; }
-    setAskPicture(false);
+    // Publishing needs a logo (Peter, 29 Dec 2026; the database refuses it without). Without one
+    // the pop-up asks for it and recommends listing the conference privately for now. Also after
+    // a sign-in that reloaded the page, which loses a logo still waiting in the tab.
+    if (mode === 'publish' && !hasLogo(logoUrl)) { setAskLogo(true); return; }
+    setAskLogo(false);
 
     if (!user || !session) {
       // Signed out: save the answers (in this browser, or to their server
@@ -825,7 +838,18 @@ export default function NewConferencePage() {
       // id without reading it back (see the RETURNING/RLS note just below).
       const conferenceId = conferenceIdRef.current;
 
-      // The picture chosen while signed out goes up now, before the row that points at it.
+      // The logo and the picture chosen while signed out go up now, before the row that points at them.
+      let logo = logoUrl;
+      if (logo.startsWith('blob:')) {
+        logo = pendingLogoRef.current ? await storeLogo(pendingLogoRef.current) : '';
+        pendingLogoRef.current = null;
+        if (!logo) {
+          setLogoUrl('');
+          setSubmitting(false);
+          setError("Your logo couldn't be uploaded. Try another one, or list your conference privately for now.");
+          return;
+        }
+      }
       let banner = bannerUrl;
       if (banner.startsWith('blob:')) {
         banner = pendingBannerRef.current ? await storeBanner(pendingBannerRef.current) : '';
@@ -905,7 +929,7 @@ export default function NewConferencePage() {
             tiktok_url: normalizeSocialUrl(tiktok, 'tiktok'),
             whatsapp_url: normalizeSocialUrl(whatsapp, 'whatsapp'),
             website_url: normalizeSocialUrl(website),
-            logo_url: logoUrl || null,
+            logo_url: logo || null,
             banner_url: banner || null,
             is_public: false,
             status: 'private',
@@ -1215,7 +1239,7 @@ export default function NewConferencePage() {
     if (problem) { setStepError(problem); return; }
     if (!datesTbd && startDate && endDate && endDate < startDate) { setStepError('The end date cannot be before the start date.'); return; }
     if (logoUploading || bannerUploading) { setStepError('Wait for the upload to finish.'); return; }
-    // The logo and the picture are both optional here; only Publish asks for the picture.
+    // The logo and the picture are both optional here; only Publish asks for the logo.
     advance(1);
   }
 
@@ -1768,20 +1792,20 @@ export default function NewConferencePage() {
 
           </div>
         </main>
-        {askPicture && (
-          <PictureToPublish
-            bannerUrl={bannerUrl}
-            uploading={bannerUploading}
-            error={bannerError}
-            onPick={(f) => { void handleBannerUpload(f); }}
-            onPrivate={() => { setAskPicture(false); void handleCreate('draft'); }}
+        {askLogo && (
+          <LogoToPublish
+            logoUrl={logoUrl}
+            uploading={logoUploading}
+            error={logoError}
+            onPick={(f) => { void handleLogoUpload(f); }}
+            onPrivate={() => { setAskLogo(false); void handleCreate('draft'); }}
             privateLabel="List it privately for now"
-            onPublish={() => { setAskPicture(false); void handleCreate('publish'); }}
+            onPublish={() => { setAskLogo(false); void handleCreate('publish'); }}
             publishing={submitting}
-            onClose={() => setAskPicture(false)}
+            onClose={() => setAskLogo(false)}
           >
             It goes on gavelling.com straight away.
-          </PictureToPublish>
+          </LogoToPublish>
         )}
       </div>
 

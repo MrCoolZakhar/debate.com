@@ -35,6 +35,7 @@ On 22 Dec 2026 Peter asked for a **fresh visual direction** and approved Round 4
 - A person's avatar opens their public MUN CV (`ProfileLink`, `CvAvatar`).
 - Delegations list advisors first, then head delegates, then delegates.
 - Dashboards and consoles fit one screen from 1280x800. Page content fills its width at 1440 and 1920; only long text gets a reading width. Delegate and applicant screens are phone-first.
+- Let a picture overlap an edge instead of giving it a row of its own, and put things to choose side by side, not in a list (Peter, 29 Dec 2026: Message the Floor). `PopupCard` takes `art` for a picture standing on its top edge.
 - A pop-up never opens on top of another: replace its content, with a back button, and ask confirmations in place.
 - Outcomes use `notifyOk` / `notifyErr`, never a banner. One stack shows them on every page (`SiteNotifications.tsx`, in `LazyGlobals`); only `/manage` and the live session pages mount their own, so never add another. Loading is grey skeletons, and a refresh of data never brings back a full-page loader.
 - No SEO blocks (directories, FAQ cards, link rows) on the homepage, Explore or a conference page unless Peter asks.
@@ -48,7 +49,7 @@ On 22 Dec 2026 Peter asked for a **fresh visual direction** and approved Round 4
 ## Use these, never a native or new one
 | Need | Component |
 |---|---|
-| Icon with character (empty page, step, tab) | `GavelIcon` (`public/icons/gv/`, made in Blender; the source is `~/Documents/Gavelling/Icons/source/`). `Emoji3D` draws from the same set. A delegate is a lanyard badge, never a placard (Peter, 28 Dec 2026) |
+| Icon with character (empty page, step, tab) | `GavelIcon` (`public/icons/gv/`, made in Blender; the source is `~/Documents/Gavelling/Icons/source/`). `Emoji3D` draws from the same set. A delegate is a lanyard badge, never a placard (Peter, 28 Dec 2026). They are rendered with a real lens; flat things (frame, envelope) face it almost level, or they look skewed (Peter, 29 Dec 2026) |
 | Date | `DatePicker` |
 | Dropdown | `GSelect` |
 | Popover, menu | `Portal`, at fixed coordinates, flipped near edges, never clipped |

@@ -302,16 +302,18 @@ export function IdentityStep(p: IdentityStepProps) {
           </div>
         </section>
 
-        {p.logoError && <Problem>{p.logoError}</Problem>}
+        {p.logoError ? <Problem>{p.logoError}</Problem> : !p.logoUrl && (
+          <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 15, lineHeight: 1.45, color: NEU.ink }}>You need a logo to publish. You can add it later.</p>
+        )}
 
-        {/* Their own picture: publishing needs one, creating does not (Peter, 29 Dec 2026). */}
+        {/* The picture at the top of the page: optional. Publishing needs the logo (Peter, 29 Dec 2026). */}
         <div style={WIZARD_CARD}>
           <Label>Picture</Label>
           <div className="flex items-center gap-4 flex-wrap">
             <p style={{ flex: '1 1 200px', margin: 0, fontFamily: OUTFIT, fontSize: 15, lineHeight: 1.45, color: NEU.ink }}>
-              {own ? 'This goes at the top of your page.' : 'Your venue, your team or last year. You need one to publish, and you can add it later.'}
+              {own ? 'This goes at the top of your page.' : 'Your venue, your team or last year. You can add it later.'}
             </p>
-            <CrispButton tone={own ? 'line' : 'forest'} disabled={p.bannerUploading} onClick={() => bannerInputRef.current?.click()}>
+            <CrispButton tone="line" disabled={p.bannerUploading} onClick={() => bannerInputRef.current?.click()}>
               <ImagePlus size={17} strokeWidth={2.2} aria-hidden />{p.bannerUploading ? 'Uploading' : own ? 'Change picture' : 'Add a picture'}
             </CrispButton>
           </div>

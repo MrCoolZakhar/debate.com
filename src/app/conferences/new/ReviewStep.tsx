@@ -29,7 +29,7 @@ import { committeeDisplayName } from '@/lib/presetNames';
 import { descriptionPlainText } from '@/lib/richDescription';
 import RichDescriptionEditor from '@/components/RichDescriptionEditor';
 import type { CommitteeDraft } from '@/components/CommitteeEditorModal';
-import { hasOwnPicture } from '@/lib/publishReadiness';
+import { hasLogo, hasOwnPicture } from '@/lib/publishReadiness';
 import { BRAND } from './brandMarks';
 import { acronymProblem } from '@/lib/conferenceLabels';
 import PagePreview from './PagePreview';
@@ -303,7 +303,7 @@ export default function ReviewStep(p: ReviewStepProps) {
                 <div>
                   <label>Logo</label>
                   <button type="button" className="gv-ed-btn" onClick={() => logoInput.current?.click()} disabled={p.logoUploading}>
-                    <Upload size={15} strokeWidth={1.8} />{p.logoUploading ? 'Uploading' : 'Change logo'}
+                    <Upload size={15} strokeWidth={1.8} />{p.logoUploading ? 'Uploading' : p.values.logoUrl ? 'Change logo' : 'Add a logo'}
                   </button>
                   {p.logoError && <div className="gv-ed-err" role="alert">{p.logoError}</div>}
                 </div>
@@ -441,7 +441,7 @@ export default function ReviewStep(p: ReviewStepProps) {
       <div className="gv-dock" role="region" aria-label="Publish your conference">
         <div className={`gv-dock-text${p.publish.need ? ' gv-need' : ''}`}>
           <b>{p.publish.need || `${v.fullName.trim() || 'Your conference'} is ready`}</b>
-          <span>{own ? `Goes live at gavelling.com/conferences/${p.slug}` : 'Add a picture to publish it'}</span>
+          <span>{hasLogo(p.values.logoUrl) ? `Goes live at gavelling.com/conferences/${p.slug}` : 'Add a logo to publish it'}</span>
         </div>
         <CrispButton tone="line" size={52} className="gv-draft" onClick={p.publish.onDraft} disabled={p.publish.disabled}>
           {p.publish.busy === 'draft' ? 'Saving' : p.publish.draftLabel}

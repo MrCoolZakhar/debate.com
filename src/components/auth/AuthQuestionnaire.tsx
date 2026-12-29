@@ -45,10 +45,10 @@ const LEVELS = [
 ];
 
 export const QUESTION_TITLES = [
-  'Where do you do MUN?',
-  'Where do you usually compete?',
-  'How experienced are you?',
-  'Pick 3 or more conferences',
+  'Where Do You Do MUN?',
+  'Where Do You Usually Compete?',
+  'How Experienced Are You?',
+  'Pick 3 or More Conferences',
 ];
 
 export default function AuthQuestionnaire({
@@ -101,7 +101,9 @@ export default function AuthQuestionnaire({
 
   return (
     <div className="gv-auth-screen">
-      <p className="gv-auth-count">{q + 1} of {QUESTION_COUNT}</p>
+      <div role="img" aria-label={`Question ${q + 1} of ${QUESTION_COUNT}`} className="gv-steps">
+        {QUESTION_TITLES.map((t, i) => <span key={t} className={i <= q ? 'on' : undefined} />)}
+      </div>
       <h2 id="gv-auth-title" className="gv-auth-qtitle">{QUESTION_TITLES[q]}</h2>
 
       {q === 0 && (
@@ -115,7 +117,7 @@ export default function AuthQuestionnaire({
                 onClick={() => { setEducation(o.key); window.setTimeout(() => setQ(1), 260); }}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={o.image} alt="" width={64} height={64} style={{ width: 64, height: 64, borderRadius: 10, objectFit: 'cover', flexShrink: 0 }} />
+                <img src={o.image} alt="" width={72} height={72} style={{ width: 72, height: 72, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }} />
                 <span>
                   <span className="gv-opt-title">{o.label}</span>
                   <span className="gv-opt-sub">{o.sub}</span>

@@ -2359,13 +2359,15 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
               ].map((cell, i) => (
                 <div
                   key={cell.sub}
-                  className="conf-rise flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3.5 text-center sm:text-left px-1.5 py-3 sm:px-4 sm:py-3.5"
+                  className={`conf-rise flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3.5 text-center sm:text-left px-1.5 py-3 sm:px-4 sm:py-3.5${
+                    // Beside the Apply card a tablet leaves each fact about 90px: stacked, like on a phone.
+                    railBesideHero ? ' md:max-[1119px]:flex-col md:max-[1119px]:text-center md:max-[1119px]:gap-1.5 md:max-[1119px]:px-1.5' : ''}`}
                   style={{ ...APPLY_CARD, animationDelay: `${i * 60}ms`, minWidth: 0, fontFamily: "var(--font-brand), sans-serif" }}
                 >
                   <cell.icon strokeWidth={1.8} aria-hidden className="shrink-0 h-[24px] w-[24px] sm:h-[30px] sm:w-[30px]" style={{ color: 'var(--gv-main)' }} />
                   <div className="min-w-0">
-                    <p className="text-[14px] sm:text-[19px]" style={{ color: '#1C1410', fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums', margin: 0 }}>{cell.value}</p>
-                    <p className="text-[12px] sm:text-[14px]" style={{ color: '#5C5248', fontWeight: 500, lineHeight: 1.25, margin: '3px 0 0' }}>{cell.sub}</p>
+                    <p className={`text-[14px] sm:text-[19px]${railBesideHero ? ' md:max-[1119px]:text-[14px]' : ''}`} style={{ color: '#1C1410', fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums', margin: 0 }}>{cell.value}</p>
+                    <p className={`text-[12px] sm:text-[14px]${railBesideHero ? ' md:max-[1119px]:text-[12px]' : ''}`} style={{ color: '#5C5248', fontWeight: 500, lineHeight: 1.25, margin: '3px 0 0' }}>{cell.sub}</p>
                   </div>
                 </div>
               ))}
@@ -2893,7 +2895,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                 on the wrong things, and on a tablet it squeezed the one-page
                 dashboard into a 280px column. Overview keeps it, and from xl
                 (where the dashboard has its sub-nav) it is unchanged. */}
-            <div className={`${youWide ? 'hidden ' : ''}${railBesideHero ? 'md:-mt-[96px] ' : ''}conf-rise w-full md:w-[340px] md:flex-shrink-0 order-first md:order-none`} style={{ animationDelay: '120ms' }}>
+            <div className={`${youWide ? 'hidden ' : ''}${railBesideHero ? 'md:-mt-[96px] ' : ''}conf-rise w-full md:w-[270px] lg:w-[340px] md:flex-shrink-0 order-first md:order-none`} style={{ animationDelay: '120ms' }}>
               <div ref={railRef} className="flex flex-col gap-4 md:sticky md:top-3 lg:top-[84px]">
 
                 {isOver && (

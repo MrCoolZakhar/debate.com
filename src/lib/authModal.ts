@@ -22,6 +22,7 @@
 // stack. The modal's own "Finish signing up" step asks the same two questions.
 
 import { useSyncExternalStore } from 'react';
+import type { AuthConference } from '@/components/auth/AuthStage';
 
 export type AuthEntry = 'signin' | 'signup' | 'finish' | 'forgot' | 'questions';
 
@@ -35,6 +36,9 @@ export interface AuthRequest {
   email?: string;
   /** Show the "continue your application" line. */
   apply?: boolean;
+  /** The conference being applied to: its photo, logo and dates stand beside the form. The apply form passes what it
+   *  has loaded, so nothing flashes; without it the pop-up reads the slug out of `next`. */
+  conference?: AuthConference;
   /** Short status line shown above the email field (verified, failed...). */
   notice?: string;
   /** Replaces "Log in or sign up" as the first step's title (Title Case),
