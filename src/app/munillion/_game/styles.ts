@@ -144,7 +144,7 @@ export const MUNILLION_CSS = `
 .mn-info { flex: none; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border: 2px solid #EED98A; background: rgba(14,18,26,.8);
   color: #EED98A; font-size: 9px; line-height: 1; cursor: pointer; padding: 0; }
 
-.mn-flag { display: inline-block; vertical-align: -3px; margin-right: 6px; object-fit: contain; image-rendering: auto; }
+.mn-flag { display: inline-block; vertical-align: -3px; margin-right: 6px; border-radius: 50%; object-fit: cover; image-rendering: auto; box-shadow: 0 0 0 1px rgba(140,128,108,.55); }
 .mn-round-a .mn-flag, .mn-a .mn-flag { vertical-align: -2px; }
 
 /* the answer bar */

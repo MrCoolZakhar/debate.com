@@ -600,7 +600,7 @@ export function ScoreboardTable({
               </span>
               {/* ROUND, AND BIG ENOUGH TO READ ACROSS THE DAIS. `SeatCircleFlag`
                   draws the circle-flag artwork (a flag drawn FOR a disc), so it
-                  fills the circle edge to edge — never a `getFlagUrl` rectangle
+                  fills the circle edge to edge — never a rectangle
                   inside a `rounded-full` box (CLAUDE.md §8). Crests resolve
                   through the page's `SeatArtProvider` exactly as `SeatFlag` does.
                   `SeatFlag` is round too (29 Dec 2026); this branch centres it. */}

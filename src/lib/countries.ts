@@ -4,29 +4,13 @@ export interface Country {
   code: string; // ISO 3166-1 alpha-2
 }
 
-// Twemoji CDN — renders identically on Windows, Mac, Linux, Android.
-// Input: ISO 3166-1 alpha-2 country code e.g. 'GB', 'US', 'DE'
-// Output: URL to a 72×72 PNG on jsDelivr's Twemoji mirror.
-export function getFlagUrl(code: string): string {
-  // Null-safe: committee-only preferences (delegate_preference_mode
-  // 'committees_only') carry no country, so callers may pass an empty code.
-  // Fall back to the globe glyph rather than building a broken flag URL.
-  if (!code) return getTwemojiUrl('1f310');
-  const points = code
-    .toUpperCase()
-    .split('')
-    .map((c) => (c.codePointAt(0)! + 0x1F1A5).toString(16))
-    .join('-');
-  return `https://cdn.jsdelivr.net/gh/twitter/twemoji@14.0.2/assets/svg/${points}.svg`;
-}
-
 // SQUARE flag artwork for circles, bundled in public/flags/1x1/ (flag-icons by
 // Lipiridis and circle-flags by HatScripts, both MIT; the README there says
 // which flag comes from where and why). Twemoji flags are a 3:2 rectangle
 // floating in a transparent 36x36 box, so no object-fit can make one fill a
 // circle: it always shows bands. Use this through <CircleFlag>, never inline.
-// Country flags are always round (Peter, 29 Dec 2026); getFlagUrl is for the few exceptions
-// listed at the top of CircleFlag.tsx.
+// Country flags are always round, everywhere (Peter, 29 Dec 2026). There is no rectangle helper
+// any more: do not add one back.
 export function getCircleFlagUrl(code: string | null | undefined): string | null {
   let c = (code ?? '').trim().toLowerCase();
   // "UK" is not ISO 3166 (it is GB) but people and imports write it.

@@ -16,9 +16,9 @@
 // inside the disc, drawn `cover`.
 //
 // Tables, chips and inputs too: `FlagImg` and `SeatFlag` draw this same disc.
-// Rectangles (`getFlagUrl`) are only for MUNillion's games, printed placards
-// and PDFs, maps, and a place where the flag's shape is the content itself.
-// Emails and the share pictures draw their own.
+// There are no rectangles left ("flags should always be round"). Emails, the
+// share pictures and MUNillion use the same discs as small PNG files
+// (`public/email/flags/xx.png`).
 //
 // WHAT IT DRAWS, IN ORDER (the `effectiveSlotArt` precedence):
 //   1. a crest (`logoUrl`, or `art.kind === 'logo'`), cover-fit and centred
