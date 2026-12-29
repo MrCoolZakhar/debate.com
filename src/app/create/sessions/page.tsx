@@ -666,16 +666,20 @@ function CreatePageInner() {
             <div className="mt-2 flex-shrink-0">
               <p id="create-presets-label" className="sr-only">{t('create_quick_bundles')}</p>
               <div role="group" aria-labelledby="create-presets-label"
-                className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:m-[-3px] sm:h-[42px] sm:flex-wrap sm:overflow-hidden sm:p-[3px] [&::-webkit-scrollbar]:hidden">
+                className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:m-[-3px] sm:h-[50px] sm:gap-1 min-[1400px]:gap-1.5 sm:flex-wrap sm:overflow-hidden sm:p-[3px] [&::-webkit-scrollbar]:hidden">
                 {Object.entries(BUNDLES).map(([key, bundle]) => (
                   <button key={key} type="button" onClick={() => addBundle(key)}
                     title={`${bundle.name ?? bundle.label}: ${bundle.members.length} ${t('create_count_word')}`}
-                    className="flex h-11 flex-shrink-0 items-center gap-1.5 rounded-[10px] bg-white px-2.5 text-[14px] font-bold text-[#1C1410] shadow-[inset_0_0_0_1px_rgba(28,20,16,0.18)] transition-[background-color,transform] duration-150 hover:bg-[#FAF3DC] active:scale-[0.96] focus:outline-none focus-visible:shadow-[0_0_0_2px_#B6871F] sm:h-9 sm:gap-1 sm:px-2 sm:text-[13.5px]">
+                    className="flex h-11 flex-shrink-0 items-center gap-1.5 rounded-[10px] bg-white px-2.5 text-[14px] font-bold text-[#1C1410] shadow-[inset_0_0_0_1px_rgba(28,20,16,0.18)] transition-[background-color,transform] duration-150 hover:bg-[#FAF3DC] active:scale-[0.96] focus:outline-none focus-visible:shadow-[0_0_0_2px_#B6871F] sm:gap-1 sm:px-1.5 sm:text-[13px] min-[1400px]:gap-1.5 min-[1400px]:px-2 min-[1400px]:text-[13.5px]">
                     {bundle.logoPath && (
                       // eslint-disable-next-line @next/next/no-img-element
                       <img src={bundle.logoPath} alt="" width={20} height={20} className="h-5 w-5 object-contain" />
                     )}
-                    {bundle.label}
+                    {/* How many it adds: the reason to press it (Peter, 29 Dec 2026). Under the name, so all eight stay on one line. */}
+                    <span className="flex flex-col items-start leading-[1.15]">
+                      {bundle.label}
+                      <span className="text-[12px] font-bold tabular-nums text-[#7A5A10]">+{bundle.members.length}</span>
+                    </span>
                   </button>
                 ))}
               </div>

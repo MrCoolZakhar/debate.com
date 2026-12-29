@@ -687,7 +687,7 @@ export default function CommitteesPage() {
               // A room with no countries yet (13 Oct 2026): slotCount 0 used to fall back to
               // total_slots (1) and read "1 seat".
               const seatLabel = c.slotCount === 0
-                ? (isCrisis ? 'No roles yet' : isCustom ? 'No members yet' : 'No countries yet')
+                ? ''
                 : !isCrisis && c.delegation_size >= 2
                 ? `${seats} ${isCustom ? 'members' : 'countries'} · ${seats * c.delegation_size} places`
                 : `${seats} ${isCrisis ? (seats === 1 ? 'role' : 'roles') : isCustom ? (seats === 1 ? 'member' : 'members') : (seats === 1 ? 'place' : 'places')}`;
@@ -703,9 +703,9 @@ export default function CommitteesPage() {
                       </h3>
                       {c.abbreviation && <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontFamily: OUTFIT, fontSize: 14, color: '#5C5248', lineHeight: 1.3 }}>{c.name}</p>}
                       <div className="flex items-center gap-x-4 gap-y-1 mt-1 flex-wrap">
-                        <span className="text-[13.5px] font-semibold" style={{ color: NEU.muted, fontFamily: OUTFIT, fontVariantNumeric: 'tabular-nums' }}>
+                        {seatLabel && <span className="text-[13.5px] font-semibold" style={{ color: NEU.muted, fontFamily: OUTFIT, fontVariantNumeric: 'tabular-nums' }}>
                           {seatLabel}
-                        </span>
+                        </span>}
                         {topics.length > 0 && (
                           <span className="text-[13.5px] font-semibold" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
                             {topics.length} topic{topics.length === 1 ? '' : 's'}
@@ -745,8 +745,8 @@ export default function CommitteesPage() {
 
                     {/* A committee without a room shows no codes. */}
                     <div className="cmr-codes">
-                    {c.session_code && <Code label="Room code" code={c.session_code} copied={copied} onCopy={handleCopyCode} />}
-                    {chairCode && <Code label="Chair password" code={chairCode} copied={copiedCode === chairCode} onCopy={handleCopyCode} />}
+                    {c.session_code && <Code label="Room" hint="room code" code={c.session_code} copied={copied} onCopy={handleCopyCode} />}
+                    {chairCode && <Code label="Chairs" hint="chair password" code={chairCode} copied={copiedCode === chairCode} onCopy={handleCopyCode} />}
                     {isCrisis && <CrisisEnableButton conferenceSlug={conference.slug} conferenceCommitteeId={c.id} committeeName={c.name} />}
                     </div>
 
