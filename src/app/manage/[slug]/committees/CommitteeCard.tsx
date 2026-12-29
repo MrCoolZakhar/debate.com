@@ -50,6 +50,7 @@ export const COMMITTEE_CARD_CSS = `
 .cmr-dais{display:flex;justify-content:flex-end;min-width:0}
 .cmr-codes{display:flex;gap:6px;justify-content:flex-end}
 .cmr-foot{display:flex;align-items:center;gap:6px;justify-content:flex-end}
+@media (max-width:639px){.cm-page .gv-title-side{display:contents}}
 @media (max-width:1180px){.cmr{grid-template-columns:60px minmax(0,1fr) auto;gap:12px}.cmr-dais{grid-column:1/-1;justify-content:flex-start}.cmr-codes{grid-column:1/3;justify-content:flex-start}.cmr-codes:empty{display:block}.cmr-foot{grid-column:3}}
 @media (max-width:620px){.cmr-codes{grid-column:1/-1}.cmr-codes:empty{display:none}.cmr-foot{grid-column:1/-1}.cmr-foot>:first-child{flex:1}}
 @supports not (grid-template-rows:subgrid){.cmc{display:flex;flex-direction:column}.cmc-foot{margin-top:auto;padding-top:12px}}

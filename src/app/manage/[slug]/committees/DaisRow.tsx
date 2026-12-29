@@ -206,17 +206,11 @@ export function DaisRow({ members, size, showNames, onAdd, onRemoveChair, onRese
     };
   }, [openKey, place]);
 
-  // SLOT WIDTH IS LOAD-BEARING. The narrowest card this grid produces is 242px
-  // (five across at 1440), so 214px of content. Three chairs plus the "+" must
-  // fit on ONE line there — at size 36 they need 3×50 + 42 + 3×4 of gap = 204,
-  // which leaves 10px of slack in the 214 (it was 196 at size 34, so 36 is the
-  // last step this budget affords: 38 would want 3×52 + 44 + 12 = 212 and any
-  // more overflows). A wrapped second row costs the card another ~72px and the
-  // grid is items-stretch, so one wrapping card drags its whole row taller.
-  // Four or more chairs do wrap, which is correct: that is a genuinely bigger
-  // dais.
+  // SLOT WIDTH IS LOAD-BEARING. Three chairs plus the "+" must fit on one line
+  // of the card: at size 36 they need 3×66 + 42 + 3×6 of gap = 258. A wrapped
+  // second row makes every card in that row taller.
   //
-  // At 50px a name still has to clamp to two lines and break mid-word rather
+  // At 66px a name still has to clamp to two lines and break mid-word rather
   // than be cut to a few useless characters; the full name is on the button's
   // title/aria and in the popover header. The "+" needs no name slot, so it
   // gets a narrower one.
@@ -232,7 +226,7 @@ export function DaisRow({ members, size, showNames, onAdd, onRemoveChair, onRese
 
   return (
     <>
-      <div className={`flex flex-wrap items-start justify-center ${showNames ? 'gap-x-1 gap-y-2' : 'gap-1.5'}`}>
+      <div className={`flex flex-wrap items-start justify-center ${showNames ? 'gap-x-1.5 gap-y-2' : 'gap-1.5'}`}>
         {shown.map(m => {
           const who = m.title ? `${m.name} (${m.title})` : m.name;
           const label = m.kind === 'invite'

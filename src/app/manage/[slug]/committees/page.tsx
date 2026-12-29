@@ -86,8 +86,10 @@ function ViewToggle({ value, onChange }: { value: 'cards' | 'list'; onChange: (v
           <button
             key={key}
             type="button"
+            aria-label={label}
+            aria-pressed={active}
             onClick={() => onChange(key)}
-            className="inline-flex items-center gap-1.5 focus:outline-none"
+            className="inline-flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
             style={{
               padding: '0 14px', minHeight: 38, borderRadius: 11, border: 'none', cursor: 'pointer',
               fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 700,
@@ -96,7 +98,7 @@ function ViewToggle({ value, onChange }: { value: 'cards' | 'list'; onChange: (v
             }}
           >
             <Icon size={16} strokeWidth={2.4} />
-            {label}
+            <span className="max-sm:hidden">{label}</span>
           </button>
         );
       })}
@@ -604,18 +606,23 @@ export default function CommitteesPage() {
   };
 
   return (
-    <div className="gv-page">
+    <div className="gv-page cm-page">
       {/* Header */}
       <style>{COMMITTEE_CARD_CSS}</style>
       <PageTitle title="Committees">
-        {committees.length > 1 && (
-          <>
-            <SortButton label="Level" dir={sortKey === 'difficulty' ? sortDir : null} onClick={() => cycleSort('difficulty')} />
-            <SortButton label="Name" dir={sortKey === 'name' ? sortDir : null} onClick={() => cycleSort('name')} />
-            <SortButton label="Type" dir={sortKey === 'type' ? sortDir : null} onClick={() => cycleSort('type')} />
-          </>
+        {/* Phones: Add sits beside the title, sorting and the view switch share one line. */}
+        {committees.length > 0 && (
+          <div className="flex items-center gap-1.5 sm:gap-2.5 max-sm:order-2 max-sm:w-full">
+            {committees.length > 1 && (
+              <>
+                <SortButton label="Level" dir={sortKey === 'difficulty' ? sortDir : null} onClick={() => cycleSort('difficulty')} />
+                <SortButton label="Name" dir={sortKey === 'name' ? sortDir : null} onClick={() => cycleSort('name')} />
+                <SortButton label="Type" dir={sortKey === 'type' ? sortDir : null} onClick={() => cycleSort('type')} />
+              </>
+            )}
+            <span className="max-sm:ml-auto"><ViewToggle value={view} onChange={changeView} /></span>
+          </div>
         )}
-        {committees.length > 0 && <ViewToggle value={view} onChange={changeView} />}
         <CrispButton onClick={() => setShowAdd(true)} aria-label="Add a committee"><Plus size={18} strokeWidth={2.4} aria-hidden /><span>Add<span className="max-sm:hidden"> a committee</span></span></CrispButton>
       </PageTitle>
 
