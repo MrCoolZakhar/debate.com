@@ -50,7 +50,7 @@ export function LevelPanel({ level, count, size = 34, style, className = '' }: {
       <LevelInsignia level={key} size={size} />
       <span style={{ fontSize: 15, fontWeight: 800, letterSpacing: '-0.015em', lineHeight: 1.15, marginTop: 4 }}>{label}</span>
       {count != null && (
-        <span style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.25, marginTop: 3, fontVariantNumeric: 'tabular-nums' }}>
+        <span style={{ fontSize: 13, fontWeight: 600, lineHeight: 1.25, marginTop: 3, letterSpacing: '-0.01em', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
           {`${count} conference${count === 1 ? '' : 's'}`}
         </span>
       )}

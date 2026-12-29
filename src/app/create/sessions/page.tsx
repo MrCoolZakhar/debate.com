@@ -671,15 +671,15 @@ function CreatePageInner() {
                 {Object.entries(BUNDLES).map(([key, bundle]) => (
                   <button key={key} type="button" onClick={() => addBundle(key)}
                     title={`${bundle.name ?? bundle.label}: ${bundle.members.length} ${t('create_count_word')}`}
-                    className={`flex h-10 flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full pe-3 text-[14px] font-bold leading-none text-[#1C1410] shadow-[inset_0_0_0_1px_rgba(28,20,16,0.18)] transition-[background-color,transform] duration-150 active:scale-[0.96] focus:outline-none focus-visible:shadow-[0_0_0_2px_#B6871F] lg:h-[30px] lg:gap-[2px] lg:pe-1 lg:text-[11.5px] min-[87.5rem]:gap-[3px] min-[87.5rem]:pe-2 min-[87.5rem]:text-[13px] ${bundle.logoPath ? 'ps-1' : 'ps-3 lg:ps-2'} ${bundle.members.every(m => delegates.includes(m)) ? 'bg-[#F6E7B4]' : 'bg-white hover:bg-[#FAF3DC]'}`}>
+                    className={`flex h-10 flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full pe-3 text-[14px] font-bold leading-none text-[#1C1410] shadow-[inset_0_0_0_1px_rgba(28,20,16,0.18)] transition-[background-color,transform] duration-150 active:scale-[0.96] focus:outline-none focus-visible:shadow-[0_0_0_2px_#B6871F] lg:h-[30px] lg:gap-[2px] lg:pe-1 lg:text-[11.5px] min-[87.5rem]:gap-[3px] min-[87.5rem]:pe-[7px] min-[87.5rem]:text-[12px] ${bundle.logoPath ? 'ps-1' : 'ps-3 lg:ps-2'} ${bundle.members.every(m => delegates.includes(m)) ? 'bg-[#F6E7B4]' : 'bg-white hover:bg-[#FAF3DC]'}`}>
                     {bundle.logoPath && (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img src={bundle.logoPath} alt="" width={26} height={26} className={`h-8 w-8 flex-shrink-0 rounded-full bg-white lg:h-[18px] lg:w-[18px] min-[87.5rem]:h-[23px] min-[87.5rem]:w-[23px] ${key === 'EU' ? 'object-cover' : 'object-contain'}`} />
+                      <img src={bundle.logoPath} alt="" width={26} height={26} className={`h-8 w-8 flex-shrink-0 rounded-full bg-white lg:h-[18px] lg:w-[18px] min-[87.5rem]:h-[21px] min-[87.5rem]:w-[21px] ${key === 'EU' ? 'object-cover' : 'object-contain'}`} />
                     )}
                     {bundle.label}
                       {bundle.members.every(m => delegates.includes(m))
-                        ? <span className="inline-flex items-center text-[11.5px] font-bold tabular-nums text-[#1E5A34] lg:text-[9.5px] min-[87.5rem]:text-[11px]"><Check size={11} strokeWidth={3.2} aria-hidden />{bundle.members.length}</span>
-                        : <span className="text-[11.5px] font-bold tabular-nums text-[#7A5A10] lg:text-[9.5px] min-[87.5rem]:text-[11px]">+{bundle.members.length}</span>}
+                        ? <span className="inline-flex items-center text-[11.5px] font-bold tabular-nums text-[#1E5A34] lg:text-[9.5px] min-[87.5rem]:text-[10px]"><Check size={11} strokeWidth={3.2} aria-hidden />{bundle.members.length}</span>
+                        : <span className="text-[11.5px] font-bold tabular-nums text-[#7A5A10] lg:text-[9.5px] min-[87.5rem]:text-[10px]">+{bundle.members.length}</span>}
                   </button>
                 ))}
               </div>
