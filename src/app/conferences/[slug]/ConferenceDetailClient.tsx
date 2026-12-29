@@ -1886,7 +1886,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
       <div className="min-h-screen flex flex-col" style={{ ...themeVars, backgroundColor: 'var(--gv-bg)' }}>
         <SiteNav />
         <div className="flex-1 flex flex-col items-center justify-center text-center px-6">
-          <p className="text-xs font-mono tracking-widest mb-4" style={{ color: 'var(--gv-muted)' }}>404</p>
+          <p className="text-xs mb-4" style={{ color: 'var(--gv-muted)' }}>404</p>
           <h1 className="font-black text-2xl mb-2" style={{ color: 'var(--gv-on-bg)', fontFamily: "var(--font-brand), sans-serif" }}>Conference Not Found</h1>
           <p className="text-sm mb-6" style={{ color: 'var(--gv-muted)', fontFamily: "var(--font-brand), sans-serif" }}>This conference may be private or doesn&apos;t exist.</p>
           <Link
@@ -2132,11 +2132,11 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
             className="relative w-full text-center"
             style={{
               backgroundColor: 'var(--gv-main)', color: 'var(--gv-on-main)', fontFamily: "var(--font-brand), sans-serif",
-              fontSize: 12, fontWeight: 800, letterSpacing: '0.08em',
+              fontSize: 13, fontWeight: 700,
               padding: '9px 16px', zIndex: 20,
             }}
           >
-            PREVIEW MODE. These colours are not live yet. Publish them from Settings.
+            Preview mode. These colours are not live yet. Publish them from Settings.
           </div>
         )}
 
@@ -2237,7 +2237,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                     <LogoDisc src={logoSrc} alt={conference.acronym} size={60} fallbackText={discLetters(conference.acronym)} style={{ boxShadow: '0 8px 18px rgba(0,0,0,0.4)' }} />
                   </PartnerOrbit>
                 )}
-                <p style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '11px', color: 'var(--gv-on-main)', letterSpacing: '0.14em', marginBottom: '6px' }}>
+                <p style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '13px', color: 'var(--gv-on-main)', marginBottom: '6px' }}>
                   {conferenceAcronymLabel(conference)}
                 </p>
                 <h1 style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 900, color: 'white', fontSize: 'clamp(26px, 4vw, 54px)', lineHeight: 1.05, marginBottom: '10px', textShadow: '0 2px 24px rgba(0,0,0,0.3)' }}>
@@ -2802,8 +2802,8 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
               {pane === 'reviews' && (
                 <div className="flex flex-col gap-6">
                   <SectionCard>
-                    <p style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '9px', letterSpacing: '0.14em', color: 'var(--gv-accent)', margin: '0 0 14px 0' }}>
-                      DELEGATE REVIEWS
+                    <p style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '12px', color: 'var(--gv-accent)', margin: '0 0 14px 0' }}>
+                      Delegate reviews
                     </p>
                     {reviewCount === 0 ? (
                       <div className="flex flex-col items-center text-center py-8">
@@ -2827,8 +2827,8 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                         </span>
                         <div className="flex flex-col gap-1">
                           <StarRow rating={Math.round(avgRating)} size={16} />
-                          <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '0.1em', color: 'var(--gv-muted)' }}>
-                            {reviewCount} {reviewCount === 1 ? 'REVIEW' : 'REVIEWS'}
+                          <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontVariantNumeric: 'tabular-nums', fontSize: '12px', color: 'var(--gv-muted)' }}>
+                            {reviewCount} {reviewCount === 1 ? 'review' : 'reviews'}
                           </span>
                         </div>
                       </div>
@@ -2871,8 +2871,8 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                     <div className="flex flex-col gap-3">
                       <div className="flex items-center gap-3 mt-1">
                         <span className="flex-1" style={{ height: '1px', backgroundColor: 'color-mix(in srgb, var(--gv-border) 90%, transparent)' }} />
-                        <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '9px', letterSpacing: '0.14em', color: 'var(--gv-muted)', whiteSpace: 'nowrap' }}>
-                          FROM PREVIOUS EDITION{predAcronym ? ` · ${predAcronym.toUpperCase()}` : ''}
+                        <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '12px', color: 'var(--gv-muted)', whiteSpace: 'nowrap' }}>
+                          From previous edition{predAcronym ? ` · ${predAcronym.toUpperCase()}` : ''}
                         </span>
                         <span className="flex-1" style={{ height: '1px', backgroundColor: 'color-mix(in srgb, var(--gv-border) 90%, transparent)' }} />
                       </div>
@@ -3621,7 +3621,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                     className="absolute inline-flex items-center gap-1"
                                     title={`Working language: ${c.working_language}`}
                                     aria-label={`Working language: ${c.working_language}`}
-                                    style={{ top: isOrganizerViewer ? 50 : 16, left: 16, fontFamily: "var(--font-brand), sans-serif", fontSize: 11, fontWeight: 700, color: '#6B5F52', letterSpacing: '0.06em' }}
+                                    style={{ top: isOrganizerViewer ? 50 : 16, left: 16, fontFamily: "var(--font-brand), sans-serif", fontSize: 11, fontWeight: 700, color: '#6B5F52' }}
                                   >
                                     {committeeLanguageFlag(c.working_language)
                                       ? <CircleFlag code={committeeLanguageFlag(c.working_language)!} size={14} decorative />
@@ -3693,7 +3693,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                         {showAcr && (
                                           <p
                                             className="max-w-full text-center [overflow-wrap:anywhere]"
-                                            style={{ margin: '16px 0 0 0', fontFamily: "var(--font-brand), sans-serif", fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', color: 'var(--gv-accent)' }}
+                                            style={{ margin: '16px 0 0 0', fontFamily: "var(--font-brand), sans-serif", fontSize: 12, fontWeight: 700, color: 'var(--gv-accent)' }}
                                           >
                                             {acr!.toUpperCase()}
                                           </p>
@@ -3720,8 +3720,8 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                     {isCrisis && (
                                       <>
                                         <span aria-hidden style={{ color: 'color-mix(in srgb, var(--gv-accent) 55%, transparent)', fontSize: '7px' }}>◆</span>
-                                        <span className="text-[10px] font-bold" style={{ color: '#8B2020', fontFamily: "var(--font-brand), sans-serif", letterSpacing: '0.12em' }}>
-                                          CRISIS
+                                        <span className="text-[12px] font-bold" style={{ color: '#8B2020', fontFamily: "var(--font-brand), sans-serif" }}>
+                                          Crisis
                                         </span>
                                       </>
                                     )}
@@ -3777,10 +3777,10 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                   {showFill && (
                                   <div className="w-full mt-4">
                                     <div className="flex items-center justify-between mb-1.5">
-                                      <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: '9.5px', letterSpacing: '0.08em', color: '#6B5F52' }}>
+                                      <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: '11px', color: '#6B5F52' }}>
                                         {hasDoubles
                                           ? `${countriesTaken}/${countryCapacity} · ${seatsTaken}/${seatCapacity} places`
-                                          : `${countriesTaken}/${countryCapacity} FILLED`}
+                                          : `${countriesTaken}/${countryCapacity} filled`}
                                       </span>
                                       <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: '9.5px', color: 'var(--gv-muted)' }}>
                                         {pct}%
@@ -3905,10 +3905,10 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                     {c.name}
                                   </p>
                                   {showFill && (
-                                  <p className="mt-1" style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: '10px', letterSpacing: '0.1em', color: 'var(--gv-muted)', margin: '4px 0 0 0' }}>
+                                  <p className="mt-1" style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: '11px', color: 'var(--gv-muted)', margin: '4px 0 0 0' }}>
                                     {hasDoubles
-                                      ? `${seatsTaken}/${seatCapacity} PLACES FILLED`
-                                      : `${countriesTaken}/${countryCapacity} ${isCrisis ? 'ROLES' : 'PLACES'} FILLED`}
+                                      ? `${seatsTaken}/${seatCapacity} places filled`
+                                      : `${countriesTaken}/${countryCapacity} ${isCrisis ? 'roles' : 'places'} filled`}
                                   </p>
                                   )}
                                 </div>
@@ -3952,7 +3952,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                     {header && (
                                       <div className="flex items-center gap-1.5 px-3 pt-3 pb-1">
                                         <span aria-hidden style={{ width: 7, height: 7, borderRadius: '9999px', backgroundColor: header.color ?? '#9A8A78', flexShrink: 0 }} />
-                                        <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '10px', letterSpacing: '0.1em', color: '#9A8A78', textTransform: 'uppercase' }}>{header.name}</span>
+                                        <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '12px', color: '#9A8A78' }}>{header.name}</span>
                                       </div>
                                     )}
                                     <div

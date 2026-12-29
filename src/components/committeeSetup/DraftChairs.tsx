@@ -102,7 +102,7 @@ export function DraftChairsSection({ invites, onChange, onTyping }: {
       </div>
 
       <div className="flex flex-col gap-2 pt-3" style={{ borderTop: '1px solid #EDE7D8' }}>
-        <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 9, fontWeight: 700, letterSpacing: '0.12em', color: '#6B5F52' }}>INVITE BY EMAIL</p>
+        <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: '#6B5F52' }}>Invite by email</p>
         <div className="flex gap-1.5">
           <input
             type="email"

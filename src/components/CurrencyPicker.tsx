@@ -632,8 +632,8 @@ function SectionHeading({ children, divider = false, icon = false }: { children:
       {icon && <MapPin size={11} strokeWidth={2.6} style={{ color: '#B6871F' }} />}
       <span
         style={{
-          fontFamily: OUTFIT, fontSize: 9.5, fontWeight: 900, letterSpacing: '0.1em',
-          color: INK_SOFT, textTransform: 'uppercase',
+          fontFamily: OUTFIT, fontSize: 11, fontWeight: 700,
+          color: INK_SOFT,
         }}
       >
         {children}

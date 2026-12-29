@@ -126,7 +126,7 @@ function ChatConversationList({
         {visible.map((row, i) => (
           <div key={row.key}>
             {i === firstSilent && (
-              <p className="px-3 pt-3 pb-1" style={{ fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 700, letterSpacing: '0.08em', textTransform: 'uppercase', color: NEU.inkSoft }}>
+              <p className="px-3 pt-3 pb-1" style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700, color: NEU.inkSoft }}>
                 {t('chat_section_start')}
               </p>
             )}

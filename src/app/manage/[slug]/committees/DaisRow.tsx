@@ -220,7 +220,7 @@ export function DaisRow({ members, size, showNames, onAdd, onRemoveChair, onRese
   // than be cut to a few useless characters; the full name is on the button's
   // title/aria and in the popover header. The "+" needs no name slot, so it
   // gets a narrower one.
-  const slot = showNames ? Math.max(size + 14, 48) : size;
+  const slot = showNames ? size + 30 : size;
   const addSlot = showNames ? size + 6 : size;
 
   const actionStyle: React.CSSProperties = {
@@ -232,7 +232,7 @@ export function DaisRow({ members, size, showNames, onAdd, onRemoveChair, onRese
 
   return (
     <>
-      <div className={`flex flex-wrap items-start ${showNames ? 'gap-x-1 gap-y-2' : 'gap-1.5'}`}>
+      <div className={`flex flex-wrap items-start justify-center ${showNames ? 'gap-x-1 gap-y-2' : 'gap-1.5'}`}>
         {shown.map(m => {
           const who = m.title ? `${m.name} (${m.title})` : m.name;
           const label = m.kind === 'invite'
@@ -259,8 +259,8 @@ export function DaisRow({ members, size, showNames, onAdd, onRemoveChair, onRese
               {showNames && (
                 <span
                   style={{
-                    marginTop: 4, fontFamily: OUTFIT, fontSize: 10.5, fontWeight: 700,
-                    lineHeight: '12px', minHeight: m.title ? 12 : 24, width: '100%', textAlign: 'center',
+                    marginTop: 4, fontFamily: OUTFIT, fontSize: 12, fontWeight: 600,
+                    lineHeight: '14px', minHeight: m.title ? 14 : 28, width: '100%', textAlign: 'center',
                     color: m.kind === 'invite' ? '#7A5A10' : '#4A3F33',
                     // Never cut a name (CLAUDE.md §8): it wraps inside its
                     // slot, breaking mid-word when it must. A long name makes
@@ -272,7 +272,7 @@ export function DaisRow({ members, size, showNames, onAdd, onRemoveChair, onRese
                 </span>
               )}
               {showNames && m.title && (
-                <span style={{ fontFamily: OUTFIT, fontSize: 9, fontWeight: 600, lineHeight: '12px', minHeight: 12, width: '100%', textAlign: 'center', color: '#6B5F52', overflowWrap: 'anywhere' }}>
+                <span style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 500, lineHeight: '13px', minHeight: 13, width: '100%', textAlign: 'center', color: '#6B5F52', overflowWrap: 'anywhere' }}>
                   {m.title}
                 </span>
               )}
@@ -304,7 +304,7 @@ export function DaisRow({ members, size, showNames, onAdd, onRemoveChair, onRese
               +{hiddenCount}
             </span>
             {showNames && (
-              <span style={{ marginTop: 4, fontFamily: OUTFIT, fontSize: 10.5, fontWeight: 700, lineHeight: '12px', minHeight: 24, width: '100%', textAlign: 'center', color: '#4A3F33' }}>
+              <span style={{ marginTop: 4, fontFamily: OUTFIT, fontSize: 12, fontWeight: 600, lineHeight: '14px', minHeight: 28, width: '100%', textAlign: 'center', color: '#4A3F33' }}>
                 more
               </span>
             )}
@@ -340,8 +340,8 @@ export function DaisRow({ members, size, showNames, onAdd, onRemoveChair, onRese
           {showNames && (
             <span
               style={{
-                marginTop: 4, fontFamily: OUTFIT, fontSize: 10, fontWeight: 800,
-                lineHeight: '12px', minHeight: 24,
+                marginTop: 4, fontFamily: OUTFIT, fontSize: 12, fontWeight: 600,
+                lineHeight: '14px', minHeight: 28,
                 width: '100%', textAlign: 'center', color: '#6B5F52',
               }}
             >

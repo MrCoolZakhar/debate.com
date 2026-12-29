@@ -112,7 +112,7 @@ function ChatAttachmentView({ a, isMe, t, timeSlot, onOpen }: {
       {a.kind === 'gif' && (
         <span aria-hidden style={{
           position: 'absolute', insetInlineStart: 8, top: 8, padding: '1px 6px', borderRadius: 6,
-          background: 'rgba(5,8,20,0.55)', color: '#fff', fontFamily: OUTFIT, fontSize: 10.5, fontWeight: 800, letterSpacing: '0.04em',
+          background: 'rgba(5,8,20,0.55)', color: '#fff', fontFamily: OUTFIT, fontSize: 10.5, fontWeight: 800,
         }}>GIF</span>
       )}
     </div>

@@ -247,8 +247,8 @@ export default function SubmissionToast({ conferenceName, message, linkLabel, li
       <div className="flex items-start justify-between gap-3">
         <p
           style={{
-            fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.14em',
-            textTransform: 'uppercase', color: GLASS.inkFaint, margin: 0,
+            fontFamily: OUTFIT, fontWeight: 700, fontSize: 11.5,
+            color: GLASS.inkFaint, margin: 0,
           }}
         >
           Message from {conferenceName}

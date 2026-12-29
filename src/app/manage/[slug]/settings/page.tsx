@@ -3791,7 +3791,6 @@ export default function SettingsPage() {
                   className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-bold"
                   style={{
                     fontFamily: "var(--font-brand), sans-serif",
-                    letterSpacing: '0.06em',
                     color: '#1B3828',
                     border: '1.5px solid #DDD4C0',
                     backgroundColor: '#FFFDF9',
@@ -5077,7 +5076,7 @@ export default function SettingsPage() {
         const close = () => setMemberSheetId(null);
 
         const groupHeading = (text: string) => (
-          <p className="font-bold text-[12px] mb-2" style={{ color: NEU.inkSoft, fontFamily: OUTFIT, letterSpacing: '0.14em' }}>
+          <p className="font-bold text-[12px] mb-2" style={{ color: NEU.inkSoft, fontFamily: OUTFIT }}>
             {text}
           </p>
         );

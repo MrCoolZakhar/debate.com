@@ -168,7 +168,7 @@ export default function IntentStep({ value, onToggle }: {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img className="gv-int-laptop" src="/sessions/hero-laptop-2026-12.webp" alt="" draggable={false} decoding="async" />
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img className="gv-int-phone" src="/sessions/hero-phone.webp" alt="" draggable={false} decoding="async" />
+                  <img className="gv-int-phone" src="/sessions/hero-phone-2026-12.webp" alt="" draggable={false} decoding="async" />
                 </span>
               )}
               {o.key === 'marketing' && (

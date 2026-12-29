@@ -332,10 +332,10 @@ export default function ActivityNotices({
     >
       <p
         className="flex items-center gap-1.5 px-4 pb-1.5 font-bold"
-        style={{ color: '#8A6614', fontSize: 10, letterSpacing: '0.08em' }}
+        style={{ color: '#8A6614', fontSize: 12 }}
       >
         <span aria-hidden className="inline-block rounded-full" style={{ width: 7, height: 7, backgroundColor: '#B6871F', boxShadow: '0 0 0 3px rgba(182,135,31,0.18)' }} />
-        NEEDS YOUR ATTENTION
+        Needs your attention
         <span className="ms-auto" style={{ color: '#8A6614', fontVariantNumeric: 'tabular-nums' }}>{items.length}</span>
       </p>
       <ul className="m-0 list-none p-0">

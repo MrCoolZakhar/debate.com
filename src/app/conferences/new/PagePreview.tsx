@@ -111,7 +111,7 @@ export default function PagePreview(p: PagePreviewProps) {
               <LogoDisc src={p.logoUrl || null} alt="" size={150} fallbackText={discLetters(p.acronym)} style={{ boxShadow: 'none' }} />
             </span>
             <span style={{ minWidth: 0, paddingBottom: 6 }}>
-              <span style={{ display: 'block', fontSize: 13, fontWeight: 800, letterSpacing: '0.16em', color: 'rgba(255,255,255,0.78)', marginBottom: 6 }}>
+              <span style={{ display: 'block', fontSize: 13, fontWeight: 700, color: 'rgba(255,255,255,0.78)', marginBottom: 6 }}>
                 {p.acronym.trim().toUpperCase()}{p.year ? ` ${p.year}` : ''}
               </span>
               <span style={{ display: 'block', fontSize: 52, fontWeight: 800, letterSpacing: '-0.025em', lineHeight: 1.04, color: '#FFFFFF' }}>
@@ -185,15 +185,15 @@ export default function PagePreview(p: PagePreviewProps) {
               return (
                 <div key={c.key} style={{ position: 'relative', flex: '0 0 230px', background: NEU.surface, borderRadius: 22, boxShadow: NEU.outSm, padding: '46px 18px 18px', textAlign: 'center' }}>
                   <span style={{ position: 'absolute', top: -34, left: '50%', transform: 'translateX(-50%)', display: 'flex' }}>{p.renderEmblem(c, 68)}</span>
-                  {c.abbreviation && <p style={{ margin: 0, fontSize: 11.5, fontWeight: 800, letterSpacing: '0.14em', color: '#B08A2E' }}>{c.abbreviation.toUpperCase()}</p>}
+                  {c.abbreviation && <p style={{ margin: 0, fontSize: 11.5, fontWeight: 700, color: '#B08A2E' }}>{c.abbreviation.toUpperCase()}</p>}
                   <p style={{ margin: '4px 0 0', fontSize: 16, fontWeight: 800, lineHeight: 1.25 }}>{c.name}</p>
                   <p style={{ margin: '6px 0 0', fontSize: 12.5, color: NEU.inkSoft }}>{seats} {seats === 1 ? 'place' : 'places'}</p>
                   <div style={{ height: 1, background: 'rgba(27,56,40,0.10)', margin: '14px 0 12px' }} />
                   <ol style={{ margin: 0, paddingLeft: 18, textAlign: 'left', fontSize: 12.5, lineHeight: 1.5, color: NEU.ink, minHeight: 38 }}>
                     {(c.topics ?? []).filter((t) => t.trim()).slice(0, 2).map((t, i) => <li key={i}>{t}</li>)}
                   </ol>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 14, fontSize: 9.5, fontWeight: 700, letterSpacing: '0.1em', color: NEU.muted }}>
-                    <span>0/{seats} FILLED</span><span>0%</span>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 14, fontSize: 11, fontWeight: 700, color: NEU.muted }}>
+                    <span>0/{seats} filled</span><span>0%</span>
                   </div>
                   <div style={{ height: 5, borderRadius: 999, background: 'rgba(27,56,40,0.10)', marginTop: 5 }} />
                   <div style={{ marginTop: 14, padding: '9px 0', borderRadius: 12, border: '1.5px solid rgba(27,56,40,0.35)', fontSize: 13, fontWeight: 700 }}>View members</div>

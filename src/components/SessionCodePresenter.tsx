@@ -180,7 +180,7 @@ export default function SessionCodePresenter({
         <X size={26} strokeWidth={2.2} aria-hidden />
       </button>
 
-      <p className="uppercase text-center" style={{ fontFamily: OUTFIT, fontWeight: 700, letterSpacing: '0.18em', fontSize: 'clamp(14px, 1.6vw, 22px)', color: '#EED98A' }}>
+      <p className="text-center" style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 'clamp(14px, 1.6vw, 22px)', color: '#EED98A' }}>
         {t('code_present_eyebrow')}
       </p>
 

@@ -207,7 +207,7 @@ function SetupReminderModal({
 
           <p
             className="text-center"
-            style={{ margin: '0 0 6px', fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase', color: NEU.deepGold }}
+            style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 700, color: NEU.deepGold }}
           >
             Your checkmark
           </p>

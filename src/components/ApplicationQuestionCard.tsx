@@ -86,105 +86,34 @@ function answered(v: CustomAnswerValue | undefined): boolean {
   return v.trim() !== '';
 }
 
-// ── The gold numeral that becomes a forest tick ────────────────────────────
-// Reuses the GoldCheck motion vocabulary from wizard.tsx so a finished
-// question reads with the same language as a selected option card. Scanning
-// the column of discs is how the applicant sees what is left.
-function QuestionNumeral({ n, done }: { n: number; done: boolean }) {
+/** Required or Optional in plain words; a tick once it is answered (Peter, 29 Dec 2026). */
+function AnswerMark({ required, done }: { required: boolean; done: boolean }) {
+  if (done) return <Check size={20} strokeWidth={3} aria-hidden style={{ color: 'var(--gv-main)', flexShrink: 0 }} />;
   return (
-    <span
-      aria-hidden
-      className="relative inline-flex items-center justify-center flex-shrink-0"
-      style={{
-        width: 26, height: 26, borderRadius: 999,
-        // Owner, 31 Oct 2026 ("colours here don't make sense"): the number sits on the
-        // conference's main colour in its on-main ink; a finished question turns to the accent.
-        background: done ? 'var(--gv-accent)' : 'var(--gv-main)',
-        boxShadow: done ? '0 2px 7px color-mix(in srgb, var(--gv-accent) 33%, transparent)' : '0 2px 7px color-mix(in srgb, var(--gv-main) 27%, transparent)',
-        transition: `background 320ms ${EASE}, box-shadow 320ms ${EASE}`,
-      }}
-    >
-      <span
-        style={{
-          position: 'absolute', fontFamily: OUTFIT, fontWeight: 900, fontSize: 12,
-          color: 'var(--gv-on-main)', fontVariantNumeric: 'tabular-nums',
-          opacity: done ? 0 : 1,
-          transform: done ? 'scale(0.25)' : 'scale(1)',
-          filter: done ? 'blur(4px)' : 'blur(0px)',
-          transition: `opacity 260ms ${EASE}, transform 260ms ${EASE}, filter 260ms ${EASE}`,
-        }}
-      >
-        {n}
-      </span>
-      <span
-        className="absolute inline-flex"
-        style={{
-          opacity: done ? 1 : 0,
-          transform: done ? 'scale(1)' : 'scale(0.25)',
-          filter: done ? 'blur(0px)' : 'blur(4px)',
-          transition: `opacity 260ms ${EASE}, transform 260ms ${EASE}, filter 260ms ${EASE}`,
-        }}
-      >
-        <Check size={14} strokeWidth={3.2} style={{ color: 'var(--gv-on-accent)' }} />
-      </span>
+    <span style={{ fontFamily: OUTFIT, fontWeight: 600, fontSize: 14.5, whiteSpace: 'nowrap', flexShrink: 0, color: required ? DANGER : '#65563F' }}>
+      {required ? 'Required' : 'Optional'}
     </span>
   );
 }
 
-function StatusPill({ required }: { required: boolean }) {
-  return (
-    <span
-      style={{
-        fontFamily: OUTFIT, fontWeight: 800, fontSize: 9.5, letterSpacing: '0.11em',
-        padding: '3px 8px', borderRadius: 999, whiteSpace: 'nowrap', flexShrink: 0,
-        color: required ? DANGER : HELP_INK,
-        backgroundColor: required ? 'rgba(139,32,32,0.09)' : 'rgba(27,56,40,0.07)',
-      }}
-    >
-      {required ? 'REQUIRED' : 'OPTIONAL'}
-    </span>
-  );
-}
-
-// ── The pressed-in well every input sits in ────────────────────────────────
+// ── The white field every input sits in ────────────────────────────────
 function wellStyle(focused: boolean, error: boolean): React.CSSProperties {
   return {
     width: '100%',
-    backgroundColor: error ? 'rgba(139,32,32,0.035)' : NEU.base,
-    borderRadius: 14,
+    backgroundColor: error ? '#FDF6F5' : '#FFFFFF',
+    borderRadius: 16,
     borderWidth: 1.5,
     borderStyle: 'solid',
     borderColor: error ? DANGER : focused ? BOUNDARY_FOCUS : BOUNDARY,
-    boxShadow: focused ? `${NEU.in}, 0 0 0 3px rgba(27,56,40,0.13)` : NEU.in,
+    boxShadow: focused ? '0 0 0 3px color-mix(in srgb, var(--gv-main) 14%, transparent)' : 'none',
     transition: `border-color 200ms ${EASE}, box-shadow 220ms ${EASE}, background-color 220ms ${EASE}`,
   };
 }
 
 const bareInput: React.CSSProperties = {
   width: '100%', background: 'transparent', border: 'none', outline: 'none',
-  fontFamily: OUTFIT, fontSize: 16, color: NEU.ink,
+  fontFamily: OUTFIT, fontSize: 17, color: NEU.ink,
 };
-
-// ── Empty-essay watermark. Inline SVG, no asset, fades on first keystroke. ──
-function QuillMark({ visible }: { visible: boolean }) {
-  return (
-    <svg
-      aria-hidden
-      viewBox="0 0 64 64"
-      style={{
-        position: 'absolute', right: 18, bottom: 14, width: 74, height: 74,
-        color: NEU.forest, opacity: visible ? 0.055 : 0, pointerEvents: 'none',
-        transition: `opacity 320ms ${EASE}`,
-      }}
-    >
-      <g fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
-        <path d="M10 54c0-16 8-30 20-38 6-4 14-6 22-6 0 10-2 18-6 24-8 12-22 20-36 20Z" />
-        <path d="M10 54c8-8 18-16 30-22" />
-        <path d="M6 58h30" />
-      </g>
-    </svg>
-  );
-}
 
 // ── Essay field ────────────────────────────────────────────────────────────
 function EssayField({
@@ -226,7 +155,6 @@ function EssayField({
   return (
     <div>
       <div className="relative" style={wellStyle(focused, hasError)}>
-        <QuillMark visible={words === 0} />
         <textarea
           ref={ref}
           id={`q-${q.id}`}
@@ -256,7 +184,7 @@ function EssayField({
             aria-hidden
             style={{
               position: 'absolute', left: 2, right: 2, bottom: 2, height: 26, borderRadius: '0 0 12px 12px',
-              background: `linear-gradient(to top, ${NEU.base}, rgba(237,231,216,0))`,
+              background: 'linear-gradient(to top, #FFFFFF, rgba(255,255,255,0))',
               pointerEvents: 'none',
             }}
           />
@@ -264,13 +192,13 @@ function EssayField({
       </div>
       <div className="flex items-center justify-end gap-1.5" style={{ marginTop: 7, minHeight: 16 }}>
         {target && (
-          <span style={{ fontFamily: OUTFIT, fontSize: 12, color: HELP_INK, marginRight: 'auto' }}>
+          <span style={{ fontFamily: OUTFIT, fontSize: 14.5, color: HELP_INK, marginRight: 'auto' }}>
             aim for {target.min === target.max ? target.max : `${target.min}–${target.max}`} words
           </span>
         )}
         <span
           style={{
-            fontFamily: OUTFIT, fontSize: 12, fontWeight: 600, fontVariantNumeric: 'tabular-nums',
+            fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 600, fontVariantNumeric: 'tabular-nums',
             color: onTarget && words > 0 ? NEU.green : HELP_INK,
             transition: `color 260ms ${EASE}`,
           }}
@@ -314,7 +242,7 @@ function ShortField({
         onChange={(e) => onChange(e.target.value)}
         onFocus={() => setFocused(true)}
         onBlur={() => setFocused(false)}
-        style={{ ...bareInput, height: 50, padding: '0 18px' }}
+        style={{ ...bareInput, height: 54, padding: '0 18px' }}
       />
     </div>
   );
@@ -352,7 +280,7 @@ function NumberField({
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           style={{
-            ...bareInput, height: 50, padding: '0 18px',
+            ...bareInput, height: 54, padding: '0 18px',
             textAlign: isCount ? 'center' : 'left', fontVariantNumeric: 'tabular-nums', fontWeight: 600,
           }}
         />
@@ -373,11 +301,10 @@ function StepButton({ icon, label, onClick }: { icon: React.ReactNode; label: st
       onMouseLeave={() => setHover(false)}
       className="flex items-center justify-center flex-shrink-0 focus:outline-none"
       style={{
-        width: 48, height: 48, borderRadius: 999, border: 'none',
-        backgroundColor: NEU.surface, color: NEU.forest, cursor: 'pointer',
-        boxShadow: hover ? NEU.outSmHover : NEU.outSm,
-        transform: hover ? 'translateY(-1px)' : 'translateY(0)',
-        transition: `box-shadow 200ms ${EASE}, transform 200ms ${EASE}`,
+        width: 54, height: 54, borderRadius: 15, border: 'none',
+        backgroundColor: hover ? '#FAF8F3' : '#FFFFFF', color: NEU.forest, cursor: 'pointer',
+        boxShadow: 'inset 0 0 0 1px rgba(28,20,16,0.18), 0 1px 1px rgba(28,20,16,0.06)',
+        transition: `background-color 150ms ${EASE}`,
       }}
     >
       {icon}
@@ -405,8 +332,8 @@ function OptionRows({
     <fieldset style={{ border: 'none', padding: 0, margin: 0 }} aria-describedby={describedBy}>
       <legend className="sr-only">{q.label}</legend>
       {multiple && selected.length > 0 && (
-        <p style={{ fontFamily: OUTFIT, fontSize: 10.5, fontWeight: 800, letterSpacing: '0.11em', color: NEU.deepGold, marginBottom: 8, fontVariantNumeric: 'tabular-nums' }}>
-          {selected.length} SELECTED
+        <p style={{ fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 700, color: NEU.inkSoft, marginBottom: 8, fontVariantNumeric: 'tabular-nums' }}>
+          {selected.length} selected
         </p>
       )}
       <div
@@ -432,14 +359,11 @@ function OptionRows({
               onPointerUp={() => setPress(null)}
               className="relative flex items-center gap-3 text-left focus-visible:outline-none"
               style={{
-                minHeight: 52, padding: '10px 44px 10px 14px', borderRadius: 14,
-                backgroundColor: on ? NEU.surface : NEU.base,
-                borderWidth: on ? 2 : 1.5,
-                borderStyle: 'solid',
-                borderColor: on ? NEU.forest : hasError ? DANGER : BOUNDARY,
-                boxShadow: on ? NEU.out : hov ? NEU.outSm : 'none',
-                transform: prs ? 'scale(0.98)' : hov && !on ? 'translateY(-1px)' : 'translateY(0)',
-                transition: `box-shadow 240ms ${EASE}, transform 180ms ${EASE}, border-color 240ms ${EASE}, background-color 240ms ${EASE}`,
+                minHeight: 58, padding: '10px 16px', borderRadius: 16, border: 'none',
+                backgroundColor: on ? 'color-mix(in srgb, var(--gv-accent) 14%, #FFFFFF)' : hov ? '#FAF8F3' : '#FFFFFF',
+                boxShadow: on ? 'inset 0 0 0 2.5px var(--gv-accent)' : `inset 0 0 0 1.5px ${hasError ? DANGER : 'rgba(28,20,16,0.18)'}`,
+                transform: prs ? 'scale(0.98)' : 'none',
+                transition: `box-shadow 240ms ${EASE}, transform 180ms ${EASE}, background-color 240ms ${EASE}`,
                 cursor: 'pointer', fontFamily: OUTFIT,
               }}
             >
@@ -453,9 +377,9 @@ function OptionRows({
                   transition: `background-color 200ms ${EASE}, border-color 200ms ${EASE}`,
                 }}
               >
-                <Check size={12} strokeWidth={3.4} style={{ color: NEU.gold, opacity: on ? 1 : 0, transition: `opacity 200ms ${EASE}` }} />
+                <Check size={12} strokeWidth={3.4} style={{ color: 'var(--gv-on-main)', opacity: on ? 1 : 0, transition: `opacity 200ms ${EASE}` }} />
               </span>
-              <span style={{ fontSize: 15, fontWeight: on ? 700 : 500, color: on ? NEU.forest : NEU.ink, lineHeight: 1.35 }}>
+              <span style={{ fontSize: 17, fontWeight: 700, color: NEU.ink, lineHeight: 1.3 }}>
                 {opt}
               </span>
             </button>
@@ -529,11 +453,11 @@ function PortalSelect({
         onClick={() => setOpen(v => !v)}
         className="flex items-center justify-between text-left focus:outline-none"
         style={{
-          ...wellStyle(open, hasError), height: 52, padding: '0 16px 0 18px',
-          fontFamily: OUTFIT, fontSize: 16, color: value ? NEU.ink : HELP_INK, cursor: 'pointer',
+          ...wellStyle(open, hasError), height: 56, padding: '0 16px 0 18px',
+          fontFamily: OUTFIT, fontSize: 17, color: value ? NEU.ink : HELP_INK, cursor: 'pointer',
         }}
       >
-        <span className="truncate">{value || q.placeholder || 'Choose an option'}</span>
+        <span className="min-w-0 leading-[1.25] [overflow-wrap:anywhere]">{value || q.placeholder || 'Choose an option'}</span>
         <ChevronDown
           size={18}
           strokeWidth={2.4}
@@ -583,15 +507,13 @@ function PortalSelect({
 
 // ── The card ───────────────────────────────────────────────────────────────
 export default function ApplicationQuestionCard({
-  question: q, index, value, onChange, hasError, solo = false, compact = false, upload, onUploadingChange,
+  question: q, value, onChange, hasError, solo = false, compact = false, upload, onUploadingChange,
 }: {
   /** Where a file_upload answer goes (the conference, and the user when signed in). */
   upload?: UploadContext;
   /** A file_upload card says when its upload starts and ends. */
   onUploadingChange?: (busy: boolean) => void;
   question: CustomQuestion;
-  /** 1-based position within the current page. */
-  index: number;
   value: CustomAnswerValue | undefined;
   onChange: (v: CustomAnswerValue) => void;
   hasError: boolean;
@@ -628,9 +550,9 @@ export default function ApplicationQuestionCard({
   const toggle = (opt: string) => onChange(arr.includes(opt) ? arr.filter(o => o !== opt) : [...arr, opt]);
 
   const labelStyle: React.CSSProperties = {
-    fontFamily: OUTFIT, fontWeight: 700,
-    fontSize: solo ? 18 : compact ? 16 : 17,
-    lineHeight: 1.35, color: NEU.ink,
+    fontFamily: OUTFIT, fontWeight: 800, letterSpacing: '-0.02em',
+    fontSize: solo ? 22 : compact ? 18 : 20,
+    lineHeight: 1.25, color: NEU.ink, overflowWrap: 'anywhere',
   };
 
   return (
@@ -642,17 +564,17 @@ export default function ApplicationQuestionCard({
       style={{
         backgroundColor: NEU.surface,
         borderRadius: 20,
-        padding: solo ? '24px 24px 20px' : compact ? '18px 18px 16px' : '20px 20px 17px',
-        boxShadow: within ? NEU.outHover : NEU.out,
-        transform: within ? 'translateY(-1px)' : 'translateY(0)',
-        transition: `box-shadow 260ms ${EASE}, transform 220ms ${EASE}`,
+        padding: compact ? '20px 20px 18px' : 'clamp(20px, 3.4vw, 28px) clamp(18px, 3.6vw, 32px)',
+        boxShadow: within
+          ? '0 1px 2px rgba(60,44,20,0.12), 0 20px 38px -14px rgba(60,44,20,0.38)'
+          : '0 1px 2px rgba(60,44,20,0.10), 0 14px 30px -14px rgba(60,44,20,0.30)',
+        transition: `box-shadow 260ms ${EASE}`,
         outline: 'none',
       }}
     >
       {/* Label row. Help and error are conditional and carry their own
           margins, so a bare label + well never leaves a reserved gap. */}
       <div className="flex items-start gap-3" style={{ marginBottom: q.help ? 8 : 13 }}>
-        <span style={{ marginTop: 2 }}><QuestionNumeral n={index} done={done} /></span>
         {hasBoundControl ? (
           <label id={labelId} htmlFor={`q-${q.id}`} className="flex-1 whitespace-pre-wrap" style={labelStyle}>
             {q.label}
@@ -662,21 +584,21 @@ export default function ApplicationQuestionCard({
             {q.label}
           </span>
         )}
-        <span style={{ marginTop: 3 }}><StatusPill required={q.required} /></span>
+        <span style={{ marginTop: 3 }}><AnswerMark required={q.required} done={done} /></span>
       </div>
 
       {q.help && (
         <p
           id={helpId}
           className="whitespace-pre-wrap"
-          style={{ fontFamily: OUTFIT, fontSize: 13, lineHeight: 1.55, color: HELP_INK, margin: '0 0 13px 38px' }}
+          style={{ fontFamily: OUTFIT, fontSize: 16, lineHeight: 1.5, color: HELP_INK, margin: '0 0 14px' }}
         >
           {q.help}
         </p>
       )}
 
       {/* The conference's document for this question (prompt 19), above the answer. */}
-      {q.doc && <div style={{ marginLeft: 38 }}><QuestionDocLink doc={q.doc} /></div>}
+      {q.doc && <QuestionDocLink doc={q.doc} />}
 
       {q.type === 'paragraph' && (
         <EssayField q={q} value={str} onChange={onChange} hasError={hasError} describedBy={describedBy} />
@@ -724,7 +646,7 @@ export default function ApplicationQuestionCard({
       )}
 
       {hasError && (
-        <p id={errId} className="flex items-center gap-1.5" style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 600, color: DANGER, marginTop: 9 }}>
+        <p id={errId} className="flex items-center gap-1.5" style={{ fontFamily: OUTFIT, fontSize: 15, fontWeight: 600, color: DANGER, marginTop: 10 }}>
           <AlertCircle size={14} strokeWidth={2.6} style={{ flexShrink: 0 }} />
           {errorMessage(q)}
         </p>

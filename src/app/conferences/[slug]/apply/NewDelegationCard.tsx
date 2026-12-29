@@ -19,6 +19,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { loadGeoCountryGuess } from '@/components/GeoCountryGuess';
 import { ImagePlus, Loader2, MapPin, Users, X } from 'lucide-react';
+import { CARD_SHADOW } from './ApplyShell';
 import { NEU, OUTFIT } from '@/components/neu';
 import { CountryField } from '@/components/CountryField';
 import { CircleFlag } from '@/components/CircleFlag';
@@ -118,15 +119,11 @@ export function NewDelegationCard({
   return (
     <section
       aria-label="Your new delegation"
-      className="mt-4 rounded-2xl"
-      style={{
-        padding: 14,
-        backgroundColor: 'color-mix(in srgb, var(--gv-main) 4%, var(--gv-surface))',
-        border: '1px solid color-mix(in srgb, var(--gv-main) 16%, transparent)',
-      }}
+      className="mt-4 rounded-[20px] p-5 sm:p-6"
+      style={{ backgroundColor: 'var(--gv-surface)', boxShadow: CARD_SHADOW }}
     >
-      <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.16em', color: NEU.inkSoft, marginBottom: 10 }}>
-        NEW DELEGATION
+      <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 16, color: NEU.ink, marginBottom: 12 }}>
+        New delegation
       </p>
       <div className="grid gap-3.5 sm:gap-5" style={{ gridTemplateColumns: vertical ? 'minmax(0, 1fr)' : 'clamp(88px, 26vw, 132px) minmax(0, 1fr)' }}>
         {/* ── Picture ───────────────────────────────────────────────────── */}
@@ -163,15 +160,15 @@ export function NewDelegationCard({
               </span>
             )}
           </button>
-          <p className="text-center" style={{ fontFamily: OUTFIT, fontWeight: 600, fontSize: 11.5, lineHeight: 1.3, color: NEU.inkSoft }}>
+          <p className="text-center" style={{ fontFamily: OUTFIT, fontWeight: 600, fontSize: 14, lineHeight: 1.3, color: NEU.inkSoft }}>
             {details.logoUrl ? 'Tap to change' : 'Logo (optional)'}
           </p>
           {details.logoUrl && !uploading && (
             <button
               type="button"
               onClick={() => onChange({ ...details, logoUrl: null })}
-              className={`self-center inline-flex items-center gap-1 rounded-full ${FOCUS}`}
-              style={{ minHeight: 32, padding: '0 10px', border: 'none', background: 'none', cursor: 'pointer', fontFamily: OUTFIT, fontWeight: 700, fontSize: 11.5, color: NEU.inkSoft }}
+              className={`self-center inline-flex items-center gap-1 rounded-[10px] ${FOCUS}`}
+              style={{ minHeight: 32, padding: '0 10px', border: 'none', background: 'none', cursor: 'pointer', fontFamily: OUTFIT, fontWeight: 700, fontSize: 14, color: NEU.inkSoft }}
             >
               <X size={12} strokeWidth={2.6} /> Remove
             </button>
@@ -189,12 +186,12 @@ export function NewDelegationCard({
         <div className="min-w-0">
           <p
             className="min-w-0"
-            style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 18, lineHeight: 1.25, color: NEU.ink, overflowWrap: 'anywhere', textAlign: vertical ? 'center' : undefined }}
+            style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 21, lineHeight: 1.25, color: NEU.ink, overflowWrap: 'anywhere', textAlign: vertical ? 'center' : undefined }}
           >
             {name.trim()}
           </p>
           {(details.city.trim() || country) && (
-            <p className={`mt-1 flex items-start gap-1.5 min-w-0${vertical ? ' justify-center' : ''}`} style={{ fontFamily: OUTFIT, fontWeight: 600, fontSize: 12.5, lineHeight: 1.3, color: NEU.inkSoft }}>
+            <p className={`mt-1 flex items-start gap-1.5 min-w-0${vertical ? ' justify-center' : ''}`} style={{ fontFamily: OUTFIT, fontWeight: 500, fontSize: 15, lineHeight: 1.3, color: NEU.inkSoft }}>
               {country ? <CircleFlag code={country.code} size={16} decorative /> : <MapPin size={14} strokeWidth={2.4} style={{ flexShrink: 0 }} />}
               <span className="min-w-0 [overflow-wrap:anywhere]">
                 {[details.city.trim(), country?.name].filter(Boolean).join(', ')}
@@ -202,7 +199,7 @@ export function NewDelegationCard({
             </p>
           )}
 
-          <label htmlFor={cityId} className="block mt-3 mb-1" style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 12.5, color: 'var(--gv-on-surface)' }}>
+          <label htmlFor={cityId} className="block mt-3 mb-1" style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 15, color: 'var(--gv-on-surface)' }}>
             City
           </label>
           <input
@@ -219,10 +216,10 @@ export function NewDelegationCard({
             style={{ ...inputSkin, border: problems.city ? `1.5px solid ${DANGER}` : '1px solid var(--gv-border)' }}
           />
           {problems.city && (
-            <p id={cityErrId} className="mt-1" style={{ fontFamily: OUTFIT, fontWeight: 600, fontSize: 12, color: DANGER }}>{problems.city}</p>
+            <p id={cityErrId} className="mt-1" style={{ fontFamily: OUTFIT, fontWeight: 600, fontSize: 14, color: DANGER }}>{problems.city}</p>
           )}
 
-          <label htmlFor={countryId} className="block mt-3 mb-1" style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 12.5, color: 'var(--gv-on-surface)' }}>
+          <label htmlFor={countryId} className="block mt-3 mb-1" style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 15, color: 'var(--gv-on-surface)' }}>
             Country
           </label>
           <CountryField
@@ -237,12 +234,12 @@ export function NewDelegationCard({
             inputStyle={{ ...inputSkin, border: problems.country ? `1.5px solid ${DANGER}` : '1px solid var(--gv-border)' }}
           />
           {problems.country && (
-            <p id={countryErrId} className="mt-1" style={{ fontFamily: OUTFIT, fontWeight: 600, fontSize: 12, color: DANGER }}>{problems.country}</p>
+            <p id={countryErrId} className="mt-1" style={{ fontFamily: OUTFIT, fontWeight: 600, fontSize: 14, color: DANGER }}>{problems.country}</p>
           )}
         </div>
       </div>
       {logoError && (
-        <p role="alert" className="mt-2" style={{ fontFamily: OUTFIT, fontWeight: 600, fontSize: 12, color: DANGER }}>{logoError}</p>
+        <p role="alert" className="mt-2" style={{ fontFamily: OUTFIT, fontWeight: 600, fontSize: 14, color: DANGER }}>{logoError}</p>
       )}
 
       {cropFile && (
@@ -261,13 +258,8 @@ export function DelegationPlaceholder({ name }: { name: string }) {
   return (
     <section
       aria-label="Your delegation"
-      className="rounded-2xl flex flex-col items-center justify-center text-center"
-      style={{
-        padding: 22,
-        minHeight: 320,
-        backgroundColor: 'color-mix(in srgb, var(--gv-main) 4%, var(--gv-surface))',
-        border: '1px solid color-mix(in srgb, var(--gv-main) 16%, transparent)',
-      }}
+      className="flex flex-col items-center justify-center rounded-[20px] text-center"
+      style={{ padding: 22, minHeight: 320, backgroundColor: 'var(--gv-surface)', boxShadow: CARD_SHADOW }}
     >
       <span
         aria-hidden
@@ -285,7 +277,7 @@ export function DelegationPlaceholder({ name }: { name: string }) {
       <p className="mt-4" style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 19, lineHeight: 1.25, color: NEU.ink, overflowWrap: 'anywhere' }}>
         {chosen || 'Your delegation'}
       </p>
-      <p className="mt-1.5" style={{ fontFamily: OUTFIT, fontWeight: 500, fontSize: 14, lineHeight: 1.45, color: NEU.inkSoft, maxWidth: 260 }}>
+      <p className="mt-1.5" style={{ fontFamily: OUTFIT, fontWeight: 500, fontSize: 16, lineHeight: 1.45, color: NEU.inkSoft, maxWidth: 260 }}>
         {chosen ? 'You will apply with this delegation' : 'Type its name above to find it or start a new one'}
       </p>
     </section>

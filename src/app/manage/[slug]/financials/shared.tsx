@@ -193,17 +193,17 @@ export function paymentMethod(
 ): { label: string; title: string } | null {
   if (r.payment_status === 'paid') {
     if (money !== undefined) {
-      if (money && money.received > 0) return { label: 'STRIPE', title: 'Paid online through Gavelling' };
-      if (money && money.offline > 0) return { label: 'OFFLINE', title: 'Recorded as paid outside Gavelling (marked paid or proof approved)' };
-      if (r.society_id && !r.self_paid) return { label: 'DELEGATION', title: 'Covered by a spot the delegation paid for, no payment of its own' };
-      return { label: 'NO PAYMENT', title: 'Registered with no money received: a free role, or marked paid with no payment recorded' };
+      if (money && money.received > 0) return { label: 'Stripe', title: 'Paid online through Gavelling' };
+      if (money && money.offline > 0) return { label: 'Offline', title: 'Recorded as paid outside Gavelling (marked paid or proof approved)' };
+      if (r.society_id && !r.self_paid) return { label: 'Delegation', title: 'Covered by a spot the delegation paid for, no payment of its own' };
+      return { label: 'No payment', title: 'Registered with no money received: a free role, or marked paid with no payment recorded' };
     }
-    if (r.stripe_payment_intent_id) return { label: 'STRIPE', title: 'Paid online via Stripe checkout' };
-    if (r.society_id && !r.self_paid) return { label: 'DELEGATION', title: 'Covered by a spot the delegation paid for' };
-    return { label: 'MANUAL', title: 'Marked paid manually on the Applications page' };
+    if (r.stripe_payment_intent_id) return { label: 'Stripe', title: 'Paid online via Stripe checkout' };
+    if (r.society_id && !r.self_paid) return { label: 'Delegation', title: 'Covered by a spot the delegation paid for' };
+    return { label: 'Manual', title: 'Marked paid manually on the Applications page' };
   }
   if (r.payment_status === 'waived' && r.fee_waiver_source) {
-    return { label: r.fee_waiver_source.toUpperCase(), title: 'Fee waived by this entitlement' };
+    return { label: r.fee_waiver_source.charAt(0).toUpperCase() + r.fee_waiver_source.slice(1).toLowerCase(), title: 'Fee waived by this entitlement' };
   }
   return null;
 }
@@ -234,8 +234,8 @@ export const inputStyle: React.CSSProperties = {
 };
 
 export const fieldLabelStyle: React.CSSProperties = {
-  fontFamily: OUTFIT, fontSize: 12, fontWeight: 800, letterSpacing: '0.12em',
-  color: NEU.muted, textTransform: 'uppercase', display: 'block', marginBottom: 6,
+  fontFamily: OUTFIT, fontSize: 13, fontWeight: 700,
+  color: NEU.muted, display: 'block', marginBottom: 6,
 };
 
 export const MAX_PAYMENT_NOTE_LENGTH = 500;

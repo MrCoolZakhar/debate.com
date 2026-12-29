@@ -348,7 +348,7 @@ export function IdentityStep(p: IdentityStepProps) {
             placeholder="e.g. TEIMUN, or Model NATO Germany"
             aria-invalid={!!p.acronymError}
             aria-describedby="wiz-conf-acronym-note"
-            style={{ ...inputStyle, letterSpacing: '0.06em', fontVariantNumeric: 'tabular-nums' }}
+            style={{ ...inputStyle, letterSpacing: '0.04em', fontVariantNumeric: 'tabular-nums' }}
             onFocus={focus}
             onBlur={blur}
           />

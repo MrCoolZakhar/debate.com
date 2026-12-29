@@ -184,7 +184,7 @@ export default function GiftVoucher({
               alt="Gavelling"
               style={{ height: Math.round(30 * s), width: 'auto', filter: lightInk ? 'brightness(0) invert(1)' : 'none' }}
             />
-            <span style={{ fontSize: small, fontWeight: 800, letterSpacing: '0.16em', opacity: 0.85 }}>GIFT VOUCHER</span>
+            <span style={{ fontSize: small, fontWeight: 800, opacity: 0.85 }}>Gift voucher</span>
           </div>
           <div style={{ marginTop: Math.round(10 * s), minHeight: 0 }}>
             {/* An empty title reads "A gift for you", as the gift email does (prompt 52). */}
@@ -200,7 +200,7 @@ export default function GiftVoucher({
             >
               {big}
             </span>
-            <span style={{ marginTop: Math.round(6 * s), fontSize: small, fontWeight: 800, letterSpacing: '0.14em', opacity: 0.9 }}>{unit}</span>
+            <span style={{ marginTop: Math.round(6 * s), fontSize: small, fontWeight: 800, opacity: 0.9 }}>{unit}</span>
           </div>
           <div style={{ borderTop: `1.5px dashed ${lightInk ? 'rgba(255,248,238,0.5)' : 'rgba(28,20,16,0.35)'}`, paddingTop: Math.round(9 * s), minHeight: Math.round(30 * s) }}>
             {foot ? <TwoLines text={foot} style={{ fontSize: Math.max(12, Math.round(13 * s)), lineHeight: 1.3, opacity: 0.92 }} /> : null}
@@ -218,7 +218,7 @@ export default function GiftVoucher({
           }}
         >
           <Shine light s={s} />
-          <span style={{ fontSize: small, fontWeight: 800, letterSpacing: '0.16em', color: '#5A5046' }}>YOUR CODE</span>
+          <span style={{ fontSize: small, fontWeight: 800, color: '#5A5046' }}>Your code</span>
           <span
             style={{
               fontSize: Math.max(22, Math.round(34 * s)), fontWeight: 900, letterSpacing: '0.06em',

@@ -1698,7 +1698,7 @@ function SessionEndedContent({ committee, hoursRemaining, canRestart, onRestart,
             code={committee.code}
             label={t('chair_ended_awards_cta')}
             className="inline-flex items-center px-5 py-2.5 rounded-xl text-sm font-black transition-colors focus:outline-none gv-lift-dark"
-            style={{ backgroundColor: '#1B3828', color: '#EED98A', fontFamily: "var(--font-brand), sans-serif", letterSpacing: '0.04em' }}
+            style={{ backgroundColor: '#1B3828', color: '#EED98A', fontFamily: "var(--font-brand), sans-serif" }}
           />
         </div>
       )}
@@ -5859,7 +5859,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
             code={committee.code}
             label={t('chair_ended_awards_cta')}
             className="text-[11px] font-bold px-2.5 py-1 rounded-lg shrink-0 gv-lift transition-colors"
-            style={{ backgroundColor: 'rgba(182,135,31,0.12)', color: '#8B5A20', border: '1px solid rgba(182,135,31,0.35)', fontFamily: "var(--font-brand), sans-serif", letterSpacing: '0.03em' }}
+            style={{ backgroundColor: 'rgba(182,135,31,0.12)', color: '#8B5A20', border: '1px solid rgba(182,135,31,0.35)', fontFamily: "var(--font-brand), sans-serif" }}
           />
         )}
         <TopBarIconButton tutorial="tab-settings" onClick={() => setShowSettings(true)} label={t('chair_hdr_settings')}>
@@ -6013,7 +6013,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
                         onClick={handleTakeOverResume}
                         disabled={resumeBusy}
                         className="mt-5 px-6 py-3 rounded-xl font-black text-sm transition-colors focus:outline-none disabled:opacity-60 gv-lift-dark"
-                        style={{ backgroundColor: '#8B5A20', color: '#EDE7D8', fontFamily: "var(--font-brand), sans-serif", letterSpacing: '0.04em' }}>
+                        style={{ backgroundColor: '#8B5A20', color: '#EDE7D8', fontFamily: "var(--font-brand), sans-serif" }}>
                         {resumeBusy ? '…' : t('session_resume_takeover')}
                       </button>
                     )}
@@ -6022,7 +6022,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
                   <button
                     onClick={handleResumeClick}
                     disabled={resumeBusy}
-                    className="px-12 py-5 text-white text-xl font-black rounded-2xl transition-colors focus:outline-none disabled:opacity-70 disabled:cursor-wait gv-lift-dark" style={{ backgroundColor: '#1B3828', fontFamily: "var(--font-brand), sans-serif", letterSpacing: '0.05em' }}
+                    className="px-12 py-5 text-white text-xl font-black rounded-2xl transition-colors focus:outline-none disabled:opacity-70 disabled:cursor-wait gv-lift-dark" style={{ backgroundColor: '#1B3828', fontFamily: "var(--font-brand), sans-serif" }}
                     onMouseEnter={(e) => { if (!resumeBusy) (e.currentTarget as HTMLElement).style.backgroundColor = '#2A5A3C'; }}
                     onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = '#1B3828'; }}>
                     {t('session_resume_btn')}

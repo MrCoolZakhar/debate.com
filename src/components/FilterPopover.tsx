@@ -66,7 +66,7 @@ export function FilterHeading({ icon, children }: { icon: LucideGlyph; children:
   return (
     <span className="inline-flex items-center gap-1.5">
       <Icon size={13} strokeWidth={2.6} style={{ color: NEU.deepGold }} />
-      <span style={{ fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 900, letterSpacing: '0.09em', color: NEU.ink, textTransform: 'uppercase' }}>
+      <span style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: NEU.ink }}>
         {children}
       </span>
     </span>
@@ -90,9 +90,9 @@ export function FilterGroup({
       <div className="flex items-center justify-between mb-2">
         <FilterHeading icon={icon}>{title}</FilterHeading>
         <div className="flex items-center gap-2">
-          <button onClick={onAll} className="focus:outline-none" style={{ fontFamily: OUTFIT, fontSize: 9.5, fontWeight: 800, letterSpacing: '0.06em', color: NEU.forest, background: 'none', border: 'none', cursor: 'pointer' }}>ALL</button>
+          <button onClick={onAll} className="focus:outline-none" style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: NEU.forest, background: 'none', border: 'none', cursor: 'pointer' }}>All</button>
           <span style={{ color: NEU.muted, opacity: 0.5 }}>·</span>
-          <button onClick={onNone} className="focus:outline-none" style={{ fontFamily: OUTFIT, fontSize: 9.5, fontWeight: 800, letterSpacing: '0.06em', color: NEU.muted, background: 'none', border: 'none', cursor: 'pointer' }}>NONE</button>
+          <button onClick={onNone} className="focus:outline-none" style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: NEU.muted, background: 'none', border: 'none', cursor: 'pointer' }}>None</button>
         </div>
       </div>
       <div className="flex flex-wrap gap-1.5">
@@ -216,7 +216,7 @@ export function FilterPopoverShell({
         style={{
           padding: '9px 16px',
           borderRadius: 999,
-          fontFamily: OUTFIT, fontSize: 12, fontWeight: 800, letterSpacing: '0.03em',
+          fontFamily: OUTFIT, fontSize: 12, fontWeight: 700,
           color: open ? '#FFFFFF' : NEU.ink,
           background: open ? `linear-gradient(135deg, ${NEU_GRADIENTS.forest[0]}, ${NEU_GRADIENTS.forest[1]})` : NEU.surface,
           boxShadow: open ? `0 4px 10px color-mix(in srgb, ${NEU_GRADIENTS.forest[0]} 27%, transparent), ${NEU.outSm}` : NEU.outSm,
@@ -225,7 +225,7 @@ export function FilterPopoverShell({
         }}
       >
         <SlidersHorizontal size={14} strokeWidth={2.5} />
-        FILTERS
+        Filters
         {activeCount > 0 && (
           <span
             className="inline-flex items-center justify-center"
@@ -265,9 +265,9 @@ export function FilterPopoverShell({
                 <button
                   onClick={onClearAll}
                   className="focus:outline-none"
-                  style={{ fontFamily: OUTFIT, fontSize: 10, fontWeight: 800, letterSpacing: '0.06em', color: '#8B2020', background: 'none', border: 'none', cursor: 'pointer' }}
+                  style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: '#8B2020', background: 'none', border: 'none', cursor: 'pointer' }}
                 >
-                  CLEAR ALL
+                  Clear all
                 </button>
               )}
             </div>

@@ -175,7 +175,7 @@ function StatusLine({ status, t, compact = false }: { status: Status; t: T; comp
 
 function Label({ children }: { children: ReactNode }) {
   return (
-    <p style={{ fontSize: 11, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: LR.inkSoft }}>
+    <p style={{ fontSize: 13, fontWeight: 700, color: LR.inkSoft }}>
       {children}
     </p>
   );
@@ -203,7 +203,7 @@ function CopyCode({ code, t }: { code: string; t: T }) {
         <p
           dir="ltr"
           className="truncate"
-          style={{ fontFamily: LR.font, fontWeight: 800, color: LR.ink, fontSize: 34, letterSpacing: '0.14em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}
+          style={{ fontFamily: LR.font, fontWeight: 800, color: LR.ink, fontSize: 34, letterSpacing: '0.04em', lineHeight: 1.1, fontVariantNumeric: 'tabular-nums' }}
         >
           {code}
         </p>
@@ -328,7 +328,7 @@ export default function LiveRoomsDialog({ items, displayName, avatarUrl, showAva
           <div className="flex items-center gap-3.5" style={{ paddingInlineEnd: 40 }}>
             {showAvatar && <PersonFace url={avatarUrl} name={displayName} size={52} style={{ boxShadow: `0 0 0 2.5px ${LR.surface}, 0 0 0 4.5px ${LR.gold}, 0 6px 16px rgba(27,56,40,0.22)` }} />}
             <div className="min-w-0">
-              <p style={{ fontSize: 11.5, fontWeight: 700, letterSpacing: '0.12em', textTransform: 'uppercase', color: LR.deepGold }}>
+              <p style={{ fontSize: 13, fontWeight: 700, color: LR.deepGold }}>
                 {eyebrow}
               </p>
               <h2 id="srp-title" style={{ fontSize: 22, fontWeight: 800, color: LR.ink, lineHeight: 1.2, textWrap: 'balance' }}>

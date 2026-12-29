@@ -432,7 +432,7 @@ function RaiseMotionForm({ committee, typeMeta, onRaised, editingMotion, belowQu
   return (
     <div className="flex flex-col h-full">
       <div className="flex-1 px-7 pt-0 pb-4 space-y-4 overflow-y-auto">
-        <h2 className="text-3xl font-black tracking-wide" style={{ color: '#1B3828' }}>{editingMotion ? t('motions_edit_heading') : t('motions_raise_heading')}</h2>
+        <h2 className="text-3xl font-bold" style={{ color: '#1B3828' }}>{editingMotion ? t('motions_edit_heading') : t('motions_raise_heading')}</h2>
 
         {/* Type tabs, always shown */}
         <div className="flex gap-1.5 flex-wrap items-stretch">
@@ -682,7 +682,7 @@ function RaiseMotionForm({ committee, typeMeta, onRaised, editingMotion, belowQu
           {/* Raising is open to a Commenter too (owner, 3 Dec 2026); editing is reachable only
               from the Moderator's edit buttons, so a Commenter never arrives here with one. */}
           <button onClick={submit} disabled={!canSubmit() || belowQuorum || raiseBlocked}
-            className="w-full bg-[#1B3828] hover:bg-[#2A5A3C] disabled:bg-[#DDD4C0] disabled:text-[#9A8A78] text-white py-5 rounded-2xl text-base font-black transition-colors focus:outline-none gv-lift" style={{ letterSpacing: '0.05em' }}>
+            className="w-full bg-[#1B3828] hover:bg-[#2A5A3C] disabled:bg-[#DDD4C0] disabled:text-[#9A8A78] text-white py-5 rounded-2xl text-base font-bold transition-colors focus:outline-none gv-lift">
             {editingMotion ? t('motions_edit_btn') : t('motions_raise_btn')}
           </button>
         </div>
@@ -793,7 +793,7 @@ function VotingView({ committee, typeMeta, onAccepted, onAllDone, onRemove, onBa
           // Moderator and Commenter alike can raise from an empty floor.
           <button type="button" onClick={onBack}
             className="mt-4 mx-auto block w-full max-w-sm bg-[#2A5A3C] hover:bg-[#3D7A52] text-white py-3 rounded-2xl font-black text-sm transition-colors focus:outline-none gv-lift"
-            style={{ letterSpacing: '0.05em' }}>
+           >
             {t('motions_raise_motion_btn')}
           </button>
         )}
@@ -885,12 +885,12 @@ function VotingView({ committee, typeMeta, onAccepted, onAllDone, onRemove, onBa
             <button onClick={() => { if (!acceptBlocked) onAccepted(m); }}
               disabled={acceptBlocked}
               title={acceptBlocked ? t('motions_saving') : undefined}
-              className={`gv-lift flex-1 bg-[#2A5A3C] hover:bg-[#3D7A52] text-white py-3 rounded-xl font-bold text-[15px] transition-colors focus:outline-none ${acceptBlocked ? 'opacity-40 cursor-not-allowed' : ''}`} style={{ fontFamily: "var(--font-brand), sans-serif", letterSpacing: '0.05em' }}>
+              className={`gv-lift flex-1 bg-[#2A5A3C] hover:bg-[#3D7A52] text-white py-3 rounded-xl font-bold text-[15px] transition-colors focus:outline-none ${acceptBlocked ? 'opacity-40 cursor-not-allowed' : ''}`} style={{ fontFamily: "var(--font-brand), sans-serif" }}>
               {isCustom ? clearFromFloorLabel(language) : t('motions_accept_btn')}
             </button>
             <button onClick={() => { if (!acceptBlocked) onRemove(m.id); }}
               disabled={acceptBlocked}
-              className={`gv-lift flex-1 bg-[#DDD4C0] hover:bg-red-950/40 hover:text-[#8B2020] text-[#3F332A] border border-[#DDD4C0] hover:border-[#8B2020]/40 py-3 rounded-xl font-bold text-[15px] transition-colors focus:outline-none ${acceptBlocked ? 'opacity-40 cursor-not-allowed' : ''}`} style={{ fontFamily: "var(--font-brand), sans-serif", letterSpacing: '0.05em' }}>
+              className={`gv-lift flex-1 bg-[#DDD4C0] hover:bg-red-950/40 hover:text-[#8B2020] text-[#3F332A] border border-[#DDD4C0] hover:border-[#8B2020]/40 py-3 rounded-xl font-bold text-[15px] transition-colors focus:outline-none ${acceptBlocked ? 'opacity-40 cursor-not-allowed' : ''}`} style={{ fontFamily: "var(--font-brand), sans-serif" }}>
               {t('motions_reject_btn')}
             </button>
             <button onClick={(e) => { e.stopPropagation(); if (!acceptBlocked) onEdit(m.id); }}
@@ -905,11 +905,11 @@ function VotingView({ committee, typeMeta, onAccepted, onAllDone, onRemove, onBa
           // A Commenter sees the dais's decision buttons, disabled; a press explains the gavel.
           <div className="flex gap-2 mt-auto">
             <button type="button" aria-disabled onClick={onCommenterAttempt} title={t('commenter_only_hint')}
-              className="flex-1 bg-[#2A5A3C] text-white py-3 rounded-xl font-bold text-[15px] opacity-40 cursor-not-allowed focus:outline-none" style={{ fontFamily: "var(--font-brand), sans-serif", letterSpacing: '0.05em' }}>
+              className="flex-1 bg-[#2A5A3C] text-white py-3 rounded-xl font-bold text-[15px] opacity-40 cursor-not-allowed focus:outline-none" style={{ fontFamily: "var(--font-brand), sans-serif" }}>
               {isCustom ? clearFromFloorLabel(language) : t('motions_accept_btn')}
             </button>
             <button type="button" aria-disabled onClick={onCommenterAttempt} title={t('commenter_only_hint')}
-              className="flex-1 bg-[#DDD4C0] text-[#6A5A4A] border border-[#DDD4C0] py-3 rounded-xl font-bold text-[15px] opacity-40 cursor-not-allowed focus:outline-none" style={{ fontFamily: "var(--font-brand), sans-serif", letterSpacing: '0.05em' }}>
+              className="flex-1 bg-[#DDD4C0] text-[#6A5A4A] border border-[#DDD4C0] py-3 rounded-xl font-bold text-[15px] opacity-40 cursor-not-allowed focus:outline-none" style={{ fontFamily: "var(--font-brand), sans-serif" }}>
               {t('motions_reject_btn')}
             </button>
           </div>
@@ -996,7 +996,6 @@ function VotingView({ committee, typeMeta, onAccepted, onAllDone, onRemove, onBa
                 onClick={onBack}
                 disabled={floorFull}
                 className="w-full bg-[#2A5A3C] hover:bg-[#3D7A52] disabled:bg-[#DDD4C0] disabled:text-[#9A8A78] disabled:cursor-not-allowed text-white py-3 rounded-2xl font-black text-sm transition-colors shrink-0 focus:outline-none gv-lift"
-                style={{ letterSpacing: '0.05em' }}
               >
                 {t('motions_raise_motion_btn')}
               </button>
@@ -1401,7 +1400,7 @@ export default function MotionsModal({ committee, onClose, onCommitteeUpdate, be
             {specialVoteMotion.proposedBy ? <> · {specialVoteMotion.proposedBy === CHAIR_KEY ? chairDisplayName(language) : <SeatName name={getCountryDisplayName(specialVoteMotion.proposedBy, language)} max={30} style={{ verticalAlign: 'top' }} />}</> : null}
           </p>
         </div>
-        <h1 className={`text-4xl font-black tracking-wide ${isSuspend ? 'mb-4' : 'mb-14'}`} style={{ color: '#1B3828', fontFamily: "var(--font-brand), sans-serif" }}>{t('motions_does_pass')}</h1>
+        <h1 className={`text-4xl font-bold ${isSuspend ? 'mb-4' : 'mb-14'}`} style={{ color: '#1B3828', fontFamily: "var(--font-brand), sans-serif" }}>{t('motions_does_pass')}</h1>
         {/* How long a suspended room is kept (src/lib/roomRetention.ts), said BEFORE the
             chair suspends: a standalone room with no resume is deleted after that. */}
         {isSuspend && (() => {
@@ -1502,7 +1501,7 @@ export default function MotionsModal({ committee, onClose, onCommitteeUpdate, be
               setSpecialVoteMotion(null);
               onClose();
             }}
-            className="px-16 py-8 rounded-3xl text-white text-2xl font-black transition-colors focus:outline-none gv-lift disabled:opacity-40 disabled:cursor-not-allowed" style={{ backgroundColor: '#1B3828', fontFamily: "var(--font-brand), sans-serif", letterSpacing: '0.05em' }}
+            className="px-16 py-8 rounded-3xl text-white text-2xl font-bold transition-colors focus:outline-none gv-lift disabled:opacity-40 disabled:cursor-not-allowed" style={{ backgroundColor: '#1B3828', fontFamily: "var(--font-brand), sans-serif" }}
             onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = '#2A5A3C'; }}
             onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = '#1B3828'; }}>
             {specialDeleting && (
@@ -1520,7 +1519,7 @@ export default function MotionsModal({ committee, onClose, onCommitteeUpdate, be
               setSpecialVoteMotion(null);
               onClose();
             }}
-            className="px-16 py-8 rounded-3xl text-white text-2xl font-black transition-colors focus:outline-none gv-lift disabled:opacity-40 disabled:cursor-not-allowed" style={{ backgroundColor: '#8B2020', fontFamily: "var(--font-brand), sans-serif", letterSpacing: '0.05em' }}
+            className="px-16 py-8 rounded-3xl text-white text-2xl font-bold transition-colors focus:outline-none gv-lift disabled:opacity-40 disabled:cursor-not-allowed" style={{ backgroundColor: '#8B2020', fontFamily: "var(--font-brand), sans-serif" }}
             onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = '#7A1C1C'; }}
             onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = '#8B2020'; }}>
             {t('motions_no')}

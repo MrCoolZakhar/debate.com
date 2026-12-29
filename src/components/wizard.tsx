@@ -306,10 +306,8 @@ function StepRail({
                 flex: active ? 1.6 : 1,
                 minWidth: 0,
                 fontFamily: OUTFIT,
-                fontWeight: 800,
-                fontSize: 10.5,
-                letterSpacing: '0.13em',
-                textTransform: 'uppercase',
+                fontWeight: 700,
+                fontSize: 12,
                 // NEU.muted is a 2.71:1 wash — future steps are decorative
                 // here, but anything the applicant must READ uses inkSoft.
                 color: active ? NEU.forest : done ? NEU.inkSoft : 'color-mix(in srgb, var(--gv-main) 34%, transparent)',
@@ -324,8 +322,8 @@ function StepRail({
       <p
         className="sm:hidden"
         style={{
-          marginTop: 8, fontFamily: OUTFIT, fontWeight: 800, fontSize: 11,
-          letterSpacing: '0.12em', textTransform: 'uppercase', color: NEU.forest,
+          marginTop: 8, fontFamily: OUTFIT, fontWeight: 700, fontSize: 12.5,
+          color: NEU.forest,
           textAlign: 'center', fontVariantNumeric: 'tabular-nums',
         }}
       >
@@ -707,9 +705,8 @@ export function CardSelect({
         <p
           style={{
             fontFamily: OUTFIT,
-            fontSize: 11,
-            fontWeight: 800,
-            letterSpacing: '0.1em',
+            fontSize: 12.5,
+            fontWeight: 700,
             color: NEU.deepGold,
             marginBottom: 10,
             fontVariantNumeric: 'tabular-nums',

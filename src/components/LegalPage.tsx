@@ -49,8 +49,8 @@ export function LegalShell({
       >
         <div className="relative z-10 w-full max-w-4xl mx-auto px-6 md:px-8 pb-10 pt-14">
           <p
-            className="uppercase mb-3"
-            style={{ fontFamily: 'ui-monospace, monospace', fontSize: 11, letterSpacing: '0.2em', color: 'rgba(238,217,138,0.75)' }}
+            className="mb-3"
+            style={{ fontFamily: 'var(--font-brand), sans-serif', fontSize: 13, fontWeight: 700, color: 'rgba(238,217,138,0.75)' }}
           >
             Legal
           </p>
@@ -166,8 +166,8 @@ export function Disclosure({
         <span className="flex-1 min-w-0">
           {eyebrow && (
             <span
-              className="block uppercase mb-1"
-              style={{ fontFamily: 'ui-monospace, monospace', fontSize: 9.5, letterSpacing: '0.16em', color: '#B6871F', fontWeight: 700 }}
+              className="block mb-1"
+              style={{ fontFamily: 'var(--font-brand), sans-serif', fontSize: 12, color: '#B6871F', fontWeight: 700 }}
             >
               {eyebrow}
             </span>

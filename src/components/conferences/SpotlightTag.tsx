@@ -28,7 +28,7 @@ export function SpotlightTag({ size = 'md', style, label = 'Spotlight' }: {
       title="A Gavelling Spotlight, booked by the conference"
       className="inline-flex items-center gap-1"
       style={{
-        fontFamily: FONT, fontWeight: 800, fontSize: sm ? 9.5 : 10.5, letterSpacing: '0.1em', textTransform: 'uppercase',
+        fontFamily: FONT, fontWeight: 700, fontSize: sm ? 11 : 12,
         color: '#4A3410', background: 'linear-gradient(145deg, #F3E3A1 0%, #EED98A 55%, #D9B44A 100%)',
         padding: sm ? '3px 8px' : '4px 10px', borderRadius: 9999,
         boxShadow: '0 2px 8px rgba(182,135,31,0.4), 0 0 0 1px rgba(255,255,255,0.5) inset',

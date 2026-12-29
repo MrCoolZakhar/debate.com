@@ -155,7 +155,7 @@ export default function ProceedingsSetup({ doc, committee, onStart, onSkip, onBa
               className="shrink-0 w-9 h-9 rounded-full flex items-center justify-center transition-[background-color,color,transform] duration-150 active:scale-[0.96] text-[#5C4E40] hover:bg-[#1B3828]/[0.07] hover:text-[#1B3828] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]">
               <ArrowLeft size={19} strokeWidth={2.3} aria-hidden className="rtl:rotate-180" />
             </button>
-            <p className="text-[12px] font-semibold uppercase" style={{ color: INK_SOFT, letterSpacing: '0.18em', fontFamily: OUTFIT }}>
+            <p className="text-[13px] font-semibold " style={{ color: INK_SOFT, fontFamily: OUTFIT }}>
               {t('documents_setup_eyebrow')}
             </p>
           </div>
@@ -199,7 +199,7 @@ export default function ProceedingsSetup({ doc, committee, onStart, onSkip, onBa
           <div className="mt-auto pt-8">
             <div className="rounded-2xl px-5 py-4" style={{ backgroundColor: '#FBF7EE', boxShadow: '0 0 0 1px rgba(27,56,40,0.10), 0 6px 18px rgba(27,56,40,0.07)' }}>
               <div className="flex items-baseline justify-between gap-3">
-                <span className="text-[12px] font-semibold uppercase" style={{ color: INK_SOFT, letterSpacing: '0.16em' }}>{t('documents_setup_total')}</span>
+                <span className="text-[13px] font-semibold " style={{ color: INK_SOFT }}>{t('documents_setup_total')}</span>
                 <span className="tabular-nums" style={{ color: INK }}>
                   <span className="text-[26px] font-semibold" style={{ fontFamily: OUTFIT }}>{total}</span>
                   <span className="ms-1 text-[13px]" style={{ color: INK_SOFT }}>{t('documents_setup_minutes_short')}</span>

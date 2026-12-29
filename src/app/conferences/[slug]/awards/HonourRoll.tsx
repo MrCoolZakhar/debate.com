@@ -90,8 +90,8 @@ export default function HonourRoll({ conference, committees, awards }: {
         <div className="flex items-center gap-4 mb-8">
           <LogoDisc src={conference.logo_url} alt={name} size={64} fallbackText={(conference.acronym || conference.full_name).slice(0, 3)} />
           <div className="min-w-0">
-            <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: '9px', letterSpacing: '0.16em', color: 'var(--gv-accent)', margin: 0 }}>
-              HONOUR ROLL
+            <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: '12px', color: 'var(--gv-accent)', margin: 0 }}>
+              Honour roll
             </p>
             <h1 className="font-black leading-tight flex items-center gap-2 min-w-0" style={{ fontFamily: OUTFIT, fontSize: 26, color: '#1C1410', margin: '4px 0 0 0' }}>
               <span className="min-w-0 [overflow-wrap:anywhere]">{conference.full_name}</span>
@@ -134,7 +134,7 @@ export default function HonourRoll({ conference, committees, awards }: {
           <div className="flex flex-col gap-6">
             {delegationAwards.length > 0 && (
               <Card>
-                <SectionLabel>DELEGATION AWARDS</SectionLabel>
+                <SectionLabel>Delegation awards</SectionLabel>
                 <ul className="m-0 p-0" style={{ listStyle: 'none' }}>
                   {delegationAwards.map(r => (
                     <li key={r.id} className="flex items-center gap-3 flex-wrap py-2.5" style={{ borderTop: '1px solid rgba(221,212,192,0.55)' }}>
@@ -150,7 +150,7 @@ export default function HonourRoll({ conference, committees, awards }: {
 
             {committeeBlocks.map(({ committee, rows }) => (
               <Card key={committee.id}>
-                <SectionLabel>{(committee.abbreviation || committee.name).toUpperCase()}</SectionLabel>
+                <SectionLabel>{committee.abbreviation || committee.name}</SectionLabel>
                 {committee.abbreviation && committee.abbreviation !== committee.name && (
                   <p style={{ fontFamily: OUTFIT, fontSize: 12, color: '#9A8A78', margin: '-8px 0 12px 0' }}>{committee.name}</p>
                 )}
@@ -162,7 +162,7 @@ export default function HonourRoll({ conference, committees, awards }: {
 
             {orphans.length > 0 && (
               <Card>
-                <SectionLabel>OTHER HONOURS</SectionLabel>
+                <SectionLabel>Other honours</SectionLabel>
                 <ul className="m-0 p-0" style={{ listStyle: 'none' }}>
                   {orphans.map(r => <HonourRow key={r.id} row={r} />)}
                 </ul>
@@ -196,7 +196,7 @@ function Card({ children }: { children: React.ReactNode }) {
 
 function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: '9px', letterSpacing: '0.14em', color: 'var(--gv-accent)', margin: '0 0 12px 0' }}>
+    <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: '12px', color: 'var(--gv-accent)', margin: '0 0 12px 0' }}>
       {children}
     </p>
   );
@@ -209,8 +209,8 @@ function HonourRow({ row }: { row: ConferenceAwardRow }) {
     <li className="flex items-center gap-3 py-2.5" style={{ borderTop: '1px solid rgba(221,212,192,0.55)' }}>
       <AwardArtwork name={row.award_label} size={30} />
       <div className="min-w-0 flex-1">
-        <p style={{ fontFamily: OUTFIT, fontSize: 10.5, fontWeight: 700, letterSpacing: '0.08em', color: '#6B5F52', margin: 0 }}>
-          {row.award_label.toUpperCase()}
+        <p style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: '#6B5F52', margin: 0 }}>
+          {row.award_label}
         </p>
         <div className="flex items-center gap-2 mt-0.5 flex-wrap">
           {row.country_code && <FlagImg code={row.country_code} size={18} className="rounded-[3px]" />}

@@ -31,9 +31,8 @@ function SpecRow({ label, tag, note }: { label: string; tag: string; note?: Reac
           {label}
         </span>
         <span
-          className="uppercase"
           style={{
-            fontFamily: 'ui-monospace, monospace', fontSize: 10, letterSpacing: '0.14em',
+            fontFamily: 'var(--font-brand), sans-serif', fontSize: 12,
             color: '#B6871F', fontWeight: 700,
           }}
         >

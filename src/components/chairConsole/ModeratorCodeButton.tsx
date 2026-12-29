@@ -187,7 +187,7 @@ export default function ModeratorCodeButton({
           background: '#FFFFFF', color: '#1C1410',
           border: '1px solid rgba(27,56,40,.12)',
           boxShadow: '0 1px 2px rgba(27,56,40,.06), 0 6px 14px rgba(27,56,40,.08)',
-          fontSize: 14, fontWeight: 900, letterSpacing: '.1em',
+          fontSize: 14, fontWeight: 900, letterSpacing: '.04em',
           fontVariantNumeric: 'tabular-nums', cursor: 'pointer',
         }}
       >

@@ -1,20 +1,18 @@
 'use client';
 
-// Plan and Credits: Your Plan (prompt 16, 2 Dec 2026; id "plan", where the old
-// /account/manage/subscription now lands). While Free: "Your plan is Free", what
-// Free gives, and the green Unlimited panel (an owner exception to the
-// no-forest-card rule, for this panel only: Christian, 2 Dec 2026). While
-// Unlimited: everything the old subscription page did, unchanged in behaviour
-// (useMySubscription, useUnlimitedDetail, the billing portal, the cancel sheet,
-// the "We hate to see you go" pop-up, resume, the renew-once path), drawn as
-// three small tiles and the benefits. Cancel and resume RE-READ the status.
+// Plan and Credits: the plan (id "plan", where the old /account/manage/subscription lands). While Free: the
+// Unlimited card, its price big beside the gold infinity (Peter, 29 Dec 2026). While Unlimited: when it renews
+// or ends, billing, the billing portal, the cancel sheet, the "We hate to see you go" pop-up, resume and the
+// renew-once path. Cancel and resume RE-READ the status.
 //
-// Unlimited for life (gift 20, prompt 114): while unlimited_lifetime_offer() is live the green panel offers
-// Lifetime (first, selected) and Monthly, and a monthly or yearly member gets one line and "Get it for life"
-// under the tiles. A lifetime member's Billing tile reads "Lifetime, paid once".
+// Unlimited for life (gift 20, prompt 114): while unlimited_lifetime_offer() is live the card offers
+// Lifetime (first, selected) and Monthly, and a monthly or yearly member gets one line and "Get it for life".
+// A lifetime member's Billing reads "Lifetime, paid once".
 
 import { useState } from 'react';
-import { Check, Infinity as InfinityIcon } from 'lucide-react';
+import { Check } from 'lucide-react';
+import CrispButton from '@/components/CrispButton';
+import { GavelIcon } from '@/components/GavelIcon';
 import { LIFETIME_PLAN, useMySubscription } from '@/lib/mySubscription';
 import { openUnlimitedPopup } from '@/lib/purchasePopup';
 import { openBillingPortal, checkoutErrorText } from '@/lib/purchaseCheckout';
@@ -25,142 +23,57 @@ import { useRunningSale } from '@/lib/storeSale';
 import { useLifetimeOffer } from '@/lib/lifetimeOffer';
 import { useAuth } from '@/components/AuthProvider';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
-import { Emoji3D } from '@/components/neu';
 import CancelUnlimitedSheet from '@/components/purchase/CancelUnlimitedSheet';
 import CancelledPopup from '@/components/purchase/CancelledPopup';
-import { OUTFIT, T, W } from '../../accountUi';
-import { CardHead, RaisedCard, FOREST, FOREST_MID, INK, INK_SOFT, IVORY, RAISED } from '../../accountShell';
+import { OUTFIT } from '../../accountUi';
+import { RaisedCard, DEEP_GOLD, FOREST_MID, INK, INK_SOFT } from '../../accountShell';
 
 /** The sad Gavin for "We hate to see you go" (the one mascot file until Peter's drawing lands). */
 const SAD_GAVIN_SRC = '/Otter.Tutorial.Intro.webp';
 
 const BENEFITS = ['Every application, no credits', 'Every premium guide', 'Your applications first in line', 'Job alerts and premium roles'];
 
-const FREE_LIST: { title: string; line?: string }[] = [
-  { title: 'Apply to any conference', line: '1 credit per application, back if you are turned down' },
-  { title: 'Run a committee session', line: 'Free forever, no account needed' },
-  { title: 'Your MUN CV and Games' },
-  { title: 'The Job Board', line: 'Apply for chair and staff roles' },
-  { title: 'Free guides' },
-];
-
 const CSS = `
-.gv-plan{container-type:inline-size}
-.gv-plan-split{display:grid;grid-template-columns:1fr;gap:24px;margin-top:20px}
-@container (min-width:600px){.gv-plan-split{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:28px}}
-.gv-plan-tiles{display:grid;grid-template-columns:1fr;gap:10px;margin-top:20px}
-@container (min-width:460px){.gv-plan-tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
-.gv-unl{border-radius:20px;padding:24px;color:#FFFFFF;background:linear-gradient(160deg,#24503A 0%,#132A1C 100%);box-shadow:${RAISED}}
-.gv-unl-switch{display:inline-grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:999px;background:rgba(255,255,255,0.12);margin-top:20px}
-.gv-unl-switch button{min-height:40px;padding:0 16px;border-radius:999px;border:none;cursor:pointer;background:transparent;color:#FFFFFF;font-family:${OUTFIT};font-size:14px;font-weight:700;transition:background-color 150ms ease-out,color 150ms ease-out}
-.gv-unl-switch button[aria-checked="true"]{background:#FFFFFF;color:${FOREST}}
-.gv-unl-switch button:focus{outline:none}
-.gv-unl-switch button:focus-visible{outline:2px solid #EED98A;outline-offset:2px}
-.gv-unl-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 22px;border-radius:13px;border:none;cursor:pointer;background:#FFFFFF;color:${FOREST};font-family:${OUTFIT};font-size:${T.body + 1}px;font-weight:700;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,0.3);transition:filter 150ms ease-out,transform 150ms ease-out}
-.gv-unl-btn:hover{filter:brightness(0.96)}
-.gv-unl-btn:active{transform:scale(0.98)}
-.gv-unl-btn:focus{outline:none}
-.gv-unl-btn:focus-visible{outline:2px solid #EED98A;outline-offset:3px}
-.gv-plan-cancel{background:none;border:none;padding:0;cursor:pointer;font-family:${OUTFIT};font-size:${T.body}px;font-weight:800;color:#8B2020;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1.5px;min-height:44px}
-.gv-plan-cancel:focus{outline:none}
+.gv-plan-switch{display:inline-grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:#F0EADC}
+.gv-plan-switch button{min-height:38px;padding:0 14px;border-radius:10px;border:none;cursor:pointer;background:transparent;color:${INK_SOFT};font-family:${OUTFIT};font-size:14.5px;font-weight:700;transition:background-color 150ms ease-out,color 150ms ease-out}
+.gv-plan-switch button[aria-checked="true"]{background:#FFFFFF;color:${INK};box-shadow:0 1px 3px rgba(60,44,20,.26)}
+.gv-plan-switch button:focus,.gv-plan-cancel:focus{outline:none}
+.gv-plan-switch button:focus-visible{outline:2px solid #B6871F;outline-offset:2px}
+.gv-plan-main{display:flex;align-items:center;gap:20px;margin:16px 0 14px}
+.gv-plan-price{font-size:clamp(46px,15cqi,62px);font-weight:800;line-height:1;letter-spacing:-0.045em;font-variant-numeric:tabular-nums}
+.gv-plan-benefits{display:grid;grid-template-columns:1fr;gap:9px 16px;margin:0 0 20px;padding:0;list-style:none}
+@container gv-pc-card (min-width:440px){.gv-plan-benefits{grid-template-columns:1fr 1fr}}
+.gv-plan-facts{display:flex;flex-wrap:wrap;gap:12px 32px;margin:0 0 18px;font-family:${OUTFIT};color:${INK}}
+.gv-plan-facts dt{font-size:14px;color:${INK_SOFT}}
+.gv-plan-facts dd{margin:2px 0 0;font-size:17px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.gv-plan-cancel{background:none;border:none;padding:0;cursor:pointer;font-family:${OUTFIT};font-size:15px;font-weight:700;color:#8B2020;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1.5px;min-height:44px}
 .gv-plan-cancel:focus-visible{outline:2px solid #8B2020;outline-offset:2px;border-radius:4px}
-.gv-plan-bye{display:inline-flex;align-items:center;gap:10px;margin-top:14px;padding:6px 14px 6px 6px;border-radius:999px;background:${IVORY};box-shadow:inset 0 0 0 1px rgba(27,56,40,0.12);font-family:${OUTFIT};font-size:13px;font-weight:700;color:${INK}}
-.gv-plan-bye img{width:36px;height:36px;object-fit:contain;display:block}
-.gv-plan-resume{margin-top:16px;padding:18px 20px;border-radius:18px;background:${IVORY};box-shadow:inset 0 0 0 1px rgba(27,56,40,0.12)}
-@media (prefers-reduced-motion:reduce){.gv-unl-switch button,.gv-unl-btn{transition:none}}
+@media (prefers-reduced-motion:reduce){.gv-plan-switch button{transition:none}}
 `;
 
 function Line({ children }: { children: React.ReactNode }) {
-  return <p style={{ margin: '10px 0 0', fontFamily: OUTFIT, fontSize: T.body, lineHeight: 1.5, color: INK_SOFT, maxWidth: '52ch' }}>{children}</p>;
+  return <p style={{ margin: '0 0 14px', fontFamily: OUTFIT, fontSize: 16, lineHeight: 1.45, color: INK }}>{children}</p>;
 }
 
-function PlanWord({ word, mark }: { word: string; mark?: boolean }) {
+function Head({ title, children }: { title: string; children?: React.ReactNode }) {
   return (
-    <div className="flex items-center gap-3">
-      {mark && <Emoji3D name="Infinity" size={40} fallback={InfinityIcon} fallbackColor={FOREST} />}
-      <p style={{ margin: 0, fontFamily: OUTFIT, color: INK }}>
-        <span style={{ display: 'block', fontSize: T.body, color: INK_SOFT }}>Your plan is</span>
-        <span style={{ display: 'block', fontSize: 34, fontWeight: 800, lineHeight: 1.1, letterSpacing: '-0.02em' }}>{word}</span>
-      </p>
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2" style={{ minHeight: 46 }}>
+      <h2 id="gv-plan-title" className="gv-pc-h">{title}</h2>
+      {children}
     </div>
   );
 }
 
-function Tile({ label, value }: { label: string; value: string }) {
+function Benefits() {
   return (
-    <div className="rounded-[16px] px-4 py-3" style={{ background: IVORY, boxShadow: 'inset 0 0 0 1px rgba(27,56,40,0.10)' }}>
-      <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: T.caption, fontWeight: W.section, color: INK_SOFT }}>{label}</p>
-      <p style={{ margin: '4px 0 0', fontFamily: OUTFIT, fontSize: T.body + 1, fontWeight: 800, color: INK, overflowWrap: 'anywhere' }}>{value}</p>
-    </div>
-  );
-}
-
-function Benefits({ onGreen = false }: { onGreen?: boolean }) {
-  return (
-    <ul className="flex flex-col gap-2.5" style={{ margin: '18px 0 0', padding: 0, listStyle: 'none' }}>
+    <ul className="gv-plan-benefits">
       {BENEFITS.map((b) => (
-        <li key={b} className="flex items-center gap-2.5" style={{ fontFamily: OUTFIT, fontSize: T.body, fontWeight: 600, lineHeight: 1.4, color: onGreen ? '#FFFFFF' : INK }}>
-          <Check size={18} strokeWidth={1.6} aria-hidden style={{ color: onGreen ? '#FFFFFF' : FOREST_MID, flexShrink: 0 }} />
+        <li key={b} className="flex items-start gap-2" style={{ fontFamily: OUTFIT, fontSize: 15.5, fontWeight: 500, lineHeight: 1.35, color: INK }}>
+          <Check size={18} strokeWidth={2.4} aria-hidden style={{ color: FOREST_MID, flexShrink: 0, marginTop: 1 }} />
           {b}
         </li>
       ))}
     </ul>
-  );
-}
-
-/** The green Unlimited panel shown beside the Free plan. */
-function UnlimitedPanel() {
-  const [planPick, setPlan] = useState<'lifetime' | 'yearly' | 'monthly'>('yearly');
-  const prices = unlimitedPricing(null);
-  const sale = useRunningSale();
-  const offer = useLifetimeOffer();
-  const lifeLive = offer.live && !offer.owned;
-  // While the offer is live: Lifetime unless Monthly was picked; Yearly is not offered.
-  const plan = lifeLive ? (planPick === 'monthly' ? 'monthly' : 'lifetime') : (planPick === 'lifetime' ? 'yearly' : planPick);
-  const periods = lifeLive ? (['lifetime', 'monthly'] as const) : (['yearly', 'monthly'] as const);
-  const yearGift = !!sale?.unlimited_year_gift && !lifeLive;
-  return (
-    <div className="gv-unl">
-      <Emoji3D name="Infinity" size={40} fallback={InfinityIcon} fallbackColor="#FFFFFF" />
-      <p style={{ margin: '10px 0 0', fontFamily: OUTFIT, fontSize: 24, fontWeight: 800, color: '#FFFFFF' }}>Unlimited</p>
-      <p style={{ margin: '6px 0 0', fontFamily: OUTFIT, fontSize: T.body, lineHeight: 1.5, color: '#DCE7DF' }}>Everything in Free, and you never spend a credit to apply</p>
-      <Benefits onGreen />
-      <div className="gv-unl-switch" role="radiogroup" aria-label="Billing period">
-        {periods.map((p) => (
-          <button
-            key={p}
-            type="button"
-            role="radio"
-            aria-checked={plan === p}
-            tabIndex={plan === p ? 0 : -1}
-            data-period={p}
-            onClick={() => setPlan(p)}
-            onKeyDown={(e) => {
-              if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
-                e.preventDefault();
-                const next = p === 'monthly' ? periods[0] : 'monthly';
-                setPlan(next);
-                e.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-period="${next}"]`)?.focus();
-              }
-            }}
-          >
-            {p === 'lifetime' ? 'Lifetime' : p === 'yearly' ? 'Yearly' : 'Monthly'}
-          </button>
-        ))}
-      </div>
-      <p className="flex items-baseline gap-2" style={{ margin: '16px 0 0', fontFamily: OUTFIT, color: '#FFFFFF' }} aria-live="polite">
-        <span style={{ fontSize: 40, fontWeight: 800, lineHeight: 1, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums' }}>
-          {plan === 'lifetime' ? formatUsd(offer.priceCents) : formatUsd(Math.round((plan === 'yearly' ? prices.yearly : prices.monthly) * 100))}
-        </span>
-        <span style={{ fontSize: T.body + 1, fontWeight: 600, color: '#DCE7DF' }}>{plan === 'lifetime' ? 'once, for life' : plan === 'yearly' ? 'a year' : 'a month'}</span>
-      </p>
-      {yearGift && plan === 'yearly' && (
-        <p style={{ margin: '8px 0 0', fontFamily: OUTFIT, fontSize: T.body, fontWeight: 700, color: '#EED98A' }}>Until 24 December: a second year to give away</p>
-      )}
-      <div style={{ marginTop: 18 }}>
-        <button type="button" className="gv-unl-btn" onClick={() => openUnlimitedPopup({ plan })}>Get Unlimited</button>
-      </div>
-    </div>
   );
 }
 
@@ -206,12 +119,16 @@ export default function PlanCard() {
   const loading = sub.loading || detailLoading;
 
   return (
-    <RaisedCard id="plan" className="gv-plan" style={{ scrollMarginTop: 96 }} aria-labelledby="gv-plan-title">
+    <RaisedCard id="plan" className="gv-pc-card" style={{ scrollMarginTop: 96 }} aria-labelledby="gv-plan-title">
       <style>{CSS}</style>
-      <CardHead title={<span id="gv-plan-title">Your Plan</span>} />
-      <div aria-live="polite">
+      <div aria-live="polite" className="flex flex-1 flex-col">
         {loading || !detail ? (
-          <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: T.body, color: INK_SOFT }}>Reading your plan</p>
+          <>
+            <Head title="Your plan" />
+            <p className="sr-only">Reading your plan</p>
+            <div aria-hidden className="animate-pulse" style={{ height: 84, margin: '16px 0', borderRadius: 14, background: '#F0EADC' }} />
+            <div aria-hidden className="animate-pulse mt-auto" style={{ height: 56, borderRadius: 16, background: '#F0EADC' }} />
+          </>
         ) : detail.status === 'none' ? (
           <FreePlan sub={sub} detail={detail} />
         ) : (
@@ -254,41 +171,67 @@ export default function PlanCard() {
 }
 
 function FreePlan({ sub, detail }: { sub: ReturnType<typeof useMySubscription>; detail: UnlimitedDetail }) {
+  const [planPick, setPlan] = useState<'lifetime' | 'yearly' | 'monthly'>('yearly');
+  const prices = unlimitedPricing(null);
+  const sale = useRunningSale();
+  const offer = useLifetimeOffer();
+  const lifeLive = offer.live && !offer.owned;
+  // While the offer is live: Lifetime unless Monthly was picked; Yearly is not offered.
+  const plan = lifeLive ? (planPick === 'monthly' ? 'monthly' : 'lifetime') : (planPick === 'lifetime' ? 'yearly' : planPick);
+  const periods = lifeLive ? (['lifetime', 'monthly'] as const) : (['yearly', 'monthly'] as const);
+  const yearGift = !!sale?.unlimited_year_gift && !lifeLive;
   const lapsedOn = detail.lapsed_plan ? formatLongDate(detail.lapsed_at) : null;
   return (
     <>
-      <PlanWord word="Free" />
       {sub.kind === 'past_due' && (
         // The failed renewal, unchanged: the one-time year is the way back.
-        <div className="mt-4 rounded-2xl p-5" style={{ backgroundColor: '#EED98A' }}>
-          <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: T.section, fontWeight: W.section, lineHeight: 1.25, color: INK }}>
-            Your renewal did not go through
-          </p>
-          <div className="mt-4">
-            <button type="button" className="gv-acct-btn" onClick={() => openUnlimitedPopup({ renewOnce: true })}>Renew for a year</button>
-          </div>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 p-4" style={{ borderRadius: 14, backgroundColor: '#FBF3D9' }}>
+          <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 17, fontWeight: 700, lineHeight: 1.3, color: INK }}>Your renewal did not go through</p>
+          <CrispButton tone="gold" onClick={() => openUnlimitedPopup({ renewOnce: true })}>Renew for a year</CrispButton>
         </div>
+      )}
+      <Head title="Unlimited">
+        <div className="gv-plan-switch" role="radiogroup" aria-label="Billing period">
+          {periods.map((p) => (
+            <button
+              key={p}
+              type="button"
+              role="radio"
+              aria-checked={plan === p}
+              tabIndex={plan === p ? 0 : -1}
+              data-period={p}
+              onClick={() => setPlan(p)}
+              onKeyDown={(e) => {
+                if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) {
+                  e.preventDefault();
+                  const next = p === 'monthly' ? periods[0] : 'monthly';
+                  setPlan(next);
+                  e.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`[data-period="${next}"]`)?.focus();
+                }
+              }}
+            >
+              {p === 'lifetime' ? 'Lifetime' : p === 'yearly' ? 'Yearly' : 'Monthly'}
+            </button>
+          ))}
+        </div>
+      </Head>
+      <div className="gv-plan-main">
+        <GavelIcon name="infinity" size={112} />
+        <p className="flex min-w-0 flex-wrap items-baseline gap-x-2.5" style={{ margin: 0, fontFamily: OUTFIT, color: INK }} aria-live="polite">
+          <span className="gv-plan-price">
+            {plan === 'lifetime' ? formatUsd(offer.priceCents) : formatUsd(Math.round((plan === 'yearly' ? prices.yearly : prices.monthly) * 100))}
+          </span>
+          <b style={{ fontSize: 17 }}>{plan === 'lifetime' ? 'once, for life' : plan === 'yearly' ? 'a year' : 'a month'}</b>
+        </p>
+      </div>
+      {yearGift && plan === 'yearly' && (
+        <p style={{ margin: '0 0 12px', fontFamily: OUTFIT, fontSize: 15.5, fontWeight: 700, color: DEEP_GOLD }}>Until 24 December: a second year to give away</p>
       )}
       {sub.kind !== 'past_due' && detail.lapsed_plan && (
         <Line>{lapsedOn ? `Your Unlimited plan ended on ${lapsedOn}. Come back any time.` : 'Your Unlimited plan ended. Come back any time.'}</Line>
       )}
-      <div className="gv-plan-split">
-        <div>
-          <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: T.body + 1, fontWeight: 800, color: INK }}>What Free gives you</p>
-          <ul className="flex flex-col gap-3.5" style={{ margin: '14px 0 0', padding: 0, listStyle: 'none' }}>
-            {FREE_LIST.map((f) => (
-              <li key={f.title} className="flex items-start gap-2.5" style={{ fontFamily: OUTFIT }}>
-                <Check size={18} strokeWidth={1.6} aria-hidden style={{ color: FOREST_MID, flexShrink: 0, marginTop: 2 }} />
-                <span>
-                  <span style={{ display: 'block', fontSize: T.body, fontWeight: 700, color: INK, lineHeight: 1.4 }}>{f.title}</span>
-                  {f.line && <span style={{ display: 'block', fontSize: T.caption + 1, color: INK_SOFT, lineHeight: 1.4 }}>{f.line}</span>}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-        <UnlimitedPanel />
-      </div>
+      <Benefits />
+      <CrispButton tone="forest" size={56} className="mt-auto w-full" onClick={() => openUnlimitedPopup({ plan })}>Get Unlimited</CrispButton>
     </>
   );
 }
@@ -322,6 +265,12 @@ function UnlimitedPlan({ sub, detail, portalBusy, resumeBusy, onPortal, onCancel
     ? { label: 'Ends on', value: 'Never' }
     : { label: detail.renews && !detail.cancel_at_period_end ? 'Renews on' : 'Ends on', value: date ?? 'Not known' };
 
+  const portal = (size: number) => (
+    <CrispButton tone="line" size={size} className={size === 56 ? 'max-sm:flex-1' : ''} onClick={onPortal} disabled={portalBusy}>{portalBusy ? 'Opening…' : 'Billing and invoices'}</CrispButton>
+  );
+  // The cancelled note carries the billing button itself, beside Resume.
+  const resumable = !detail.forever && detail.status !== 'trial' && detail.cancel_at_period_end;
+
   let note: React.ReactNode = null;
   if (detail.forever) {
     note = <Line>Your Unlimited never ends. Thank you for being part of Gavelling.</Line>;
@@ -333,8 +282,8 @@ function UnlimitedPlan({ sub, detail, portalBusy, resumeBusy, onPortal, onCancel
             ? (date ? `Your gift ends on ${date}. It does not renew, so there is nothing to cancel.` : 'Your gift does not renew, so there is nothing to cancel.')
             : (date ? `Your trial ends on ${date}. It does not renew, so there is nothing to cancel.` : 'Your trial does not renew, so there is nothing to cancel.')}
         </Line>
-        <div className="mt-4">
-          <button type="button" className="gv-acct-btn" onClick={() => openUnlimitedPopup()}>Get Unlimited</button>
+        <div className="mb-3.5">
+          <CrispButton tone="forest" onClick={() => openUnlimitedPopup()}>Get Unlimited</CrispButton>
         </div>
         {date && <Line>{`Your paid plan starts when your current Unlimited ends on ${date}`}</Line>}
       </>
@@ -342,22 +291,22 @@ function UnlimitedPlan({ sub, detail, portalBusy, resumeBusy, onPortal, onCancel
   } else if (detail.cancel_at_period_end) {
     note = (
       <>
-        <span className="gv-plan-bye">
+        <div className="flex items-center gap-4" style={{ marginBottom: 14 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={SAD_GAVIN_SRC} alt="" aria-hidden />
-          We hate to see you go
-        </span>
-        <Line>{date ? `Unlimited stays on until ${date}. After that it will not renew.` : 'Unlimited stays on until the end of your period. After that it will not renew.'}</Line>
-        <div className="gv-plan-resume">
-          <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: T.section, fontWeight: W.section, lineHeight: 1.25, color: INK }}>Resume Subscription</p>
-          <p style={{ margin: '8px 0 0', fontFamily: OUTFIT, fontSize: T.body, lineHeight: 1.5, color: INK_SOFT }}>
-            {date ? `Pick up where you left off. Your next charge is on ${date}.` : 'Pick up where you left off.'}
-          </p>
-          <div className="mt-4">
-            <button type="button" className="gv-acct-btn" onClick={onResume} disabled={resumeBusy || !detail.can_resume}>
-              {resumeBusy ? 'Resuming…' : 'Resume subscription'}
-            </button>
+          <img src={SAD_GAVIN_SRC} alt="" aria-hidden style={{ width: 84, height: 84, objectFit: 'contain', flexShrink: 0 }} />
+          <div className="min-w-0" style={{ fontFamily: OUTFIT, color: INK }}>
+            <p style={{ margin: 0, fontSize: 18, fontWeight: 700, lineHeight: 1.3 }}>We hate to see you go</p>
+            <p style={{ margin: '4px 0 0', fontSize: 16, lineHeight: 1.45 }}>
+              {date ? `Unlimited stays on until ${date}. After that it will not renew.` : 'Unlimited stays on until the end of your period. After that it will not renew.'}
+            </p>
           </div>
+        </div>
+        <Line>{date ? `Pick up where you left off. Your next charge is on ${date}.` : 'Pick up where you left off.'}</Line>
+        <div className="mt-auto flex flex-wrap gap-2.5">
+          <CrispButton tone="forest" size={56} className="flex-1" onClick={onResume} disabled={resumeBusy || !detail.can_resume}>
+            {resumeBusy ? 'Resuming…' : 'Resume subscription'}
+          </CrispButton>
+          {detail.on_stripe && portal(56)}
         </div>
       </>
     );
@@ -368,29 +317,31 @@ function UnlimitedPlan({ sub, detail, portalBusy, resumeBusy, onPortal, onCancel
 
   return (
     <>
-      <PlanWord word="Unlimited" mark />
-      <div className="gv-plan-tiles">
-        <Tile label="Billing" value={billing} />
-        <Tile label={dateTile.label} value={dateTile.value} />
-        <Tile label="Started" value={started ?? 'Not known'} />
+      <Head title="You are on Unlimited" />
+      <div className="gv-plan-main">
+        <GavelIcon name="infinity" size={112} />
+        <p className="min-w-0" style={{ margin: 0, fontFamily: OUTFIT, color: INK }}>
+          <span style={{ display: 'block', fontSize: 15, color: INK_SOFT }}>{dateTile.label}</span>
+          <span style={{ display: 'block', marginTop: 2, fontSize: 'clamp(24px,7.4cqi,32px)', fontWeight: 800, lineHeight: 1.12, letterSpacing: '-0.03em' }}>{dateTile.value}</span>
+        </p>
       </div>
+      <dl className="gv-plan-facts">
+        <div><dt>Billing</dt><dd>{billing}</dd></div>
+        <div><dt>Started</dt><dd>{started ?? 'Not known'}</dd></div>
+      </dl>
+      <Benefits />
       {offerLife && (
         <>
           <Line>{`Keep Unlimited for life for ${formatUsd(offer.priceCents)}, once. Your current plan stops renewing.`}</Line>
-          <div className="mt-4">
-            <button type="button" className="gv-acct-btn" onClick={() => openUnlimitedPopup({ plan: 'lifetime' })}>Get it for life</button>
+          <div className="mb-4">
+            <CrispButton tone="gold" onClick={() => openUnlimitedPopup({ plan: 'lifetime' })}>Get it for life</CrispButton>
           </div>
         </>
       )}
-      <Benefits />
       {note}
-      {(detail.on_stripe || (detail.renews && detail.can_cancel && !detail.cancel_at_period_end)) && (
-        <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2">
-          {detail.on_stripe && (
-            <button type="button" className="gv-acct-btn2" onClick={onPortal} disabled={portalBusy}>
-              {portalBusy ? 'Opening…' : 'Billing and invoices'}
-            </button>
-          )}
+      {!resumable && (detail.on_stripe || (detail.renews && detail.can_cancel && !detail.cancel_at_period_end)) && (
+        <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-1">
+          {detail.on_stripe && portal(48)}
           {detail.renews && detail.can_cancel && !detail.cancel_at_period_end && (
             <button type="button" className="gv-plan-cancel" onClick={onCancel}>Cancel subscription</button>
           )}

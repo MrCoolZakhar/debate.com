@@ -190,7 +190,7 @@ async function drawBadge(f: Facts): Promise<HTMLCanvasElement> {
   logoDisc(ctx, logo, 540, 250, 120, f);
   ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = 'rgba(255,255,255,.85)'; setFont(ctx, 700, 34, f.look.family); track(ctx, 7);
-  ctx.fillText("I'M APPLYING TO", 540, 474); track(ctx, 0);
+  ctx.fillText("I'm applying to", 540, 474); track(ctx, 0);
   const acr = f.c.acronym.toUpperCase();
   fitCentered(ctx, acr, { x: 540, y: 660, maxW: 920, maxLines: 1, start: 200, min: 80, weight: 800, family: f.look.family, color: '#FFFFFF' });
   const nameEnd = fitCentered(ctx, f.c.full_name, { x: 540, y: 740, maxW: 880, maxLines: 2, start: 46, min: 28, weight: 600, family: f.look.family, color: 'rgba(255,255,255,.92)' });
@@ -398,7 +398,7 @@ export function BadgeThumb({ f }: { f: Facts }) {
   return (
     <div style={{ width: 340, height: 340, ...bannerBg(c.banner_url, 'linear-gradient(rgba(10,20,14,.45),rgba(10,20,14,.9))', 'linear-gradient(135deg,#1B3828,#2A5A3C)'), display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 6, padding: 22, textAlign: 'center', color: '#fff', fontFamily: 'var(--font-brand),sans-serif' }}>
       <Disc src={c.logo_url} label={c.acronym} size={64} accent={look.accent} main={look.main} />
-      <div style={{ fontSize: 9.5, fontWeight: 700, letterSpacing: '.22em', marginTop: 8, opacity: .85 }}>I&apos;M APPLYING TO</div>
+      <div style={{ fontSize: 11.5, fontWeight: 700, marginTop: 8, opacity: .85 }}>I&apos;m applying to</div>
       <div style={{ fontSize: fs, fontWeight: 800, lineHeight: 1 }}>{c.acronym.toUpperCase()}</div>
       <div style={{ fontSize: 12, fontWeight: 600, lineHeight: 1.2, overflowWrap: 'anywhere', textWrap: 'balance' }}>{c.full_name}</div>
       <div style={{ fontSize: 11, fontWeight: 700, color: look.accent }}>{[f.dates, f.place].filter(Boolean).join(' · ')}</div>

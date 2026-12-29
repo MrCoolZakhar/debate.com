@@ -171,7 +171,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
     label: navWord(l, language, NAV_MORE[l.href]?.[language]?.[0]),
     kicker: l.kicker ? navWord(l.kicker, language, NAV_MORE[l.href]?.[language]?.[1]) : null,
     bubble: discountPct && l.href === '/store'
-      ? { tone: 'discount' as const, text: `${discountPct}% OFF` }
+      ? { tone: 'discount' as const, text: `${discountPct}% off` }
       : l.bubble && (l.bubble.tone !== 'sale' || runningSale)
       ? { tone: l.bubble.tone === 'sale' && xmasHat ? 'xmas' as const : l.bubble.tone, text: navWord(l.bubble, language, NAV_MORE[l.href]?.[language]?.[2]) }
       : null,
@@ -407,7 +407,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
               >
                 <Globe size={14} strokeWidth={2} aria-label={language.toUpperCase()} />
                 {/* The code shows from 1200px; below it the globe alone, so six nav items fit at 1024. */}
-                <span className="hidden min-[1200px]:inline" style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, letterSpacing: '0.06em' }}>{language.toUpperCase()}</span>
+                <span className="hidden min-[1200px]:inline" style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700 }}>{language.toUpperCase()}</span>
               </button>
             </div>
             {showLangMenu && (

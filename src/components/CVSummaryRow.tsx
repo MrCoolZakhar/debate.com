@@ -77,8 +77,8 @@ export function CVSummaryRow({
           </span>
           <span
             style={{
-              fontFamily: OUTFIT, fontSize: 10, fontWeight: 800, letterSpacing: '0.06em',
-              textTransform: 'uppercase', color: type.chipInk,
+              fontFamily: OUTFIT, fontSize: 11, fontWeight: 700,
+              color: type.chipInk,
               padding: '2px 8px', borderRadius: 999,
               background: `linear-gradient(150deg, ${type.accent}1C, ${type.accent}0C), ${NEU.surface}`,
               border: `1px solid ${type.accent}33`,

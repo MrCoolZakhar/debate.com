@@ -76,14 +76,14 @@ export const SETUP_INPUT_CLS =
   'focus:shadow-[inset_0_0_0_2px_#1B3828,0_0_0_4px_rgba(27,56,40,0.08)] transition-[box-shadow] duration-150 ' +
   'disabled:opacity-55';
 
-/** Small uppercase label above a field. */
+/** Small label above a field. */
 export function SetupLabel({ children, htmlFor, aside }: { children: ReactNode; htmlFor?: string; aside?: ReactNode }) {
-  const style = { fontFamily: OUTFIT, fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', color: C.inkSoft } as const;
+  const style = { fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700, color: C.inkSoft } as const;
   return (
     <div className="mb-1.5 flex items-baseline gap-2">
       {htmlFor
-        ? <label htmlFor={htmlFor} className="block uppercase" style={style}>{children}</label>
-        : <span className="block uppercase" style={style}>{children}</span>}
+        ? <label htmlFor={htmlFor} className="block " style={style}>{children}</label>
+        : <span className="block " style={style}>{children}</span>}
       {aside && <span className="min-w-0 flex-1 truncate" style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 600, color: C.muted }}>{aside}</span>}
     </div>
   );
@@ -219,7 +219,7 @@ export function AcronymField({ value, suggestion, onChange, disabled, onSubmit }
   const ch = Math.max(5, Math.min(18, (shown || suggestion || 'Add one').length + 1));
   return (
     <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-      <label htmlFor={id} style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 800, letterSpacing: '0.1em', color: C.inkSoft, textTransform: 'uppercase' }}>
+      <label htmlFor={id} style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700, color: C.inkSoft }}>
         Short name
       </label>
       <span className="relative inline-flex items-center">
@@ -239,7 +239,7 @@ export function AcronymField({ value, suggestion, onChange, disabled, onSubmit }
           className="rounded-[10px] bg-white/80 px-2.5 py-1 text-center focus:outline-none focus:shadow-[inset_0_0_0_2px_#1B3828,0_0_0_3px_rgba(27,56,40,0.08)] transition-[box-shadow] duration-150 disabled:opacity-55"
           style={{
             width: `calc(${ch}ch + 22px)`, minWidth: 72,
-            fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 800, letterSpacing: '0.05em',
+            fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 800, letterSpacing: '0.02em',
             color: C.forest,
             boxShadow: has
               ? 'inset 0 0 0 1.5px rgba(27,56,40,0.28)'
@@ -314,7 +314,7 @@ export function EmblemPicker({ value, onPick, onUpload, onReset, uploading, canR
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.logo} alt="" draggable={false} decoding="async" className="block h-full w-full object-contain" style={{ padding: 5 }} />
             </span>
-            <span className="max-w-full text-center [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 9.5, fontWeight: 800, letterSpacing: '0.04em', color: active ? C.forest : C.inkSoft }}>
+            <span className="max-w-full text-center [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, color: active ? C.forest : C.inkSoft }}>
               {p.label}
             </span>
           </button>
@@ -338,7 +338,7 @@ export function EmblemPicker({ value, onPick, onUpload, onReset, uploading, canR
         >
           {uploading ? <Loader2 size={16} strokeWidth={2.4} className="animate-spin" /> : <ImagePlus size={16} strokeWidth={2.2} />}
         </span>
-        <span style={{ fontFamily: OUTFIT, fontSize: 9.5, fontWeight: 800, letterSpacing: '0.04em', color: C.inkSoft }}>
+        <span style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, color: C.inkSoft }}>
           {uploading ? 'Wait' : 'Upload'}
         </span>
       </button>
@@ -356,7 +356,7 @@ export function EmblemPicker({ value, onPick, onUpload, onReset, uploading, canR
           <span className="flex items-center justify-center rounded-full" style={{ width: 38, height: 38, color: C.inkSoft, boxShadow: 'inset 0 0 0 1.5px rgba(27,56,40,0.16)' }}>
             <RotateCcw size={15} strokeWidth={2.2} />
           </span>
-          <span style={{ fontFamily: OUTFIT, fontSize: 9.5, fontWeight: 800, letterSpacing: '0.04em', color: C.inkSoft }}>Auto</span>
+          <span style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, color: C.inkSoft }}>Auto</span>
         </button>
       )}
 
@@ -976,7 +976,7 @@ export function EmblemChangeButton({ value, onPick, onUpload, onReset, uploading
                 </button>
               )}
             </div>
-            <p className="mb-1.5 mt-3 flex items-center gap-1.5" style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: C.inkSoft }}>
+            <p className="mb-1.5 mt-3 flex items-center gap-1.5" style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700, color: C.inkSoft }}>
               <Landmark size={12} strokeWidth={2.3} aria-hidden />
               Presets
             </p>

@@ -202,7 +202,7 @@ function BrandPanel({ eyebrow, headline, sub }: { eyebrow: string; headline: str
         <div className="hidden lg:block max-w-[420px]">
           <p
             className="mb-3"
-            style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: '10.5px', letterSpacing: '0.14em', color: '#EED98A', textTransform: 'uppercase' }}
+            style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: '12px', color: '#EED98A' }}
           >
             {eyebrow}
           </p>
@@ -689,7 +689,7 @@ export function CodeVerifyScreen({
             ...inputStyle,
             fontFamily: "var(--font-brand), sans-serif",
             fontSize: '20px',
-            letterSpacing: '0.4em',
+            letterSpacing: '0.04em',
             textAlign: 'center',
             fontWeight: 700,
           }}

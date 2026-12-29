@@ -1,172 +1,100 @@
 'use client';
 
 /**
- * The contents of a long guide.
+ * The sections of a long guide, as one row of tabs at the top of the sheet
+ * that stays in view while you read (Peter, 29 Dec 2026).
  *
  * The LIST comes from the server (`collectHeadings` walked the post's own JSX),
  * so it is in the HTML, costs no layout shift and works with JavaScript off.
- * The only thing this client component adds is the live mark showing which
- * section the reader is in, and folding the phone version shut.
+ * This component adds the live mark on the section being read, keeps that tab
+ * in view, and the arrows for a mouse. It writes nothing.
  *
- * Two forms, one source:
- *   • from `lg` a sticky rail beside the prose
- *   • below it a <details> above the prose, shut by default, because a phone
- *     screen should open on the article and not on its index
- *
- * Read-only: it observes headings and writes nothing.
+ * On a laptop the row sticks at 84px, under SiteNav's fixed pill; the white
+ * block above it (blog.css, data-stuck) hides the text passing behind the pill.
  */
 
-import { useEffect, useState } from 'react';
-import { List } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { Heading } from './prose';
 
 /** Fewer than this and a contents list is furniture, not navigation. */
 export const TOC_MIN_HEADINGS = 4;
 
-function useActiveHeading(items: Heading[]): string | null {
-  const [active, setActive] = useState<string | null>(null);
+export default function ArticleToc({ items }: { items: Heading[] }) {
+  const nav = useRef<HTMLElement>(null);
+  const row = useRef<HTMLOListElement>(null);
+  const [active, setActive] = useState<string | null>(items[0]?.id ?? null);
+  const [stuck, setStuck] = useState(false);
+  const [more, setMore] = useState({ left: false, right: items.length > TOC_MIN_HEADINGS });
 
+  const measure = useCallback(() => {
+    const el = row.current;
+    if (!el) return;
+    const left = el.scrollLeft > 4;
+    const right = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    setMore((m) => (m.left === left && m.right === right ? m : { left, right }));
+  }, []);
+
+  // The section being read is the last heading above the foot of the tab row.
   useEffect(() => {
-    if (items.length === 0) return;
-    const nodes = items
-      .map((h) => document.getElementById(h.id))
-      .filter((n): n is HTMLElement => n !== null);
+    const nodes = items.map((h) => document.getElementById(h.id)).filter((n): n is HTMLElement => n !== null);
     if (nodes.length === 0) return;
-
-    // The active section is the last heading that has passed the top band of
-    // the viewport. Deriving it from the observer's own entries alone gets it
-    // wrong while a long section fills the screen and no heading is visible at
-    // all, so the entries only tell us WHEN to recompute; the answer is read
-    // from the headings' own positions.
+    let frame = 0;
     const recompute = () => {
-      const line = 120;
-      let current: string | null = null;
+      frame = 0;
+      const bar = nav.current;
+      if (!bar) return;
+      const box = bar.getBoundingClientRect();
+      setStuck(box.top <= parseFloat(getComputedStyle(bar).top) + 0.5);
+      let current = nodes[0].id;
       for (const n of nodes) {
-        if (n.getBoundingClientRect().top <= line) current = n.id;
+        if (n.getBoundingClientRect().top <= box.bottom + 60) current = n.id;
         else break;
       }
-      setActive(current ?? nodes[0].id);
+      setActive(current);
     };
-
-    const io = new IntersectionObserver(recompute, {
-      rootMargin: '-110px 0px -65% 0px',
-      threshold: [0, 1],
-    });
-    nodes.forEach((n) => io.observe(n));
-    window.addEventListener('scroll', recompute, { passive: true });
-    recompute();
+    const ask = () => { if (!frame) frame = requestAnimationFrame(recompute); };
+    const resized = () => { ask(); measure(); };
+    window.addEventListener('scroll', ask, { passive: true });
+    window.addEventListener('resize', resized);
+    resized();
     return () => {
-      io.disconnect();
-      window.removeEventListener('scroll', recompute);
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', ask);
+      window.removeEventListener('resize', resized);
     };
-  }, [items]);
+  }, [items, measure]);
 
-  return active;
-}
+  // Keep the lit tab in view. Only the row moves, never the page.
+  useEffect(() => {
+    const el = row.current;
+    const tab = el?.querySelector<HTMLElement>('[aria-current]');
+    if (!el || !tab) return;
+    el.scrollTo({ left: tab.offsetLeft - (el.clientWidth - tab.offsetWidth) / 2, behavior: 'smooth' });
+  }, [active]);
 
-function TocList({
-  items,
-  active,
-  onPick,
-}: {
-  items: Heading[];
-  active: string | null;
-  onPick?: () => void;
-}) {
-  // Several guides number their own sections ("1. What Is a Motion in MUN?").
-  // Numbering the rail as well gave "1. 1. What Is a Motion in MUN?", so the
-  // rail only counts when the headings do not count themselves.
-  const selfNumbered = items.some((h) => /^\d+[.)]\s/.test(h.label));
+  if (items.length < TOC_MIN_HEADINGS) return null;
+
+  const slide = (way: 1 | -1) => row.current?.scrollBy({ left: way * row.current.clientWidth * 0.7, behavior: 'smooth' });
 
   return (
-    <ol className="m-0 flex list-none flex-col gap-0.5 p-0">
-      {items.map((h, i) => {
-        const on = h.id === active;
-        return (
-          <li key={h.id} className="m-0">
-            <a
-              href={`#${h.id}`}
-              onClick={onPick}
-              className="flex gap-2.5 rounded-lg px-2.5 py-1.5 text-[13.5px] leading-[1.45] no-underline transition-colors"
-              style={{
-                color: on ? '#1B3828' : '#55483C',
-                fontWeight: on ? 700 : 400,
-                background: on ? 'rgba(27,56,40,0.07)' : 'transparent',
-                // A left rule that fills in on the active row: the reader's
-                // place in the guide, shown rather than only coloured.
-                boxShadow: on ? 'inset 2.5px 0 0 var(--gv-accent)' : 'inset 2.5px 0 0 transparent',
-              }}
-            >
-              {!selfNumbered && (
-                <span
-                  aria-hidden="true"
-                  className="shrink-0 tabular-nums"
-                  style={{ color: on ? 'var(--gv-accent)' : '#B3A48F', fontWeight: 600 }}
-                >
-                  {i + 1}
-                </span>
-              )}
+    <nav ref={nav} aria-label="Contents" className="gv-tabs" data-stuck={stuck} data-left={more.left} data-right={more.right}>
+      <p className="sr-only">In this guide</p>
+      <ol ref={row} onScroll={measure}>
+        {items.map((h) => (
+          <li key={h.id}>
+            <a href={`#${h.id}`} aria-current={h.id === active ? 'location' : undefined}>
               <span>{h.label}</span>
             </a>
           </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-export default function ArticleToc({ items }: { items: Heading[] }) {
-  const active = useActiveHeading(items);
-  const [open, setOpen] = useState(false);
-  if (items.length < TOC_MIN_HEADINGS) return null;
-
-  return (
-    <>
-      {/* Phone and tablet: shut by default, above the prose. */}
-      <details
-        open={open}
-        onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}
-        className="mb-8 rounded-2xl lg:hidden"
-        style={{ border: '1.5px solid #D8CDB6', background: '#FAF8F3' }}
-      >
-        <summary
-          className="flex cursor-pointer list-none items-center gap-2.5 px-4 py-3.5 text-[14.5px] font-bold"
-          style={{ color: '#1B3828' }}
-        >
-          <List size={18} strokeWidth={2.2} style={{ color: 'var(--gv-accent)' }} aria-hidden="true" />
-          In this guide
-          <span className="ml-auto text-[13px] font-normal tabular-nums" style={{ color: '#9A8A78' }}>
-            {items.length} sections
-          </span>
-        </summary>
-        <div className="px-2 pb-3">
-          <TocList items={items} active={active} onPick={() => setOpen(false)} />
-        </div>
-      </details>
-
-      {/* Desktop: a sticky rail that keeps the reader's place.
-
-          `sticky` is on the <nav> ITSELF, not on a div inside it. A sticky
-          element only travels as far as its containing block: nested one level
-          deeper, the rail's containing block was the nav, which is only as tall
-          as the list, so it unstuck after about 230px and vanished for the rest
-          of the article. On the nav, the containing block is the grid cell,
-          which stretches to the height of the prose beside it.
-
-          top-24 (96px) rather than 0: SiteNav parks a fixed glass link pill
-          across the top 72px at every scroll position. */}
-      <nav aria-label="Contents" className="sticky top-24 hidden self-start lg:block">
-        <div>
-          <p
-            className="m-0 mb-3 flex items-center gap-2 pl-2.5 text-[12.5px] font-bold"
-            style={{ color: '#1B3828' }}
-          >
-            <List size={16} strokeWidth={2.2} style={{ color: 'var(--gv-accent)' }} aria-hidden="true" />
-            In this guide
-          </p>
-          <TocList items={items} active={active} />
-        </div>
-      </nav>
-    </>
+        ))}
+      </ol>
+      <button type="button" className="gv-tabs-left" onClick={() => slide(-1)} aria-label="Earlier sections">
+        <ChevronLeft size={20} strokeWidth={2.4} aria-hidden="true" />
+      </button>
+      <button type="button" className="gv-tabs-right" onClick={() => slide(1)} aria-label="Later sections">
+        <ChevronRight size={20} strokeWidth={2.4} aria-hidden="true" />
+      </button>
+    </nav>
   );
 }

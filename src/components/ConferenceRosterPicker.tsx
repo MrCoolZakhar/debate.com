@@ -279,9 +279,9 @@ function fuzzyMatchCountry(raw: string): string | null {
 
 // ── Shared styles ─────────────────────────────────────────────────────────────
 const labelStyle: React.CSSProperties = {
-  display: 'block', fontSize: 10.5, fontWeight: 700, color: '#6E5F4E',
-  fontFamily: "var(--font-brand), sans-serif", textTransform: 'uppercase',
-  letterSpacing: '0.12em', marginBottom: 4,
+  display: 'block', fontSize: 12, fontWeight: 700, color: '#6E5F4E',
+  fontFamily: "var(--font-brand), sans-serif",
+  marginBottom: 4,
 };
 
 const inputStyle: React.CSSProperties = {
@@ -541,7 +541,7 @@ const floatingPanelStyle: React.CSSProperties = {
 };
 
 const chipStyle: React.CSSProperties = { outline: 'none',
-  fontFamily: "var(--font-brand), sans-serif", fontSize: 10.5, fontWeight: 700, letterSpacing: '0.03em',
+  fontFamily: "var(--font-brand), sans-serif", fontSize: 10.5, fontWeight: 700,
   padding: '3px 9px', borderRadius: 999, border: '1px solid #DDD4C0', backgroundColor: '#FFFDF8',
   color: '#1B3828', cursor: 'pointer', whiteSpace: 'nowrap', lineHeight: 1.3,
 };
@@ -1072,7 +1072,7 @@ export function ConferenceRosterSelected({
             </>
           )}
           <HoverInfo>
-            <p style={{ margin: 0, fontSize: 11, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#B6871F' }}>Reading this list</p>
+            <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: '#B6871F' }}>Reading this list</p>
             <div className="mt-2.5 flex gap-2.5">
               <span className="shrink-0 mt-0.5"><Megaphone size={14} strokeWidth={1.75} style={{ color: '#B6871F' }} /></span>
               <p style={{ margin: 0, fontSize: 11.5, color: '#4A3F33', lineHeight: 1.5 }}>
@@ -1210,7 +1210,7 @@ export function ConferenceRosterSelected({
           </div>
         ) : value.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full px-3 py-8">
-            <p className="text-xs font-bold uppercase text-center" style={{ color: '#1B3828', fontFamily: "var(--font-brand), sans-serif" }}>{`NO ${noun.toUpperCase()}`}</p>
+            <p className="text-xs font-bold text-center" style={{ color: '#1B3828', fontFamily: "var(--font-brand), sans-serif" }}>{`No ${noun.toLowerCase()}`}</p>
             <p className="text-xs text-center mt-1" style={{ color: '#9A8A78', fontFamily: "var(--font-brand), sans-serif" }}>{isCharacter ? 'Type or paste names to add' : 'Search, use bundles, or paste'}</p>
           </div>
         ) : (
@@ -1391,7 +1391,7 @@ export function ConferenceRosterSelected({
             ref={chooserPanelRef}
             style={{ ...floatingPanelStyle, top: chooserPos.top, left: chooserPos.left, width: 240, transform: chooserPos.up ? 'translateY(-100%)' : undefined, display: 'flex', flexDirection: 'column', maxHeight: 300 }}
           >
-            <p style={{ margin: 0, padding: '9px 12px 6px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#B6871F' }}>Copy flag to</p>
+            <p style={{ margin: 0, padding: '9px 12px 6px', fontSize: 12, fontWeight: 700, color: '#B6871F' }}>Copy flag to</p>
             <div style={{ overflowY: 'auto', padding: '0 6px', flex: 1, minHeight: 0 }}>
               {applyTargets.map(({ r, i }) => {
                 const on = chooser.has(i);

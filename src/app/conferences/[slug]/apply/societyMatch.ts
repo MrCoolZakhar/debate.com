@@ -63,6 +63,11 @@
  *     - substring: the candidate's fuzzy text contains the query's (3+
  *       characters), or a candidate word starts with a 2-letter query, so
  *       everything the old `includes` filter found is still found. Score 0.7.
+ *     More forgiving since 29 Dec 2026 (Peter: "good fuzzy match"), all of it
+ *     suggestion only: a slip inside the word being typed ("westmis"), letters
+ *     left out ("hrvrd"), one slip in a 3 letter word ("hlt" for "hult"), the
+ *     start of an acronym ("ls"), a cut-short word before another one ("tec de
+ *     monterrey"), and a misspelt kind of body ("kings colege").
  *  5. Anything at or above MATCH_THRESHOLD (0.62) is a suggestion, best first.
  */
 
@@ -91,7 +96,7 @@ const GENERIC = new Set([
   'school', 'schools', 'high', 'highschool', 'secondary', 'grammar', 'prep', 'preparatory',
   'academy', 'college', 'collegiate', 'institute', 'institution', 'university', 'uni',
   'lycee', 'liceo', 'lyceum', 'gymnasium', 'gimnasio', 'colegio', 'escuela', 'instituto',
-  'universidad', 'universite', 'universita', 'universitat', 'international', 'intl',
+  'universidad', 'universite', 'universita', 'universitat', 'universitesi', 'universitet', 'international', 'intl',
   'mun', 'model', 'united', 'nations', 'un', 'society', 'soc', 'club', 'team', 'group',
   'association', 'assoc', 'delegation', 'debate', 'debating', 'program', 'programme',
 ]);
@@ -199,10 +204,25 @@ function editDistance(a: string, b: string): number {
 function typoSimilarity(a: string, b: string): number {
   const minLen = Math.min(a.length, b.length);
   const maxLen = Math.max(a.length, b.length);
-  if (minLen < 4) return 0;
+  if (minLen < 3 || (minLen === 3 && a[0] !== b[0])) return 0;
   const allowed = maxLen >= 8 ? 2 : 1;
   const d = editDistance(a, b);
   return d <= allowed ? 1 - d / maxLen : 0;
+}
+
+/** Letters left out: "hrvrd" keeps the order of "harvard" and most of it. */
+function lettersMissing(typed: string, other: string): boolean {
+  if (typed.length < 4 || typed.length >= other.length || typed[0] !== other[0] || typed.length < other.length * 0.6) return false;
+  let i = 0;
+  for (const ch of other) if (ch === typed[i]) i++;
+  return i === typed.length;
+}
+
+/** A slip in the word still being typed: "westmis" against the start of "westminster". */
+function prefixWithSlip(typed: string, other: string): boolean {
+  if (typed.length < 5 || other.length <= typed.length || typed[0] !== other[0]) return false;
+  const allowed = typed.length >= 8 ? 2 : 1;
+  return [-1, 0, 1].some(d => editDistance(typed, other.slice(0, typed.length + d)) <= allowed);
 }
 
 /** `typed` is the query-side word; `prefixOk` is true only for the word the
@@ -212,7 +232,12 @@ function tokenSimilarity(typed: string, other: string, prefixOk: boolean): numbe
   if (prefixOk && typed.length >= 2 && other.startsWith(typed)) {
     return typed.length >= 3 ? 0.9 : 0.7;
   }
-  return typoSimilarity(typed, other);
+  const typo = typoSimilarity(typed, other);
+  if (typo) return typo;
+  if (lettersMissing(typed, other)) return 0.75;
+  if (prefixOk) return prefixWithSlip(typed, other) ? 0.78 : 0;
+  // A finished word cut short ("tec" for "tecnologico"): too weak to match alone.
+  return typed.length >= 3 && other.startsWith(typed) ? 0.6 : 0;
 }
 
 /** The Model UN wrapper around an institution's name, for the LOOSE key
@@ -285,6 +310,8 @@ interface NameProfile {
   strict: string;
   loose: string;
   core: string[];
+  /** The core without misspelt kinds of body: "kings colege" is "kings". */
+  typedCore: string[];
   initials: string[];
   text: string;
 }
@@ -296,11 +323,14 @@ function profileOf(name: string): NameProfile {
   const hit = PROFILE_CACHE.get(name);
   if (hit) return hit;
   const all = allTokens(name);
+  const core = coreTokens(all);
+  const sure = core.filter(t => t.length < 5 || ![...GENERIC].some(g => typoSimilarity(t, g) > 0));
   const prof: NameProfile = {
     all,
+    typedCore: sure.length ? sure : core,
     strict: societyDedupeKey(name),
     loose: looseKey(name),
-    core: coreTokens(all),
+    core,
     initials: initialsOf(all),
     text: all.join(' '),
   };
@@ -318,7 +348,7 @@ export function societyNameScore(query: string, candidate: string): number {
   if (!qAll.length || !cAll.length) return 0;
   if (qp.strict === cp.strict) return 1;
   if (qp.loose === cp.loose) return 0.97;
-  const q = qp.core;
+  const q = qp.typedCore;
   const c = cp.core;
 
   const qSorted = [...q].sort().join(' ');
@@ -333,6 +363,9 @@ export function societyNameScore(query: string, candidate: string): number {
   // Acronym, in either direction.
   if (q.length === 1 && q[0].length >= 2 && cp.initials.includes(q[0])) score = Math.max(score, 0.9);
   if (c.length === 1 && c[0].length >= 2 && qp.initials.includes(c[0])) score = Math.max(score, 0.9);
+
+  // The start of an acronym, while it is being typed ("ls" for "LSE").
+  if (typing && q.length === 1 && q[0].length === 2 && cp.initials.some(i => i.length > 2 && i.startsWith(q[0]))) score = Math.max(score, 0.65);
 
   // Token coverage, word order ignored.
   const best = (qt: string, ct: string) => tokenSimilarity(qt, ct, qt === typing);
@@ -350,6 +383,9 @@ export function societyNameScore(query: string, candidate: string): number {
       if (cGlued.includes(qGlued)) score = Math.max(score, 0.8);
     }
   }
+
+  // Typed as one word: "sciencespo" for "Sciences Po Menton".
+  if (q.length === 1 && c.length >= 2 && q[0].length >= 5 && c.join('').startsWith(q[0])) score = Math.max(score, 0.88);
 
   // Substring, so nothing the old `includes` filter found is lost.
   const qNorm = qp.text;

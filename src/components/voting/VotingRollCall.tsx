@@ -413,7 +413,7 @@ export function VotingRollCall({
   const drawerOpen = tab !== null;
   const active = tabs.find((x) => x.key === shownTab) ?? tabs[0];
 
-  const bulkBtn = `font-bold uppercase tracking-wide transition-colors gv-lift-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]/70 text-[13.5px] px-3 py-3.5 min-h-[48px] rounded-xl disabled:opacity-40 disabled:cursor-not-allowed`;
+  const bulkBtn = `font-bold transition-colors gv-lift-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]/70 text-[13.5px] px-3 py-3.5 min-h-[48px] rounded-xl disabled:opacity-40 disabled:cursor-not-allowed`;
 
   // Ribbon: square where it meets the card or drawer, a swallowtail notch at its free end.
   const ribbon = rtl
@@ -584,7 +584,7 @@ export function VotingRollCall({
                             // Absolutely placed under the megaphone, so the word appearing never
                             // makes the row taller (it used to grow 70 → 73px on every toggle).
                             <span aria-hidden className="absolute top-full inset-x-0 flex justify-center pointer-events-none" style={{ marginTop: 1 }}>
-                              <span className="whitespace-nowrap uppercase" style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.03em', lineHeight: 1.1, color: GOLD }}>
+                              <span className="whitespace-nowrap" style={{ fontSize: 11, fontWeight: 700, lineHeight: 1.1, color: GOLD }}>
                                 {t('rollcall_observer')}
                               </span>
                             </span>
@@ -611,7 +611,7 @@ export function VotingRollCall({
                   type="button"
                   onClick={pressConfirm}
                   disabled={!canConfirm}
-                  className="flex-1 px-5 py-3.5 text-[15px] leading-tight rounded-xl font-black uppercase tracking-widest gv-lift-dark bg-[#EDE7D8] hover:enabled:bg-[#DDD4C0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A] disabled:opacity-40 disabled:cursor-not-allowed transition-[background-color,transform] duration-150 active:scale-[0.98] motion-reduce:transition-none"
+                  className="flex-1 px-5 py-3.5 text-[15px] leading-tight rounded-xl font-bold gv-lift-dark bg-[#EDE7D8] hover:enabled:bg-[#DDD4C0] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A] disabled:opacity-40 disabled:cursor-not-allowed transition-[background-color,transform] duration-150 active:scale-[0.98] motion-reduce:transition-none"
                   style={{ color: FOREST }}
                 >
                   {presentCount === 0 ? t('voting_mark_present') : doc ? t('voting_rc_start') : t('voting_rc_done')}
@@ -907,7 +907,7 @@ function ObserverConfirm({ observers, rtl, onCancel, onStart }: {
               {t('voting_cancel')}
             </button>
             <button ref={focusStart} type="button" onClick={onStart}
-              className={`h-12 px-6 rounded-xl text-[15px] font-black uppercase tracking-wide focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2 ${PRESS}`}
+              className={`h-12 px-6 rounded-xl text-[15px] font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2 ${PRESS}`}
               style={{ backgroundColor: FOREST, color: GOLD }}>
               {t('voting_rc_start')}
             </button>

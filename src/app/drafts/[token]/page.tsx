@@ -77,7 +77,7 @@ const secondaryPillStyle: React.CSSProperties = {
 };
 
 function roleLabel(role: string): string {
-  return role.replace(/-/g, ' ').toUpperCase();
+  return role.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
 }
 
 function formatEdited(iso: string | undefined): string | null {
@@ -277,7 +277,7 @@ function DraftLandingInner() {
 
       {/* Read-only summary. No answers here — the RPC never returns them. */}
       <div className="rounded-2xl px-5 py-4 mb-7" style={{ backgroundColor: NEU.base, boxShadow: NEU.inSm }}>
-        <p className="text-xs" style={{ color: NEU.deepGold, fontFamily: OUTFIT, fontWeight: 800, letterSpacing: '0.1em' }}>
+        <p className="text-xs" style={{ color: NEU.deepGold, fontFamily: OUTFIT, fontWeight: 700 }}>
           {roleLabel(role)}
         </p>
         <p className="text-sm mt-1.5" style={{ color: NEU.ink, fontFamily: OUTFIT, lineHeight: 1.5 }}>

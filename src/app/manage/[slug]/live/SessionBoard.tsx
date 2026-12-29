@@ -217,7 +217,7 @@ export function SessionScoreboardBoard({ committee, feedback, tabs = ['ranking',
   const speechesByCountry = useMemo(() => speechesByCountryOf(committee, feedback), [committee, feedback]);
 
   const TH: React.CSSProperties = {
-    fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.08em',
+    fontFamily: OUTFIT, fontWeight: 700, fontSize: 11,
     color: SOFT, borderBottom: `2px solid ${CARD_BORDER_COLOR}`, padding: '6px 8px',
   };
   const TD: React.CSSProperties = {

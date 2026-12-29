@@ -122,7 +122,7 @@ export default function YieldPopover({
       closeLabel={t('popover_close')}
       onClose={onClose}
       title={(
-        <span className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wide">
+        <span className="inline-flex items-center gap-2 text-xs font-bold">
           <Forward size={16} strokeWidth={2.6} aria-hidden className="shrink-0 rtl:-scale-x-100" />
           {t('yield_title')}
         </span>

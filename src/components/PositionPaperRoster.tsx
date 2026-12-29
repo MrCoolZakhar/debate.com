@@ -66,7 +66,7 @@ function StatusBadge({ status }: { status: string }) {
   return (
     <span
       className="px-2.5 py-0.5 rounded-full flex-shrink-0"
-      style={{ backgroundColor: s.bg, color: s.color, fontSize: 10, fontFamily: OUTFIT, fontWeight: 700, letterSpacing: '0.06em' }}
+      style={{ backgroundColor: s.bg, color: s.color, fontSize: 11, fontFamily: OUTFIT, fontWeight: 700 }}
     >
       {status.charAt(0).toUpperCase() + status.slice(1)}
     </span>
@@ -210,9 +210,9 @@ export default function PositionPaperRoster({
                   {late && (
                     <span
                       className="px-2 py-0.5 rounded-full flex-shrink-0"
-                      style={{ backgroundColor: 'rgba(184,132,74,0.16)', color: '#8A5A2E', fontSize: 9, fontFamily: OUTFIT, fontWeight: 800, letterSpacing: '0.06em' }}
+                      style={{ backgroundColor: 'rgba(184,132,74,0.16)', color: '#8A5A2E', fontSize: 11, fontFamily: OUTFIT, fontWeight: 700 }}
                     >
-                      LATE
+                      Late
                     </span>
                   )}
                   <StatusBadge status={paper.status} />
@@ -237,7 +237,7 @@ export default function PositionPaperRoster({
                         background="var(--gv-main)"
                         color={NEU.gold}
                       >
-                        APPROVE
+                        Approve
                       </ActionButton>
                     </span>
                   )}
@@ -252,7 +252,7 @@ export default function PositionPaperRoster({
                         color="#8B2020"
                         border="1px solid rgba(139,32,32,0.28)"
                       >
-                        REJECT
+                        Reject
                       </ActionButton>
                     </span>
                   )}

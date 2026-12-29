@@ -396,7 +396,7 @@ export default function IndependentsView({ conference, showFlash }: Independents
           await turnOnDefaultEmail(supabase, conference.id, eventKey);
         }}
       />
-      <p className="text-xs font-bold tracking-widest mb-1" style={{ color: NEU.deepGold, fontFamily: MONO }}>INDEPENDENTS</p>
+      <p className="text-xs font-bold mb-1" style={{ color: NEU.deepGold, fontFamily: MONO }}>Independents</p>
       <p className="text-sm mb-5" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
         Delegates applying without a high school or society. Manage payment and attendance below; allocations are managed in the Delegates tab.
       </p>

@@ -266,7 +266,7 @@ export function ShareAchievementModal({
             {/* Branding eyebrow */}
             <div className="relative flex items-center justify-center gap-1.5 mb-6" style={{ animation: 'gvRise 500ms cubic-bezier(0.16,1,0.3,1) 120ms both' }}>
               <Sparkles size={12} strokeWidth={2.4} style={{ color: '#EED98A' }} />
-              <span style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: '10px', letterSpacing: '0.22em', textTransform: 'uppercase', color: '#EED98A' }}>
+              <span style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: '12px', color: '#EED98A' }}>
                 Gavelling Conferences
               </span>
             </div>

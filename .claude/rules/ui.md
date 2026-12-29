@@ -20,10 +20,11 @@ On 22 Dec 2026 Peter asked for a **fresh visual direction** and approved Round 4
 **He hates**
 - Forest-green bands or cards; white fades over photos (the homepage hero is the exception: its foot fades into the page so people scroll, Christian, 27 Dec 2026); empty bands and half-empty cards.
 - Icons inside rounded square tiles; native emoji; count or status pills; status dots.
-- All-capitals or serif headings; captions under titles; rows of three short phrases.
+- Spaced-out capital labels, anywhere (Peter, 29 Dec 2026: no "blocky font"): labels are sentence case, no letter spacing, weight 600 or 700, never typed in capitals. Real codes and acronyms stay. All-capitals or serif headings; captions under titles; rows of three short phrases.
 - Dense tables and rows split only by hairlines.
 - "Simple" done as bland: thin grey icons, no colour, no picture, nothing to look at first.
 - Invented interface in pictures: show the real product.
+- Big redesigns of a page he only called old (Peter, 29 Dec 2026): keep the layout and every fact on it, change the finish (white cards, flat buttons, photos, plain labels). A cleaner page that drops information is a fail.
 
 **What has worked with him**: Airbnb, one clear focal point (a big number, a picture), white cards with soft depth, a logo or avatar slightly overlapping its card's edge, round flags, real photos and logos. Change one section at a time: he reverted a full homepage rebuild.
 

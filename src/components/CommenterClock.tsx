@@ -95,7 +95,7 @@ export default function CommenterClock({
         {fmt(remaining)}
       </span>
       {showPaused && !running && remaining > 0 && (
-        <span className="text-[11px] font-bold uppercase tracking-wide" style={{ color: '#9A8A78' }}>{t('commenter_clock_paused')}</span>
+        <span className="text-[12px] font-bold" style={{ color: '#9A8A78' }}>{t('commenter_clock_paused')}</span>
       )}
     </div>
   );

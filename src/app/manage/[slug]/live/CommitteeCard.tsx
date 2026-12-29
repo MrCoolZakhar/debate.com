@@ -477,8 +477,8 @@ function QueueOverflow({
             }}
           >
             <p
-              className="font-extrabold uppercase"
-              style={{ color: SOFT, fontSize: 9.5, letterSpacing: '0.08em', marginBlockEnd: 6 }}
+              className="font-bold"
+              style={{ color: SOFT, fontSize: 11, marginBlockEnd: 6 }}
             >
               {label} · {rest.length} more
             </p>
@@ -721,7 +721,7 @@ function DaisSummary({ seated, pending, headChair }: {
               padding: '9px 10px', fontFamily: OUTFIT,
             }}
           >
-            <p className="font-extrabold uppercase" style={{ color: SOFT, fontSize: 9.5, letterSpacing: '0.08em', marginBlockEnd: 6 }}>
+            <p className="font-bold" style={{ color: SOFT, fontSize: 11, marginBlockEnd: 6 }}>
               The dais · {entries.length}
             </p>
             <div className="flex flex-col" style={{ gap: 6 }}>
@@ -804,11 +804,10 @@ function NowPlayingPanel({
               AMBER_INK 5.70:1, SOFT 5.55:1, all past AA. It still WRAPS; nothing
               on this card is ever cut. */}
           <p
-            className="font-extrabold uppercase"
+            className="font-bold"
             style={{
               color: ink, fontFamily: OUTFIT,
-              fontSize: 12,
-              letterSpacing: '0.075em',
+              fontSize: 13,
               lineHeight: 1.25,
               overflowWrap: 'anywhere',
             }}
@@ -845,7 +844,7 @@ function NowPlayingPanel({
             </p>
           )}
           <p
-            className="font-extrabold"
+            className="font-bold"
             style={{
               color: np.dim ? SOFT : NEU.ink,
               fontFamily: OUTFIT,
@@ -957,10 +956,10 @@ function NowPlayingPanel({
           {np.next && (
             <>
               <p
-                className="font-extrabold uppercase"
+                className="font-bold"
                 style={{
-                  color: SOFT, fontFamily: OUTFIT, fontSize: 9.5,
-                  letterSpacing: '0.08em', lineHeight: 1.3, marginBlockEnd: 5,
+                  color: SOFT, fontFamily: OUTFIT, fontSize: 11,
+                  lineHeight: 1.3, marginBlockEnd: 5,
                   overflowWrap: 'anywhere',
                 }}
               >
@@ -1230,7 +1229,7 @@ export function CommitteeCard({
                 trustworthy acronym WRAPS to as many lines as it needs — the
                 old two-line clamp is what produced "Disarmament and Inter…". */}
             <h3
-              className="font-extrabold"
+              className="font-bold"
               style={{
                 color: NEU.ink, fontFamily: OUTFIT,
                 fontSize: hasAcronym ? 22 : 18, lineHeight: 1.14,

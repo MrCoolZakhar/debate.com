@@ -19,31 +19,38 @@
 
 // Hover, tap or focus prefetch, never on sight (Vercel cost, 30 Nov 2026).
 import Link from '@/app/conferences/IntentLink';
-import { ChevronRight, CalendarDays, Clock } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import { articles } from '@/app/blog/posts';
 import { SHELVES, formatPostDate } from './blogTaxonomy';
-import GuidePlate from './GuidePlate';
 import ArticleToc from './ArticleToc';
 import RelatedGuides from './RelatedGuides';
 import BlogChrome from './BlogChrome';
 import BlogVideo from './BlogVideo';
-import { collectHeadings, insertBeforeMiddleH2 } from './prose';
+import { collectHeadings, insertBeforeH2 } from './prose';
 import { TopBanner, MiddleBanner, BottomBanner, leadsWithOrganisers } from './ProductBanners';
 import { AuthorByline, AuthorBox } from './AuthorCredit';
 import { HeroPhoto, PhotoCredit } from './BlogPhoto';
+import type { PhotoId } from './photos';
 
-const C = {
-  forest: '#1B3828',
-  ink: '#1C1410',
-  inkSoft: '#55483C',
-  muted: '#9A8A78',
+const C = { ink: '#1C1410', inkSoft: '#55483C', muted: '#75654F' };
+
+/** Where the article opens on another photo than its card: the posts whose card
+ *  is a drawing, and the Krillion guide (Peter picked this one, 29 Dec 2026). */
+const HERO: Partial<Record<string, PhotoId>> = {
+  'games-like-krillion': 'mun-taipei-placards',
+  'moderated-vs-unmoderated-caucus': 'mun-unmoderated-caucus',
+  'mun-delegate-script': 'mun-keynote-podium',
+  'mun-position-paper-template': 'mun-delegate-notes',
+  'gavelling-october-2026-update': 'mun-thessaloniki-council',
+  'gavelling-november-2026-update': 'mun-scimun-placards',
+  'gavelling-december-2026-update': 'mun-general-assembly-hemicycle',
 };
 
 function Breadcrumb({ shelfLabel, shelfKey }: { shelfLabel: string; shelfKey: string }) {
-  const sep = <ChevronRight size={13} strokeWidth={2.4} aria-hidden="true" style={{ color: '#B3A48F', flex: 'none' }} />;
-  const link = 'no-underline transition-colors hover:text-[#1B3828]';
+  const sep = <ChevronRight size={14} strokeWidth={2.4} aria-hidden="true" style={{ color: '#B3A48F', flex: 'none' }} />;
+  const link = 'no-underline transition-colors hover:text-[#1C1410]';
   return (
-    <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[12.5px]" style={{ color: C.muted }}>
+    <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-[13px] sm:text-[14px]" style={{ color: C.muted }}>
       <Link href="/" className={link} style={{ color: C.muted }}>
         Home
       </Link>
@@ -56,23 +63,6 @@ function Breadcrumb({ shelfLabel, shelfKey }: { shelfLabel: string; shelfKey: st
         {shelfLabel}
       </Link>
     </nav>
-  );
-}
-
-/** Date and reading time. Plain typography with a glyph, never a pill: the
- *  rulebook (§7, Disliked) rules out count and status pills outright. */
-function MetaLine({ date, updated, minutes }: { date: string; updated?: string; minutes: number }) {
-  return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-[13.5px]" style={{ color: C.inkSoft }}>
-      <span className="inline-flex items-center gap-1.5">
-        <CalendarDays size={15} strokeWidth={2.1} aria-hidden="true" style={{ color: C.muted }} />
-        <time dateTime={updated ?? date}>{formatPostDate(updated ?? date)}</time>
-      </span>
-      <span className="inline-flex items-center gap-1.5">
-        <Clock size={15} strokeWidth={2.1} aria-hidden="true" style={{ color: C.muted }} />
-        {minutes} minute read
-      </span>
-    </div>
   );
 }
 
@@ -106,56 +96,40 @@ export default function ArticleLayout({
   }
 
   const shelf = SHELVES[post.category];
-  const ShelfIcon = shelf.icon;
-  // An edition of Gavelling Monthly carries the series name instead of its shelf's.
-  const eyebrow = post.series === 'monthly' ? 'Gavelling Monthly' : shelf.label;
-  // headings are collected from the post's own JSX, on the server
-
-  const headings = collectHeadings(children);
+  const photo = HERO[post.slug] ?? post.photo ?? 'un-general-assembly';
 
   // The three product banners (ProductBanners.tsx). An organiser post leads
   // with the organiser banner and ends on the session one; every other post
-  // the other way round. The middle one goes in before the middle <H2>.
+  // the other way round. The first two sit inside the prose, at a section break.
   const lead = leadsWithOrganisers(post.slug, post.category) ? 'organisers' : 'sessions';
   const tail = lead === 'organisers' ? 'sessions' : 'organisers';
-  const body = insertBeforeMiddleH2(children, <MiddleBanner />);
+  const withMiddle = insertBeforeH2(children, 'middle', <MiddleBanner />);
+  const body = insertBeforeH2(withMiddle, 'first', <TopBanner variant={lead} line={pitch} />);
 
   return (
     <BlogChrome>
-      {/* The shelf's colour is published once, here, as a custom property. Every
-          accent below it (prose rules, list markers, the contents rail, the
-          cover drawing) reads `var(--gv-accent)`, so a new shelf needs no edit
-          anywhere but blogTaxonomy.ts. */}
+      {/* A wide photo with the article as a white sheet over it (Peter, 29 Dec 2026).
+          The shelf's colour is published here for the list marks and checks. */}
       <div style={{ '--gv-accent': shelf.accent } as React.CSSProperties}>
-        <div className="mx-auto w-full max-w-[920px] px-4 pt-4 sm:px-8 sm:pt-6">
-          <Breadcrumb shelfLabel={shelf.label} shelfKey={shelf.key} />
+        <div className="gv-hero">
+          <HeroPhoto id={photo} />
+        </div>
 
-          <header className="mt-6 grid items-center gap-8 lg:mt-8 lg:grid-cols-[1.12fr_0.88fr] lg:gap-12">
-            <div>
-              <Link
-                href={`/blog#${shelf.key}`}
-                className="inline-flex items-center gap-2 text-[13px] font-bold no-underline"
-                style={{ color: shelf.accent }}
-              >
-                <ShelfIcon size={17} strokeWidth={2.3} aria-hidden="true" />
-                {eyebrow}
-              </Link>
+        <div className="gv-page">
+          <div className="gv-sheet">
+            <header>
+              <Breadcrumb shelfLabel={shelf.label} shelfKey={shelf.key} />
 
               <h1
-                className="m-0 mt-3 font-extrabold"
-                style={{
-                  color: C.forest,
-                  fontSize: 'clamp(28px, 5.2vw, 43px)',
-                  lineHeight: 1.11,
-                  letterSpacing: '-0.018em',
-                }}
+                className="m-0 mt-4 font-extrabold [text-wrap:balance]"
+                style={{ color: C.ink, fontSize: 'clamp(30px, 5.2vw, 48px)', lineHeight: 1.08, letterSpacing: '-0.025em' }}
               >
                 {title ?? post.title}
               </h1>
 
               <p
-                className="m-0 mt-4 max-w-[46ch]"
-                style={{ color: C.inkSoft, fontSize: 'clamp(16.5px, 2.2vw, 18.5px)', lineHeight: 1.6 }}
+                className="m-0 mt-4 [text-wrap:pretty]"
+                style={{ color: C.inkSoft, fontSize: 'clamp(17px, 2.2vw, 20px)', lineHeight: 1.5 }}
               >
                 {dek ?? post.description}
               </p>
@@ -166,60 +140,25 @@ export default function ArticleLayout({
                 </div>
               ) : null}
 
-              <div className={post.author ? 'mt-4' : 'mt-6'}>
-                <MetaLine date={post.date} updated={post.updated} minutes={post.readingMinutes} />
+              <div className="mt-5 flex flex-wrap items-baseline gap-x-5 gap-y-1.5 text-[14px]" style={{ color: C.inkSoft }}>
+                {post.series === 'monthly' ? (
+                  <Link href={`/blog#${shelf.key}`} className="font-bold no-underline hover:underline" style={{ color: C.ink }}>
+                    Gavelling Monthly
+                  </Link>
+                ) : null}
+                <time dateTime={post.updated ?? post.date}>{formatPostDate(post.updated ?? post.date)}</time>
+                <span>{post.readingMinutes} minute read</span>
+                <PhotoCredit id={photo} />
               </div>
-            </div>
+            </header>
 
-            {/* Deliberately NOT `order-first`: on a phone the headline is what
-                the reader came for, so the cover follows the title block
-                rather than pushing it down the screen. */}
-            {post.photo ? (
-              <figure className="m-0">
-                <div
-                  className="overflow-hidden rounded-2xl"
-                  style={{ aspectRatio: '400 / 250', boxShadow: '0 14px 36px rgba(27,56,40,0.20)', background: '#DDD4C0' }}
-                >
-                  <HeroPhoto id={post.photo} />
-                </div>
-                <figcaption className="mt-2">
-                  <PhotoCredit id={post.photo} />
-                </figcaption>
-              </figure>
-            ) : (
-              <div
-                className="overflow-hidden rounded-2xl"
-                style={{ aspectRatio: '400 / 250', boxShadow: '0 14px 36px rgba(27,56,40,0.20)' }}
-              >
-                <GuidePlate category={post.category} slug={post.slug} tone="deep" />
-              </div>
-            )}
-          </header>
+            <ArticleToc items={collectHeadings(children)} />
 
-          {/* The top banner is the divider between the header and the article. */}
-          <div className="mt-8 mb-8 lg:mt-10 lg:mb-9">
-            <TopBanner variant={lead} line={pitch} />
+            <article className="gv-prose">{body}</article>
+            {post.author ? <AuthorBox author={post.author} /> : null}
           </div>
 
-          {/* Prose left, contents right. The contents come FIRST in the DOM so
-              that on a phone, where the grid collapses to one column, the
-              folded "In this guide" sits above the article rather than after
-              it; on desktop the two are placed explicitly. */}
-          <div className="grid grid-cols-1 gap-x-14 lg:grid-cols-[minmax(0,34rem)_minmax(0,1fr)]">
-            <div className="lg:col-start-2 lg:row-start-1">
-              <ArticleToc items={headings} />
-            </div>
-            {post.author ? (
-              <div className="lg:col-start-1 lg:row-start-1">
-                <article className="gv-prose">{body}</article>
-                <AuthorBox author={post.author} />
-              </div>
-            ) : (
-              <article className="gv-prose lg:col-start-1 lg:row-start-1">{body}</article>
-            )}
-          </div>
-
-          <div className="mt-14">
+          <div className="mt-8 sm:mt-10">
             <BottomBanner variant={tail} />
           </div>
 

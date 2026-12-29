@@ -881,7 +881,7 @@ export default function DelegationsView({ conference, showFlash, initialSocietyI
     return (
       <div>
         <DraftNoticeList notices={draftNotices} conferenceSlug={conference.slug} onDismiss={dismissDraftNotice} onTurnOn={handleTurnOnDefault} />
-        <p className="text-xs font-bold tracking-widest mb-1" style={{ color: NEU.deepGold, fontFamily: MONO }}>DELEGATIONS</p>
+        <p className="text-xs font-bold mb-1" style={{ color: NEU.deepGold, fontFamily: MONO }}>Delegations</p>
         <p className="text-sm mb-5" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
           Groups brought by a faculty advisor or head delegate. Click a delegation to manage its members, payments and spots.
         </p>
@@ -964,9 +964,9 @@ export default function DelegationsView({ conference, showFlash, initialSocietyI
       {advisors.length > 0 && (
         <div className="mb-6">
           <div className="flex items-center gap-2">
-            <SectionLabel>ADVISORS</SectionLabel>
-            <span style={{ fontSize: 11, color: '#9A8A78', fontFamily: MONO, letterSpacing: '0.04em', fontVariantNumeric: 'tabular-nums' }}>
-              {advisorPaidCount}/{society.advisor_spots_purchased} SPOTS
+            <SectionLabel>Advisors</SectionLabel>
+            <span style={{ fontSize: 12, color: '#9A8A78', fontFamily: MONO, fontVariantNumeric: 'tabular-nums' }}>
+              {advisorPaidCount}/{society.advisor_spots_purchased} spots
             </span>
           </div>
           <div className="mt-2">
@@ -1034,7 +1034,7 @@ export default function DelegationsView({ conference, showFlash, initialSocietyI
       {/* Head delegates (F17), full delegate-pool members, own row */}
       {headDelegates.length > 0 && (
         <div className="mb-6">
-          <SectionLabel>HEAD DELEGATES</SectionLabel>
+          <SectionLabel>Head delegates</SectionLabel>
           <div className="mt-2">
             {headDelegates.map(m => {
               if (m.payment_status === 'waived') {
@@ -1116,7 +1116,7 @@ export default function DelegationsView({ conference, showFlash, initialSocietyI
       {/* Pledges */}
       {pledgingMembers.length > 0 && (
         <NeuCard className="mb-6" style={{ padding: 16 }}>
-          <SectionLabel>EXPECTED SIZE</SectionLabel>
+          <SectionLabel>Expected size</SectionLabel>
           <div className="flex flex-col gap-2 mt-2.5">
             {pledgingMembers.map(m => (
               <div key={m.id} className="flex items-center justify-between gap-3">
@@ -1153,7 +1153,7 @@ export default function DelegationsView({ conference, showFlash, initialSocietyI
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* LEFT */}
         <div>
-          <SectionLabel>ADD DELEGATE</SectionLabel>
+          <SectionLabel>Add delegate</SectionLabel>
           <NeuInset className="flex items-center gap-2 px-3.5 py-2.5 mt-2 mb-2" style={{ borderRadius: 999 }}>
             <input
               value={searchQuery}
@@ -1184,9 +1184,9 @@ export default function DelegationsView({ conference, showFlash, initialSocietyI
           )}
 
           <div className="flex items-center gap-2 mt-5">
-            <SectionLabel>UNPAID ({unpaidAttending.length})</SectionLabel>
-            <span style={{ fontSize: 10, color: '#9A8A78', fontFamily: MONO, letterSpacing: '0.04em', marginLeft: 'auto' }}>
-              DRAG OR CLICK, THEN CLICK A SPOT
+            <SectionLabel>Unpaid ({unpaidAttending.length})</SectionLabel>
+            <span style={{ fontSize: 12, color: '#9A8A78', fontFamily: MONO, marginLeft: 'auto' }}>
+              Drag or click, then click a spot
             </span>
           </div>
           <div className="mt-2">
@@ -1212,7 +1212,7 @@ export default function DelegationsView({ conference, showFlash, initialSocietyI
 
           {waivedMembers.length > 0 && (
             <>
-              <SectionLabel>WAIVED</SectionLabel>
+              <SectionLabel>Waived</SectionLabel>
               <div className="mt-2">
                 {waivedMembers.map(m => (
                   <WaivedChip key={m.id} member={m} onRemove={() => handleRemove(m, society.name)} />
@@ -1223,7 +1223,7 @@ export default function DelegationsView({ conference, showFlash, initialSocietyI
 
           {notAttendingMembers.length > 0 && (
             <div className="mt-5">
-              <SectionLabel>NOT ATTENDING</SectionLabel>
+              <SectionLabel>Not attending</SectionLabel>
               <div className="mt-2">
                 {notAttendingMembers.map(m => (
                   <NotAttendingChip
@@ -1240,7 +1240,7 @@ export default function DelegationsView({ conference, showFlash, initialSocietyI
 
         {/* RIGHT */}
         <div>
-          <SectionLabel>PAID SPOTS ({paidAttending.length}/{society.spots_purchased})</SectionLabel>
+          <SectionLabel>Paid spots ({paidAttending.length}/{society.spots_purchased})</SectionLabel>
           <div className="mt-2">
             {paidAttending.map(m => (
               <PaidSlotChip

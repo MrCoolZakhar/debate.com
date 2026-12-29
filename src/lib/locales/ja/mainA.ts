@@ -211,6 +211,7 @@ export const jaMainA: LocaleStrings = {
   join_room_present: '/ {total} 出席',
   join_room_dais: 'フロント',
   join_code_label: '会議コード',
+  join_code_title: 'コードを入力',
   join_code_hint: '議長が示す6文字のコードです。',
   join_checking: '会議を探しています…',
   join_retry: 'もう一度試す',

@@ -1,10 +1,10 @@
 /**
- * GuidePlate: the cover drawing on a blog card, and the hero of an article.
+ * GuidePlate: the cover drawing on a blog card.
  *
  * NOW THE FALLBACK (21 Sep 2026). Posts name a licensed `photo` in the
  * manifest (src/components/blog/photos.ts), and that photo is the hero and the
- * card picture. The drawing is drawn only for a post with no photo, or whose
- * photo was removed. The reasoning below is kept for that case.
+ * card picture. The drawing is drawn only on the card of a post with no photo,
+ * or whose photo was removed (its article borrows one: ArticleLayout, HERO). The reasoning below is kept for that case.
  *
  * WHY A DRAWING AND NOT A PHOTOGRAPH
  *

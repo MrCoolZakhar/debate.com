@@ -518,8 +518,8 @@ export default function StageTimerDevice({
               boxShadow: running ? '0 0 0 3px rgba(47,122,79,0.16)' : 'none',
               transition: 'background-color 200ms, box-shadow 200ms',
             }} />
-          <span className="min-w-0 truncate uppercase font-semibold leading-none" aria-live="polite"
-            style={{ fontSize: labelSize, letterSpacing: '0.1em', color: done ? DONE : INK_SOFT }}>
+          <span className="min-w-0 truncate font-semibold leading-none" aria-live="polite"
+            style={{ fontSize: labelSize, color: done ? DONE : INK_SOFT }}>
             {done ? t('documents_stage_complete').replace('{stage}', label) : label}
           </span>
         </div>

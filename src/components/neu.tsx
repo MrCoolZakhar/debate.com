@@ -442,7 +442,7 @@ export function NeuStatTile({
           <span
             className="truncate"
             style={prominent
-              ? { fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 800, letterSpacing: '0.09em', textTransform: 'uppercase', color: NEU.ink }
+              ? { fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, color: NEU.ink }
               : { fontFamily: OUTFIT, fontSize: compact ? 10.5 : 11, fontWeight: 600, color: NEU.muted }}
           >{label}</span>
           {delta && (
@@ -597,7 +597,6 @@ export function NeuPill({
     fontFamily: OUTFIT,
     fontSize: 13,
     fontWeight: 800,
-    letterSpacing: '0.04em',
     fontVariantNumeric: 'tabular-nums',
     backgroundColor: active ? undefined : NEU.surface,
     background: active ? grad(gradient) : undefined,
@@ -762,11 +761,11 @@ export function NeuChecklistRow({
       {done ? (
         <span
           style={{
-            fontFamily: OUTFIT, fontSize: 9, fontWeight: 800, letterSpacing: '0.12em',
+            fontFamily: OUTFIT, fontSize: 11, fontWeight: 700,
             color: NEU.green, flexShrink: 0,
           }}
         >
-          DONE
+          Done
         </span>
       ) : (
         <span className="flex items-center gap-1 flex-shrink-0">

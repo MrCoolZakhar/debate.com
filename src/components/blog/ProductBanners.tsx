@@ -3,9 +3,10 @@
  * wears, so a reader who came for the answer can reach the product (owner,
  * 19 Oct 2026). Each has ONE button and a different message and layout:
  *
- *   TOP     a compact strip under the article header: the free live session
- *           tool, with the post's own `pitch` as its line (hidden on a phone).
- *   MIDDLE  inside the prose, before the middle H2 (insertBeforeMiddleH2 in
+ *   TOP     a compact strip before the article's first H2 (on a guide, under
+ *           its header): the free live session tool, with the post's own
+ *           `pitch` as its line (hidden on a phone).
+ *   MIDDLE  inside the prose, before the middle H2 (insertBeforeH2 in
  *           prose.tsx): find a conference, the homepage's placard photo with
  *           the delegate's phone rising over it.
  *   BOTTOM  the landing-style banner after the article: organisers pay
@@ -30,7 +31,7 @@ import s from './ProductBanners.module.css';
 export type BannerVariant = 'sessions' | 'organisers';
 
 const LAPTOP = { src: '/sessions/hero-laptop-2026-12.webp', width: 1000, height: 610 };
-const PHONE = { src: '/sessions/hero-phone.webp', width: 660, height: 1141 };
+const PHONE = { src: '/sessions/hero-phone-2026-12.webp', width: 660, height: 1141 };
 const PLACARDS = { src: '/roles/delegate.webp', width: 1024, height: 365 };
 
 const LAPTOP_ALT = "The chair's screen in Gavelling Sessions: the speakers list, the delegation on the floor and its speaking clock";
@@ -155,7 +156,7 @@ export function MiddleBanner() {
           width={PLACARDS.width}
           height={PLACARDS.height}
           alt=""
-          sizes="(min-width: 640px) 544px, 100vw"
+          sizes="(min-width: 960px) 752px, 100vw"
           loading="lazy"
         />
       </div>

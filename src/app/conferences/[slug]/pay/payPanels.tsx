@@ -271,8 +271,8 @@ export function AddonsModal({
                         // The stepper's space is kept from the start (prompt 92), so ticking never moves Save.
                         <div className="mt-2.5 flex items-center gap-2.5" aria-hidden={!sel.checked || undefined}
                           style={sel.checked ? undefined : { visibility: 'hidden' }}>
-                          <span style={{ fontFamily: OUTFIT, fontSize: 10.5, fontWeight: 700, color: 'var(--gv-muted)', letterSpacing: '0.06em' }}>
-                            QTY
+                          <span style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: 'var(--gv-muted)' }}>
+                            Qty
                           </span>
                           {/* 44px tap targets: these were 24px, below the minimum for
                               a finger, on the one flow that takes money. */}

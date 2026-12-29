@@ -113,7 +113,7 @@ const CSS = `
   box-shadow:0 30px 60px -20px rgba(10,8,6,0.6);padding:28px 20px 26px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:14px}
 .gv-arr-panel:focus{outline:none}
 .gv-arr-x{position:absolute;top:10px;right:10px}
-.gv-arr-eyebrow{margin:0;font-size:13px;font-weight:800;letter-spacing:0.14em;color:var(--g-soft);padding:0 44px;overflow-wrap:anywhere}
+.gv-arr-eyebrow{margin:0;font-size:14px;font-weight:700;color:var(--g-soft);padding:0 44px;overflow-wrap:anywhere}
 .gv-arr-title{margin:0;font-size:36px;font-weight:800;line-height:1.1;letter-spacing:-0.01em}
 .gv-arr-msg{margin:0;font-size:17px;line-height:1.5;color:var(--g-soft);max-width:440px;overflow-wrap:anywhere}
 .gv-arr-stage{position:relative;width:100%;height:270px;display:flex;align-items:center;justify-content:center}
@@ -216,7 +216,7 @@ function GiftArrival({ gift, uid, onDone }: { gift: IncomingGift; uid: string; o
         style={GIFT_THEMES[theme] as React.CSSProperties}
       >
         <button type="button" className="gv-gift-x gv-arr-x" aria-label="Close" onClick={dismiss}><X size={20} strokeWidth={1.8} /></button>
-        <p className="gv-arr-eyebrow">A GIFT FROM {sender.toUpperCase()}</p>
+        <p className="gv-arr-eyebrow">A gift from {sender}</p>
         <h2 id="gv-arr-title" className="gv-arr-title">You Got a Gift</h2>
 
         {phase === 'closed' && (

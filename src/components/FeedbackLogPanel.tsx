@@ -929,9 +929,9 @@ function FeedbackLogPanel({ committee, chairName, currentCountry, feedbackVersio
     return (
       <div key={`h|${sc.id}`} className="flex items-center gap-2 pt-3 pb-0.5 min-w-0" style={{ color: '#1B3828' }}>
         <Icon size={14} strokeWidth={2.4} aria-hidden className="shrink-0" />
-        <span className="min-w-0 truncate text-[11px] uppercase tracking-wider" title={name || undefined}>
+        <span className="min-w-0 truncate text-[12px] " title={name || undefined}>
           <span className="font-black">{kindLabel(sc.kind)}</span>
-          {name && <span className="font-medium normal-case tracking-normal" style={{ color: '#6A5A4A' }}>{` · ${name}`}</span>}
+          {name && <span className="font-medium" style={{ color: '#6A5A4A' }}>{` · ${name}`}</span>}
         </span>
         <span aria-hidden className="flex-1 h-px min-w-6" style={{ backgroundColor: 'rgba(27,56,40,0.16)' }} />
         {sc.startedAt && (
@@ -983,7 +983,7 @@ function FeedbackLogPanel({ committee, chairName, currentCountry, feedbackVersio
             }}
           >
             <div className="flex items-center gap-2.5">
-              <span title={item.topic || undefined} className="text-[11px] font-black uppercase tracking-wider shrink-0" style={{ color: '#1B3828' }}>{tagFor(item)}</span>
+              <span title={item.topic || undefined} className="text-[12px] font-bold shrink-0" style={{ color: '#1B3828' }}>{tagFor(item)}</span>
               <SeatCircleFlag country={item.country} size={26} decorative className="shrink-0" />
               <SeatName name={getCountryDisplayName(item.country, language)} max={26} className="flex-1 min-w-0 text-base font-bold leading-tight" style={{ color: '#1C1410' }} />
               {/* Points of information raised on this speech (Dec 2026). In the card's top line,
@@ -1075,7 +1075,7 @@ function FeedbackLogPanel({ committee, chairName, currentCountry, feedbackVersio
             ) : <span className="flex-1" />}
             {capsulePois.length > 0 && (
               <span className="flex shrink-0 items-center gap-1" title={`${t('fb_poi')}: ${capsulePois.map((p) => getCountryDisplayName(p.raiser, language)).join(', ')}`}>
-                <span className="text-[9px] font-black uppercase tracking-wider" style={{ color: '#1B3828' }}>{t('fb_poi')}</span>
+                <span className="text-[11px] font-bold" style={{ color: '#1B3828' }}>{t('fb_poi')}</span>
                 <span className="flex items-center -space-x-1">
                   {capsulePois.map((p) => <SeatCircleFlag key={p.id} country={p.raiser} size={16} decorative />)}
                 </span>

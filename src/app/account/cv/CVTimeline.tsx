@@ -451,9 +451,9 @@ export function CVStatsRow({ entries }: { entries: CVEntry[] }) {
   return (
     <div className="grid grid-cols-2 md:grid-cols-4 gap-3 items-stretch">
       {[
-        { label: 'CONFERENCES', value: String(totalConferences) },
-        { label: 'AWARDS', value: String(totalAwards) },
-        { label: 'VERIFIED', value: String(totalVerified) },
+        { label: 'Conferences', value: String(totalConferences) },
+        { label: 'Awards', value: String(totalAwards) },
+        { label: 'Verified', value: String(totalVerified) },
       ].map((stat) => (
         <GlassCard key={stat.label} className="!p-4 text-center flex flex-col items-center justify-center">
           <p
@@ -470,7 +470,7 @@ export function CVStatsRow({ entries }: { entries: CVEntry[] }) {
           >
             {stat.value}
           </p>
-          <p className="mt-2" style={{ color: '#B6871F', fontFamily: OUTFIT, fontSize: '10px', fontWeight: 800, letterSpacing: '0.2em', margin: '10px 0 0 0' }}>
+          <p className="mt-2" style={{ color: '#B6871F', fontFamily: OUTFIT, fontSize: '12px', fontWeight: 700, margin: '10px 0 0 0' }}>
             {stat.label}
           </p>
         </GlassCard>

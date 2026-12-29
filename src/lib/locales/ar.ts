@@ -254,6 +254,7 @@ const ar: LocaleStrings = {
     join_room_present: 'من {total} حاضرون',
     join_room_dais: 'على المنصة',
     join_code_label: 'رمز الجلسة',
+    join_code_title: 'اكتب رمز الجلسة',
     join_code_hint: 'ستة أحرف تعرضها رئاسة اللجنة.',
     join_checking: 'جارٍ البحث عن هذه الجلسة…',
     join_retry: 'أعد المحاولة',

@@ -10,12 +10,12 @@
 // here, not a control). "List your conference" sits on the right of the head,
 // "Free for organizers" directly under it (owner, 25 Sep 2026).
 
-import Link from '@/app/conferences/IntentLink';
+import CrispButton from '@/components/CrispButton';
 import { useT } from '@/contexts/LanguageContext';
 import { CommitteeCard } from '@/app/manage/[slug]/live/CommitteeCard';
 import { committeeIdentity } from '@/app/manage/[slug]/live/identity';
 import { demoLiveRooms } from './demoLiveRoom';
-import { BRAND, INK, INK_SOFT, GOLD, WHITE, CTA_GRADIENT } from './tokens';
+import { BRAND, INK, INK_SOFT, WHITE } from './tokens';
 
 const DEMO_NOW = Date.parse('2026-09-24T10:00:00Z');
 const ROOMS = demoLiveRooms(DEMO_NOW).map((data) => ({ data, identity: committeeIdentity(data.conf) }));
@@ -35,7 +35,7 @@ export default function ConferenceBridge() {
           <p className="cb-body">{t('sl_conf_body')}</p>
         </div>
         <div className="cb-act">
-          <Link href="/conferences/new" className="cb-cta">{t('sl_conf_cta')}</Link>
+          <CrispButton href="/conferences/new" tone="forest" size={52}>{t('sl_conf_cta')}</CrispButton>
           <span className="cb-free">{t('sl_conf_free')}</span>
         </div>
       </div>
@@ -70,11 +70,6 @@ const CSS = `
 .cb-h2 { margin: 0; font-weight: 800; font-size: clamp(24px, 2.4vw, 40px); line-height: 1.05; letter-spacing: -0.03em; color: ${INK}; }
 .cb-body { margin: 10px 0 0; font-size: 17px; line-height: 1.55; color: ${INK_SOFT}; max-width: 40em; }
 .cb-act { display: flex; flex-direction: column; align-items: center; gap: 8px; flex: 0 0 auto; margin-inline-start: auto; }
-.cb-cta { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 28px; border-radius: 12px; background: ${CTA_GRADIENT}; color: ${WHITE};
-  font-weight: 700; font-size: 16px; white-space: nowrap; text-decoration: none;
-  box-shadow: 0 10px 24px -14px rgba(27,56,40,.8); transition: transform .16s cubic-bezier(.22,1,.36,1), filter .2s; }
-.cb-cta:hover { filter: brightness(1.08); } .cb-cta:active { transform: scale(.97); }
-.cb-cta:focus-visible { outline: 2px solid ${GOLD}; outline-offset: 3px; }
 .cb-free { font-size: 13.5px; font-weight: 500; color: ${INK_SOFT}; }
 .cb-wall { margin: clamp(20px, 2.2vw, 32px) 0 0; padding: clamp(14px, 1.6vw, 22px); border-radius: 24px; background: ${WHITE};
   box-shadow: 0 2px 6px rgba(27,56,40,.06), 0 24px 48px -32px rgba(27,56,40,.35); }

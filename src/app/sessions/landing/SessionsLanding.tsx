@@ -26,13 +26,13 @@ import Image from 'next/image';
 import { useRouter } from 'next/navigation';
 import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';
-import { GoldButtonStyles } from '@/components/GoldButton';
+import CrispButton from '@/components/CrispButton';
 import { GoldWord } from '@/components/BrandHeading';
 import { useT, useLanguage } from '@/contexts/LanguageContext';
 import RoleCards from './RoleCards';
 import SessionsVideo from './SessionsVideo';
 import ConferenceBridge from './ConferenceBridge';
-import { BRAND, INK, INK_SOFT, FOREST, GOLD, GOLD_TEXT, HAIR, IVORY, CREAM, WHITE, CTA_GRADIENT } from './tokens';
+import { BRAND, INK, INK_SOFT, FOREST, GOLD_TEXT, IVORY, CREAM, WHITE } from './tokens';
 
 type Lang = 'en' | 'es' | 'fr' | 'ar' | 'pt';
 
@@ -88,7 +88,6 @@ export default function SessionsLanding() {
   return (
     <div className="min-h-screen relative overflow-x-hidden" style={{ backgroundColor: CREAM, fontFamily: BRAND, color: INK }}>
       <style>{CSS}</style>
-      <GoldButtonStyles />
 
       {/* Paper grain, as on every public page */}
       <div aria-hidden className="pointer-events-none fixed inset-0 z-[1]" style={GRAIN} />
@@ -108,7 +107,7 @@ export default function SessionsLanding() {
         )}
 
         {/* ── 1. Hero ─────────────────────────────────────────────────────── */}
-        <section className="sl-hero relative overflow-hidden" style={{ marginTop: -72 }}>
+        <section className="sl-hero relative" style={{ marginTop: -72 }}>
           {/* Plays once and rests on its last frame (owner: no loop). */}
           <video className="sl-film" autoPlay muted playsInline preload="metadata" aria-hidden>
             <source src="/hero_no_audio.webm" type="video/webm" />
@@ -129,13 +128,9 @@ export default function SessionsLanding() {
 
               {/* The one big action */}
               <div className="sl-starts">
-                <button type="button" onClick={() => router.push('/create/sessions')} className="sl-start focus:outline-none">
-                  {t('sl_start')}
-                </button>
+                <CrispButton size={64} onClick={() => router.push('/create/sessions')} className="sl-start">{t('sl_start')}</CrispButton>
                 {/* The way into Gavelling Crisis (Christian, 24 Dec 2026). */}
-                <button type="button" onClick={() => router.push('/crisis')} className="sl-start sl-start-crisis focus:outline-none">
-                  {t('sl_start_crisis')}
-                </button>
+                <CrispButton size={64} onClick={() => router.push('/crisis')} className="sl-start sl-start-crisis">{t('sl_start_crisis')}</CrispButton>
               </div>
 
               {/* Joining: a smaller, quieter second path */}
@@ -154,9 +149,7 @@ export default function SessionsLanding() {
                     autoComplete="off"
                     spellCheck={false}
                   />
-                  <button type="submit" className="focus:outline-none" disabled={joinCode.trim().length < 4}>
-                    {t('sl_join')}
-                  </button>
+                  <CrispButton type="submit" size={50} tone={joinCode.trim().length < 4 ? 'line' : 'forest'}>{t('sl_join')}</CrispButton>
                 </span>
               </form>
               <p className="sl-free" style={{ color: INK_SOFT }}>{t('sl_free')}</p>
@@ -173,7 +166,7 @@ export default function SessionsLanding() {
                 className="sl-laptop"
               />
               <Image
-                src="/sessions/hero-phone.webp"
+                src="/sessions/hero-phone-2026-12.webp"
                 alt=""
                 width={660}
                 height={1141}
@@ -210,7 +203,8 @@ const GRAIN: CSSProperties = {
 };
 
 const CSS = `
-.sl-hero { min-height: min(100svh, 960px); display: flex; align-items: center; }
+/* Ends early enough that the video shows on a laptop's first screen (Peter, 29 Dec 2026). */
+.sl-hero { min-height: min(82svh, 800px); display: flex; align-items: center; }
 .sl-film { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .42; filter: blur(2px) saturate(.75);
   -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); }
 .sl-wash { position: absolute; inset: 0; background:
@@ -218,7 +212,7 @@ const CSS = `
   -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); mask-image: linear-gradient(to bottom, #000 78%, transparent 100%); }
 [dir="rtl"] .sl-wash { background:
   linear-gradient(270deg, ${IVORY} 0%, rgba(237,231,216,.93) 34%, rgba(237,231,216,.55) 62%, rgba(237,231,216,.35) 100%); }
-.sl-hero-in { max-width: 1520px; padding: 116px clamp(16px, 4vw, 64px) 72px; display: grid;
+.sl-hero-in { max-width: 1520px; padding: 104px clamp(16px, 4vw, 64px) 40px; display: grid;
   grid-template-columns: minmax(0, 1.02fr) minmax(0, 1.12fr); grid-template-areas: "h dev" "copy dev"; grid-template-rows: auto 1fr;
   column-gap: clamp(24px, 3vw, 56px); row-gap: 0; align-items: start; }
 .sl-h1 { grid-area: h; align-self: end; padding-top: clamp(12px, 2.4vw, 44px); position: relative; z-index: 3; margin: 0; font-weight: 800; line-height: 0.98; letter-spacing: -0.04em; white-space: nowrap; color: ${INK}; font-size: var(--h1-lg); }
@@ -226,23 +220,15 @@ const CSS = `
 /* Two lines by the text itself ("Roll Call, Motions, Voting, Scoring." / "All in one Session."), never wrapped under the devices. */
 .sl-lede { font-size: clamp(22px, 1.95vw, 31px); font-weight: 500; line-height: 1.35; margin: 0; max-width: 24em; letter-spacing: -0.005em; white-space: pre-line; }
 .sl-starts { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 34px; }
-.sl-start { display: inline-flex; align-items: center; justify-content: center; min-height: 76px; padding: 0 44px;
-  border: 0; border-radius: 16px; background: ${CTA_GRADIENT}; color: ${WHITE}; font: 700 clamp(20px, 1.55vw, 25px)/1 ${BRAND}; cursor: pointer;
-  box-shadow: 0 10px 24px -14px rgba(27,56,40,.8);
-  transition: transform 160ms cubic-bezier(.22,1,.36,1), filter 200ms ease; }
-.sl-start-crisis { background: linear-gradient(180deg, #A83030, #741C1C); box-shadow: 0 10px 24px -14px rgba(116,28,28,.8); }
-.sl-start:hover { filter: brightness(1.08); }
-.sl-start:active { transform: scale(.97); }
-.sl-start:focus-visible { outline: 2px solid ${GOLD}; outline-offset: 3px; }
+/* The site's own buttons (Peter, 29 Dec 2026). */
+.sl-start { min-width: 210px; box-shadow: inset 0 1px 0 rgba(255,255,255,.6), 0 1px 2px rgba(90,66,10,.28), 0 14px 28px -10px rgba(182,135,31,.55) !important; font-size: 20px !important; }
+.sl-start-crisis { background: #8B2020 !important; color: ${WHITE} !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 1px 2px rgba(60,10,10,.4), 0 14px 28px -10px rgba(116,28,28,.5) !important; }
+.sl-start-crisis:hover { background: #A02A2A !important; }
 .sl-join { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 20px; }
-.sl-join-box { display: inline-flex; align-items: center; height: 70px; padding: 0 7px 0 22px; border-radius: 16px; background: rgba(255,255,255,.85); box-shadow: inset 0 0 0 1.5px ${HAIR}; }
-.sl-join-box input { width: 196px; height: 56px; border: 0; background: transparent; outline: none; font: 700 20px/1 ${BRAND}; letter-spacing: .1em; text-transform: uppercase; color: ${INK}; }
+.sl-join-box { display: inline-flex; align-items: center; height: 64px; padding: 0 7px 0 20px; border-radius: 18px; background: ${WHITE}; box-shadow: 0 1px 2px rgba(60,44,20,.10), 0 8px 22px -10px rgba(60,44,20,.22); }
+.sl-join-box input { width: 196px; height: 56px; border: 0; background: transparent; outline: none; font: 700 20px/1 ${BRAND}; letter-spacing: .02em; text-transform: uppercase; color: ${INK}; }
 .sl-join-box input::placeholder { letter-spacing: 0; text-transform: none; font-weight: 500; color: ${INK_SOFT}; }
-.sl-join-box button { min-height: 56px; padding: 0 28px; border: 0; border-radius: 12px; background: ${CTA_GRADIENT}; color: ${WHITE}; font: 700 19px/1 ${BRAND}; cursor: pointer; transition: filter 200ms ease; }
-.sl-join-box button:hover:not(:disabled) { filter: brightness(1.08); }
-.sl-join-box button:disabled { background: ${IVORY}; color: ${INK_SOFT}; cursor: default; }
-.sl-join-box button:focus-visible { outline: 2px solid ${GOLD}; outline-offset: 2px; }
-.sl-join-box:focus-within { box-shadow: inset 0 0 0 1.5px ${FOREST}; background: ${WHITE}; }
+.sl-join-box:focus-within { box-shadow: 0 0 0 2px ${FOREST}, 0 8px 22px -10px rgba(60,44,20,.22); }
 .sl-free { margin: 14px 0 0; font-size: 14.5px; font-weight: 500; }
 .sl-dismiss { min-height: 44px; padding: 0 8px; background: transparent; border: 0; color: rgba(238,217,138,.85); font: 700 14px/1 ${BRAND}; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .sl-dismiss:hover { color: ${GOLD_TEXT}; }
@@ -272,5 +258,5 @@ const CSS = `
   .sl-join-box { flex: 1; min-width: 0; }
   .sl-join-box input { flex: 1; min-width: 0; width: auto; }
 }
-@media (prefers-reduced-motion: reduce) { .sl-film { display: none; } .sl-start, .sl-join-box button { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .sl-film { display: none; } }
 `;

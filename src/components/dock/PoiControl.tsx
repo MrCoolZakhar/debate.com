@@ -55,7 +55,7 @@ export default function PoiControl({ pois, options, onAdd, onRemove, onOpenChang
           aria-haspopup="dialog"
           aria-expanded={open}
           onClick={() => setOpenBoth(!open)}
-          className="inline-flex h-5 items-center gap-0.5 rounded-full px-1.5 text-[10px] font-black uppercase tracking-wider focus:outline-none"
+          className="inline-flex h-5 items-center gap-0.5 rounded-full px-1.5 text-[11px] font-bold focus:outline-none"
           style={{ color: '#1B3828', border: '1px solid rgba(27,56,40,0.28)', backgroundColor: open ? 'rgba(27,56,40,0.08)' : 'transparent', cursor: 'pointer' }}
         >
           <Plus size={10} strokeWidth={2.6} aria-hidden />

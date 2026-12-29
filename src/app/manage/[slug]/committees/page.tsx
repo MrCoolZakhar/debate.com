@@ -4,8 +4,9 @@ import CrispButton from '@/components/CrispButton';
 import PageTitle from '@/app/manage/[slug]/PageTitle';
 import { CircleFlag } from '@/components/CircleFlag';
 import { committeeLanguageFlag } from '@/lib/committeeLanguage';
+import { committeeEmblemSrc } from '@/app/conferences/[slug]/participant/delegation/leaderKit';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Plus, Copy, Check,  CalendarClock, Trash2, ArrowDown, ArrowUp, ArrowUpDown, LayoutGrid, LayoutList, Languages } from 'lucide-react';
+import { Plus, CalendarClock, Trash2, ArrowDown, ArrowUp, ArrowUpDown, LayoutGrid, LayoutList, Languages } from 'lucide-react';
 import { useManage } from '@/app/manage/[slug]/manageContext';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { useAuth } from '@/components/AuthProvider';
@@ -21,9 +22,9 @@ import { useDraftNotices, DraftNoticeList } from '@/components/DraftNotice';
 import { notifyErr, notifyOk, clearErr, clearOk } from '@/lib/appNotify';
 import { ConfirmModal, useConfirmModal } from '@/components/ConfirmModal';
 import { DifficultyTile } from '@/components/DifficultyTile';
-import { NEU, OUTFIT,  NeuCard } from '@/components/neu';
-import { ChairCodeChip, loadOpenDaisChairCodes } from './ChairCodeChip';
-import { COMMITTEE_CARD_CSS, CommitteeCard } from './CommitteeCard';
+import { NEU, OUTFIT } from '@/components/neu';
+import { loadOpenDaisChairCodes } from './ChairCodeChip';
+import { COMMITTEE_CARD_CSS, Code, CommitteeCard } from './CommitteeCard';
 import { DaisRow, buildDaisMembers } from './DaisRow';
 import { COMMITTEE_ROW_SELECT, EASE, type Committee, type CommitteeRow, type DisplayChair } from './committeeTypes';
 import CrisisEnableButton from '@/app/crisis/components/manage/CrisisEnableButton';
@@ -31,8 +32,6 @@ import AddChairPopup from '@/components/AddChairPopup';
 import { friendlyError, UserFacingError } from '@/lib/friendlyError';
 import {
   CommitteeEditorModal,
-  MonogramMedallion,
-  medallionTone,
   sessionCommitteeClient,
 } from '@/components/CommitteeEditorModal';
 
@@ -674,6 +673,7 @@ export default function CommitteesPage() {
               const topics = c.topics ?? [];
               const seats = c.slotCount || c.total_slots;
               const copied = copiedCode === c.session_code && !!c.session_code;
+              const chairCode = chairCodeFor(c);
               const dais = c.display_chairs ?? [];
               // display_chairs and chair_user_ids are SEPARATE arrays, correlated only
               // by position (the DB trigger keeps them index-aligned). Only link a dais
@@ -692,47 +692,27 @@ export default function CommitteesPage() {
                 ? `${seats} ${isCustom ? 'members' : 'countries'} · ${seats * c.delegation_size} places`
                 : `${seats} ${isCrisis ? (seats === 1 ? 'role' : 'roles') : isCustom ? (seats === 1 ? 'member' : 'members') : (seats === 1 ? 'place' : 'places')}`;
               return (
-                <NeuCard key={c.id} hover style={{ padding: '13px 16px', borderRadius: 18 }}>
-                  <div className="flex items-center gap-3.5 flex-wrap">
-                    {/* Emblem */}
-                    {c.logo_url ? (
-                      <img
-                        src={c.logo_url}
-                        alt={c.abbreviation ?? c.name}
-                        style={{ width: 55, height: 55, margin: '-4.5px 0', objectFit: 'contain', flexShrink: 0, filter: 'drop-shadow(0 5px 10px rgba(27,56,40,0.24))' }}
-                      />
-                    ) : (
-                      /* 46 → 55 (+20%, owner, 9 Oct 2026). The negative block
-                         margin keeps the row's layout box at 46px, so the row
-                         is exactly as tall as before. */
-                      <span style={{ display: 'inline-flex', flexShrink: 0, margin: '-4.5px 0' }}>
-                        <MonogramMedallion text={c.abbreviation || c.name} tone={medallionTone(c.committee_type)} size={55} />
-                      </span>
-                    )}
+                <article key={c.id} className="cmr">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img className="cmr-logo" src={committeeEmblemSrc(c.logo_url, c.name, c.abbreviation)} alt="" />
 
                     {/* Name + meta */}
-                    <div className="min-w-0" style={{ flex: '1 1 240px' }}>
+                    <div className="cmr-name">
                       <h3 className="[overflow-wrap:anywhere]" style={{ color: NEU.ink, fontFamily: OUTFIT, fontSize: 17, fontWeight: 800, letterSpacing: '-.02em', lineHeight: 1.25, margin: 0 }}>
                         {c.abbreviation || c.name}{isCrisis && <span style={{ color: '#8B2020', fontSize: 14, marginInlineStart: 8 }}>Crisis</span>}
                       </h3>
                       {c.abbreviation && <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontFamily: OUTFIT, fontSize: 14, color: '#5C5248', lineHeight: 1.3 }}>{c.name}</p>}
-                      {/* items-start, not items-center: the difficulty tile is
-                          now a 47px stacked column and everything beside it is
-                          a 15px line of text. Centring hung that text off the
-                          middle of the tile, level with the gap under the
-                          disc; top-aligning puts it beside the disc itself. */}
-                      <div className="flex items-start gap-2 mt-1.5 flex-wrap">
-                        <DifficultyTile level={c.difficulty} size="sm" />
-                        <span className="text-[11.5px] font-semibold" style={{ color: NEU.muted, fontFamily: OUTFIT, fontVariantNumeric: 'tabular-nums' }}>
+                      <div className="flex items-center gap-x-4 gap-y-1 mt-1 flex-wrap">
+                        <span className="text-[13.5px] font-semibold" style={{ color: NEU.muted, fontFamily: OUTFIT, fontVariantNumeric: 'tabular-nums' }}>
                           {seatLabel}
                         </span>
                         {topics.length > 0 && (
-                          <span className="text-[11.5px] font-semibold" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-                            · {topics.length} topic{topics.length === 1 ? '' : 's'}
+                          <span className="text-[13.5px] font-semibold" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
+                            {topics.length} topic{topics.length === 1 ? '' : 's'}
                           </span>
                         )}
                         {c.working_language && (
-                          <span className="inline-flex items-center gap-1" title="Working language" style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 600, color: '#6B5F52' }}>
+                          <span className="inline-flex items-center gap-1" title="Working language" style={{ fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 600, color: '#6B5F52' }}>
                             {committeeLanguageFlag(c.working_language)
                               ? <CircleFlag code={committeeLanguageFlag(c.working_language)!} size={13} decorative />
                               : <Languages size={11} style={{ color: NEU.deepGold, flexShrink: 0 }} aria-hidden />}
@@ -740,7 +720,7 @@ export default function CommitteesPage() {
                           </span>
                         )}
                         {c.position_paper_deadline && (
-                          <span className="inline-flex items-center gap-1" style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 600, color: NEU.muted }}>
+                          <span className="inline-flex items-center gap-1" style={{ fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 600, color: NEU.muted }}>
                             <CalendarClock size={11} style={{ color: NEU.deepGold, flexShrink: 0 }} />
                             {new Date(c.position_paper_deadline).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
                           </span>
@@ -748,10 +728,10 @@ export default function CommitteesPage() {
                       </div>
                     </div>
 
-                    {/* Dais cluster — same faces (and the same per-face actions)
-                        the card renders, names off because the row has no room
-                        for them. Pending invitees appear here too. */}
-                    <div className="flex-shrink-0" style={{ paddingLeft: 6 }}>
+                    <div className="cmr-level"><DifficultyTile level={c.difficulty} size="sm" /></div>
+
+                    {/* The same faces and actions as the card, names off: the row has no room for them. */}
+                    <div className="cmr-dais">
                       <DaisRow
                         members={buildDaisMembers(dais, daisIds, daisLinkable, invitesByCommittee.get(c.id) ?? [])}
                         size={33}
@@ -763,58 +743,23 @@ export default function CommitteesPage() {
                       />
                     </div>
 
-                    {/* Session code (a committee without one shows nothing here:
-                        its chair starts the room, see "Live rooms" above) */}
-                    {c.session_code && (
-                      <button
-                        onClick={() => handleCopyCode(c.session_code!)}
-                        title="Copy session code"
-                        className="inline-flex items-center gap-1.5 flex-shrink-0 focus:outline-none"
-                        style={{ padding: '6px 12px', borderRadius: 9999, backgroundColor: copied ? 'rgba(61,122,82,0.12)' : NEU.surface, boxShadow: copied ? 'none' : NEU.outSm, cursor: 'pointer', transition: `background-color 250ms ${EASE}` }}
-                      >
-                        {copied ? (
-                          <>
-                            <Check size={12} style={{ color: NEU.green }} />
-                            <span style={{ fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 800, color: NEU.green }}>Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <span style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700, letterSpacing: '0.12em', color: NEU.forest, fontVariantNumeric: 'tabular-nums' }}>{c.session_code}</span>
-                            <Copy size={11} style={{ color: 'rgba(27,56,40,0.55)' }} />
-                          </>
-                        )}
-                      </button>
-                    )}
-                    <ChairCodeChip layout="row" code={chairCodeFor(c)} copiedCode={copiedCode} onCopy={handleCopyCode} />
+                    {/* A committee without a room shows no codes. */}
+                    <div className="cmr-codes">
+                    {c.session_code && <Code label="Room code" code={c.session_code} copied={copied} onCopy={handleCopyCode} />}
+                    {chairCode && <Code label="Chair password" code={chairCode} copied={copiedCode === chairCode} onCopy={handleCopyCode} />}
                     {isCrisis && <CrisisEnableButton conferenceSlug={conference.slug} conferenceCommitteeId={c.id} committeeName={c.name} />}
+                    </div>
 
                     {/* No send here: there is no organiser release any more
                         (owner, 23 Oct 2026). Chairs get their codes by email a
                         week and a day before the conference and on their page
                         from a week before; delegates from the first day. */}
 
-                    {/* Edit / delete */}
-                    <div className="flex items-center gap-2 flex-shrink-0">
-                      <button
-                        onClick={() => setEditTarget(c)}
-                        className="focus:outline-none"
-                        style={{ padding: '7px 14px', borderRadius: 9999, backgroundColor: NEU.surface, boxShadow: NEU.outSm, color: NEU.forest, fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 800, cursor: 'pointer' }}
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => setDeleteTarget(c)}
-                        title="Delete committee"
-                        className="flex items-center justify-center focus:outline-none"
-                        style={{ width: 32, height: 32, borderRadius: 9999, backgroundColor: NEU.surface, boxShadow: NEU.outSm, color: '#8B2020', cursor: 'pointer', transition: `background-color 250ms ${EASE}, color 250ms ${EASE}` }}
-                        onMouseEnter={e => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = '#8B2020'; el.style.color = '#FFFFFF'; el.style.boxShadow = 'none'; }}
-                        onMouseLeave={e => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = NEU.surface; el.style.color = '#8B2020'; el.style.boxShadow = NEU.outSm; }}
-                      >
-                        <Trash2 size={14} />
-                      </button>
+                    <div className="cmr-foot">
+                      <CrispButton tone="line" onClick={() => setEditTarget(c)}>Edit</CrispButton>
+                      <button type="button" className="cmc-bin" onClick={() => setDeleteTarget(c)} aria-label={`Delete ${c.name}`} title="Delete"><Trash2 size={18} aria-hidden /></button>
                     </div>
-                  </div>
-                </NeuCard>
+                </article>
               );
             })}
           </div>

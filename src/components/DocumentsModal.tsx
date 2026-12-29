@@ -383,10 +383,10 @@ function SubmitForm({ committee, type, onDone, onDocumentAdded }: {
         <button onClick={onDone} className="absolute left-0 top-1/2 -translate-y-1/2 text-sm transition-colors focus:outline-none" style={{ color: '#9A8A78' }}
           onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.color = '#1C1410'; }}
           onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.color = '#9A8A78'; }}>{t('documents_back')}</button>
-        <h2 className="text-xl font-black text-center uppercase tracking-wide" style={{ color: '#1B3828' }}>
+        <h2 className="text-xl font-bold text-center" style={{ color: '#1B3828' }}>
           {t('documents_submit_doc_heading', {
             doc: docName(committee, type, 'singular',
-              type === 'working-paper' ? t('documents_working_paper_type') : t('documents_draft_resolution_type')).toUpperCase(),
+              type === 'working-paper' ? t('documents_working_paper_type') : t('documents_draft_resolution_type')),
           })}
         </h2>
       </div>
@@ -538,7 +538,7 @@ function DocCard({ doc, committee, onRemove, onStartPresentation, requireApprova
 
           {/* Doc code below the thumbnail */}
           <span className="mt-1.5 text-center font-black"
-            style={{ fontSize: '11px', color: '#1B3828', fontFamily: "var(--font-brand), sans-serif", letterSpacing: '0.03em' }}>
+            style={{ fontSize: '11px', color: '#1B3828', fontFamily: "var(--font-brand), sans-serif" }}>
             {doc.docCode}
           </span>
         </div>

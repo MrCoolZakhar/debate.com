@@ -280,7 +280,7 @@ export function CommitteeInfoDialog({
                   twice. The working language moved to the meta line below
                   (owner, 23 Sep 2026: acronym and language no longer stacked). */}
               {c.abbreviation?.trim() && c.abbreviation.trim().toUpperCase() !== c.name.trim().toUpperCase() && (
-                <p style={{ fontFamily: FONT, fontWeight: 700, fontSize: 12, letterSpacing: '0.14em', color: 'var(--gv-accent)', margin: 0 }}>
+                <p style={{ fontFamily: FONT, fontWeight: 700, fontSize: 12, color: 'var(--gv-accent)', margin: 0 }}>
                   {c.abbreviation.trim()}
                 </p>
               )}
@@ -305,8 +305,8 @@ export function CommitteeInfoDialog({
 
             {c.topics && c.topics.length > 0 && (
               <section className="mt-6 pt-5" style={{ borderTop: '1px solid color-mix(in srgb, var(--gv-border) 55%, transparent)' }}>
-                <p style={{ fontFamily: FONT, fontWeight: 700, fontSize: 10, letterSpacing: '0.14em', color: 'var(--gv-accent)', margin: '0 0 10px 0' }}>
-                  {c.topics.length === 1 ? 'TOPIC' : 'TOPICS'}
+                <p style={{ fontFamily: FONT, fontWeight: 700, fontSize: 12, color: 'var(--gv-accent)', margin: '0 0 10px 0' }}>
+                  {c.topics.length === 1 ? 'Topic' : 'Topics'}
                 </p>
                 {c.topics.map((topic, ti) => (
                   <div key={`${ti}-${topic}`} className="flex items-start gap-3 py-1.5">
@@ -323,8 +323,8 @@ export function CommitteeInfoDialog({
 
             {chairs.length > 0 && (
               <section className="mt-6 pt-5" style={{ borderTop: '1px solid color-mix(in srgb, var(--gv-border) 55%, transparent)' }}>
-                <p style={{ fontFamily: FONT, fontWeight: 700, fontSize: 10, letterSpacing: '0.14em', color: 'var(--gv-accent)', margin: '0 0 14px 0', textAlign: 'center' }}>
-                  {chairs.length === 1 ? 'CHAIR' : 'CHAIRS'}
+                <p style={{ fontFamily: FONT, fontWeight: 700, fontSize: 12, color: 'var(--gv-accent)', margin: '0 0 14px 0', textAlign: 'center' }}>
+                  {chairs.length === 1 ? 'Chair' : 'Chairs'}
                 </p>
                 <CommitteeDais chairs={chairs} chairIds={c.chair_user_ids} size="dialog" />
               </section>

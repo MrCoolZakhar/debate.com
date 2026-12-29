@@ -444,7 +444,7 @@ export function DatePicker({
           {daysReady && (<>
           <div className="grid grid-cols-7 gap-1 mb-1">
             {DOW.map((d) => (
-              <div key={d} className="text-center" style={{ fontFamily: OUTFIT, fontSize: 10, fontWeight: 700, color: '#9A8A78', letterSpacing: '0.04em' }}>{d}</div>
+              <div key={d} className="text-center" style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, color: '#9A8A78' }}>{d}</div>
             ))}
           </div>
           <div className={`grid grid-cols-7 ${compactNow ? 'gap-0.5' : 'gap-1'}`}>

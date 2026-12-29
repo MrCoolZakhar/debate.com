@@ -135,7 +135,7 @@ export function ChairingSection() {
       <div className="ht-chair-stage">
         <Image src="/landing/chair-gavel.webp" alt="A chair raising the gavel" width={620} height={1062} sizes="(min-width: 1024px) 24vw, 35vw" className="ht-chair-man" />
         <Image src="/sessions/hero-laptop-2026-12.webp" alt="The chair's screen in Gavelling Sessions: the speakers list, the delegation on the floor and its speaking clock" width={1000} height={610} sizes="(min-width: 1024px) 46vw, 66vw" className="ht-chair-laptop" />
-        <Image src="/sessions/hero-phone.webp" alt="A delegate's phone in Gavelling Sessions, with the speakers list and a Request to speak button" width={660} height={1141} sizes="(min-width: 1024px) 16vw, 24vw" className="ht-chair-phone" />
+        <Image src="/sessions/hero-phone-2026-12.webp" alt="A delegate's phone in Gavelling Sessions, with the speakers list and a Request to speak button" width={660} height={1141} sizes="(min-width: 1024px) 16vw, 24vw" className="ht-chair-phone" />
       </div>
     </section>
   );
@@ -192,7 +192,7 @@ export const HOME_TOP_CSS = `
 .ht-chair-go { display: flex; flex-direction: column; gap: 12px; margin-top: 26px; }
 .ht-code { display: flex; align-items: center; height: 56px; border-radius: 16px; background: #fff; box-shadow: inset 0 0 0 1px rgba(28,20,16,0.18); }
 .ht-code:focus-within { box-shadow: inset 0 0 0 2px #1B3828; }
-.ht-code input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; padding: 0 0 0 18px; font: 700 17px/1 ${SANS}; letter-spacing: 0.08em; text-transform: uppercase; color: ${INK}; }
+.ht-code input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; padding: 0 0 0 18px; font: 700 17px/1 ${SANS}; letter-spacing:0.04em;  color: ${INK}; }
 .ht-code input::placeholder { font-weight: 500; letter-spacing: 0; text-transform: none; color: ${SOFT}; opacity: 1; }
 .ht-code button { width: 52px; height: 52px; display: inline-flex; align-items: center; justify-content: center; border: 0; background: none; color: ${INK}; cursor: pointer; border-radius: 14px; }
 .ht-code button:disabled { cursor: default; }

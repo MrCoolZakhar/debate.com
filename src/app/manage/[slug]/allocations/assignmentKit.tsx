@@ -454,7 +454,7 @@ export function ReasonChip({ reason, why, more }: { reason: string; why?: string
     <span
       className="inline-flex items-center px-2 py-0.5 rounded-full"
       style={{
-        fontSize: 9, fontWeight: 800, letterSpacing: '0.05em', fontFamily: MONO,
+        fontSize: 11, fontWeight: 700, fontFamily: MONO,
         whiteSpace: 'nowrap', flexShrink: 0,
         backgroundColor: bg,
         color: fg,
@@ -463,7 +463,7 @@ export function ReasonChip({ reason, why, more }: { reason: string; why?: string
         boxShadow: `inset 0 0 0 1px color-mix(in srgb, ${fg} 20%, transparent), inset 0 1px 0 rgba(255,255,255,0.5), 0 2px 6px -1px color-mix(in srgb, ${fg} 30%, transparent)`,
       }}
     >
-      {reason}
+      {reason.charAt(0) + reason.slice(1).toLowerCase()}
     </span>
   );
   // Hover or focus explains the tag at once, with the direction and the
@@ -581,7 +581,7 @@ export function DelegationChip({ app, openable = false }: { app: AcceptedApp; op
       {!indep && <Users size={11} strokeWidth={2.2} style={{ flexShrink: 0 }} />}
       <span
         className="[overflow-wrap:anywhere]"
-        style={{ fontSize: 10, fontWeight: 700, fontFamily: MONO, letterSpacing: '0.04em' }}
+        style={{ fontSize: 10, fontWeight: 700, fontFamily: MONO }}
       >
         {openable && !indep ? <DelegationPopupLink societyId={app.society_id}>{label}</DelegationPopupLink> : label}
       </span>
@@ -655,7 +655,7 @@ export function DelegateDetail({
       {/* Top three preferences, rank order — the primary preference display */}
       {topThree.length > 0 && (
         <div className="mb-2.5">
-          <p style={{ fontSize: 10, color: NEU.deepGold, fontFamily: MONO, letterSpacing: '0.12em', fontWeight: 700, marginBottom: 5 }}>PREFERENCES</p>
+          <p style={{ fontSize: 12, color: NEU.deepGold, fontFamily: MONO, fontWeight: 700, marginBottom: 5 }}>Preferences</p>
           <div className="flex flex-col gap-1">
             {topThree.map(prefRow)}
             {showAllPrefs && rest.map(prefRow)}

@@ -689,14 +689,14 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
                   isUnlimited(unlimitedStatus) ? (
                     <span
                       className="shrink-0 rounded-full"
-                      style={{ backgroundColor: '#EED98A', color: '#1B3828', fontSize: '10px', fontWeight: 800, letterSpacing: '0.04em', padding: '2px 8px' }}
+                      style={{ backgroundColor: '#EED98A', color: '#1B3828', fontSize: '11px', fontWeight: 700, padding: '2px 8px' }}
                     >
                       Unlimited
                     </span>
                   ) : (
                     <span
                       className="shrink-0 rounded-full"
-                      style={{ backgroundColor: 'rgba(27,56,40,0.07)', color: '#1C1410', fontSize: '10px', fontWeight: 800, letterSpacing: '0.04em', padding: '2px 8px' }}
+                      style={{ backgroundColor: 'rgba(27,56,40,0.07)', color: '#1C1410', fontSize: '11px', fontWeight: 700, padding: '2px 8px' }}
                     >
                       Free
                     </span>
@@ -813,15 +813,15 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
                         </span>
                         <span
                           className="flex-1 min-w-0 [overflow-wrap:anywhere] font-bold"
-                          style={{ color: '#1C1410', fontSize: '12px', letterSpacing: '0.03em', fontFamily: "var(--font-brand), sans-serif" }}
+                          style={{ color: '#1C1410', fontSize: '12px', fontFamily: "var(--font-brand), sans-serif" }}
                         >
                           {d.label}
                         </span>
                         <span
-                          className="font-bold uppercase shrink-0"
-                          style={{ color: '#8A6614', fontSize: '9px', letterSpacing: '0.06em', fontFamily: "var(--font-brand), sans-serif" }}
+                          className="font-bold shrink-0"
+                          style={{ color: '#8A6614', fontSize: '11px', fontFamily: "var(--font-brand), sans-serif" }}
                         >
-                          DRAFT
+                          Draft
                         </span>
                       </Link>
                     ))}
@@ -866,7 +866,7 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
                         </span>
                         <span
                           className="flex-1 min-w-0 [overflow-wrap:anywhere] font-bold"
-                          style={{ color: '#1C1410', fontSize: '12px', letterSpacing: '0.03em', fontFamily: "var(--font-brand), sans-serif" }}
+                          style={{ color: '#1C1410', fontSize: '12px', fontFamily: "var(--font-brand), sans-serif" }}
                         >
                           {conferenceAcronymLabel({ acronym: conf.acronym, start_date: conf.start_date })}
                         </span>
@@ -894,15 +894,15 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
                           </span>
                         ) : (
                           <span
-                            className="font-bold uppercase shrink-0"
+                            className="font-bold shrink-0"
                             style={{
                               color: conf.standing?.kind === 'unpaid' ? '#8B2020' : conf.standing?.kind === 'approved' ? '#2A5A3C' : conf.pending || conf.isDraft ? '#8A6614' : '#9A8A78',
-                              fontSize: '9px', letterSpacing: '0.06em', fontFamily: "var(--font-brand), sans-serif",
+                              fontSize: '11px', fontFamily: "var(--font-brand), sans-serif",
                             }}
                           >
-                            {conf.standing?.kind === 'unpaid' ? 'UNPAID'
-                              : conf.standing?.kind === 'approved' ? 'APPROVED'
-                              : conf.pending ? 'APPLIED' : conf.isDraft ? 'PRIVATE' : conf.role}
+                            {conf.standing?.kind === 'unpaid' ? 'Unpaid'
+                              : conf.standing?.kind === 'approved' ? 'Approved'
+                              : conf.pending ? 'Applied' : conf.isDraft ? 'Private' : conf.role.charAt(0) + conf.role.slice(1).toLowerCase()}
                           </span>
                         )}
                       </Link>

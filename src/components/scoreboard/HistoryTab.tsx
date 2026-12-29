@@ -197,7 +197,7 @@ export default function HistoryTab({ committee, feedback, manualAuthors }: {
         )}
         {s.pois.length > 0 && (
           <span style={markStyle}>
-            <span style={{ fontWeight: 800, letterSpacing: '0.06em', color: NEU.forest }}>{t('sb_hist_poi')}</span>
+            <span style={{ fontWeight: 700, color: NEU.forest }}>{t('sb_hist_poi')}</span>
             {s.pois.map((p) => markFlag(p.country, t('sb_hist_poi_by').replace('{country}', getCountryDisplayName(p.country, language)), p.id))}
           </span>
         )}
@@ -320,7 +320,7 @@ export default function HistoryTab({ committee, feedback, manualAuthors }: {
             max={26}
             style={{ minWidth: 0, fontFamily: OUTFIT, fontWeight: 700, fontSize: 12.5, color: NEU.ink, lineHeight: 1.25 }}
           />
-          <span style={{ fontFamily: OUTFIT, fontSize: 10.5, fontWeight: 800, letterSpacing: '0.06em', textTransform: 'uppercase', color: SOFT }}>{t('sb_hist_note')}</span>
+          <span style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: SOFT }}>{t('sb_hist_note')}</span>
           <span style={{ marginInlineStart: 'auto', flexShrink: 0, fontFamily: OUTFIT, fontSize: 11, color: SOFT, fontVariantNumeric: 'tabular-nums' }}>
             {stamp(e.timestamp)}
           </span>

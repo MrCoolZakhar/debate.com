@@ -207,8 +207,8 @@ function HoverInfo({ title, lines }: { title: string; lines: [string, string][] 
               textAlign: 'left', cursor: 'default',
             }}
           >
-            <span style={{ fontFamily: OUTFIT, fontSize: 10, fontWeight: 800, letterSpacing: '0.12em', color: NEU.deepGold }}>
-              {title.toUpperCase()}
+            <span style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: NEU.deepGold }}>
+              {title}
             </span>
             {lines.map(([head, body]) => (
               <span key={head} style={{ display: 'flex', flexDirection: 'column', gap: 1 }}>

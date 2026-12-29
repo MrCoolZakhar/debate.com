@@ -160,7 +160,7 @@ function ControlButton({
       } as CSSProperties}
     >
       {children}
-      {stacked && size !== 'pill' && <span aria-hidden className={`leading-none ${variant === 'tile' ? 'whitespace-nowrap' : ''}`} style={{ fontSize: 11, fontWeight: 800, letterSpacing: '0.04em' }}>{stacked}</span>}
+      {stacked && size !== 'pill' && <span aria-hidden className={`leading-none ${variant === 'tile' ? 'whitespace-nowrap' : ''}`} style={{ fontSize: 11, fontWeight: 700 }}>{stacked}</span>}
       {!iconOnly && <span className={size === 'pill' ? 'whitespace-nowrap' : 'min-w-0 truncate'}>{label}</span>}
     </button>
   );

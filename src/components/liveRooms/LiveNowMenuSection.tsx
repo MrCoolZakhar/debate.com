@@ -25,9 +25,9 @@ export default function LiveNowMenuSection({ onNavigate }: { onNavigate: () => v
   return (
     <>
       <div className="pt-2.5 pb-1.5" style={{ fontFamily: LR.font, backgroundColor: 'rgba(61,122,82,0.06)' }}>
-        <p className="px-4 pb-1.5 flex items-center gap-1.5 font-bold" style={{ color: '#2A5A3C', fontSize: 10, letterSpacing: '0.08em' }}>
+        <p className="px-4 pb-1.5 flex items-center gap-1.5 font-bold" style={{ color: '#2A5A3C', fontSize: 12 }}>
           <span aria-hidden className="inline-block rounded-full" style={{ width: 7, height: 7, backgroundColor: '#2F9A5A', boxShadow: '0 0 0 3px rgba(47,154,90,0.18)' }} />
-          {t('srp_menu_title').toUpperCase()}
+          {t('srp_menu_title')}
         </p>
         {entries.slice(0, 5).map((e) => {
           const { title, sub } = entryLines(e, t);

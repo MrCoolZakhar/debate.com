@@ -211,6 +211,7 @@ export const koMainA: LocaleStrings = {
   join_room_present: '/ {total} 출석',
   join_room_dais: '의장단',
   join_code_label: '회의 코드',
+  join_code_title: '코드를 입력하세요',
   join_code_hint: '의장이 보여 주는 여섯 글자 코드예요.',
   join_checking: '회의를 찾는 중…',
   join_retry: '다시 시도',

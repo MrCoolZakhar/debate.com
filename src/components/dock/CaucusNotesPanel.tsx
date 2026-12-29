@@ -198,7 +198,7 @@ export default function CaucusNotesPanel({ committeeId, code, chairSuffix, chair
     >
       <div className="flex items-center gap-2" style={{ color: '#1B3828' }}>
         <Users size={14} strokeWidth={2.4} aria-hidden className="shrink-0" />
-        <span className="text-[11px] font-black uppercase tracking-wider">{t('fb_cn_title')}</span>
+        <span className="text-[12px] font-bold">{t('fb_cn_title')}</span>
       </div>
 
       <div className="mt-2 flex items-start gap-2">

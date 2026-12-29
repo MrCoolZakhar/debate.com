@@ -1143,7 +1143,7 @@ export default function VotingPage({ params }: { params: Promise<{ code: string 
                 onChange={(e) => { setChairCodeInput(e.target.value); setChairCodeError(''); }}
                 placeholder="0000"
                 aria-label={t('voting_chair_code_field')}
-                className="w-full text-center rounded-xl px-4 py-3 font-black tracking-[0.4em] focus:outline-none"
+                className="w-full text-center rounded-xl px-4 py-3 font-black tracking-[0.04em] focus:outline-none"
                 style={{
                   backgroundColor: '#FAF8F3',
                   border: `1.5px solid ${chairCodeError ? '#8B2020' : '#DDD4C0'}`,
