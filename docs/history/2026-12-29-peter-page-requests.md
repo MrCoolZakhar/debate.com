@@ -1,6 +1,6 @@
 # Peter's page requests, 29 Dec 2026
 
-Passed on by the MARKETING chat, after he looked at the real pages in the Instagram stories. Nothing here is drawn, built or agreed yet unless it says so. He likes, so leave alone: Pick your role, the question box, follow the debate, the vote screen.
+Passed on by the MARKETING chat, after he looked at the real pages in the Instagram stories. **Drawn 29 Dec 2026, three versions of each, waiting for his picks; nothing is built:** https://claude.ai/artifact/N6hWErqTFFicJQK9AcjzAL He likes, so leave alone: Pick your role, the question box, follow the debate, the vote screen.
 
 1. **Application form, rank your countries**: "could be definitely more interactive ... it looks weird. You could have icons, different committees, things like that."
 2. **Application form, MUN level**: "could also look a little bit nicer, but the question is good."
