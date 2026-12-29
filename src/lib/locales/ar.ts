@@ -3,25 +3,25 @@
 // is the static default and the fallback for any key missing here.
 // Add every new key to the same place in en (translations.ts) and here, or to an
 // area file translations<Area>.ts (all five locales), which is spread in below.
-import { advisorBoardTranslations } from '../translationsAdvisorBoard';
-import { advisorRoomTranslations } from '../translationsAdvisorRoom';
-import { advisorConfTranslations } from '../translationsAdvisorConf';
-import { commentDockTranslations } from '../translationsCommentDock';
-import { docIntroTranslations } from '../translationsDocIntro';
-import { motionCardsTranslations } from '../translationsMotionCards';
-import { scoreAdjustTranslations } from '../translationsScoreAdjust';
-import { placeholderTranslations } from '../translationsPlaceholders';
-import { floorToolsTranslations } from '../translationsFloorTools';
-import { createJoinTranslations } from '../translationsCreateJoin';
-import { restartTranslations } from '../translationsRestart';
-import { deviceChairTranslations } from '../translationsDeviceChair';
-import { sessionsVideoTranslations } from '../translationsSessionsVideo';
-import { seatAdmissionTranslations } from '../translationsSeatAdmission';
-import { rollCallPickerTranslations } from '../translationsRollCallPicker';
-import { chairConsoleTranslations } from '../translationsChairConsole';
-import { tutorialTranslations } from '../translationsTutorial';
-import { broadcastsTranslations } from '../translationsBroadcasts';
-import { floorNameTranslations } from '../translationsFloorName';
+import { advisorBoardOther as advisorBoardTranslations } from '../translationsAdvisorBoardOther';
+import { advisorRoomOther as advisorRoomTranslations } from '../translationsAdvisorRoomOther';
+import { advisorConfOther as advisorConfTranslations } from '../translationsAdvisorConfOther';
+import { commentDockOther as commentDockTranslations } from '../translationsCommentDockOther';
+import { docIntroOther as docIntroTranslations } from '../translationsDocIntroOther';
+import { motionCardsOther as motionCardsTranslations } from '../translationsMotionCardsOther';
+import { scoreAdjustOther as scoreAdjustTranslations } from '../translationsScoreAdjustOther';
+import { placeholderOther as placeholderTranslations } from '../translationsPlaceholdersOther';
+import { floorToolsOther as floorToolsTranslations } from '../translationsFloorToolsOther';
+import { createJoinOther as createJoinTranslations } from '../translationsCreateJoinOther';
+import { restartOther as restartTranslations } from '../translationsRestartOther';
+import { deviceChairOther as deviceChairTranslations } from '../translationsDeviceChairOther';
+import { sessionsVideoOther as sessionsVideoTranslations } from '../translationsSessionsVideoOther';
+import { seatAdmissionOther as seatAdmissionTranslations } from '../translationsSeatAdmissionOther';
+import { rollCallPickerOther as rollCallPickerTranslations } from '../translationsRollCallPickerOther';
+import { chairConsoleOther as chairConsoleTranslations } from '../translationsChairConsoleOther';
+import { tutorialOther as tutorialTranslations } from '../translationsTutorialOther';
+import { broadcastsOther as broadcastsTranslations } from '../translationsBroadcastsOther';
+import { floorNameOther as floorNameTranslations } from '../translationsFloorNameOther';
 import type { LocaleStrings } from '../translations';
 
 const ar: LocaleStrings = {

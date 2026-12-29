@@ -22,24 +22,15 @@ import SessionsRouteFlag from '@/components/SessionsRouteFlag';
 // site named 'Outfit' in ~870 places but never loaded it, so each device fell
 // back to its own system font (SF Pro, Segoe UI, Roboto) and the site looked
 // different everywhere. Every former "'Outfit', sans-serif" literal now reads
-// var(--font-brand); `latin-ext` covers names like Aytuğ or Łukasz.
-// Since 19 Dec 2026 (Russian in Sessions) the face is two next/font instances: this
-// one sets --font-brand-latin, the one below --font-brand-cyr, and globals.css joins
-// them as --font-brand, which is still the only name the rest of the site uses.
+// var(--font-brand).
+// ONE instance, on purpose (Vercel cost, 29 Dec 2026). `subsets` only decides what is PRELOADED: the
+// @font-face rules of every alphabet Inter has are always written, each with its unicode-range, so Cyrillic
+// (Russian in Sessions) and the extended Latin letters of names (Aytuğ, Łukasz) are fetched the moment such a
+// letter is drawn, and never otherwise. A second Inter instance for Cyrillic made every visitor download the
+// Latin file twice, and preloading latin-ext sent everyone 85 KB most pages never use.
 const brandFont = Inter({
-  subsets: ['latin', 'latin-ext'],
+  subsets: ['latin'],
   variable: '--font-brand-latin',
-  display: 'swap',
-});
-
-// Inter's Cyrillic glyphs, for Russian. Never preloaded: its @font-face carries a
-// Cyrillic unicode-range, so a browser fetches the file only when Cyrillic text is
-// actually drawn. No fallback metrics of its own (the Latin instance has them).
-const brandFontCyrillic = Inter({
-  subsets: ['cyrillic'],
-  preload: false,
-  adjustFontFallback: false,
-  variable: '--font-brand-cyr',
   display: 'swap',
 });
 
@@ -167,15 +158,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`h-full ${brandFont.variable} ${brandFontCyrillic.variable} ${accentFont.variable} ${arabicFont.variable}`}>
+    <html lang="en" className={`h-full ${brandFont.variable} ${accentFont.variable} ${arabicFont.variable}`}>
       <head>
         <meta name="theme-color" content="#1B3828" />
-        {/* Preload the nav logo, not the OG image. og-image.png is only ever
-            fetched by crawlers building a link preview — preloading it on every
-            page load spent early bandwidth on something no visitor sees, while
-            the one image that IS painted immediately (the header logo) had to
-            wait, flashing its alt text in the meantime. */}
-        <link rel="preload" as="image" href="/gavelling-logo-ecosystem.webp" type="image/webp" fetchPriority="high" />
+        {/* No logo preload here: BrandLogo's own `priority` image already asks for the right one (dark or light)
+            first. A preload for every page sent the dark logo to pages that draw the light one. */}
       </head>
       <body className="min-h-full bg-[#EDE7D8] text-[#1C1410] antialiased">
         {/* The translation guard (src/lib/domTranslationGuard.ts) must run

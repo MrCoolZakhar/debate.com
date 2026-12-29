@@ -7,7 +7,7 @@
 // then open the auth pop-up, so two pop-ups never stack. Prizes mirror CompetitiveBanner (change both).
 
 import { useEffect, useState } from 'react';
-import { GoogleIcon } from '@/app/auth/authUi';
+import { GoogleIcon } from '@/app/auth/GoogleIcon';
 import { supabaseAuthClient } from '@/lib/supabase-auth';
 import { deferQuestionnaire } from '@/lib/deferredQuestionnaire';
 

@@ -2,4 +2,5 @@
 // "Meeting Request!"). Loaded once through next/font, so it is self-hosted and costs no extra request to Google.
 import { Bungee } from 'next/font/google';
 
-export const crisisDisplay = Bungee({ weight: '400', subsets: ['latin'], display: 'swap' });
+// Not preloaded: the browser fetches it when a banner is drawn. A preload reached every public page of the site.
+export const crisisDisplay = Bungee({ weight: '400', subsets: ['latin'], display: 'swap', preload: false });

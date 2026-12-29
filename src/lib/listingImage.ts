@@ -5,7 +5,8 @@
  * free city photo on upload.wikimedia.org). Drawing that address in an <img> would send every
  * visitor's IP and browser to a third party (CLAUDE.md §3: no third parties). So every surface that
  * draws a conference logo or banner passes it through `conferenceImageSrc`, which answers:
- *   - organiser conferences, our own storage and the /banners/ presets: the URL unchanged;
+ *   - organiser conferences and our own storage: the URL unchanged;
+ *   - a /banners/ preset: its WebP copy;
  *   - a listing's third-party image: `/api/listing-image/<slug>/<logo|banner>/<hash>`.
  *
  * The route (src/lib/listingImageServe.ts) is NOT an open proxy: it takes no URL. It looks the
@@ -63,6 +64,10 @@ export function conferenceImageSrc(
   url: string | null | undefined,
 ): string | null {
   if (!url) return null;
+  // A bundled banner is stored as /banners/preset-N.jpg (share cards read that file); pages draw its WebP copy,
+  // the same picture at about a third of the weight (29 Dec 2026).
+  const preset = /^\/banners\/preset-([1-5])\.jpg$/.exec(url);
+  if (preset) return `/banners/preset-${preset[1]}.webp`;
   if (conf?.listed_by !== 'gavelling' || !isThirdPartyImage(url)) return url;
   // A listing with no slug in hand cannot be proxied; draw nothing rather than hot-link.
   if (!conf.slug) return null;

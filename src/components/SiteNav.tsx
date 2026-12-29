@@ -3,15 +3,15 @@
 // Hover, tap or focus prefetch instead of viewport prefetch (Vercel cost, owner 30 Nov 2026): every page drew
 // these links, so each view pre-loaded every route they point at. Same props and look as next/link.
 import Link from '@/app/conferences/IntentLink';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
+import { loadPopup } from '@/lib/loadPopup';
 import { useState, useEffect, useRef, useMemo, type CSSProperties } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { useLanguage, useT } from '@/contexts/LanguageContext';
 import { SESSION_LANGUAGES } from '@/lib/sessionLanguages';
 import { Globe, Languages, Plus } from 'lucide-react';
-import LanguageRequestDialog from '@/components/LanguageRequestDialog';
 import { isSessionsPath } from '@/lib/sessionRoutes';
-import ProfileAvatarMenu from '@/components/ProfileAvatar';
 import BrandLogo from '@/components/BrandLogo';
 import MobileTabBar from '@/components/MobileTabBar';
 import NavBubble, { type NavBubbleTone } from '@/components/NavBubble';
@@ -21,8 +21,6 @@ import AuthLink from '@/components/auth/AuthLink';
 import { useCredits } from '@/hooks/useCredits';
 import { CreditCoin } from '@/components/CreditCoin';
 import { openCreditsPopup } from '@/lib/purchasePopup';
-import AdventNavButton from '@/components/advent/AdventNavButton';
-import ActivityNotices from '@/components/profile/ActivityNotices';
 import { useMyActivity, useOpenSeenState, markActivitySeen, attentionRows, endActivityOpening } from '@/lib/myActivity';
 
 // Six equal items (Peter, 22 Dec 2026): Start Session, List your Conference,
@@ -104,6 +102,14 @@ interface SiteNavProps {
   hideLanguage?: boolean;
 }
 
+// Loaded only for someone signed in (or, for the language form, once it is asked for). A signed-out visitor
+// never sees any of these, and the profile menu alone brings in the whole committee-room code: about a third
+// of the JavaScript of every public page (Vercel cost, 29 Dec 2026).
+const ProfileAvatarMenu = dynamic(loadPopup(() => import('@/components/ProfileAvatar'), 'extra'), { ssr: false });
+const AdventNavButton = dynamic(loadPopup(() => import('@/components/advent/AdventNavButton'), 'extra'), { ssr: false });
+const ActivityNotices = dynamic(loadPopup(() => import('@/components/profile/ActivityNotices'), 'extra'), { ssr: false });
+const LanguageRequestDialog = dynamic(loadPopup(() => import('@/components/LanguageRequestDialog'), 'asked'), { ssr: false });
+
 export default function SiteNav(props: SiteNavProps = {}) {
   const { overlay = false, hideLanguage: hideLanguageProp = false } = props;
   const pathname = usePathname();
@@ -111,6 +117,8 @@ export default function SiteNav(props: SiteNavProps = {}) {
   // only and shows no switcher (owner, 18 Sep 2026).
   const hideLanguage = hideLanguageProp || !isSessionsPath(pathname);
   const [requestLangOpen, setRequestLangOpen] = useState(false);
+  // The form's file is fetched on the first press and stays mounted after it.
+  const [requestLangAsked, setRequestLangAsked] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [showLangMenu, setShowLangMenu] = useState(false);
@@ -435,7 +443,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
                 <div style={{ height: 1, backgroundColor: '#DDD4C0' }} />
                 <button
                   type="button"
-                  onClick={() => { setShowLangMenu(false); setRequestLangOpen(true); }}
+                  onClick={() => { setShowLangMenu(false); setRequestLangAsked(true); setRequestLangOpen(true); }}
                   className="w-full flex items-center gap-2 text-start px-4 py-2.5 text-sm transition-colors focus:outline-none"
                   style={{ color: '#1B3828', fontWeight: 700, fontFamily: "var(--font-brand), sans-serif", backgroundColor: 'transparent', border: 'none', cursor: 'pointer' }}
                   onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(27,56,40,0.06)'; }}
@@ -513,7 +521,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
           {user ? (
             /* Account button + shared dropdown */
             /* The avatar alone (picture, else initials) opens the shared menu. */
-            <ProfileAvatarMenu size={60} />
+            <span className="inline-flex shrink-0" style={{ minWidth: 60, minHeight: 60 }}><ProfileAvatarMenu size={60} /></span>
           ) : (
             /* Signed out: the crisp gold button (Peter's Round 4 drawings, 22 Dec 2026). */
             <AuthLink
@@ -531,7 +539,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
 
         {/* Mobile: avatar (signed in) + hamburger */}
         <div className="lg:hidden flex items-center gap-2">
-        {user && <ProfileAvatarMenu size={56} />}
+        {user && <span className="inline-flex shrink-0" style={{ minWidth: 56, minHeight: 56 }}><ProfileAvatarMenu size={56} /></span>}
         <button
           // 44x44: the tap-target floor. This button only ever renders on a
           // phone (the wrapper is lg:hidden), so desktop is untouched.
@@ -651,7 +659,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
               </div>
               <button
                 type="button"
-                onClick={() => { setMenuOpen(false); setRequestLangOpen(true); }}
+                onClick={() => { setMenuOpen(false); setRequestLangAsked(true); setRequestLangOpen(true); }}
                 className="mx-2 mt-1 flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold focus:outline-none"
                 style={{ width: 'calc(100% - 16px)', color: '#1B3828', fontFamily: "var(--font-brand), sans-serif", backgroundColor: 'transparent', border: '1px dashed rgba(27,56,40,0.3)', cursor: 'pointer' }}
               >
@@ -765,7 +773,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
           )}
         </div>
       </div>
-      {!hideLanguage && <LanguageRequestDialog open={requestLangOpen} onClose={() => setRequestLangOpen(false)} />}
+      {!hideLanguage && requestLangAsked && <LanguageRequestDialog open={requestLangOpen} onClose={() => setRequestLangOpen(false)} />}
     </>
   );
 }

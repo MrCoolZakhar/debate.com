@@ -2,21 +2,26 @@
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import type { ComponentProps, FocusEvent, MouseEvent, TouchEvent } from 'react';
+import { useEffect, useRef, type ComponentProps, type FocusEvent, type MouseEvent, type PointerEvent } from 'react';
 
 type LinkProps = ComponentProps<typeof Link>;
 
+/** How long a mouse rests on a link before its page is fetched. Crossing a card on the way elsewhere is not intent. */
+const REST_MS = 120;
+
 /**
- * A Link that prefetches on INTENT: hover, touchstart or keyboard focus, never
- * on entering the viewport (25 Oct 2026). Explore draws 100+ conference cards;
- * a viewport prefetch of each would fire a request per card on load. With the
- * route fetched the moment a pointer rests on a card, the click navigates
- * client-side at once (the conference's own loading.tsx shows while anything
- * left streams). The router dedupes repeated prefetches of the same address.
+ * A Link that prefetches on INTENT: a mouse resting on it, or keyboard focus. Never on
+ * entering the viewport (25 Oct 2026), and never on touchstart (Vercel cost, 29 Dec 2026):
+ * on a phone every scroll begins with a touch, usually on some link, and each one fetched a
+ * whole page in several requests. A tap navigates at once anyway. The router dedupes repeated
+ * prefetches of the same address.
  */
-export default function IntentLink({ href, onMouseEnter, onTouchStart, onFocus, ...rest }: LinkProps) {
+export default function IntentLink({ href, onPointerEnter, onPointerLeave, onClick, onFocus, ...rest }: LinkProps) {
   const router = useRouter();
   const target = typeof href === 'string' ? href : null;
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const cancel = () => { if (timer.current) { clearTimeout(timer.current); timer.current = null; } };
+  useEffect(() => () => { if (timer.current) clearTimeout(timer.current); }, []);
   const warm = () => {
     if (!target) return;
     try {
@@ -29,9 +34,13 @@ export default function IntentLink({ href, onMouseEnter, onTouchStart, onFocus, 
     <Link
       href={href}
       prefetch={false}
-      onMouseEnter={(e: MouseEvent<HTMLAnchorElement>) => { warm(); onMouseEnter?.(e); }}
-      onTouchStart={(e: TouchEvent<HTMLAnchorElement>) => { warm(); onTouchStart?.(e); }}
-      onFocus={(e: FocusEvent<HTMLAnchorElement>) => { warm(); onFocus?.(e); }}
+      onPointerEnter={(e: PointerEvent<HTMLAnchorElement>) => {
+        if (e.pointerType === 'mouse') { cancel(); timer.current = setTimeout(warm, REST_MS); }
+        onPointerEnter?.(e);
+      }}
+      onPointerLeave={(e: PointerEvent<HTMLAnchorElement>) => { cancel(); onPointerLeave?.(e); }}
+      onClick={(e: MouseEvent<HTMLAnchorElement>) => { cancel(); onClick?.(e); }}
+      onFocus={(e: FocusEvent<HTMLAnchorElement>) => { if (e.currentTarget.matches(':focus-visible')) warm(); onFocus?.(e); }}
       {...rest}
     />
   );

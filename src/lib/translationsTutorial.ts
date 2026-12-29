@@ -5,25 +5,10 @@
 // (sl_video_kicker, sl_video_title, sl_video_play). The step copy itself is inline in
 // TutorialOverlay.tsx (pick). Spread into every locale in translations.ts; every key
 // exists in all five.
+// English only: every page of the site loads this file. es, fr, ar and pt are in translationsTutorialOther.ts (Vercel cost, 29 Dec 2026).
 export const tutorialTranslations = {
   en: {
     tutorial_video_delegates: 'For delegates',
     tutorial_video_advisors: 'For faculty advisors',
-  },
-  es: {
-    tutorial_video_delegates: 'Para delegados',
-    tutorial_video_advisors: 'Para profesores asesores',
-  },
-  fr: {
-    tutorial_video_delegates: 'Pour les délégués',
-    tutorial_video_advisors: 'Pour les conseillers pédagogiques',
-  },
-  ar: {
-    tutorial_video_delegates: 'للمندوبين',
-    tutorial_video_advisors: 'للمشرفين الأكاديميين',
-  },
-  pt: {
-    tutorial_video_delegates: 'Para delegados',
-    tutorial_video_advisors: 'Para orientadores',
   },
 };

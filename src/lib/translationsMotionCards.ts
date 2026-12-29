@@ -2,6 +2,7 @@
 // file so several changes can land without colliding in translations.ts. Spread into
 // each locale there; every key must exist in all four locales.
 // Read by src/components/motions/MotionCard.tsx (one card format for every motion type).
+// English only: every page of the site loads this file. es, fr, ar and pt are in translationsMotionCardsOther.ts (Vercel cost, 29 Dec 2026).
 export const motionCardsTranslations = {
   en: {
     motion_card_total: 'Total',
@@ -14,54 +15,5 @@ export const motionCardsTranslations = {
     motion_card_chair: 'Chair',
     motion_card_rank: 'Rank {n}',
     motion_card_last_short: 'The last speaker gets {n}s',
-  },
-  es: {
-    motion_card_total: 'Total',
-    motion_card_per_speaker: 'Por orador',
-    motion_card_speakers: 'Oradores',
-    motion_card_order: 'Orden',
-    motion_card_topic: 'Tema',
-    motion_card_raised_by: 'Propuesta por',
-    motion_card_no_proposer: 'Sin proponente',
-    motion_card_chair: 'Presidencia',
-    motion_card_rank: 'Puesto {n}',
-    motion_card_last_short: 'El último orador tiene {n} s',
-  },
-  fr: {
-    motion_card_total: 'Total',
-    motion_card_per_speaker: 'Par orateur',
-    motion_card_speakers: 'Orateurs',
-    motion_card_order: 'Ordre',
-    motion_card_topic: 'Sujet',
-    motion_card_raised_by: 'Proposée par',
-    motion_card_no_proposer: 'Sans proposant',
-    motion_card_chair: 'Présidence',
-    motion_card_rank: 'Rang {n}',
-    motion_card_last_short: 'Le dernier orateur a {n} s',
-  },
-  ar: {
-    motion_card_total: 'المجموع',
-    motion_card_per_speaker: 'لكل متحدث',
-    motion_card_speakers: 'المتحدثون',
-    motion_card_order: 'الترتيب',
-    motion_card_topic: 'الموضوع',
-    motion_card_raised_by: 'مقدَّم من',
-    motion_card_no_proposer: 'بدون مقدِّم',
-    motion_card_chair: 'الرئاسة',
-    motion_card_rank: 'المرتبة {n}',
-    motion_card_last_short: 'يحصل المتحدث الأخير على {n} ث',
-  },
-  // pt-BR: scaffold, values still English. Translate per .claude/pt-glossary.md.
-  pt: {
-    motion_card_total: "Total",
-    motion_card_per_speaker: "Por orador",
-    motion_card_speakers: "Oradores",
-    motion_card_order: "Ordem",
-    motion_card_topic: "Tema",
-    motion_card_raised_by: "Proposta por",
-    motion_card_no_proposer: "Sem proponente",
-    motion_card_chair: "Mesa",
-    motion_card_rank: "Posição {n}",
-    motion_card_last_short: "O último orador tem {n}s",
   },
 };
