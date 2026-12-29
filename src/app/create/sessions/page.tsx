@@ -678,7 +678,9 @@ function CreatePageInner() {
                     {/* How many it adds: the reason to press it (Peter, 29 Dec 2026). Under the name, so all eight stay on one line. */}
                     <span className="flex flex-col items-start leading-[1.15]">
                       {bundle.label}
-                      <span className="text-[12px] font-bold tabular-nums text-[#7A5A10]">+{bundle.members.length}</span>
+                      {bundle.members.every(m => delegates.includes(m))
+                        ? <span className="inline-flex items-center gap-0.5 text-[12px] font-bold tabular-nums text-[#1E5A34]"><Check size={12} strokeWidth={3} aria-hidden />{bundle.members.length}</span>
+                        : <span className="text-[12px] font-bold tabular-nums text-[#7A5A10]">+{bundle.members.length}</span>}
                     </span>
                   </button>
                 ))}

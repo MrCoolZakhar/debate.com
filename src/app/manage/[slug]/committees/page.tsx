@@ -24,7 +24,7 @@ import { ConfirmModal, useConfirmModal } from '@/components/ConfirmModal';
 import { DifficultyTile } from '@/components/DifficultyTile';
 import { NEU, OUTFIT } from '@/components/neu';
 import { loadOpenDaisChairCodes } from './ChairCodeChip';
-import { COMMITTEE_CARD_CSS, Code, CommitteeCard } from './CommitteeCard';
+import { COMMITTEE_CARD_CSS, Code, CommitteeCard, committeeSizeLabel } from './CommitteeCard';
 import { DaisRow, buildDaisMembers } from './DaisRow';
 import { COMMITTEE_ROW_SELECT, EASE, type Committee, type CommitteeRow, type DisplayChair } from './committeeTypes';
 import CrisisEnableButton from '@/app/crisis/components/manage/CrisisEnableButton';
@@ -616,7 +616,7 @@ export default function CommitteesPage() {
           </>
         )}
         {committees.length > 0 && <ViewToggle value={view} onChange={changeView} />}
-        <CrispButton onClick={() => setShowAdd(true)}><Plus size={18} strokeWidth={2.4} aria-hidden />Add a committee</CrispButton>
+        <CrispButton onClick={() => setShowAdd(true)} aria-label="Add a committee"><Plus size={18} strokeWidth={2.4} aria-hidden /><span>Add<span className="max-sm:hidden"> a committee</span></span></CrispButton>
       </PageTitle>
 
       <DraftNoticeList
@@ -669,9 +669,7 @@ export default function CommitteesPage() {
           <div className="flex flex-col gap-2.5">
             {sortedCommittees.map(c => {
               const isCrisis = c.committee_type === 'crisis';
-              const isCustom = c.committee_type === 'custom';
               const topics = c.topics ?? [];
-              const seats = c.slotCount || c.total_slots;
               const copied = copiedCode === c.session_code && !!c.session_code;
               const chairCode = chairCodeFor(c);
               const dais = c.display_chairs ?? [];
@@ -684,13 +682,8 @@ export default function CommitteesPage() {
               // Account chairs first, typed chairs after (26 Nov 2026): the first
               // chair_user_ids.length entries line up with the accounts.
               const daisLinkable = dais.length >= daisIds.length;
-              // A room with no countries yet (13 Oct 2026): slotCount 0 used to fall back to
-              // total_slots (1) and read "1 seat".
-              const seatLabel = c.slotCount === 0
-                ? ''
-                : !isCrisis && c.delegation_size >= 2
-                ? `${seats} ${isCustom ? 'members' : 'countries'} · ${seats * c.delegation_size} places`
-                : `${seats} ${isCrisis ? (seats === 1 ? 'role' : 'roles') : isCustom ? (seats === 1 ? 'member' : 'members') : (seats === 1 ? 'place' : 'places')}`;
+              // The same words as the card, and nothing while there are none.
+              const seatLabel = committeeSizeLabel(c);
               return (
                 <article key={c.id} className="cmr">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
