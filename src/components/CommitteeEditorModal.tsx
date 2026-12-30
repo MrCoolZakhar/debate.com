@@ -1304,7 +1304,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
           .gv-ced-side { flex: 0 0 clamp(340px, 40%, 460px); min-height: 0; display: flex; flex-direction: column; gap: 4px; }
           .gv-ced-roster { flex: 1 1 auto; min-height: 210px; border-radius: 24px; padding: 16px 18px; }
           .gv-ced-side[data-chairs] .gv-ced-roster { border-radius: 24px 24px 8px 8px; }
-          .gv-ced-chairs { flex: 0 1 auto; max-height: 52%; border-radius: 8px 8px 24px 24px; padding: 12px 18px 16px; }
+          .gv-ced-chairs { flex: 0 0 auto; max-height: 52%; border-radius: 8px 8px 24px 24px; padding: 12px 18px 16px; }
         }
         @media (max-width: 899px) {
           .gv-ced-row { width: min(640px, calc(100vw - 32px)); display: flex; flex-direction: column; background: ${NEU.surface}; box-shadow: ${NEU.out}; border-radius: 24px; padding: 14px 20px 16px; overflow: hidden; }
