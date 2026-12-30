@@ -8,7 +8,7 @@
 
 import CrispButton from '@/components/CrispButton';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { X, UserPlus, Send } from 'lucide-react';
+import { X, Send } from 'lucide-react';
 import { NEU, OUTFIT } from '@/components/neu';
 import { usePressCommitteesAvailable, pressAwareCommitteeType } from '@/lib/press';
 import { CommitteeTypeChooser, CommitteeTypeEmoji, COMMITTEE_TYPE_TITLE } from '@/components/parliamentSetup';
@@ -18,12 +18,12 @@ import { useAuth } from '@/components/AuthProvider';
 import { getCountryByName } from '@/lib/countries';
 import { entry, type CommitteePreset, type RosterEntry } from '@/components/ConferenceRosterPicker';
 import {
-  CommitteeIdentityPreview,
   EmblemChangeButton,
   CommitteeSetupFields,
-  CommitteeSeatsStep,
-  CommitteeMetaControls,
-  SetupStep,
+  CommitteeAddSeats,
+  CommitteeSeatsList,
+  SetupHeading,
+  seatsTitleOf,
   SetupPrimaryButton,
   SetupGhostButton,
   committeeSetupPreview,
@@ -69,7 +69,6 @@ const seatCode = (name: string): string => getCountryByName(name)?.code ?? name;
 
 // ── Design constants ──────────────────────────────────────────────────────────
 
-const EASE = 'cubic-bezier(0.22,1,0.36,1)';
 
 // `inputStyle` / `labelStyle` lived here until 23 Sep 2026. Every field in the
 // editor now uses the shared kit (SETUP_INPUT_CLS / SetupLabel), so both were
@@ -233,10 +232,12 @@ export async function sessionCommitteeClient(
 
 interface DisplayChair { name: string; avatar_url: string | null; title?: string | null }
 
-function ChairsDock({ conferenceId, committeeId, committeeName }: {
+function ChairsDock({ conferenceId, committeeId, committeeName, onCount }: {
   conferenceId: string;
   committeeId: string;
   committeeName: string;
+  /** Seated and invited together, for the phone's tab. */
+  onCount: (n: number) => void;
 }) {
   const { session } = useAuth();
   const [chairs, setChairs] = useState<DisplayChair[] | null>(null);
@@ -331,22 +332,38 @@ function ChairsDock({ conferenceId, committeeId, committeeName }: {
 
   // Started a microtask later so no state is set synchronously in the effect.
   useEffect(() => { void Promise.resolve().then(() => load()); }, [load]);
+  const total = (chairs?.length ?? 0) + invites.length;
+  useEffect(() => { onCount(total); }, [total, onCount]);
 
   return (
-    <div
-      className="mt-4 flex flex-col pt-3"
-      style={{ boxShadow: 'inset 0 1px 0 rgba(27,56,40,0.08)' }}
-    >
-      <SetupStep step={3} id={`ced-chairs-${committeeId}`} title="Chairs" />
+    <section aria-labelledby={`ced-chairs-${committeeId}`}>
+      <SetupHeading
+        id={`ced-chairs-${committeeId}`}
+        title="Chairs"
+        aside={
+          <CrispButton tone="line" size={34} onClick={() => setExpanded(o => !o)} ariaLabel={expanded ? 'Close the add a chair box' : 'Add a chair'}>
+            {expanded ? 'Close' : 'Add a chair'}
+          </CrispButton>
+        }
+      />
+      {expanded && (
+        <div className="gv-ced-addchair pb-3">
+          <AddChairPanel
+            conferenceId={conferenceId}
+            committee={{ id: committeeId, name: committeeName, abbreviation: null }}
+            onDone={() => { setExpanded(false); void load(); }}
+          />
+        </div>
+      )}
 
-      <div className="flex flex-col gap-2 pb-3">
+      <div className="flex flex-col gap-2">
         {chairs === null ? (
           <div className="flex justify-center py-4"><div className="w-4 h-4 rounded-full border-2 animate-spin" style={{ borderColor: '#1B3828', borderTopColor: 'transparent' }} /></div>
         ) : chairs.length === 0 && invites.length === 0 ? (
           /* Guarded on BOTH lists. On `chairs` alone this printed "No chairs
              seated yet" directly above the pending invitee rendered a few
              lines below, so a dais with an invite out read as empty. */
-          <p className="text-[11px]" style={{ color: '#9A8A78', fontFamily: OUTFIT, lineHeight: 1.45 }}>No chairs yet.</p>
+          expanded ? null : <p style={{ margin: 0, fontSize: 13.5, color: '#5C5248', fontFamily: OUTFIT, lineHeight: 1.4 }}>No chairs yet</p>
         ) : (
           chairs.map((c, i) => (
             <div key={i} className="flex items-center gap-2.5">
@@ -396,22 +413,20 @@ function ChairsDock({ conferenceId, committeeId, committeeName }: {
                     disabled={busy}
                     title={`Resend the invite to ${label}`}
                     aria-label={`Resend the invite to ${label}`}
-                    className="focus:outline-none flex-shrink-0"
-                    style={{ color: busy ? '#C4B9A6' : '#1B3828', background: 'none', border: 'none', cursor: busy ? 'default' : 'pointer', lineHeight: 0 }}
+                    className="flex h-9 w-8 flex-shrink-0 items-center justify-center rounded-lg focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828]"
+                    style={{ color: busy ? '#C4B9A6' : '#1B3828', background: 'none', border: 'none', cursor: busy ? 'default' : 'pointer' }}
                   >
-                    <Send size={13} />
+                    <Send size={15} />
                   </button>
                   <button
                     onClick={() => handleRevoke(inv)}
                     disabled={busy}
                     title={`Remove the invite to ${label}`}
                     aria-label={`Remove the invite to ${label}`}
-                    className="focus:outline-none flex-shrink-0"
-                    style={{ color: busy ? '#C4B9A6' : '#9A8A78', background: 'none', border: 'none', cursor: busy ? 'default' : 'pointer', lineHeight: 0 }}
-                    onMouseEnter={e => { if (!busy) (e.currentTarget as HTMLElement).style.color = '#8B2020'; }}
-                    onMouseLeave={e => { if (!busy) (e.currentTarget as HTMLElement).style.color = '#9A8A78'; }}
+                    className="flex h-9 w-8 flex-shrink-0 items-center justify-center rounded-lg transition-colors hover:text-[#8B2020] focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828]"
+                    style={{ color: busy ? '#C4B9A6' : '#6E5F4E', background: 'none', border: 'none', cursor: busy ? 'default' : 'pointer' }}
                   >
-                    <X size={13} strokeWidth={2.4} />
+                    <X size={15} strokeWidth={2.4} />
                   </button>
                 </div>
               );
@@ -420,30 +435,9 @@ function ChairsDock({ conferenceId, committeeId, committeeName }: {
         )}
       </div>
 
-      <div>
-        {!expanded ? (
-          <button
-            onClick={() => setExpanded(true)}
-            className="w-full flex items-center justify-center gap-1.5 rounded-xl py-2 font-bold text-[11px] focus:outline-none"
-            style={{ border: '1.5px solid #1B3828', color: '#1B3828', backgroundColor: 'transparent', fontFamily: OUTFIT, fontSize: 12.5, cursor: 'pointer', transition: `background-color 200ms ${EASE}` }}
-            onMouseEnter={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(27,56,40,0.05)'; }}
-            onMouseLeave={e => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
-          >
-            <UserPlus size={13} /> Add chair
-          </button>
-        ) : (
-          <div className="flex flex-col gap-3 pt-3" style={{ borderTop: '1px solid #EDE7D8' }}>
-            <AddChairPanel
-              conferenceId={conferenceId}
-              committee={{ id: committeeId, name: committeeName, abbreviation: null }}
-              onDone={() => { setExpanded(false); void load(); }}
-            />
-          </div>
-        )}
-        {note && <p className="text-[10.5px] mt-2" style={{ color: '#2A5A3C', fontFamily: OUTFIT }}>{note}</p>}
-        {err && <p className="text-[10.5px] mt-2" style={{ color: '#8B2020', fontFamily: OUTFIT }}>{err}</p>}
-      </div>
-    </div>
+      {note && <p role="status" style={{ margin: '8px 0 0', fontSize: 13, fontWeight: 600, color: '#2A5A3C', fontFamily: OUTFIT }}>{note}</p>}
+      {err && <p role="alert" style={{ margin: '8px 0 0', fontSize: 13, fontWeight: 600, color: '#8B2020', fontFamily: OUTFIT }}>{err}</p>}
+    </section>
   );
 }
 
@@ -611,7 +605,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
   // name and acronym. It used to be an EFFECT that wrote `logoUrl` on every
   // keystroke (a cascading-render setState-in-effect that could also disagree
   // with what was about to be saved); it is a pure derivation now.
-  const { primary: previewPrimary, secondary: previewSecondary, acronym: previewAcronym } = committeeSetupPreview(draft);
+  const { acronym: previewAcronym } = committeeSetupPreview(draft);
   const previewEmblem = effectiveEmblem(draft);
 
   // Committee type as an icon beside a plain word (no status pills, CLAUDE.md §8).
@@ -1252,78 +1246,112 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
     onClose();
   };
 
+  // Phones and small windows show one part at a time (Peter, 30 Dec 2026).
+  const [tab, setTab] = useState<'details' | 'seats' | 'chairs'>('details');
+  const [chairCount, setChairCount] = useState(0);
+  const hasChairs = !!(isEdit && existing) || !!draftMode;
+  const seatsTitle = seatsTitleOf(effectiveType as CommitteeType, isCharacterRoster);
+  const chairTotal = draftMode ? chairInvites.length : chairCount;
+  const tabs = [
+    { key: 'details' as const, label: 'Details', count: 0 },
+    { key: 'seats' as const, label: seatsTitle, count: roster.length },
+    ...(hasChairs ? [{ key: 'chairs' as const, label: 'Chairs', count: chairTotal }] : []),
+  ];
+
   const onPrimary = () => {
     if (saving || createHalted) return;
-    if (missingName) { document.getElementById('ced-name')?.focus(); return; }
+    // After the tab is on screen: a field that is not shown cannot take the focus.
+    if (missingName) { setTab('details'); window.setTimeout(() => document.getElementById('ced-name')?.focus(), 0); return; }
+    if (missingRoster) setTab('seats');
+    else if (draftMode && chairTypingRef.current) setTab('chairs');
     void handleSave(false);
   };
 
   return (
     <>
     <ModalOverlay onClose={requestClose} labelledBy="ced-title">
-      {/* TWO PANELS, SIDE BY SIDE (23 Sep 2026, owner: "one panel should be
-          the set-up, the other, outside of it, should be the list of
-          countries"; then, the same day: "once again the ENTIRE right side
-          should just be the countries already added").
-
-          • LEFT, the set-up card, everything that is not the list: the
-            title and type, the live identity with Difficulty and Language
-            beside it (CommitteeMetaControls), step 1 from the SHARED
-            CommitteeSetupFields (name, short name, topics, the emblem folded
-            behind "Change emblem"), step 2's add tools (search, Quick
-            Bundles, the paste box, always open), then the chairs (edit only,
-            they need a committee id). Its body scrolls inside itself if it
-            must; Cancel and Save stay pinned at its foot.
-          • RIGHT, outside it, ONLY the added seats: the count as a large
-            numeral with the delegates-per-seat stepper and CLEAR ALL on the
-            same line, then /create's delegation list, the one scroller.
-
-          From 1100px the pair is one fixed-height row that fits a 1280x800
-          screen: `--gv-modal-gutter` comes from the backdrop, and `dvh`, never
-          `vh` (iOS Safari's vh is the large viewport). Narrower, the two cards
-          stack in one scroller and the roster list caps itself. */}
+      {/* THREE PARTS (Peter, 30 Dec 2026, after watching an organiser set up committees on a phone
+          and a small laptop where the people could not be seen):
+          • the set-up card: emblem, name, topics, difficulty, language, and the one add box;
+          • who was added, always with room of its own, the only long scroller;
+          • the chairs, a small card just under that list, slightly attached to it.
+          From 900px the last two are the right column and everything fits 1280x600. Narrower,
+          the same elements become one sheet with a tab each and Save pinned at the foot: the
+          cards dissolve (`display:contents`) and `data-tab` shows one part, so changing tab
+          never remounts a field. `dvh`, never `vh` (iOS Safari's vh is the large viewport). */}
       <style>{`
-        .gv-ced-row { display: flex; flex-direction: column; gap: 14px; max-height: calc(100dvh - var(--gv-modal-gutter, 88px)); overflow-y: auto; overscroll-behavior: contain; }
-        .gv-ced-row > * { flex-shrink: 0; }
-        .gv-ced-roster { height: 560px; }
-        .gv-ced-head { display: flex; flex-direction: column; gap: 14px; }
-        @media (min-width: 640px) {
-          .gv-ced-head { flex-direction: row; align-items: flex-start; }
+        .gv-ced-row { width: min(1180px, calc(100vw - 32px)); height: min(780px, calc(100dvh - var(--gv-modal-gutter, 88px))); font-family: ${OUTFIT}; }
+        .gv-ced-scroll { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+        .gv-ced-tabs, .gv-ced-next { display: none; }
+        .gv-ced-actions { display: flex; gap: 10px; }
+        .gv-ced-save { flex: 1.6 1 0; min-width: 0; }
+        .gv-ced-cancel { flex: 1 1 0; }
+        .gv-ced-cancel button { width: 100%; }
+        .gv-ced-next { flex: 1; }
+        @media (max-height: 700px) {
+          .gv-ced-actions button { height: 46px !important; min-height: 46px !important; }
+          .gv-ced-actions .py-2 { padding-block: 0; }
+          .gv-ced-head { margin-bottom: 8px; }
+          .gv-ced-fields { gap: 8px; }
         }
-        /* A phone sheet is one solid surface, not two cards floating on the dim page. */
-        @media (max-width: 639px) {
-          .gv-ced-row { gap: 0; background: ${NEU.surface}; }
-          .gv-ced-row > div, .gv-ced-row .gv-ced-roster { box-shadow: none !important; border-radius: 0 !important; }
+        .gv-ced-addchair .gv-ac ul { max-height: none; }
+        @media (min-width: 900px) {
+          .gv-ced-row { display: flex; gap: 14px; align-items: stretch; }
+          .gv-ced-main, .gv-ced-roster, .gv-ced-chairs { background: ${NEU.surface}; box-shadow: ${NEU.out}; }
+          .gv-ced-main { flex: 1 1 auto; min-width: 0; min-height: 0; display: flex; flex-direction: column; border-radius: 24px; padding: 18px 20px 20px; }
+          .gv-ced-body { flex: 1 1 auto; margin-inline: -6px; padding: 2px 6px 4px; }
+          .gv-ced-add { margin-top: 14px; }
+          .gv-ced-side { flex: 0 0 clamp(340px, 40%, 460px); min-height: 0; display: flex; flex-direction: column; gap: 4px; }
+          .gv-ced-roster { flex: 1 1 auto; min-height: 210px; border-radius: 24px; padding: 16px 18px; }
+          .gv-ced-side[data-chairs] .gv-ced-roster { border-radius: 24px 24px 8px 8px; }
+          .gv-ced-chairs { flex: 0 1 auto; max-height: 52%; border-radius: 8px 8px 24px 24px; padding: 12px 18px 16px; }
         }
-        @media (min-width: 1100px) {
-          .gv-ced-row { flex-direction: row; align-items: stretch; height: min(820px, calc(100dvh - var(--gv-modal-gutter, 88px))); overflow: visible; }
-          .gv-ced-main { flex: 1 1 auto; min-width: 0; min-height: 0; }
-          .gv-ced-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-inline: -6px; padding-inline: 6px; scrollbar-width: thin; }
-          .gv-ced-side { flex: 0 0 clamp(340px, 38%, 440px); min-height: 0; }
-          .gv-ced-roster { height: auto; flex: 1 1 auto; min-height: 0; }
+        @media (max-width: 899px) {
+          .gv-ced-row { width: min(640px, calc(100vw - 32px)); display: flex; flex-direction: column; background: ${NEU.surface}; box-shadow: ${NEU.out}; border-radius: 24px; padding: 14px 20px 16px; overflow: hidden; }
+          .gv-ced-main, .gv-ced-side { display: contents; }
+          .gv-ced-body { display: contents; }
+          .gv-ced-head { order: 0; }
+          .gv-ced-tabs { order: 1; display: flex; gap: 22px; flex-shrink: 0; margin: 0 -20px 12px; padding: 0 20px; box-shadow: inset 0 -1px 0 rgba(27,56,40,0.12); }
+          .gv-ced-details { order: 2; } .gv-ced-add { order: 3; flex-shrink: 0; margin-bottom: 12px; } .gv-ced-roster { order: 4; flex: 1 1 auto; min-height: 0; } .gv-ced-chairs { order: 5; }
+          .gv-ced-foot { order: 6; }
+          .gv-ced-details, .gv-ced-chairs { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-inline: -20px; padding: 2px 20px 8px; }
+          .gv-ced-add header, .gv-ced-chairs h3 { display: none; }
+          .gv-ced-chairs header > .ms-auto { margin-inline-start: 0; }
+          /* The X already leaves; the one button gets the whole width. */
+          .gv-ced-cancel { display: none; }
+          .gv-ced-next { display: block; }
+          .gv-ced-next + .gv-ced-save { display: none; }
+          .gv-ced-row:not([data-tab="details"]) .gv-ced-details,
+          .gv-ced-row:not([data-tab="seats"]) .gv-ced-add,
+          .gv-ced-row:not([data-tab="seats"]) .gv-ced-roster,
+          .gv-ced-row:not([data-tab="chairs"]) .gv-ced-chairs { display: none; }
         }
+        .gv-ced-tab { position: relative; border: 0; background: none; padding: 10px 0 11px; min-height: 44px; font-family: ${OUTFIT}; font-size: 15px; font-weight: 700; color: #5C5248; cursor: pointer; white-space: nowrap; }
+        .gv-ced-tab b { font-weight: 800; font-variant-numeric: tabular-nums; }
+        .gv-ced-tab[aria-selected="true"] { color: #1B3828; box-shadow: inset 0 -3px 0 #1B3828; }
+        .gv-ced-tab:focus { outline: none; }
+        .gv-ced-tab:focus-visible { box-shadow: inset 0 0 0 2px #B6871F; border-radius: 6px; }
       `}</style>
-      <div className="gv-ced-row" style={{ width: 'min(1180px, calc(100vw - 32px))' }}>
-        {/* ── The set-up card ──────────────────────────────────────────── */}
-        <div
-          className="gv-ced-main flex flex-col rounded-[24px] p-5"
-          style={{ backgroundColor: NEU.surface, boxShadow: NEU.out }}
-        >
-          {/* Header. The committee TYPE is an icon beside a plain word, never a
-              status pill (CLAUDE.md §8). The type picker does not re-show in
-              edit mode, so this is how an organiser tells what kind of room is
-              open. */}
-          <div className="mb-3 flex flex-shrink-0 items-center justify-between gap-3">
-            <div className="flex min-w-0 items-center gap-2.5">
-              <h2 id="ced-title" className="truncate" style={{ fontFamily: OUTFIT, fontSize: 17, fontWeight: 800, letterSpacing: '-0.01em', color: '#1C1410', margin: 0 }}>
-                {isEdit ? 'Edit committee' : 'New committee'}
+      <div className="gv-ced-row" data-tab={tab}>
+        <div className="gv-ced-main">
+          {/* The emblem IS the button that changes it. The type is a plain word, never a pill. */}
+          <div className="gv-ced-head mb-3 flex flex-shrink-0 items-center gap-3.5">
+            <EmblemChangeButton
+              value={previewEmblem}
+              onPick={(logo) => patchDraft({ logoUrl: logo, emblemManuallySet: true })}
+              onUpload={() => document.getElementById('committee-emblem-upload')?.click()}
+              onReset={() => patchDraft({ emblemManuallySet: false })}
+              uploading={logoUploading}
+              canReset={draft.emblemManuallySet && !logoUploading}
+              tone={medallionTone(effectiveType)}
+              monogramText={previewAcronym || name}
+            />
+            <div className="min-w-0 flex-1">
+              <h2 id="ced-title" style={{ fontFamily: OUTFIT, fontSize: 18, fontWeight: 800, letterSpacing: '-0.01em', lineHeight: 1.2, color: '#1C1410', margin: 0 }}>
+                {isEdit ? 'Edit Committee' : 'New Committee'}
               </h2>
-              <span
-                className="flex flex-shrink-0 items-center gap-1.5"
-                title="Committee type"
-                style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700, color: typeAccent }}
-              >
-                <CommitteeTypeEmoji type={effectiveType as CommitteeType} size={20} />
+              <span className="mt-0.5 flex items-center gap-1.5" title="Committee type" style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: typeAccent }}>
+                <CommitteeTypeEmoji type={effectiveType as CommitteeType} size={18} />
                 {COMMITTEE_TYPE_TITLE[effectiveType as CommitteeType] ?? COMMITTEE_TYPE_LABEL[effectiveType] ?? effectiveType}
               </span>
             </div>
@@ -1331,81 +1359,34 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
               onClick={requestClose}
               aria-label="Close"
               title="Close"
-              className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full transition-[background-color,transform] duration-150 hover:bg-[#1B3828]/[0.07] active:scale-[0.96] focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828]"
+              className="flex h-10 w-10 flex-shrink-0 items-center justify-center self-start rounded-full transition-[background-color,transform] duration-150 hover:bg-[#1B3828]/[0.07] active:scale-[0.96] focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828]"
               style={{ color: '#544B3E' }}
             >
               <X size={18} />
             </button>
           </div>
 
-          <div className="gv-ced-scroll">
-            {/* The live identity, the /create preview (what the chair
-                masthead and every card will show, committeeDisplayName), with
-                Difficulty and Language beside it rather than in rows below. */}
-            <div className="gv-ced-head">
-              <div className="min-w-0 flex-1">
-                <CommitteeIdentityPreview
-                  src={previewEmblem}
-                  primary={previewPrimary}
-                  secondary={previewSecondary}
-                  placeholder="Untitled committee"
-                  topic={topics[0] ?? ''}
-                  topicLabel="Topic:"
-                  topicEmpty="No topic yet"
-                  tone={medallionTone(effectiveType)}
-                  monogramText={previewAcronym || name}
-                  emblemAction={
-                    <EmblemChangeButton
-                      value={previewEmblem}
-                      onPick={(logo) => patchDraft({ logoUrl: logo, emblemManuallySet: true })}
-                      onUpload={() => document.getElementById('committee-emblem-upload')?.click()}
-                      onReset={() => patchDraft({ emblemManuallySet: false })}
-                      uploading={logoUploading}
-                      canReset={draft.emblemManuallySet && !logoUploading}
-                      tone={medallionTone(effectiveType)}
-                      monogramText={previewAcronym || name}
-                    />
-                  }
-                />
-              </div>
-              <CommitteeMetaControls draft={draft} onChange={patchDraft} idPrefix="ced-name" />
+          <div role="tablist" aria-label="Parts of this committee" className="gv-ced-tabs">
+            {tabs.map((t) => (
+              <button key={t.key} type="button" role="tab" aria-selected={tab === t.key} className="gv-ced-tab" onClick={() => setTab(t.key)}>
+                {t.label}{t.count > 0 && <>{' '}<b>{t.count}</b></>}
+              </button>
+            ))}
+          </div>
+
+          <div className="gv-ced-body gv-ced-scroll">
+            <div className="gv-ced-details">
+              <CommitteeSetupFields
+                draft={draft}
+                onChange={patchDraft}
+                committeeType={effectiveType as CommitteeType}
+                isEdit={isEdit}
+                nameInputId="ced-name"
+              />
             </div>
-
-            {/* Step 1 from the SHARED set-up surface, the same component the
-                creation wizard renders, so the two can never drift. Difficulty
-                and Language are drawn above (metaElsewhere), the emblem folds
-                (foldEmblem: "Change emblem" sits under the header's emblem). */}
-            <CommitteeSetupFields
-              draft={draft}
-              onChange={patchDraft}
-              committeeType={effectiveType as CommitteeType}
-              isEdit={isEdit}
-              nameInputId="ced-name"
-              onUploadEmblem={() => document.getElementById('committee-emblem-upload')?.click()}
-              emblemUploading={logoUploading}
-              showLanguage
-              seatsElsewhere
-              metaElsewhere
-              foldEmblem
-            />
-
-            {/* Step 2's add tools: search, Quick Bundles, the paste box (always
-                open). The list they fill is the card on the right. */}
-            <CommitteeSeatsStep
-              part="add"
-              draft={draft}
-              onChange={patchDraft}
-              committeeType={effectiveType as CommitteeType}
-              nameInputId="ced-name"
-              compactPaste
-            />
-
-            {isEdit && existing && (
-              <ChairsDock conferenceId={conferenceId} committeeId={existing.id} committeeName={name.trim() || existing.name} />
-            )}
-            {draftMode && (
-              <DraftChairsSection invites={chairInvites} onChange={setChairInvites} onTyping={onChairTyping} />
-            )}
+            <div className="gv-ced-add">
+              <CommitteeAddSeats draft={draft} onChange={patchDraft} committeeType={effectiveType as CommitteeType} />
+            </div>
           </div>
           <input
             id="committee-emblem-upload"
@@ -1422,7 +1403,7 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
             }}
           />
 
-          <div className="mt-auto flex-shrink-0 pt-4">
+          <div className="gv-ced-foot mt-auto flex-shrink-0 pt-3">
             {error && <p role="alert" className="mb-2.5" style={{ color: '#8B2020', fontFamily: OUTFIT, fontSize: 12.5, lineHeight: 1.5, margin: '0 0 10px' }}>{error}</p>}
             {liveRemoval ? (
               /* Asked IN PLACE (a pop-up never opens another pop-up): the seats being removed
@@ -1445,31 +1426,47 @@ function CommitteeEditor({ conferenceId, committeeType, existing, initialRoster,
                 </div>
               </div>
             ) : (
-            <div className="grid gap-2.5" style={{ gridTemplateColumns: 'minmax(0,1fr) minmax(0,1.6fr)' }}>
-              <SetupGhostButton label="Cancel" onClick={requestClose} />
+            <div className="gv-ced-actions">
+              <div className="gv-ced-cancel"><SetupGhostButton label="Cancel" onClick={requestClose} /></div>
+              {/* One part at a time: from Details the next step is the people, not a locked Save. */}
+              {tab === 'details' && missingRoster && !createHalted && (
+                <div className="gv-ced-next">
+                  <SetupPrimaryButton
+                    label={`Next: add ${seatsTitle.toLowerCase()}`}
+                    sub={null}
+                    state="ready"
+                    onClick={() => { if (missingName) document.getElementById('ced-name')?.focus(); else setTab('seats'); }}
+                  />
+                </div>
+              )}
+              <div className="gv-ced-save">
               <SetupPrimaryButton
                 label={saving ? 'Saving…' : isEdit ? 'Save changes' : 'Add committee'}
                 sub={saveSub}
                 state={saveState}
                 onClick={onPrimary}
               />
+              </div>
             </div>
             )}
           </div>
         </div>
 
-        {/* ── Outside it: ONLY the seats already added ─────────────────── */}
-        <div className="gv-ced-side flex flex-col">
-          <CommitteeSeatsStep
-            part="list"
+        <div className="gv-ced-side" data-chairs={hasChairs ? '' : undefined}>
+          <CommitteeSeatsList
             draft={draft}
             onChange={patchDraft}
             committeeType={effectiveType as CommitteeType}
-            nameInputId="ced-name"
             onUploadFlag={handleFlagUpload}
-            className="gv-ced-roster rounded-[24px]"
-            style={{ padding: '16px 18px 16px', backgroundColor: NEU.surface, boxShadow: NEU.out }}
+            className="gv-ced-roster"
           />
+          {hasChairs && (
+            <div className="gv-ced-chairs gv-ced-scroll">
+              {draftMode
+                ? <DraftChairsSection invites={chairInvites} onChange={setChairInvites} onTyping={onChairTyping} />
+                : existing && <ChairsDock conferenceId={conferenceId} committeeId={existing.id} committeeName={name.trim() || existing.name} onCount={setChairCount} />}
+            </div>
+          )}
         </div>
       </div>
     </ModalOverlay>

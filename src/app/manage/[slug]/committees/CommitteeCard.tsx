@@ -51,6 +51,8 @@ export const COMMITTEE_CARD_CSS = `
 .cmr-codes{display:flex;gap:6px;justify-content:flex-end}
 .cmr-foot{display:flex;align-items:center;gap:6px;justify-content:flex-end}
 @media (max-width:639px){.cm-page .gv-title-side{display:contents}}
+/* Phones: the same card, shorter, so two fit on a screen (Peter, 30 Dec 2026). */
+@media (max-width:639px){.cmc{margin-bottom:10px;padding:12px 14px 10px}.cmc-grid{margin-bottom:-10px}.cmc-level,.cmc-lang{top:12px}.cmc-id>img{width:54px;height:54px}.cmc h2{margin-top:5px;font-size:20px}.cmc-full{margin-top:1px}.cmc-size{margin-top:3px}.cmc-topics{margin-top:8px;padding-top:8px;gap:3px;font-size:14px}.cmc-dais{margin-top:8px;padding-top:8px}.cmc-foot{margin-top:8px}}
 @media (max-width:1180px){.cmr{grid-template-columns:60px minmax(0,1fr) auto;gap:12px}.cmr-dais{grid-column:1/-1;justify-content:flex-start}.cmr-codes{grid-column:1/3;justify-content:flex-start}.cmr-codes:empty{display:block}.cmr-foot{grid-column:3}}
 @media (max-width:620px){.cmr{grid-template-columns:52px minmax(0,1fr) auto;gap:8px 10px;padding:12px 14px}.cmr-logo{width:52px;height:52px}.cmr-name{grid-column:2/4}.cmr-dais{grid-area:2/1/3/3}.cmr-level{grid-area:2/3/3/4;justify-content:flex-end}.cmr-codes{flex-wrap:wrap}.cmr-codes:empty{display:none}}
 @supports not (grid-template-rows:subgrid){.cmc{display:flex;flex-direction:column}.cmc-foot{margin-top:auto;padding-top:12px}}

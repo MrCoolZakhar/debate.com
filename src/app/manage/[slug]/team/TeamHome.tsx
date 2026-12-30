@@ -162,6 +162,14 @@ const CSS = `
 @media (min-width:1600px) and (min-height:940px){
   .th-cms:not(.few){grid-template-columns:repeat(auto-fill,minmax(146px,1fr))}.th-cms:not(.few) .f{zoom:1.3}.th-cm b{font-size:15.5px}.th-cm small{font-size:14px}
 }
+/* A laptop: the one person at the top sits in a row like everybody else, or the card cut
+   off their face and hid their name (30 Dec 2026). */
+@media (min-width:1100px) and (max-height:960px){
+  .th-boss .th-p.one{flex-direction:row;text-align:start;gap:10px;zoom:1;transform:none}
+  .th-boss .th-p.one>*:first-child{zoom:.52}.th-boss .th-ring{margin:8px}
+  .th-boss .th-p.one b{font-size:16px}.th-boss .th-p.one span.t{font-size:13.5px}
+  .th-boss.solo+.th-lines{margin-inline:8px 2px;flex-basis:34px}
+}
 @media (max-width:1099px){.th{padding:14px}}
 /* On a phone the people waiting come first. */
 @media (max-width:899px){.th-col{display:contents}.th-apps{order:-1}}

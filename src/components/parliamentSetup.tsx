@@ -23,7 +23,7 @@ import { useState } from 'react';
 import { Plus, Check } from 'lucide-react';
 import { Emoji3D, OUTFIT } from '@/components/neu';
 import { CircleFlag } from '@/components/CircleFlag';
-import { GROUP_COLORS, PARLIAMENT_PRESETS, groupInk, type SlotGroup } from '@/lib/slotGroups';
+import { GROUP_COLORS, PARLIAMENT_PRESETS, groupInk, hasPreset, type ParliamentPreset, type SlotGroup } from '@/lib/slotGroups';
 import type { CommitteeType } from '@/components/committeeSetupKit';
 
 const INK = '#1C1410';
@@ -206,73 +206,60 @@ export function GroupDisc({ group, size = 32 }: { group: SlotGroup; size?: numbe
 
 // ── Presets ──────────────────────────────────────────────────────────────────
 
-export function PresetIcon({ flag, emoji, label }: { flag?: string; emoji?: string; label: string }) {
-  if (flag) return <CircleFlag code={flag} label={label} size={32} decorative />;
-  return <Emoji3D name={emoji ?? 'Classical building'} size={32} />;
+export function PresetIcon({ flag, emoji, label, size = 32 }: { flag?: string; emoji?: string; label: string; size?: number }) {
+  if (flag) return <CircleFlag code={flag} label={label} size={size} decorative />;
+  return <Emoji3D name={emoji ?? 'Classical building'} size={size} />;
 }
 
-/** One card per parliament: its flag (or an emoji), its name, how many groups.
- *  A preset whose groups are all on the bar already reads "Added". */
-export function ParliamentPresetCards({ groups, onPick }: { groups: SlotGroup[]; onPick: (key: string) => void }) {
-  const have = new Set(groups.map((g) => g.name.toLowerCase()));
+/** The parliaments to start from, one small chip each (Peter, 30 Dec 2026: "make the bundles so
+ *  much smaller"; they were nine cards that pushed the members off the screen). Once one is
+ *  picked, by a press or by the committee's name, only that one shows; "Others" opens the rest. */
+export function ParliamentChips({ groups, onPick }: { groups: SlotGroup[]; onPick: (p: ParliamentPreset) => void }) {
+  const [all, setAll] = useState(false);
+  const picked = PARLIAMENT_PRESETS.filter((p) => hasPreset(groups, p));
+  const rest = PARLIAMENT_PRESETS.filter((p) => !picked.includes(p));
+  const showRest = all || picked.length === 0;
   return (
-    <div className="gv-pk-presets">
-      {PARLIAMENT_PRESETS.map((p) => {
-        const added = p.groups.every((g) => have.has(g.name.toLowerCase()));
-        return (
-          <button
-            key={p.key}
-            type="button"
-            className="gv-pk-preset"
-            data-added={added ? '' : undefined}
-            disabled={added}
-            title={`${p.hint}: ${p.groups.map((g) => g.short).join(', ')}`}
-            onClick={() => onPick(p.key)}
-          >
-            <span className="gv-pk-ico"><PresetIcon flag={p.flag} emoji={p.emoji} label={p.label} /></span>
-            <span className="flex min-w-0 flex-col">
-              <span className="gv-pk-preset-name">{p.label}</span>
-              <span className="gv-pk-preset-sub">
-                {added ? <><Check size={11} strokeWidth={3} style={{ display: 'inline', verticalAlign: '-1px' }} aria-hidden /> Added</> : `${p.groups.length} groups`}
-              </span>
-            </span>
-          </button>
-        );
-      })}
+    <div className="gv-pk-chips" role="group" aria-label="Start from a parliament">
+      <style>{PARLIAMENT_CSS}</style>
+      {picked.map((p) => (
+        <span key={p.key} className="gv-pk-chip" data-on="" title={p.label}>
+          <PresetIcon flag={p.flag} emoji={p.emoji} label={p.label} size={20} />{p.chip}<Check size={13} strokeWidth={3} aria-hidden />
+        </span>
+      ))}
+      {showRest && rest.map((p) => (
+        <button key={p.key} type="button" className="gv-pk-chip" title={`${p.label}: ${p.groups.map((g) => g.short).join(', ')}`} onClick={() => { onPick(p); setAll(false); }}>
+          <PresetIcon flag={p.flag} emoji={p.emoji} label={p.label} size={20} />{p.chip}
+        </button>
+      ))}
+      {picked.length > 0 && (
+        <button type="button" className="gv-pk-link" aria-expanded={all} onClick={() => setAll((o) => !o)}>{all ? 'Fewer' : 'Others'}</button>
+      )}
     </div>
   );
 }
 
 // ── The groups list ──────────────────────────────────────────────────────────
 
-/** A custom committee's groups: the ONE place groups are listed (the seat
- *  list below shows only the unassigned seats). Each group is a white card
- *  (its disc, its short name big with the full name small beneath, its seat
- *  count) that opens the group pop-up, and is a drop target for a dragged
- *  seat (`data-group-drop`). Then "Add group", then the parliaments to start
- *  from (always open while there are no groups, behind "Add a parliament"
- *  afterwards). */
+/** A custom committee's groups, as one short run of chips above the list: the disc, the short
+ *  name, how many are in it. A chip opens the group pop-up and is a drop target for a dragged
+ *  seat (`data-group-drop`). The parliaments to start from sit with the add box instead
+ *  (ParliamentChips), so this never pushes the members out of sight. */
 export function SeatGroupsBar({
-  groups, counts, seatTotal, openId, dragging, dropTargetId, onOpenGroup, onAddGroup, onApplyPreset,
+  groups, counts, openId, dragging, dropTargetId, onOpenGroup, onAddGroup,
 }: {
   groups: SlotGroup[];
   counts: Map<string, number>;
-  seatTotal: number;
   /** The group whose pop-up is open. */
   openId: string | null;
-  /** A seat is being dragged: every card shows it can take it. */
+  /** A seat is being dragged: every chip shows it can take it. */
   dragging: boolean;
   dropTargetId: string | null;
   onOpenGroup: (id: string) => void;
   onAddGroup: (name: string) => void;
-  onApplyPreset: (key: string) => void;
 }) {
   const [adding, setAdding] = useState(false);
   const [draft, setDraft] = useState('');
-  const [presetsOpen, setPresetsOpen] = useState(false);
-  const placed = groups.reduce((n, g) => n + (counts.get(g.id) ?? 0), 0);
-  const empty = groups.length === 0;
-
   const commit = () => {
     const name = draft.trim();
     setAdding(false);
@@ -280,130 +267,80 @@ export function SeatGroupsBar({
     if (name) onAddGroup(name);
   };
 
-  const addControl = adding ? (
-    <input
-      autoFocus
-      value={draft}
-      onChange={(e) => setDraft(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') { e.preventDefault(); commit(); }
-        else if (e.key === 'Escape') { e.stopPropagation(); setAdding(false); setDraft(''); }
-      }}
-      onBlur={commit}
-      placeholder="Group or party name"
-      aria-label="New group name"
-      className="gv-pk-input"
-    />
-  ) : (
-    <button type="button" className="gv-pk-add" onClick={() => setAdding(true)}>
-      <Plus size={14} strokeWidth={2.5} aria-hidden />
-      {empty ? 'Add your own group' : 'Add group'}
-    </button>
-  );
-
   return (
-    <div className="gv-pk-bar">
+    <div className="gv-pk-groups" data-dragging={dragging ? '' : undefined}>
       <style>{PARLIAMENT_CSS}</style>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
-        <p className="gv-pk-title">{empty ? 'Start From a Parliament' : 'Groups'}</p>
-        {!empty && (
-          <button type="button" className="gv-pk-link" aria-expanded={presetsOpen} onClick={() => setPresetsOpen((o) => !o)}>
-            {presetsOpen ? 'Hide parliaments' : 'Add a parliament'}
+      {groups.map((g) => {
+        const n = counts.get(g.id) ?? 0;
+        const short = (g.short_name ?? '').trim();
+        const showFull = !!short && short.toLowerCase() !== g.name.toLowerCase();
+        return (
+          <button
+            key={g.id}
+            type="button"
+            className="gv-pk-group"
+            data-group-drop={g.id}
+            data-drop={dropTargetId === g.id ? '' : undefined}
+            aria-expanded={openId === g.id}
+            aria-haspopup="dialog"
+            title={`${showFull ? `${short} · ${g.name}` : g.name}: ${n} ${n === 1 ? 'place' : 'places'}`}
+            aria-label={`${g.name}, ${n} ${n === 1 ? 'place' : 'places'}`}
+            onClick={() => onOpenGroup(g.id)}
+          >
+            <span aria-hidden className="gv-pk-group-dot" style={{ background: g.color ?? FOREST }}>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {g.logo_url && <img src={g.logo_url} alt="" />}
+            </span>
+            {short || g.name}
+            {n > 0 && <b>{n}</b>}
           </button>
-        )}
-      </div>
-      <p className="gv-pk-line">
-        {empty
-          ? 'Pick one to add its parties, or add your own groups.'
-          : dragging
-            ? 'Drop the place on a group.'
-            : `${placed} of ${seatTotal} in a group. Drag places onto a group, or open one.`}
-      </p>
-
-      {!empty && (
-        <div className="gv-pk-groups" data-dragging={dragging ? '' : undefined}>
-          {groups.map((g) => {
-            const n = counts.get(g.id) ?? 0;
-            const color = g.color ?? FOREST;
-            const short = (g.short_name ?? '').trim();
-            const showFull = !!short && short.toLowerCase() !== g.name.toLowerCase();
-            return (
-              <button
-                key={g.id}
-                type="button"
-                className="gv-pk-group"
-                data-group-drop={g.id}
-                data-drop={dropTargetId === g.id ? '' : undefined}
-                style={{ ['--gc' as string]: color }}
-                aria-expanded={openId === g.id}
-                aria-haspopup="dialog"
-                title={`${showFull ? `${short} · ${g.name}` : g.name}: ${n} ${n === 1 ? 'place' : 'places'}`}
-                aria-label={`${g.name}, ${n} ${n === 1 ? 'place' : 'places'}`}
-                onClick={() => onOpenGroup(g.id)}
-              >
-                <GroupDisc group={g} size={24} />
-                <span className="gv-pk-group-name">{short || g.name}</span>
-                <b className="gv-pk-group-n">{n}</b>
-              </button>
-            );
-          })}
-          <div className="gv-pk-group-addcell">{addControl}</div>
-        </div>
+        );
+      })}
+      {adding ? (
+        <input
+          autoFocus
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') { e.preventDefault(); commit(); }
+            else if (e.key === 'Escape') { e.stopPropagation(); setAdding(false); setDraft(''); }
+          }}
+          onBlur={commit}
+          placeholder="Group or party name"
+          aria-label="New group name"
+          className="gv-pk-input"
+        />
+      ) : (
+        <button type="button" className="gv-pk-add" onClick={() => setAdding(true)}>
+          <Plus size={13} strokeWidth={2.6} aria-hidden />
+          {groups.length === 0 ? 'Add a group or party' : 'Group'}
+        </button>
       )}
-
-      {(empty || presetsOpen) && (
-        <div className={empty ? 'mt-2' : 'mt-2.5'}>
-          <ParliamentPresetCards groups={groups} onPick={(k) => { onApplyPreset(k); if (!empty) setPresetsOpen(false); }} />
-        </div>
-      )}
-      {empty && <div className="mt-2">{addControl}</div>}
     </div>
   );
 }
 
 export const PARLIAMENT_CSS = `
-.gv-pk-bar{font-family:${OUTFIT};margin:0 0 10px}
-.gv-pk-title{margin:0;font-size:14px;font-weight:700;letter-spacing:-0.005em;color:${INK}}
-.gv-pk-line{margin:2px 0 8px;font-size:12.5px;line-height:1.45;color:${INK_SOFT}}
+.gv-pk-chips,.gv-pk-groups{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-family:${OUTFIT}}
+.gv-pk-groups{max-height:104px;overflow-y:auto;overscroll-behavior:contain;padding:2px;margin-inline:-2px;scrollbar-width:thin;flex-shrink:0}
+.gv-pk-chip,.gv-pk-group,.gv-pk-add{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:0 11px 0 5px;border:0;border-radius:10px;background:#FFFFFF;box-shadow:inset 0 0 0 1px rgba(27,56,40,0.16);font-family:${OUTFIT};font-size:13px;font-weight:700;line-height:1.15;color:${INK};white-space:nowrap;transition:background-color 140ms,transform 140ms}
+button.gv-pk-chip,.gv-pk-group,.gv-pk-add{cursor:pointer}
+button.gv-pk-chip:hover,.gv-pk-group:hover,.gv-pk-add:hover{background:#EEF5EF}
+button.gv-pk-chip:active,.gv-pk-group:active,.gv-pk-add:active{transform:scale(0.97)}
+.gv-pk-chip:focus,.gv-pk-group:focus,.gv-pk-add:focus{outline:none}
+.gv-pk-chip:focus-visible,.gv-pk-group:focus-visible,.gv-pk-group[aria-expanded="true"],.gv-pk-add:focus-visible{box-shadow:inset 0 0 0 2px ${FOREST}}
+.gv-pk-chip[data-on]{background:#EEF5EF;box-shadow:inset 0 0 0 1.5px ${FOREST};color:${FOREST}}
+.gv-pk-group{padding-inline:7px 9px;white-space:normal;overflow-wrap:anywhere;text-align:start}
+.gv-pk-group b{font-weight:800;color:${FOREST};font-variant-numeric:tabular-nums}
+.gv-pk-group-dot{width:16px;height:16px;flex:none;border-radius:999px;overflow:hidden;box-shadow:inset 0 0 0 1px rgba(0,0,0,0.12)}
+.gv-pk-group-dot img{display:block;width:100%;height:100%;object-fit:contain;background:#FFFFFF}
+.gv-pk-groups[data-dragging] .gv-pk-group{box-shadow:inset 0 0 0 1.5px rgba(27,56,40,0.4)}
+.gv-pk-groups[data-dragging] .gv-pk-group[data-drop]{transform:scale(1.05);background:#EEF5EF;box-shadow:inset 0 0 0 2px ${FOREST}}
+.gv-pk-add{padding-inline:8px 11px;background:transparent;box-shadow:none;border:1.5px dashed rgba(27,56,40,0.32);color:${FOREST}}
+.gv-pk-input{height:34px;width:190px;max-width:100%;padding:0 11px;border-radius:10px;border:1.5px solid ${FOREST};background:#FFFFFF;font-family:${OUTFIT};font-size:16px;color:${INK};outline:none}
 .gv-pk-link{background:none;border:none;padding:0;font-family:${OUTFIT};font-size:12.5px;font-weight:700;color:${FOREST};text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .gv-pk-link:focus{outline:none}
 .gv-pk-link:focus-visible{outline:2px solid ${FOREST};outline-offset:2px;border-radius:4px}
-.gv-pk-hint{margin:6px 0 0;font-size:12px;line-height:1.45;color:${INK_SOFT}}
-
-.gv-pk-preset,.gv-pk-group,.gv-pk-type{background:#FFFFFF;border:none;box-shadow:0 1px 0 rgba(27,56,40,0.08),0 10px 24px -20px rgba(27,56,40,0.5),inset 0 0 0 1px rgba(27,56,40,0.06)}
-
-.gv-pk-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-@media (max-width:420px){.gv-pk-presets{grid-template-columns:minmax(0,1fr)}}
-.gv-pk-preset{display:flex;align-items:center;gap:10px;min-height:56px;padding:9px 12px 9px 10px;border-radius:14px;text-align:left;cursor:pointer;font-family:${OUTFIT};transition:transform 160ms cubic-bezier(0.22,1,0.36,1),box-shadow 160ms ease}
-.gv-pk-preset:hover:not(:disabled){transform:translateY(-1px);box-shadow:0 1px 0 rgba(27,56,40,0.1),0 14px 26px -18px rgba(27,56,40,0.55),inset 0 0 0 1px rgba(27,56,40,0.14)}
-.gv-pk-preset:active:not(:disabled){transform:scale(0.985)}
-.gv-pk-preset:focus{outline:none}
-.gv-pk-preset:focus-visible{box-shadow:0 0 0 2px #FFFFFF,0 0 0 4px ${FOREST}}
-.gv-pk-preset[data-added]{cursor:default;background:rgba(255,255,255,0.55);box-shadow:inset 0 0 0 1px rgba(27,56,40,0.08)}
-.gv-pk-preset[data-added] .gv-pk-ico{opacity:0.55}
-.gv-pk-ico{display:flex;align-items:center;justify-content:center;width:34px;height:34px;flex-shrink:0}
-.gv-pk-preset-name{font-size:13.5px;font-weight:700;line-height:1.25;color:${INK};overflow-wrap:anywhere}
-.gv-pk-preset-sub{margin-top:1px;font-size:12px;font-weight:500;color:${INK_SOFT}}
-
-.gv-pk-groups{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:6px;max-height:132px;overflow-y:auto;overscroll-behavior:contain;padding:2px;margin:-2px}
-.gv-pk-group{position:relative;display:flex;align-items:center;gap:7px;min-height:38px;padding:5px 9px 5px 6px;border-radius:12px;cursor:pointer;font-family:${OUTFIT};text-align:left;color:${INK};box-shadow:inset 3px 0 0 var(--gc),0 1px 0 rgba(27,56,40,0.08),0 10px 24px -20px rgba(27,56,40,0.5),inset 0 0 0 1px rgba(27,56,40,0.06);transition:box-shadow 140ms ease,transform 140ms ease,background-color 140ms ease;touch-action:manipulation}
-.gv-pk-group:hover{transform:translateY(-1px)}
-.gv-pk-group:active{transform:scale(0.985)}
-.gv-pk-group:focus{outline:none}
-.gv-pk-group:focus-visible,.gv-pk-group[aria-expanded="true"]{box-shadow:inset 3px 0 0 var(--gc),0 0 0 2px ${FOREST}}
-.gv-pk-groups[data-dragging] .gv-pk-group{box-shadow:inset 3px 0 0 var(--gc),inset 0 0 0 1.5px rgba(27,56,40,0.28)}
-.gv-pk-groups[data-dragging] .gv-pk-group[data-drop]{transform:scale(1.03);background:#EEF5EF;box-shadow:inset 3px 0 0 var(--gc),0 0 0 2px ${FOREST},0 14px 26px -16px rgba(27,56,40,0.55)}
-.gv-pk-group-name{flex:1;min-width:0;font-size:13px;font-weight:800;line-height:1.15;letter-spacing:-0.005em;overflow-wrap:anywhere}
-.gv-pk-group-n{flex-shrink:0;font-size:14px;font-weight:800;color:${FOREST};font-variant-numeric:tabular-nums}
-.gv-pk-group-addcell{display:flex;align-items:stretch}
-.gv-pk-group-addcell > *{flex:1}
-.gv-pk-add{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 12px;border-radius:12px;border:1.5px dashed rgba(27,56,40,0.32);background:transparent;cursor:pointer;font-family:${OUTFIT};font-size:13px;font-weight:700;color:${FOREST};transition:background-color 140ms ease}
-.gv-pk-add:hover{background:rgba(27,56,40,0.05)}
-.gv-pk-add:focus{outline:none}
-.gv-pk-add:focus-visible{outline:2px solid ${FOREST};outline-offset:2px}
-.gv-pk-input{min-height:40px;width:190px;max-width:100%;padding:0 12px;border-radius:12px;border:1.5px solid rgba(27,56,40,0.28);background:#FFFFFF;font-family:${OUTFIT};font-size:16px;color:${INK};outline:none}
-.gv-pk-input:focus{border-color:${FOREST};box-shadow:0 0 0 3px rgba(27,56,40,0.12)}
-
 .gv-pk-swatches{display:flex;flex-wrap:wrap;gap:6px}
 .gv-pk-sw{position:relative;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;border:none;padding:0;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(0,0,0,0.12);transition:transform 120ms ease}
 .gv-pk-sw:hover{transform:scale(1.08)}
@@ -412,9 +349,9 @@ export const PARLIAMENT_CSS = `
 .gv-pk-sw-custom{background:conic-gradient(#E4003B,#FAA61A,#F5C400,#3D9B35,#33B2CC,#1A4FBF,#5A2A7A,#E4003B);color:#FFFFFF}
 .gv-pk-sw-custom input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0}
 
-.gv-pk-types{display:grid;grid-template-columns:minmax(0,1fr);gap:30px 14px;padding-top:24px}
-@media (min-width:560px){.gv-pk-types{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.gv-pk-types{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 14px;padding-top:24px}
 .gv-pk-type{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:40px 18px 18px;border-radius:20px;text-align:left;cursor:pointer;font-family:${OUTFIT};transition:transform 200ms cubic-bezier(0.22,1,0.36,1),box-shadow 200ms ease,background-color 200ms ease}
+.gv-pk-type{background:#FFFFFF;border:none;box-shadow:0 1px 0 rgba(27,56,40,0.08),0 10px 24px -20px rgba(27,56,40,0.5),inset 0 0 0 1px rgba(27,56,40,0.06)}
 .gv-pk-type:hover{transform:translateY(-3px);box-shadow:0 1px 0 rgba(27,56,40,0.1),0 22px 36px -22px rgba(27,56,40,0.6),inset 0 0 0 1px rgba(27,56,40,0.16)}
 .gv-pk-type:active{transform:translateY(-1px) scale(0.99)}
 .gv-pk-type:focus{outline:none}
@@ -426,11 +363,19 @@ export const PARLIAMENT_CSS = `
 .gv-pk-type-check{position:absolute;top:12px;right:12px;display:flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:999px;background:${FOREST};color:#EED98A;box-shadow:0 4px 10px -4px rgba(27,56,40,0.6)}
 .gv-pk-type-name{font-size:18px;font-weight:800;letter-spacing:-0.015em;color:${INK}}
 .gv-pk-type-desc{font-size:13px;line-height:1.45;color:${INK_SOFT}}
-@media (prefers-reduced-motion:reduce){.gv-pk-type,.gv-pk-type-disc,.gv-pk-group,.gv-pk-preset{transition:none}.gv-pk-type:hover,.gv-pk-type:hover .gv-pk-type-disc{transform:none}}
+@media (max-width:559px){.gv-pk-types{gap:26px 10px;padding-top:20px}.gv-pk-type{padding:34px 13px 13px;border-radius:18px}.gv-pk-type-disc{top:-20px;left:11px;width:52px;height:52px}.gv-pk-type-desc{font-size:12.5px;line-height:1.35}}
+@media (prefers-reduced-motion:reduce){.gv-pk-type,.gv-pk-type-disc,.gv-pk-group,.gv-pk-chip{transition:none}.gv-pk-type:hover,.gv-pk-type:hover .gv-pk-type-disc{transform:none}}
 
+/* Phones: one line that slides, never a wall of chips. */
+@media (max-width:639px){
+  .gv-pk-chips,.gv-pk-groups{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none}
+  .gv-pk-chips{margin-inline:-20px;padding:2px 20px}
+  .gv-pk-chips>*,.gv-pk-groups>*{flex-shrink:0}
+  .gv-pk-group{white-space:nowrap}
+}
 @media (hover:none){
-  .gv-pk-add,.gv-pk-input{min-height:44px}
-  .gv-pk-group{min-height:44px}
+  .gv-pk-chip,.gv-pk-group,.gv-pk-add{min-height:36px}
+  .gv-pk-input{height:40px}
   .gv-pk-sw{width:32px;height:32px}
   .gv-pk-link{padding:10px 0}
 }
