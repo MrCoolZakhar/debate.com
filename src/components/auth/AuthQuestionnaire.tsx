@@ -17,7 +17,9 @@
 // Owner, 23 Sep 2026: questions 1 to 3 are REQUIRED (Continue stays disabled
 // until each is answered, and the pop-up has no close, Escape or backdrop exit
 // until then; Sign out in the header is the one way out, like the basics step).
-// Question 4 can be skipped (Christian, 27 Dec 2026, replacing Peter's required one of 19 Dec).
+// Question 4 is required too, at least MIN_CONFERENCE_PICKS (Peter, 19 Dec; Christian, 31 Dec 2026, who took
+// the skip of 27 Dec out again before it went live). The one way past it is when the conferences could not be
+// loaded or saved, so a network problem never traps a new account.
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { supabaseAuthClient } from '@/lib/supabase-auth';

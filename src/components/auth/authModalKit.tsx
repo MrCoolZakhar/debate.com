@@ -225,8 +225,6 @@ export const KIT_CSS = `
 .gv-end{position:sticky;bottom:0;z-index:4;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:12px 0 4px;background:#FFFFFF;box-shadow:0 -14px 18px #FFFFFF}
 .gv-end .gv-green{position:relative!important;bottom:auto!important;margin:0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4)!important}
 .gv-end::after{content:'';position:absolute;left:0;right:0;top:100%;height:48px;background:#FFFFFF}
-.gv-skip{min-height:52px;padding:0 20px;border:none;border-radius:15px;background:#FFFFFF;color:${INK};font-family:${OUTFIT};font-size:16px;font-weight:700;cursor:pointer;box-shadow:inset 0 0 0 1px rgba(28,20,16,0.18)}
-.gv-skip:hover{background:#FAF8F3}.gv-skip:disabled{opacity:0.5;cursor:default}
 .gv-pills{display:flex;flex-wrap:wrap;gap:8px}
 .gv-pill{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px 0 8px;border:1px solid ${HAIR};border-radius:999px;background:#FFFFFF;font-family:${OUTFIT};font-size:13.5px;color:${INK};cursor:pointer}
 .gv-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:56px;border:1px dashed ${BORDER};border-radius:12px;background:#FFFFFF;font-family:${OUTFIT};font-size:15px;font-weight:600;color:${INK};cursor:pointer}
