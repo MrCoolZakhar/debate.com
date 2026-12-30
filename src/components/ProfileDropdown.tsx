@@ -64,7 +64,6 @@ import { User, Settings2, Tag, ArrowUp, LogOut, ArrowRight, Plus, Info } from 'l
 import { createPortal } from 'react-dom';
 import { useCredits } from '@/hooks/useCredits';
 import { useCreditDiscount } from '@/lib/creditDiscount';
-import NavBubble from '@/components/NavBubble';
 import { openCreditsPopup, openUnlimitedPopup } from '@/lib/purchasePopup';
 import LiveNowMenuSection from '@/components/liveRooms/LiveNowMenuSection';
 import ActivityNotices from '@/components/profile/ActivityNotices';
@@ -77,6 +76,7 @@ import { useUnlimitedStatus, isUnlimited } from '@/lib/unlimitedStatus';
 import { useClaimImportedOnLoad } from '@/lib/importClaim';
 import { myConferenceDrafts, conferenceDraftHref, readLocalDraft, readLocalDraftToken } from '@/lib/conferenceDrafts';
 import PersonFace from '@/components/PersonFace';
+import { MENU_ROW, MENU_SMALL } from '@/components/profile/menuType';
 
 /** One row in the dropdown's "YOUR CONFERENCES" section. */
 interface NavConference {
@@ -125,13 +125,6 @@ function wizardDraftLabel(acronym: unknown, fullName: unknown): string {
  *  rather than running the room. */
 const STANDING_ROLES = new Set(['delegate', 'head-delegate', 'faculty-advisor', 'observer']);
 
-/** Type of the plain menu rows (My profile, Manage account, Pricing). */
-const ROW_TEXT: React.CSSProperties = {
-  color: '#1C1410',
-  fontFamily: "var(--font-brand), sans-serif",
-  fontSize: '14px',
-};
-
 /** Attention, most urgent first: money the conference is waiting for, then work
  *  an organiser owes their applicants, then a decision this person is waiting
  *  on. Only one shows per row — a menu row is a signpost, not a to-do list. */
@@ -156,7 +149,7 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
   const rootRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const PANEL_W = 280;
+  const PANEL_W = 312;
   // The panel is portaled at fixed viewport coords (computed from the trigger)
   // so it renders ABOVE every page's stacking context and can never slide under
   // sticky bars or transformed cards. Right-aligned to the trigger, clamped.
@@ -582,10 +575,10 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
           <div className="flex items-center gap-3 px-4 py-3.5">
             <PersonFace name={profile?.display_name ?? user.email?.split('@')[0]} url={profile?.avatar_url} size={40} />
             <div className="min-w-0">
-              <p className="text-sm font-bold [overflow-wrap:anywhere]" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>
+              <p className="[overflow-wrap:anywhere]" style={MENU_ROW}>
                 {profile?.display_name ?? user.email?.split('@')[0]}
               </p>
-              <p className="text-xs [overflow-wrap:anywhere] mt-0.5" style={{ color: '#9A8A78', fontFamily: "var(--font-brand), sans-serif" }}>
+              <p className="[overflow-wrap:anywhere] mt-0.5" style={MENU_SMALL}>
                 {profile?.email ?? user.email}
               </p>
             </div>
@@ -616,8 +609,8 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
             <Link
               href="/account/profile"
               onClick={() => setOpen(false)}
-              className="flex items-center gap-2.5 px-4 py-2 font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] focus-visible:ring-inset"
-              style={{ ...ROW_TEXT, textDecoration: 'none' }}
+              className="flex items-center gap-2.5 px-4 py-2 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] focus-visible:ring-inset"
+              style={{ ...MENU_ROW, textDecoration: 'none' }}
               onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(27, 56, 40, 0.05)'; }}
               onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
             >
@@ -630,17 +623,23 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
               <Link
                 href="/account/manage/credits"
                 onClick={() => setOpen(false)}
-                className="flex flex-1 min-w-0 items-center gap-2.5 pl-4 pr-1 py-2 font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] focus-visible:ring-inset"
-                style={{ ...ROW_TEXT, textDecoration: 'none' }}
+                className="flex flex-1 min-w-0 items-center gap-2.5 pl-4 pr-1 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] focus-visible:ring-inset"
+                style={{ ...MENU_ROW, textDecoration: 'none' }}
               >
                 <Settings2 size={15} strokeWidth={2.1} style={{ color: '#9A8A78', flexShrink: 0 }} />
-                <span className="flex-1">Manage account</span>
+                <span className="flex-1 whitespace-nowrap">Manage account</span>
                 <span
                   className="shrink-0"
-                  style={{ color: '#5A4E46', fontSize: '11px', fontWeight: 600, letterSpacing: '0.02em', fontVariantNumeric: 'tabular-nums' }}
+                  style={{ ...MENU_SMALL, fontVariantNumeric: 'tabular-nums' }}
                 >
                   {creditText}
                 </span>
+                {discountPct ? (
+                  <span className="shrink-0" style={{ ...MENU_SMALL, color: '#8B2020', marginInlineStart: -4, marginInlineEnd: 4 }}>
+                    <span className="sr-only">{discountPct}% off credits</span>
+                    <span aria-hidden>-{discountPct}%</span>
+                  </span>
+                ) : null}
               </Link>
               <button
                 type="button"
@@ -661,12 +660,6 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
                   <Plus size={12} strokeWidth={3} />
                 </span>
               </button>
-              {discountPct ? (
-                <span className="shrink-0" style={{ marginRight: 10, marginLeft: -12, display: 'inline-flex' }}>
-                  <span className="sr-only">{discountPct}% off credits</span>
-                  <NavBubble tone="discount" text={`${discountPct}%`} />
-                </span>
-              ) : null}
             </div>
 
             {/* PRICING, with the plan badge; on Free, an arrow to go Unlimited */}
@@ -674,9 +667,9 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
               <Link
                 href="/store/credits"
                 onClick={() => setOpen(false)}
-                className="flex flex-1 min-w-0 items-center gap-2.5 pl-4 py-2 font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] focus-visible:ring-inset"
+                className="flex flex-1 min-w-0 items-center gap-2.5 pl-4 py-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] focus-visible:ring-inset"
                 style={{
-                  ...ROW_TEXT,
+                  ...MENU_ROW,
                   textDecoration: 'none',
                   // With no arrow button beside it the badge keeps the row's own inset.
                   paddingRight: unlimitedStatus !== null && !isUnlimited(unlimitedStatus) ? 4 : 16,
@@ -689,14 +682,14 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
                   isUnlimited(unlimitedStatus) ? (
                     <span
                       className="shrink-0 rounded-full"
-                      style={{ backgroundColor: '#EED98A', color: '#1B3828', fontSize: '11px', fontWeight: 700, padding: '2px 8px' }}
+                      style={{ ...MENU_SMALL, backgroundColor: '#EED98A', color: '#1B3828', padding: '2px 8px' }}
                     >
                       Unlimited
                     </span>
                   ) : (
                     <span
                       className="shrink-0 rounded-full"
-                      style={{ backgroundColor: 'rgba(27,56,40,0.07)', color: '#1C1410', fontSize: '11px', fontWeight: 700, padding: '2px 8px' }}
+                      style={{ ...MENU_SMALL, backgroundColor: 'rgba(27,56,40,0.07)', color: '#1C1410', padding: '2px 8px' }}
                     >
                       Free
                     </span>
@@ -736,8 +729,8 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
               <div className="pt-2.5 pb-1">
                 <div className="px-4 pb-1.5 flex items-center gap-2">
                   <p
-                    className="font-bold flex-1"
-                    style={{ color: '#6B5F52', fontSize: '13px', fontFamily: "var(--font-brand), sans-serif" }}
+                    className="flex-1"
+                    style={MENU_SMALL}
                   >
                     Your conferences
                   </p>
@@ -806,20 +799,20 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
                               onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
                             />
                           ) : (
-                            <span style={{ fontSize: '9.5px', fontWeight: 900, color: '#1B3828', fontFamily: "var(--font-brand), sans-serif" }}>
+                            <span style={{ ...MENU_SMALL, color: '#1B3828' }}>
                               {d.label[0]?.toUpperCase() ?? '•'}
                             </span>
                           )}
                         </span>
                         <span
-                          className="flex-1 min-w-0 [overflow-wrap:anywhere] font-bold"
-                          style={{ color: '#1C1410', fontSize: '12px', fontFamily: "var(--font-brand), sans-serif" }}
+                          className="flex-1 min-w-0 [overflow-wrap:anywhere]"
+                          style={MENU_ROW}
                         >
                           {d.label}
                         </span>
                         <span
-                          className="font-bold shrink-0"
-                          style={{ color: '#8A6614', fontSize: '11px', fontFamily: "var(--font-brand), sans-serif" }}
+                          className="shrink-0"
+                          style={{ ...MENU_SMALL, color: '#8A6614' }}
                         >
                           Draft
                         </span>
@@ -859,14 +852,14 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
                               onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }}
                             />
                           ) : (
-                            <span style={{ fontSize: '9.5px', fontWeight: 900, color: '#1B3828', fontFamily: "var(--font-brand), sans-serif" }}>
+                            <span style={{ ...MENU_SMALL, color: '#1B3828' }}>
                               {conf.acronym?.[0] ?? '•'}
                             </span>
                           )}
                         </span>
                         <span
-                          className="flex-1 min-w-0 [overflow-wrap:anywhere] font-bold"
-                          style={{ color: '#1C1410', fontSize: '12px', fontFamily: "var(--font-brand), sans-serif" }}
+                          className="flex-1 min-w-0 [overflow-wrap:anywhere]"
+                          style={MENU_ROW}
                         >
                           {conferenceAcronymLabel({ acronym: conf.acronym, start_date: conf.start_date })}
                         </span>
@@ -885,8 +878,8 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
                         )}
                         {conf.standing?.kind === 'allocated' ? (
                           <span
-                            className="inline-flex min-w-0 max-w-[55%] shrink items-center gap-1.5 font-bold"
-                            style={{ color: '#1B3828', fontSize: '11px', fontFamily: "var(--font-brand), sans-serif" }}
+                            className="inline-flex min-w-0 max-w-[55%] shrink items-center gap-1.5"
+                            style={{ ...MENU_SMALL, color: '#1B3828' }}
                             title={`${conf.standing.countryName ?? ''}${conf.standing.committee ? ` · ${conf.standing.committee}` : ''}`}
                           >
                             <CircleFlag code={conf.standing.countryCode} country={conf.standing.countryName} size={18} decorative />
@@ -894,10 +887,10 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
                           </span>
                         ) : (
                           <span
-                            className="font-bold shrink-0"
+                            className="shrink-0"
                             style={{
-                              color: conf.standing?.kind === 'unpaid' ? '#8B2020' : conf.standing?.kind === 'approved' ? '#2A5A3C' : conf.pending || conf.isDraft ? '#8A6614' : '#9A8A78',
-                              fontSize: '11px', fontFamily: "var(--font-brand), sans-serif",
+                              ...MENU_SMALL,
+                              color: conf.standing?.kind === 'unpaid' ? '#8B2020' : conf.standing?.kind === 'approved' ? '#2A5A3C' : conf.pending || conf.isDraft ? '#8A6614' : MENU_SMALL.color,
                             }}
                           >
                             {conf.standing?.kind === 'unpaid' ? 'Unpaid'
@@ -914,8 +907,8 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
                       <Link
                         href="/conferences/new"
                         onClick={() => setOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2 font-bold transition-colors"
-                        style={{ color: '#1B3828', fontSize: '13px', fontFamily: "var(--font-brand), sans-serif", textDecoration: 'none' }}
+                        className="flex items-center gap-2.5 px-4 py-2 transition-colors"
+                        style={{ ...MENU_ROW, textDecoration: 'none' }}
                         onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(27, 56, 40, 0.05)'; }}
                         onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
                       >
@@ -926,8 +919,8 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
                       <Link
                         href="/account/conferences"
                         onClick={() => setOpen(false)}
-                        className="flex items-center gap-2.5 px-4 py-2 font-bold transition-colors"
-                        style={{ color: '#1B3828', fontSize: '13px', fontFamily: "var(--font-brand), sans-serif", textDecoration: 'none' }}
+                        className="flex items-center gap-2.5 px-4 py-2 transition-colors"
+                        style={{ ...MENU_ROW, textDecoration: 'none' }}
                         onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(27, 56, 40, 0.05)'; }}
                         onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
                       >
@@ -947,8 +940,8 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
           <Link
             href="/about"
             onClick={() => setOpen(false)}
-            className="flex items-center gap-2.5 px-4 py-2 mt-1 font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] focus-visible:ring-inset"
-            style={{ ...ROW_TEXT, textDecoration: 'none' }}
+            className="flex items-center gap-2.5 px-4 py-2 mt-1 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] focus-visible:ring-inset"
+            style={{ ...MENU_ROW, textDecoration: 'none' }}
             onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(27, 56, 40, 0.05)'; }}
             onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
           >
@@ -959,11 +952,10 @@ export default function ProfileDropdown({ trigger, panelStyle }: ProfileDropdown
           {/* Sign out */}
           <button
             onClick={handleSignOut}
-            className="flex items-center gap-2.5 w-full text-left px-4 py-2.5 mb-1 font-bold transition-colors focus:outline-none"
+            className="flex items-center gap-2.5 w-full text-left px-4 py-2.5 mb-1 transition-colors focus:outline-none"
             style={{
+              ...MENU_ROW,
               color: '#8B2020',
-              fontFamily: "var(--font-brand), sans-serif",
-              fontSize: '14px',
               backgroundColor: 'transparent',
               border: 'none',
               cursor: 'pointer',

@@ -2,6 +2,7 @@
 
 // Hover, tap or focus prefetch instead of viewport prefetch (Vercel cost, owner 30 Nov 2026): every page drew
 // these links, so each view pre-loaded every route they point at. Same props and look as next/link.
+import { MENU_ROW, MENU_SMALL } from '@/components/profile/menuType';
 import Link from '@/app/conferences/IntentLink';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
@@ -675,10 +676,10 @@ export default function SiteNav(props: SiteNavProps = {}) {
           {user ? (
             <>
               <div className="px-4 py-2">
-                <p className="text-sm font-bold" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>
+                <p style={MENU_ROW}>
                   {profile?.display_name ?? user.email?.split('@')[0]}
                 </p>
-                <p className="text-xs mt-0.5" style={{ color: '#9A8A78', fontFamily: "var(--font-brand), sans-serif" }}>
+                <p className="mt-0.5" style={MENU_SMALL}>
                   {profile?.email ?? user.email}
                 </p>
               </div>
@@ -707,7 +708,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
                 }}
               >
                 <CreditCoin size={16} />
-                <span style={{ fontSize: '13px', fontWeight: 800, color: '#1B3828', fontFamily: "var(--font-brand), sans-serif", fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ ...MENU_ROW, color: '#1B3828', fontVariantNumeric: 'tabular-nums' }}>
                   {creditsLoading || creditBalance === null ? '…' : creditBalance}
                 </span>
                 <span style={{ marginLeft: 'auto', fontSize: '14px', fontWeight: 700, color: '#1B3828', fontFamily: "var(--font-brand), sans-serif" }}>
@@ -738,7 +739,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
                   display: 'block',
                   width: '100%',
                   padding: '13px 16px',
-                  fontSize: '15px',
+                  fontSize: '14px',
                   fontWeight: 700,
                   color: '#8B2020',
                   backgroundColor: 'rgba(139, 32, 32, 0.08)',

@@ -69,3 +69,4 @@ On 22 Dec 2026 Peter asked for a **fresh visual direction** and approved Round 4
 - Every button gets `focus:outline-none` and a visible focus state of our own.
 - Every pressed button and link already shows a loading circle after 200 ms of waiting (`src/lib/pressFeedback.ts`, site-wide except the live rooms; Christian, 27 Dec 2026). A screen with its own busy text or spinner keeps it. Never add a second one.
 - **A pop-up that loads by itself never takes the page down** (27 Dec 2026): every site-wide `dynamic()` pop-up goes through `loadPopup(() => import(...), 'extra' | 'asked')` (`src/lib/loadPopup.ts`). A missing file then draws nothing, in place of the error page.
+- **The profile menu has two letter styles** (Christian, 30 Dec 2026): `MENU_ROW` (14px) and `MENU_SMALL` (12px) in `src/components/profile/menuType.ts`, for the menu, its Live now and Needs your attention parts, and the phone sheet. No other size, no pixel font, no letter spacing in there.
