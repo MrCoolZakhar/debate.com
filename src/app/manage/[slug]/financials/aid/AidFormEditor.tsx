@@ -9,7 +9,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { Eye, PencilLine } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { PillToggle } from '@/app/account/accountUi';
 import AidRequestModal from '@/app/conferences/[slug]/participant/AidRequestModal';

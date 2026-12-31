@@ -191,8 +191,18 @@ export function NewsHistory({ items, cabinets, columns, onOpen }: { items: News[
   }
   return (
     <>
-      <div className={`grid gap-3 ${columns ? 'xl:grid-cols-2' : ''}`}>
-        {published.map((n) => <NewsCard key={n.id} n={n} cabinets={cabinets} fresh={fresh.has(n.id)} onOpen={onOpen ?? ((x) => setOpenId(x.id))} />)}
+      {/* Two columns that each stack their own cards (a story with a picture never leaves a hole beside it), newest at the top left.
+          On a narrow screen both columns dissolve into one list, kept in order by `order`. */}
+      <div className={`flex flex-col gap-3 ${columns ? 'xl:flex-row xl:items-start' : ''}`}>
+        {(columns ? [0, 1] : [0]).map((col) => (
+          <div key={col} className={columns ? 'contents xl:flex xl:flex-col xl:gap-3 xl:flex-1 xl:min-w-0' : 'contents'}>
+            {published.map((n, i) => (!columns || i % 2 === col) && (
+              <div key={n.id} style={{ order: i, minWidth: 0 }}>
+                <NewsCard n={n} cabinets={cabinets} fresh={fresh.has(n.id)} onOpen={onOpen ?? ((x) => setOpenId(x.id))} />
+              </div>
+            ))}
+          </div>
+        ))}
       </div>
       {!onOpen && openId && (() => {
         const n = published.find((x) => x.id === openId);

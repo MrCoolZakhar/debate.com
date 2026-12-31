@@ -198,7 +198,7 @@ export default function ListingRow({ listing, canPromote, onEdit, onPromote, onC
             { key: 'edit', label: 'Edit', icon: Pencil, onClick: onEdit },
             ...(onCopy ? [{ key: 'copy', label: 'Copy to other listings', icon: Copy, onClick: onCopy }] : []),
             ...(listing.shown === 'live' && canPromote ? [{ key: 'promote', label: 'Promote', icon: Megaphone, onClick: onPromote }] : []),
-            ...(listing.shown !== 'draft' ? [{ key: 'view', label: 'View on Job Board', icon: ExternalLink, href: `/jobs?listing=${encodeURIComponent(listing.id)}` }] : []),
+            ...(listing.shown !== 'draft' ? [{ key: 'view', label: 'View on Job Board', icon: ExternalLink, href: `/explore/jobs?listing=${encodeURIComponent(listing.id)}` }] : []),
             ...(listing.shown === 'live' ? [{ key: 'share', label: 'Share card', icon: Share2, onClick: () => setSharing(true) }] : []),
             ...(listing.shown === 'live' ? [{ key: 'close', label: 'Close', icon: XCircle, onClick: () => { setErr(''); setAsking('close'); } }] : []),
             ...(listing.shown === 'draft' ? [{ key: 'delete', label: 'Delete', icon: Trash2, danger: true, onClick: () => { setErr(''); setAsking('delete'); } }] : []),

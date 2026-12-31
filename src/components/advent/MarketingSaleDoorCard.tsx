@@ -12,7 +12,7 @@
 // Phones keep the shared frame's stacked layout.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { GoldWord } from '@/components/BrandHeading';

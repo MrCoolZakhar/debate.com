@@ -42,7 +42,7 @@ export default function MotionFlightNotice({ committeeId, closed = false }: { co
         {notice.kind === 'fell' && notice.restore && !closed && (
           <button
             onClick={notice.restore}
-            className="shrink-0 px-3 py-1 rounded-lg font-black text-xs uppercase tracking-wide focus:outline-none"
+            className="shrink-0 px-3 py-1 rounded-lg font-bold text-xs focus:outline-none"
             style={{ backgroundColor: '#EED98A', color: '#1B3828' }}
           >
             {t('motions_undo')}

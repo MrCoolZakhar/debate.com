@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { X, FileText, Users, Trophy, History as HistoryIcon, ExternalLink, Megaphone, Radio, Medal } from 'lucide-react';
+import { X, FileText, Users, Trophy, ExternalLink, Megaphone, Radio, Medal } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import {
@@ -16,6 +16,7 @@ import Portal from '@/components/Portal';
 import ProfileLink from '@/components/ProfileLink';
 import PersonFace from '@/components/PersonFace';
 import CrispButton from '@/components/CrispButton';
+import { GavelIcon, type GavelIconName } from '@/components/GavelIcon';
 import { HoverHint } from '@/components/HoverHint';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { useModalEscape } from '@/components/ModalOverlay';
@@ -637,9 +638,11 @@ export function ModalShell({ children, onClose, maxWidth = 672, rail, label }: {
  *  COLOUR: the label is `NEU.forest` (10.73:1) when active and `SOFT` (5.55:1)
  *  when not. Neither is `NEU.muted`, which is 2.81:1 and decoration only. */
 export function RailTab({
-  icon: Icon, label, count, active, side, onClick, title, disabled = false,
+  icon: Icon, art, label, count, active, side, onClick, title, disabled = false,
 }: {
   icon: LucideIcon;
+  /** Gavelling's own object, drawn in place of the line icon. */
+  art?: GavelIconName;
   label: string;
   /** Rendered as a small tabular figure after the label. Omit for an action. */
   count?: number;
@@ -689,8 +692,8 @@ export function RailTab({
         transitionDuration: '200ms', transitionTimingFunction: EASE,
       }}
     >
-      <Icon size={17} style={{ flexShrink: 0, color: ink }} />
-      <span className="min-w-0" style={{ overflowWrap: side ? 'anywhere' : 'normal' }}>{label}</span>
+      {art ? <GavelIcon name={art} size={26} style={{ marginBlock: -5 }} /> : <Icon size={17} style={{ flexShrink: 0, color: ink }} />}
+      <span className="min-w-0" style={{ overflowWrap: side ? 'anywhere' : 'normal', textAlign: 'start', lineHeight: 1.2 }}>{label}</span>
       {typeof count === 'number' && count > 0 && (
         <span
           style={{
@@ -709,7 +712,7 @@ export type DocFilter = 'all' | 'working-paper' | 'draft-resolution';
 
 // ── Recap modal ─────────────────────────────────────────────────────────────
 
-export type RecapTab = 'overview' | 'documents' | 'scoreboard' | 'history' | 'attendance' | 'awards';
+export type RecapTab = 'overview' | 'documents' | 'scoreboard' | 'attendance' | 'awards';
 
 /** THE RECAP IS NO LONGER ONE LONG SCROLL.
  *
@@ -727,8 +730,8 @@ export type RecapTab = 'overview' | 'documents' | 'scoreboard' | 'history' | 'at
  *                                               picker look, every paper a card)
  *    Scoreboard  → `SessionScoreboardBoard`    (23 Sep 2026: the chair's own
  *                                               Ranking + Matrix, read only)
- *    History     → `SessionScoreboardBoard`    (23 Sep 2026: was "Chair
- *                                               feedback"; the chair's History tab)
+ *    History     → inside Scoreboard since 29 Dec 2026 (Peter: "merge
+ *                                               scoreboard and history together")
  *    Attendance  → `RosterBody`                (the exact body `RosterModal`
  *                                               renders: the roll-call look and
  *                                               the status timeline)
@@ -807,7 +810,7 @@ export function RecapModal({
   const [tab, setTab] = useState<RecapTab>(initialDocFilter === 'all' ? 'overview' : 'documents');
   const [docFilter, setDocFilter] = useState<DocFilter>(initialDocFilter);
   // The session itself, read the way the chair's console reads it, for the
-  // Scoreboard, History and Documents tabs. Loaded the first time one of them is
+  // Scores and History and Documents tabs. Loaded the first time one of them is
   // opened and kept (polled) from then on, so switching tabs never reloads it.
   const [wantsSession, setWantsSession] = useState(initialDocFilter !== 'all');
   const live = useSessionCommittee(wantsSession ? session?.code : null);
@@ -821,10 +824,6 @@ export function RecapModal({
     setWantsSession(true);
     setTab('scoreboard');
   }
-  function openHistoryTab() {
-    setWantsSession(true);
-    setTab('history');
-  }
 
   const { total: votingTotal } = presence(data);
   const scores = computeScores(data).sort((a, b) => b.total - a.total);
@@ -834,47 +833,42 @@ export function RecapModal({
   const rail = (side: boolean) => (
     <>
       <RailTab
-        side={side} icon={Radio} label="Overview" active={tab === 'overview'}
+        side={side} icon={Radio} art="microphone" label="Overview" active={tab === 'overview'}
         onClick={() => setTab('overview')}
         title="What this room has done: speeches, time, motions, top and quietest delegation"
       />
       <RailTab
-        side={side} icon={FileText} label="Documents" count={data.documents.length}
+        side={side} icon={FileText} art="scroll" label="Documents" count={data.documents.length}
         active={tab === 'documents'} onClick={() => openDocs('all')}
         title="Working papers and draft resolutions, grouped by where they are in the pipeline"
       />
       <RailTab
-        side={side} icon={Trophy} label="Scoreboard" active={tab === 'scoreboard'}
+        side={side} icon={Trophy} art="trophy" label="Scores and History" active={tab === 'scoreboard'}
         onClick={openScoreboardTab}
-        title="The full delegate performance table, the same one the chairs score from"
+        title="Every score, and the session in the order it happened: each debate, motion and speech with the chairs' comments"
       />
       <RailTab
-        side={side} icon={HistoryIcon} label="History"
-        active={tab === 'history'} onClick={openHistoryTab}
-        title="The session in the order it happened: every debate, motion and speech, with the chairs' comments"
-      />
-      <RailTab
-        side={side} icon={Users} label="Attendance" count={votingTotal}
+        side={side} icon={Users} art="badges" label="Attendance" count={votingTotal}
         active={tab === 'attendance'} onClick={() => setTab('attendance')}
         title="The roll: present, present & voting, absent, and each delegation's speaking time"
       />
       {showAwards && (
         <RailTab
-          side={side} icon={Medal} label="Awards" active={tab === 'awards'}
+          side={side} icon={Medal} art="medal" label="Awards" active={tab === 'awards'}
           onClick={() => setTab('awards')}
           title="This committee's award slate: what the chairs nominated and where it is in ratification"
         />
       )}
       {!onBroadcast && broadcastBlockedTitle && (
         <RailTab
-          side={side} icon={Megaphone} label="Broadcast" disabled
+          side={side} icon={Megaphone} art="megaphone" label="Broadcast" disabled
           onClick={() => {}}
           title={broadcastBlockedTitle}
         />
       )}
       {onBroadcast && (
         <RailTab
-          side={side} icon={Megaphone} label="Broadcast"
+          side={side} icon={Megaphone} art="megaphone" label="Broadcast"
           onClick={() => onBroadcast(data)}
           title="Send a message to this committee. Opens the broadcast composer"
         />
@@ -939,13 +933,7 @@ export function RecapModal({
 
       {tab === 'scoreboard' && (
         <SessionLoadState loading={live.loading && !live.data} error={live.error} hasSession={!!session}>
-          {live.data && <SessionScoreboardBoard committee={live.data.committee} feedback={live.data.feedback} tabs={['ranking', 'matrix']} showChips={false} />}
-        </SessionLoadState>
-      )}
-
-      {tab === 'history' && (
-        <SessionLoadState loading={live.loading && !live.data} error={live.error} hasSession={!!session}>
-          {live.data && <SessionScoreboardBoard committee={live.data.committee} feedback={live.data.feedback} tabs={['history']} showChips={false} />}
+          {live.data && <SessionScoreboardBoard committee={live.data.committee} feedback={live.data.feedback} tabs={['ranking', 'history', 'matrix']} showChips={false} />}
         </SessionLoadState>
       )}
 

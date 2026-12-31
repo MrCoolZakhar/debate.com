@@ -97,25 +97,25 @@ export interface ScoreboardLabels {
  *  passes nothing renders byte-identically to the pre-prop component. */
 export const DEFAULT_SCOREBOARD_LABELS: ScoreboardLabels = {
   colRank: '#',
-  colDelegation: 'DELEGATION',
-  colCommittee: 'COMMITTEE',
-  colSpeeches: 'SPEECHES',
-  colTime: 'TIME',
-  colNotes: 'NOTES',
-  colScore: 'SCORE',
-  sectionThisSession: 'THIS SESSION',
-  sectionPointsBreakdown: 'POINTS BREAKDOWN',
-  sectionChairRatings: 'CHAIR RATINGS',
-  sectionChairComments: 'CHAIR COMMENTS',
-  statSpeeches: 'SPEECHES',
-  statSpeakingTime: 'SPEAKING TIME',
-  statMotions: 'MOTIONS',
-  statRightsOfReply: 'RIGHTS OF REPLY',
+  colDelegation: 'Delegation',
+  colCommittee: 'Committee',
+  colSpeeches: 'Speeches',
+  colTime: 'Time',
+  colNotes: 'Notes',
+  colScore: 'Score',
+  sectionThisSession: 'This session',
+  sectionPointsBreakdown: 'Points breakdown',
+  sectionChairRatings: 'Chair ratings',
+  sectionChairComments: 'Chair comments',
+  statSpeeches: 'Speeches',
+  statSpeakingTime: 'Speaking time',
+  statMotions: 'Motions',
+  statRightsOfReply: 'Rights of reply',
   statWpDr: 'WP / DR',
-  statChairNotes: 'CHAIR NOTES',
-  statPoints: 'POINTS',
-  statObjectivePts: 'OBJECTIVE PTS',
-  statQuality: 'QUALITY',
+  statChairNotes: 'Chair notes',
+  statPoints: 'Points',
+  statObjectivePts: 'Objective pts',
+  statQuality: 'Quality',
   titleQuality: 'Mean of the chair factor ratings, on a 0 to 100 scale. It is not points, and it is not added to them.',
   qualityUnrated: 'Not rated',
   titleSpeechesSplit: "{gsl} on the speakers' list · {caucus} in caucus",
@@ -207,7 +207,7 @@ function FactorBar({ name, average, scaleMax, ratings, labels }: { name: string;
 // ── Drill-in ─────────────────────────────────────────────────────────────────
 
 const SECTION_LABEL: React.CSSProperties = {
-  fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.12em',
+  fontFamily: OUTFIT, fontWeight: 700, fontSize: 12,
   // `NEU.deepGold` is 2.72:1 here and was carrying every section heading in the
   // drill-in. Forest is 10.73:1 and is the same family.
   color: NEU.forest, marginBlockEnd: 8,
@@ -278,7 +278,7 @@ export function DelegateDetail({ row, summary = false, extra, labels = DEFAULT_S
       case 'moderated-caucus': return labels.ctxModerated;
       case 'unmoderated-caucus': return labels.ctxUnmoderated;
       case 'tour-de-table': return labels.ctxTour;
-      default: return c.speechContext ? c.speechContext.toUpperCase() : levelLabel(c);
+      default: return c.speechContext ? c.speechContext.replace(/-/g, ' ').replace(/^./, (x) => x.toUpperCase()) : levelLabel(c);
     }
   };
 
@@ -347,7 +347,7 @@ export function DelegateDetail({ row, summary = false, extra, labels = DEFAULT_S
           {grouped.map((g) => (
             <div key={g.sourceId} style={{ marginBlockEnd: 10 }}>
               <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
-                <span style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, color: NEU.forest, textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                <span style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: NEU.forest }}>
                   {g.label}
                 </span>
                 <span style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, marginInlineStart: 'auto', fontVariantNumeric: 'tabular-nums', color: g.subtotal < 0 ? RED : NEU.forest }}>
@@ -413,7 +413,7 @@ export function DelegateDetail({ row, summary = false, extra, labels = DEFAULT_S
 // ── Table ────────────────────────────────────────────────────────────────────
 
 const HEADER_CELL: React.CSSProperties = {
-  fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.1em', color: SOFT,
+  fontFamily: OUTFIT, fontWeight: 700, fontSize: 11, color: SOFT,
 };
 
 export function ScoreboardTable({
@@ -460,7 +460,7 @@ export function ScoreboardTable({
   onSortChange?: (key: SortKey, dir: SortDir) => void;
   /** Which way the active column currently reads. Only meaningful with `onSortChange`. */
   sortDir?: SortDir;
-  /** Round flags (`SeatCircleFlag`) instead of the rectangular `SeatFlag`. */
+  /** Round flags (`SeatCircleFlag`) centred in their column, in place of `SeatFlag` (round too since 29 Dec 2026). */
   circleFlags?: boolean;
   /** Flag box in px. Defaults to the 20px the table has always drawn. */
   flagSize?: number;
@@ -522,7 +522,7 @@ export function ScoreboardTable({
           // the label, which stays on the grid the data columns below sit on.
           paddingBlock: 6, marginBlock: -6, paddingInline: 4, marginInline: -4,
           transition: `color 140ms ${EASE}`,
-          ...(wrapHeaders ? { letterSpacing: '0.06em', lineHeight: 1.2 } : {}),
+          ...(wrapHeaders ? { lineHeight: 1.2 } : {}),
         }}
       >
         {alignEnd && <Arrow size={11} strokeWidth={3} style={{ opacity: active ? 1 : 0, flexShrink: 0 }} aria-hidden />}
@@ -600,10 +600,10 @@ export function ScoreboardTable({
               </span>
               {/* ROUND, AND BIG ENOUGH TO READ ACROSS THE DAIS. `SeatCircleFlag`
                   draws the circle-flag artwork (a flag drawn FOR a disc), so it
-                  fills the circle edge to edge — never a `getFlagUrl` rectangle
+                  fills the circle edge to edge — never a rectangle
                   inside a `rounded-full` box (CLAUDE.md §8). Crests resolve
                   through the page's `SeatArtProvider` exactly as `SeatFlag` does.
-                  Off by default: the organiser board keeps its 20px rectangle. */}
+                  `SeatFlag` is round too (29 Dec 2026); this branch centres it. */}
               <span style={{ width: Math.max(22, px + 2), flexShrink: 0, display: 'inline-flex', ...(circleFlags ? { justifyContent: 'center' } : {}) }}>
                 {circleFlags
                   ? <SeatCircleFlag country={r.country} size={px} decorative />
@@ -738,7 +738,7 @@ export function Stat({ label, value, title }: { label: string; value: string; ti
       <p title={title} style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 20, color: NEU.ink, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
         {value}
       </p>
-      <p title={title} style={{ fontFamily: OUTFIT, fontSize: 9, fontWeight: 800, letterSpacing: '0.11em', color: SOFT, marginBlockStart: 5 }}>
+      <p title={title} style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, color: SOFT, marginBlockStart: 5 }}>
         {label}
       </p>
     </NeuInset>

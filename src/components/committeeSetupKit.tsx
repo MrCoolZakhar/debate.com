@@ -7,28 +7,10 @@
 // updated. Some features are special to the conference committee set-up, so
 // adapt those").
 //
-// WHAT IT COPIES from src/app/create/createUi.tsx:
-//   • the live identity at the top — the emblem in a WHITE DISC, the acronym
-//     big with the full name small beneath, the topic on its own line. The
-//     organiser sees the committee exactly as the chair masthead will state it,
-//     before anything is saved;
-//   • numbered step headings (forest disc, gold numeral) instead of a wall of
-//     equal-weight labels;
-//   • one input look: 42/48px, rounded 14, white/80 with an inset forest ring;
-//   • small uppercase field labels;
-//   • the forest-gradient primary action with a sub line that says what is
-//     MISSING, never a count;
-//   • no count or status pills (CLAUDE.md §8): counts are plain typography and
-//     a status is an icon beside a plain word.
-//
-// WHAT IS ADAPTED, because the conference editor carries more than /create:
-//   • the fallback emblem is MonogramMedallion, so a crisis committee keeps its
-//     red seal and a custom (parliamentary) one its amber seal;
-//   • an acronym chip on the name field (`AcronymField`), because a conference
-//     committee has a real `abbreviation` column and /create has nowhere to put
-//     one;
-//   • a six-swatch emblem picker (`EmblemPicker`), because a conference
-//     committee has a `logo_url` column and /create has no emblem to store.
+// Made short on 30 Dec 2026 (Peter, after watching Horizon MUN set up committees on a phone:
+// "too scrollable and there's too much details"). The emblem sits in the pop-up's own heading,
+// the name and the short name share one line, the topic is written once, and every instruction is
+// behind an "i". The big live preview, the step numbers and the second paste box are gone.
 //
 // Presentational only: no data, no routing, no writes. Palette and shadows come
 // from joinUi so /join, /create and the organiser editor stay one family.
@@ -38,6 +20,8 @@ import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from 
 import { ImagePlus, RotateCcw, Loader2, Lock, X, Landmark, Minus, Plus, ChevronDown, Check, Languages } from 'lucide-react';
 import Portal from '@/components/Portal';
 import CrispButton from '@/components/CrispButton';
+import { InfoHint } from '@/components/HoverHint';
+import { ParliamentChips } from '@/components/parliamentSetup';
 import { CircleFlag } from '@/components/CircleFlag';
 import { viewBox, useReposition } from '@/lib/visualViewport';
 import { C, OUTFIT, SHADOW } from '@/app/join/joinUi';
@@ -47,7 +31,7 @@ import {
   deriveCommitteeAcronym,
   committeeDisplayName,
 } from '@/lib/presetNames';
-import { MonogramMedallion, medallionTone, type MedallionTone } from '@/components/MonogramMedallion';
+import { MonogramMedallion, type MedallionTone } from '@/components/MonogramMedallion';
 import {
   ConferenceRosterPicker,
   ConferenceRosterSelected,
@@ -55,7 +39,7 @@ import {
   entry,
   type RosterEntry,
 } from '@/components/ConferenceRosterPicker';
-import { effectiveSlotArt, newGroupId, GROUP_COLORS, type SlotGroup } from '@/lib/slotGroups';
+import { effectiveSlotArt, addPresetGroups, parliamentForName, type ParliamentPreset, type SlotGroup } from '@/lib/slotGroups';
 import { getCountryByName } from '@/lib/countries';
 import { LevelInsignia, LEVEL_ACCENT } from '@/app/account/accountUi';
 import {
@@ -76,197 +60,28 @@ export const SETUP_INPUT_CLS =
   'focus:shadow-[inset_0_0_0_2px_#1B3828,0_0_0_4px_rgba(27,56,40,0.08)] transition-[box-shadow] duration-150 ' +
   'disabled:opacity-55';
 
-/** Small uppercase label above a field. */
-export function SetupLabel({ children, htmlFor, aside }: { children: ReactNode; htmlFor?: string; aside?: ReactNode }) {
-  const style = { fontFamily: OUTFIT, fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', color: C.inkSoft } as const;
+/** Small label above a field. */
+export function SetupLabel({ children, htmlFor, aside, hint }: { children: ReactNode; htmlFor?: string; aside?: ReactNode; /** The instructions, behind an "i". */ hint?: string }) {
+  const style = { fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700, color: C.inkSoft } as const;
   return (
-    <div className="mb-1.5 flex items-baseline gap-2">
+    <div className="mb-1 flex min-h-[22px] items-center gap-1.5">
       {htmlFor
-        ? <label htmlFor={htmlFor} className="block uppercase" style={style}>{children}</label>
-        : <span className="block uppercase" style={style}>{children}</span>}
-      {aside && <span className="min-w-0 flex-1 truncate" style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 600, color: C.muted }}>{aside}</span>}
+        ? <label htmlFor={htmlFor} className="block " style={style}>{children}</label>
+        : <span className="block " style={style}>{children}</span>}
+      {hint && <span className="-m-1 inline-flex scale-[0.86]"><InfoHint text={hint} label="How this works" /></span>}
+      {aside && <span className="min-w-0 flex-1 truncate" style={{ fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 600, color: C.muted }}>{aside}</span>}
     </div>
   );
 }
 
-/** The numbered step heading: a forest disc with the gold numeral, then the title. */
-export function SetupStep({ step, title, id, aside }: { step: number; title: string; id: string; aside?: ReactNode }) {
+/** A section's heading inside the pop-up, with its instructions behind an "i". */
+export function SetupHeading({ title, id, hint, aside }: { title: string; id?: string; hint?: string; aside?: ReactNode }) {
   return (
-    <header className="mb-2.5 flex min-h-[30px] flex-wrap items-center gap-x-3 gap-y-1.5">
-      <span
-        aria-hidden
-        className="flex flex-shrink-0 items-center justify-center tabular-nums"
-        style={{
-          width: 26, height: 26, borderRadius: 999, backgroundColor: C.forest, color: C.gold,
-          fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 800, boxShadow: '0 2px 6px rgba(27,56,40,0.18)',
-        }}
-      >
-        {step}
-      </span>
-      <h3 id={id} className="me-auto" style={{ fontFamily: OUTFIT, fontSize: 17, fontWeight: 800, letterSpacing: '-0.01em', color: C.forest, lineHeight: 1.2, margin: 0 }}>
-        {title}
-      </h3>
-      {aside && <div className="flex flex-wrap items-center gap-2">{aside}</div>}
+    <header className="mb-2 flex min-h-[28px] items-center gap-1.5">
+      <h3 id={id} style={{ margin: 0, fontFamily: OUTFIT, fontSize: 16, fontWeight: 800, letterSpacing: '-0.01em', lineHeight: 1.2, color: C.ink }}>{title}</h3>
+      {hint && <InfoHint text={hint} label={`About ${title.toLowerCase()}`} />}
+      {aside && <span className="ms-auto flex items-center">{aside}</span>}
     </header>
-  );
-}
-
-// ── The live committee identity ──────────────────────────────────────────────
-// The /create preview, with the conference editor's type-toned monogram as the
-// fallback so nothing about crisis / custom committees is lost.
-export function CommitteeIdentityPreview({ src, primary, secondary, placeholder, topic, topicLabel, topicEmpty, tone, monogramText, emblemAction }: {
-  src: string | null;
-  primary: string;
-  secondary: string | null;
-  placeholder: string;
-  topic: string;
-  topicLabel: string;
-  topicEmpty: string;
-  tone: MedallionTone;
-  /** Initials for the fallback seal when there is no emblem. */
-  monogramText: string;
-  /** Drawn right under the emblem (the committee editor's "Change emblem",
-   *  24 Sep 2026, owner: "right below the emblem itself, saving a lot of space"). */
-  emblemAction?: ReactNode;
-}) {
-  const hasName = !!primary;
-  const shown = primary || placeholder;
-  const medallion = src ? (
-        <span
-          key={src}
-          className="relative flex flex-shrink-0 items-center justify-center rounded-full bg-white"
-          style={{
-            width: 84, height: 84,
-            boxShadow: '0 1px 2px rgba(27,56,40,0.10), 0 8px 22px rgba(27,56,40,0.14), inset 0 0 0 1px rgba(0,0,0,0.06)',
-          }}
-        >
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={src} alt="" draggable={false} decoding="async" className="block h-full w-full object-contain" style={{ padding: '15%' }} />
-        </span>
-      ) : (
-        /* No name yet → MonogramMedallion's own em-dash, never initials of the
-           placeholder ("Untitled committee" used to read UNTITL). */
-        <MonogramMedallion text={monogramText} tone={tone} size={84} />
-      );
-  return (
-    <div className="flex flex-shrink-0 items-center gap-4">
-      {emblemAction ? (
-        <div className="flex flex-shrink-0 flex-col items-center gap-1.5">
-          <span aria-hidden className="flex">{medallion}</span>
-          {emblemAction}
-        </div>
-      ) : (
-        <span aria-hidden className="flex flex-shrink-0">{medallion}</span>
-      )}
-
-      <div aria-hidden className="min-w-0 flex-1">
-        <p
-          className="[overflow-wrap:anywhere]"
-          title={shown}
-          style={{
-            fontFamily: OUTFIT, fontWeight: 800, letterSpacing: '-0.015em', lineHeight: 1.12,
-            fontSize: shown.length > 22 ? 21 : 27,
-            color: hasName ? C.forest : C.muted,
-          }}
-        >
-          {shown}
-        </p>
-        {secondary && (
-          <p className="mt-0.5 [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 500, lineHeight: 1.35, color: C.inkSoft }}>
-            {secondary}
-          </p>
-        )}
-        <p className="mt-1 line-clamp-2" style={{ fontFamily: OUTFIT, fontSize: 13.5, lineHeight: 1.4, color: topic ? C.ink : C.muted, textWrap: 'pretty' }}>
-          <span style={{ fontWeight: 800, color: C.goldDeep }}>{topicLabel}</span>{' '}
-          <span style={{ fontWeight: 500 }}>{topic || topicEmpty}</span>
-        </p>
-      </div>
-    </div>
-  );
-}
-
-// ── The acronym chip ─────────────────────────────────────────────────────────
-// (23 Sep 2026, an organiser: "some standard committees automatically get an
-// abbreviation while others don't. Could you let organisers set an abbreviation
-// for custom committees?")
-//
-// NOT a separate form row (owner: avoid one if it can be avoided). It is a
-// second line ON the name field: the acronym the app would derive, shown as a
-// greyed suggestion, which the organiser can simply type over.
-//
-// CONTRACT, and the reason there is no new column:
-//   • `value` is `conference_committees.abbreviation`, the EXISTING column;
-//   • empty means "no explicit abbreviation" and is saved as NULL, which is
-//     exactly what makes `deriveCommitteeAcronym` fall back to its automatic
-//     answer on every surface. So clearing the chip restores the suggestion
-//     with no extra state and nothing stored;
-//   • `suggestion` is that automatic answer (`deriveCommitteeAcronym(name)`),
-//     drawn as the placeholder. It is a suggestion, never a silent write.
-export function AcronymField({ value, suggestion, onChange, disabled, onSubmit }: {
-  value: string;
-  suggestion: string;
-  onChange: (v: string) => void;
-  disabled?: boolean;
-  /** Enter in the chip. The wizard saves the draft with it. */
-  onSubmit?: () => void;
-}) {
-  const id = useId();
-  const ref = useRef<HTMLInputElement>(null);
-  const shown = value.trim();
-  const has = !!shown;
-  // Wide enough for whatever is in it (or for the suggestion behind it), so the
-  // chip is a chip and not a full-width field pretending to be one.
-  const ch = Math.max(5, Math.min(18, (shown || suggestion || 'Add one').length + 1));
-  return (
-    <div className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1">
-      <label htmlFor={id} style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 800, letterSpacing: '0.1em', color: C.inkSoft, textTransform: 'uppercase' }}>
-        Short name
-      </label>
-      <span className="relative inline-flex items-center">
-        <input
-          ref={ref}
-          id={id}
-          type="text"
-          value={value}
-          disabled={disabled}
-          maxLength={16}
-          autoComplete="off"
-          spellCheck={false}
-          onChange={(e) => onChange(e.target.value.replace(/\s{2,}/g, ' ').trimStart())}
-          onKeyDown={(e) => { if (e.key === 'Enter' && onSubmit) { e.preventDefault(); onSubmit(); } }}
-          placeholder={suggestion || 'Add one'}
-          title="The acronym shown wherever the full name is too long. Leave it empty to use the suggestion."
-          className="rounded-[10px] bg-white/80 px-2.5 py-1 text-center focus:outline-none focus:shadow-[inset_0_0_0_2px_#1B3828,0_0_0_3px_rgba(27,56,40,0.08)] transition-[box-shadow] duration-150 disabled:opacity-55"
-          style={{
-            width: `calc(${ch}ch + 22px)`, minWidth: 72,
-            fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 800, letterSpacing: '0.05em',
-            color: C.forest,
-            boxShadow: has
-              ? 'inset 0 0 0 1.5px rgba(27,56,40,0.28)'
-              : 'inset 0 0 0 1.5px rgba(27,56,40,0.14)',
-          }}
-        />
-        {has && (
-          <button
-            type="button"
-            onClick={() => { onChange(''); ref.current?.focus(); }}
-            aria-label="Clear the short name and use the suggestion"
-            title="Clear the short name and use the suggestion"
-            className="ms-1 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full transition-[background-color,color,transform] duration-150 hover:bg-[#1B3828]/[0.08] active:scale-[0.96] focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828]"
-            style={{ color: C.inkSoft }}
-          >
-            <X size={13} strokeWidth={2.4} />
-          </button>
-        )}
-      </span>
-      <span className="min-w-0 flex-1 truncate" style={{ fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 600, color: C.muted }}>
-        {has
-          ? 'Shown when the full name is long'
-          : suggestion
-            ? `Suggested from the name`
-            : 'Optional. Shown when the full name is long'}
-      </span>
-    </div>
   );
 }
 
@@ -314,7 +129,7 @@ export function EmblemPicker({ value, onPick, onUpload, onReset, uploading, canR
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={p.logo} alt="" draggable={false} decoding="async" className="block h-full w-full object-contain" style={{ padding: 5 }} />
             </span>
-            <span className="max-w-full text-center [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 9.5, fontWeight: 800, letterSpacing: '0.04em', color: active ? C.forest : C.inkSoft }}>
+            <span className="max-w-full text-center [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, color: active ? C.forest : C.inkSoft }}>
               {p.label}
             </span>
           </button>
@@ -338,7 +153,7 @@ export function EmblemPicker({ value, onPick, onUpload, onReset, uploading, canR
         >
           {uploading ? <Loader2 size={16} strokeWidth={2.4} className="animate-spin" /> : <ImagePlus size={16} strokeWidth={2.2} />}
         </span>
-        <span style={{ fontFamily: OUTFIT, fontSize: 9.5, fontWeight: 800, letterSpacing: '0.04em', color: C.inkSoft }}>
+        <span style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, color: C.inkSoft }}>
           {uploading ? 'Wait' : 'Upload'}
         </span>
       </button>
@@ -356,7 +171,7 @@ export function EmblemPicker({ value, onPick, onUpload, onReset, uploading, canR
           <span className="flex items-center justify-center rounded-full" style={{ width: 38, height: 38, color: C.inkSoft, boxShadow: 'inset 0 0 0 1.5px rgba(27,56,40,0.16)' }}>
             <RotateCcw size={15} strokeWidth={2.2} />
           </span>
-          <span style={{ fontFamily: OUTFIT, fontSize: 9.5, fontWeight: 800, letterSpacing: '0.04em', color: C.inkSoft }}>Auto</span>
+          <span style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, color: C.inkSoft }}>Auto</span>
         </button>
       )}
 
@@ -607,7 +422,7 @@ export function DelegationSizeStepper({ value, onChange, noun }: {
     );
   };
   return (
-    <div role="group" aria-label="Delegates per place" className="inline-flex flex-shrink-0 items-center gap-2.5">
+    <div role="group" aria-label="Delegates per place" className="inline-flex flex-shrink-0 items-center gap-2">
       <span className="inline-flex items-center gap-2 rounded-full p-1" style={{ backgroundColor: '#EFE9DB', boxShadow: 'inset 0 1px 2px rgba(27,56,40,0.10)' }}>
         {btn(-1)}
         <span aria-live="polite" className="tabular-nums" style={{ minWidth: 14, textAlign: 'center', fontFamily: OUTFIT, fontSize: 16, fontWeight: 800, color: C.forest }}>
@@ -615,8 +430,8 @@ export function DelegationSizeStepper({ value, onChange, noun }: {
         </span>
         {btn(1)}
       </span>
-      <span style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700, color: C.inkSoft, whiteSpace: 'nowrap' }}>
-        {value === 1 ? 'delegate' : 'delegates'} per {noun}
+      <span title={`${value} ${value === 1 ? 'delegate' : 'delegates'} per ${noun}`} style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700, color: C.inkSoft, whiteSpace: 'nowrap' }}>
+        per {noun}
       </span>
     </div>
   );
@@ -825,7 +640,7 @@ export function CommitteeMetaControls({ draft, onChange, idPrefix }: {
   const current = DIFFICULTIES.find((d) => d === draft.difficulty);
   const label = current ? current.charAt(0).toUpperCase() + current.slice(1) : null;
   return (
-    <div className="flex flex-shrink-0 flex-col gap-2.5" style={{ width: 196 }}>
+    <div className="flex flex-wrap items-start gap-x-6 gap-y-2.5">
       <div>
         <SetupLabel aside={label ?? undefined}>Difficulty</SetupLabel>
         <div role="group" aria-label="Difficulty" className="flex gap-1.5">
@@ -841,7 +656,7 @@ export function CommitteeMetaControls({ draft, onChange, idPrefix }: {
                 aria-pressed={active}
                 aria-label={lbl}
                 title={lbl}
-                className="flex h-[34px] w-[34px] flex-shrink-0 items-center justify-center rounded-full transition-[background-color,box-shadow,transform] duration-150 active:scale-[0.96] focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828]"
+                className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full transition-[background-color,box-shadow,transform] duration-150 active:scale-[0.96] focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828]"
                 style={{
                   background: active ? `linear-gradient(150deg, ${accent}2E, ${accent}18)` : 'rgba(255,255,255,0.6)',
                   boxShadow: active ? `inset 0 0 0 1.5px ${accent}` : 'inset 0 0 0 1px rgba(27,56,40,0.14)',
@@ -932,13 +747,22 @@ export function EmblemChangeButton({ value, onPick, onUpload, onReset, uploading
         onClick={() => { if (open) setOpen(false); else { place(); setOpen(true); } }}
         aria-expanded={open}
         aria-controls={open ? panelId : undefined}
-        className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 transition-[background-color,transform] duration-150 hover:bg-[#1B3828]/[0.07] active:scale-[0.97] focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828]"
-        style={{ fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 800, color: C.forest, boxShadow: 'inset 0 0 0 1px rgba(27,56,40,0.16)', backgroundColor: 'rgba(255,255,255,0.6)', whiteSpace: 'nowrap' }}
+        aria-label={uploading ? 'Uploading the emblem' : 'Change emblem'}
+        title="Change emblem"
+        className="relative flex flex-shrink-0 rounded-full transition-transform duration-150 active:scale-[0.96] focus:outline-none focus-visible:shadow-[0_0_0_2px_#FFFFFF,0_0_0_4px_#1B3828]"
+        style={{ width: 52, height: 52 }}
       >
-        {uploading
-          ? <Loader2 size={12} strokeWidth={2.4} className="animate-spin" aria-hidden />
-          : <ImagePlus size={12} strokeWidth={2.4} aria-hidden />}
-        {uploading ? 'Uploading…' : 'Change emblem'}
+        {value ? (
+          <span className="flex h-full w-full items-center justify-center rounded-full bg-white" style={{ boxShadow: '0 1px 2px rgba(60,44,20,0.12), 0 6px 14px -4px rgba(60,44,20,0.28), inset 0 0 0 1px rgba(0,0,0,0.06)' }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img key={value} src={value} alt="" draggable={false} decoding="async" className="block h-full w-full object-contain" style={{ padding: '13%' }} />
+          </span>
+        ) : (
+          <MonogramMedallion text={monogramText} tone={tone} size={52} />
+        )}
+        <span aria-hidden className="absolute -bottom-1 -right-1 flex h-[22px] w-[22px] items-center justify-center rounded-full bg-white" style={{ color: C.forest, boxShadow: '0 1px 3px rgba(60,44,20,0.35)' }}>
+          {uploading ? <Loader2 size={12} strokeWidth={2.6} className="animate-spin" /> : <ImagePlus size={12} strokeWidth={2.4} />}
+        </span>
       </button>
       {open && pos && (
         <Portal>
@@ -976,7 +800,7 @@ export function EmblemChangeButton({ value, onPick, onUpload, onReset, uploading
                 </button>
               )}
             </div>
-            <p className="mb-1.5 mt-3 flex items-center gap-1.5" style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: C.inkSoft }}>
+            <p className="mb-1.5 mt-3 flex items-center gap-1.5" style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700, color: C.inkSoft }}>
               <Landmark size={12} strokeWidth={2.3} aria-hidden />
               Presets
             </p>
@@ -996,18 +820,7 @@ export function EmblemChangeButton({ value, onPick, onUpload, onReset, uploading
   );
 }
 
-export function CommitteeSetupFields({
-  draft, onChange, committeeType, isEdit = false,
-  nameInputId = 'committee-setup-name',
-  onUploadEmblem, emblemUploading = false,
-  onUploadFlag, selectedInline = false,
-  onSubmit,
-  showLanguage = false,
-  compactPaste = false,
-  seatsElsewhere = false,
-  metaElsewhere = false,
-  foldEmblem = false,
-}: {
+export function CommitteeSetupFields({ draft, onChange, committeeType, isEdit = false, nameInputId }: {
   draft: CommitteeSetupDraft;
   /** A PARTIAL patch, so a caller holding separate useStates can fan it out. */
   onChange: (patch: Partial<CommitteeSetupDraft>) => void;
@@ -1015,39 +828,37 @@ export function CommitteeSetupFields({
   /** Editing a committee that already exists: a preset pick must not replace
    *  a roster somebody has already allocated against. */
   isEdit?: boolean;
-  nameInputId?: string;
-  /** Opens the caller's own file picker. Omitted → no Upload tile. */
-  onUploadEmblem?: () => void;
-  emblemUploading?: boolean;
-  /** Uploads a seat or group crest. Omitted → the per-row flag control is off. */
-  onUploadFlag?: (file: File, kind: 'seat' | 'group') => Promise<string | null>;
-  /** True renders the selected roster directly under the add controls (the
-   *  wizard). False leaves it to the caller, which is what the editor's docked
-   *  rail does. */
-  selectedInline?: boolean;
-  /** Enter in the name or acronym field. The wizard saves the draft with it. */
-  onSubmit?: () => void;
-  /** Offer the working-language picker (beside Difficulty). Only a caller that
-   *  SAVES `workingLanguage` may turn it on. */
-  showLanguage?: boolean;
-  /** Fold the paste box behind a "Paste a list" button (the committee editor,
-   *  where the set-up card must fit one screen). */
-  compactPaste?: boolean;
-  /** The caller renders step 2 itself (CommitteeSeatsStep), elsewhere. */
-  seatsElsewhere?: boolean;
-  /** The caller renders Difficulty and Language itself (CommitteeMetaControls,
-   *  the committee editor's header), so the rows here are left out. */
-  metaElsewhere?: boolean;
-  /** The emblem is one "Change emblem" row that opens to Presets / Upload. */
-  foldEmblem?: boolean;
+  nameInputId: string;
 }) {
   const [topicInput, setTopicInput] = useState('');
   const [topicError, setTopicError] = useState('');
-  const isCrisis = committeeType === 'crisis';
+  // The box is there for the first topic; after that a small link brings it back.
+  const [moreTopics, setMoreTopics] = useState(false);
   const isCustom = committeeType === 'custom';
   const isPress = committeeType === 'press';
-  const { suggestion, emblem } = committeeSetupPreview(draft);
+  const isMun = !isCustom && !isPress && committeeType !== 'crisis';
+  const { suggestion } = committeeSetupPreview(draft);
 
+  // The parties the NAME brought in ("Lok Sabha" picks its own parties, Peter, 30 Dec 2026), so
+  // another name can take them away again. Never touched: groups somebody added or filled.
+  const fromName = useRef<{ key: string; ids: string[] } | null>(null);
+  function nameParliament(name: string): Partial<CommitteeSetupDraft> {
+    if (!isCustom) return { name };
+    const match = parliamentForName(name);
+    if (match?.key === fromName.current?.key) return { name };
+    const used = new Set(draft.roster.map((r) => r.groupId));
+    const mine = new Set(fromName.current?.ids.filter((id) => !used.has(id)) ?? []);
+    const kept = draft.groups.filter((g) => !mine.has(g.id));
+    if (!match || kept.length > 0) {
+      fromName.current = null;
+      return kept.length === draft.groups.length ? { name } : { name, groups: kept };
+    }
+    const groups = addPresetGroups(kept, match);
+    fromName.current = { key: match.key, ids: groups.map((g) => g.id) };
+    return { name, groups };
+  }
+
+  // Leaving the box adds what is in it, so a typed topic is never lost by pressing Save.
   function addTopic() {
     const t = topicInput.trim();
     if (!t || draft.topics.length >= 3) return;
@@ -1055,323 +866,199 @@ export function CommitteeSetupFields({
     onChange({ topics: [...draft.topics, t] });
     setTopicInput('');
     setTopicError('');
+    setMoreTopics(false);
   }
 
+  const nameField = isMun ? (
+    <ConferenceCommitteeNameInput
+      id={nameInputId}
+      className={SETUP_INPUT_CLS}
+      value={draft.name}
+      placeholder="Human Rights Council"
+      onChange={(v) => onChange({ name: v })}
+      onPresetSelect={(p) => {
+        // Store the CANONICAL FULL NAME, always: the acronym goes in its own column and the
+        // display layer collapses the two (committeeDisplayName). Storing the collapsed label
+        // is why production has rows whose name and abbreviation are both "DISEC".
+        onChange({
+          name: p.name,
+          abbreviation: p.acronym,
+          presetRosterMode: p.rosterMode ?? 'country',
+          ...(isEdit ? {} : { roster: p.members.map((m) => entry(m)) }),
+        });
+      }}
+    />
+  ) : isCustom ? (
+    <ConferenceCommitteeNameInput
+      id={nameInputId}
+      className={SETUP_INPUT_CLS}
+      value={draft.name}
+      placeholder="Lok Sabha"
+      onChange={(v) => onChange(nameParliament(v))}
+      onParliamentSelect={(p) => {
+        const patch = nameParliament(p.label);
+        onChange({ ...patch, groups: addPresetGroups(patch.groups ?? draft.groups, p) });
+      }}
+    />
+  ) : (
+    <input
+      id={nameInputId}
+      value={draft.name}
+      onChange={(e) => onChange({ name: e.target.value })}
+      placeholder={isPress ? 'International Press Corps' : 'Cuban Missile Crisis, 1962'}
+      className={SETUP_INPUT_CLS}
+    />
+  );
+
   return (
-    <>
-      {/* ── 1. Committee ──────────────────────────────────────────────── */}
-      <section aria-labelledby={`${nameInputId}-step-committee`} className="mt-3.5 pt-3" style={{ boxShadow: 'inset 0 1px 0 rgba(27,56,40,0.08)' }}>
-        <SetupStep step={1} id={`${nameInputId}-step-committee`} title="Committee" />
-        <div className="flex flex-col gap-3.5">
-          <div>
-            <SetupLabel htmlFor={nameInputId}>Name</SetupLabel>
-            {!isCrisis && !isCustom && !isPress ? (
-              <ConferenceCommitteeNameInput
-                id={nameInputId}
-                className={SETUP_INPUT_CLS}
-                value={draft.name}
-                onChange={(v) => onChange({ name: v })}
-                onPresetSelect={(p) => {
-                  // Store the CANONICAL FULL NAME, always — the acronym goes in
-                  // its own column and the display layer collapses the two
-                  // (committeeDisplayName). This used to store the collapsed
-                  // label as the name, which is why production has rows whose
-                  // name and abbreviation are both literally "DISEC": the full
-                  // name was thrown away at creation and no surface could ever
-                  // show it beneath the acronym again.
-                  onChange({
-                    name: p.name,
-                    abbreviation: p.acronym,
-                    presetRosterMode: p.rosterMode ?? 'country',
-                    ...(isEdit ? {} : { roster: p.members.map((m) => entry(m)) }),
-                  });
-                }}
-              />
-            ) : isCustom ? (
-              <ConferenceCommitteeNameInput
-                id={nameInputId}
-                className={SETUP_INPUT_CLS}
-                value={draft.name}
-                placeholder="e.g. Model European Parliament, Youth Lok Sabha"
-                onChange={(v) => onChange({ name: v })}
-                onEnter={onSubmit}
-                onParliamentSelect={(p) => {
-                  // The parliament's name, plus its groups APPENDED to the bar
-                  // (same rule as the preset cards: a name already there is
-                  // skipped, nothing is cleared).
-                  const have = new Set(draft.groups.map((g) => g.name.toLowerCase()));
-                  const add: SlotGroup[] = [];
-                  for (const pg of p.groups) {
-                    if (have.has(pg.name.toLowerCase())) continue;
-                    have.add(pg.name.toLowerCase());
-                    add.push({
-                      id: newGroupId(), name: pg.name, logo_url: null,
-                      color: pg.color || GROUP_COLORS[(draft.groups.length + add.length) % GROUP_COLORS.length],
-                      short_name: pg.short && pg.short !== pg.name ? pg.short : null,
-                    });
-                  }
-                  onChange({ name: p.label, ...(add.length > 0 ? { groups: [...draft.groups, ...add] } : {}) });
-                }}
-              />
-            ) : (
-              <input
-                id={nameInputId}
-                value={draft.name}
-                onChange={(e) => onChange({ name: e.target.value })}
-                onKeyDown={(e) => { if (e.key === 'Enter' && onSubmit) { e.preventDefault(); onSubmit(); } }}
-                placeholder={isPress ? 'e.g. International Press Corps' : isCustom ? 'e.g. Model European Parliament, Youth Lok Sabha' : 'e.g. The Cuban Missile Crisis, 1962'}
-                className={SETUP_INPUT_CLS}
-              />
-            )}
-            {/* The acronym, ON the name field rather than in a row of its own. */}
-            <AcronymField
-              value={draft.abbreviation}
-              suggestion={suggestion}
-              onChange={(v) => onChange({ abbreviation: v })}
-              onSubmit={onSubmit}
-            />
-          </div>
-
-          <div>
-            <SetupLabel aside="up to 3">Topics</SetupLabel>
-            <div className="flex items-start gap-2">
-              <textarea
-                value={topicInput}
-                onChange={(e) => { setTopicInput(e.target.value); if (topicError) setTopicError(''); }}
-                onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addTopic(); } }}
-                placeholder={draft.topics.length >= 3 ? 'Three topics is the maximum' : 'Type a topic, then press Enter'}
-                rows={2}
-                disabled={draft.topics.length >= 3}
-                className={SETUP_INPUT_CLS}
-                style={{ flex: 1, resize: 'vertical', lineHeight: 1.5, minHeight: 52 }}
-              />
-              <button
-                type="button"
-                onClick={addTopic}
-                disabled={draft.topics.length >= 3 || !topicInput.trim()}
-                className="flex-shrink-0 rounded-[14px] px-4 transition-[background-color,transform,opacity] duration-150 enabled:hover:bg-[#2A5A3C] enabled:active:scale-[0.97] disabled:opacity-40 focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828]"
-                style={{ minHeight: 44, backgroundColor: C.forest, color: C.gold, fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 800, whiteSpace: 'nowrap' }}
-              >
-                Add topic
-              </button>
-            </div>
-            {topicError ? (
-              <p role="alert" className="mt-1.5" style={{ color: C.danger, fontFamily: OUTFIT, fontSize: 12 }}>{topicError}</p>
-            ) : null}
-            {draft.topics.length > 0 && (
-              <div className="mt-2 flex flex-col gap-1.5">
-                {draft.topics.map((t, i) => (
-                  <div
-                    key={i}
-                    className="flex items-start gap-2 rounded-[12px] px-3 py-1.5"
-                    style={{ backgroundColor: 'rgba(27,56,40,0.06)', fontFamily: OUTFIT, fontSize: 13, lineHeight: 1.45, color: C.ink }}
-                  >
-                    <span aria-hidden className="flex-shrink-0 tabular-nums" style={{ fontWeight: 800, color: C.goldDeep }}>{i + 1}</span>
-                    <span className="min-w-0 flex-1" style={{ wordBreak: 'break-word' }}>{t}</span>
-                    <button
-                      type="button"
-                      onClick={() => onChange({ topics: draft.topics.filter((_, j) => j !== i) })}
-                      aria-label={`Remove topic ${i + 1}`}
-                      title="Remove this topic"
-                      className="mt-0.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full transition-[background-color,color,transform] duration-150 hover:bg-[#8B2020]/[0.10] hover:text-[#8B2020] active:scale-[0.96] focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828]"
-                      style={{ color: C.muted }}
-                    >
-                      <X size={12} strokeWidth={2.4} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          {!metaElsewhere && (
-          <div className={showLanguage ? 'grid gap-x-3 gap-y-3.5 sm:grid-cols-[minmax(0,1fr)_auto]' : undefined}>
-          <div className="min-w-0">
-            <SetupLabel>Difficulty</SetupLabel>
-            {/* Same MUN-level insignia the applications/account pages use to rank
-                delegates (beginner chevron → crowned-star expert), for consistency. */}
-            <div className="flex gap-2">
-              {DIFFICULTIES.map((lvl) => {
-                const active = draft.difficulty === lvl;
-                const accent = LEVEL_ACCENT[lvl] ?? C.muted;
-                const lbl = lvl.charAt(0).toUpperCase() + lvl.slice(1);
-                return (
-                  <button
-                    key={lvl}
-                    type="button"
-                    onClick={() => onChange({ difficulty: lvl })}
-                    aria-pressed={active}
-                    className="flex flex-1 flex-col items-center gap-1 rounded-[14px] py-2 transition-[background-color,box-shadow] duration-150 focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828]"
-                    style={{
-                      boxShadow: active ? `inset 0 0 0 1.5px ${accent}` : 'inset 0 0 0 1px rgba(27,56,40,0.14)',
-                      backgroundColor: active ? `${accent}14` : 'rgba(255,255,255,0.55)',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <span
-                      className="flex items-center justify-center"
-                      style={{ width: 26, height: 26, borderRadius: '9999px', background: `linear-gradient(150deg, ${accent}22, ${accent}12)`, border: `1px solid ${accent}55` }}
-                    >
-                      <LevelInsignia level={lvl} size={16} />
-                    </span>
-                    <span style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, color: active ? accent : C.inkSoft, letterSpacing: '0.01em' }}>{lbl}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-          {showLanguage && (
-            <div className="min-w-0 sm:w-[190px]">
-              <SetupLabel htmlFor={`${nameInputId}-language`}>Language</SetupLabel>
-              <CommitteeLanguagePicker
-                id={`${nameInputId}-language`}
-                value={draft.workingLanguage ?? null}
-                onChange={(v) => onChange({ workingLanguage: v })}
-              />
-            </div>
-          )}
-          </div>
-          )}
-
-          {/* foldEmblem: the committee editor draws "Change emblem" under the header's
-              emblem instead (EmblemChangeButton), so no emblem row here. */}
-          {!foldEmblem && <div>
-            <SetupLabel aside={onUploadEmblem ? 'or upload your own' : undefined}>Emblem</SetupLabel>
-            <EmblemPicker
-              value={emblem}
-              onPick={(logo) => onChange({ logoUrl: logo, emblemManuallySet: true })}
-              onUpload={onUploadEmblem}
-              onReset={() => onChange({ emblemManuallySet: false })}
-              uploading={emblemUploading}
-              canReset={draft.emblemManuallySet && !emblemUploading}
-              tone={medallionTone(committeeType)}
-              monogramText={draft.abbreviation || draft.name}
-            />
-          </div>}
+    <div className="gv-ced-fields flex flex-col gap-3">
+      <div className="grid grid-cols-[minmax(0,1fr)_104px] gap-2.5 sm:grid-cols-[minmax(0,1fr)_140px]">
+        <div className="min-w-0">
+          <SetupLabel htmlFor={nameInputId}>Name</SetupLabel>
+          {nameField}
         </div>
-      </section>
+        <div className="min-w-0">
+          <SetupLabel htmlFor={`${nameInputId}-short`} hint={`Shown wherever the full name is too long. Leave it empty to use ours${suggestion ? `, ${suggestion}` : ''}.`}>Short name</SetupLabel>
+          <input
+            id={`${nameInputId}-short`}
+            type="text"
+            value={draft.abbreviation}
+            maxLength={16}
+            autoComplete="off"
+            spellCheck={false}
+            onChange={(e) => onChange({ abbreviation: e.target.value.replace(/\s{2,}/g, ' ').trimStart() })}
+            placeholder={suggestion || 'Optional'}
+            className={SETUP_INPUT_CLS}
+          />
+        </div>
+      </div>
 
-      {!seatsElsewhere && (
-        <CommitteeSeatsStep
-          draft={draft}
-          onChange={onChange}
-          committeeType={committeeType}
-          nameInputId={nameInputId}
-          onUploadFlag={onUploadFlag}
-          selectedInline={selectedInline}
-          compactPaste={compactPaste}
-        />
-      )}
-    </>
+      <div>
+        <SetupLabel htmlFor={`${nameInputId}-topic`} aside={draft.topics.length > 0 ? `${draft.topics.length} of 3` : 'up to 3'}>Topics</SetupLabel>
+        {draft.topics.length > 0 && (
+          <ol className="m-0 mb-1.5 flex list-none flex-col gap-1 p-0">
+            {draft.topics.map((t, i) => (
+              <li key={t} className="flex items-start gap-2 rounded-[12px] py-1 pe-1 ps-3" style={{ backgroundColor: 'rgba(27,56,40,0.06)', fontFamily: OUTFIT, fontSize: 14, lineHeight: '24px', color: C.ink }}>
+                <b aria-hidden className="flex-shrink-0 tabular-nums" style={{ fontWeight: 800, color: C.goldDeep }}>{i + 1}</b>
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{t}</span>
+                <button
+                  type="button"
+                  onClick={() => onChange({ topics: draft.topics.filter((_, j) => j !== i) })}
+                  aria-label={`Remove topic ${i + 1}`}
+                  title="Remove this topic"
+                  className="flex h-6 w-8 flex-shrink-0 items-center justify-center rounded-full transition-colors duration-150 hover:text-[#8B2020] focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828]"
+                  style={{ color: C.inkSoft }}
+                >
+                  <X size={14} strokeWidth={2.4} />
+                </button>
+              </li>
+            ))}
+          </ol>
+        )}
+        {draft.topics.length > 0 && draft.topics.length < 3 && !moreTopics && (
+          <button
+            type="button"
+            onClick={() => setMoreTopics(true)}
+            className="inline-flex items-center gap-1.5 rounded-lg px-1 py-1.5 hover:underline focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828]"
+            style={{ fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 700, color: C.forest }}
+          >
+            <Plus size={14} strokeWidth={2.6} aria-hidden />Add another topic
+          </button>
+        )}
+        {draft.topics.length < 3 && (draft.topics.length === 0 || moreTopics) && (
+          <div className="flex h-11 items-center rounded-[14px] bg-white/80 ps-3.5 pe-1.5 shadow-[inset_0_0_0_1px_rgba(27,56,40,0.16)] transition-[box-shadow] duration-150 focus-within:shadow-[inset_0_0_0_2px_#1B3828]">
+            <input
+              id={`${nameInputId}-topic`}
+              type="text"
+              enterKeyHint="done"
+              value={topicInput}
+              autoFocus={moreTopics}
+              onChange={(e) => { setTopicInput(e.target.value); if (topicError) setTopicError(''); }}
+              onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addTopic(); } }}
+              onBlur={addTopic}
+              placeholder={draft.topics.length > 0 ? 'Another topic' : 'What will they debate?'}
+              className="min-w-0 flex-1 bg-transparent text-base text-[#1C1410] placeholder-[#8A7C6B] focus:outline-none sm:text-[15px]"
+              style={{ fontFamily: OUTFIT }}
+            />
+            {topicInput.trim() && <CrispButton tone="forest" size={34} onClick={addTopic}>Add</CrispButton>}
+          </div>
+        )}
+        {topicError && <p role="alert" style={{ margin: '6px 0 0', color: C.danger, fontFamily: OUTFIT, fontSize: 13 }}>{topicError}</p>}
+      </div>
+
+      <CommitteeMetaControls draft={draft} onChange={onChange} idPrefix={nameInputId} />
+    </div>
   );
 }
 
-// ── Step 2, the seats ────────────────────────────────────────────────────────
-// Its own component so the committee editor can put it in the roster card
-// OUTSIDE the set-up card (owner, 23 Sep 2026: "one panel should be the set-up,
-// the other, outside of it, should be the list of countries"), while the wizard
-// keeps it under step 1 through CommitteeSetupFields. `panel` = the editor's
-// card: a flex column whose list fills the rest of the card and is the only
-// thing that scrolls.
-export function CommitteeSeatsStep({
-  draft, onChange, committeeType,
-  nameInputId = 'committee-setup-name',
-  onUploadFlag, selectedInline = false, compactPaste = false,
-  panel = false, className, style, part = 'all',
-}: {
+// ── The people: who is in the room ───────────────────────────────────────────
+// Two halves, placed by the committee editor (owner, 23 Sep 2026: "the ENTIRE right side should
+// just be the countries already added"): `CommitteeAddSeats` is the one box and the bundles,
+// `CommitteeSeatsList` is only who was added, and always has room of its own.
+
+export function seatsTitleOf(type: CommitteeType, isCharacterRoster: boolean): string {
+  return type === 'custom' ? 'Members' : type === 'press' ? 'Outlets' : isCharacterRoster ? 'Characters' : 'Countries';
+}
+
+export function CommitteeAddSeats({ draft, onChange, committeeType }: {
   draft: CommitteeSetupDraft;
   onChange: (patch: Partial<CommitteeSetupDraft>) => void;
   committeeType: CommitteeType;
-  nameInputId?: string;
-  onUploadFlag?: (file: File, kind: 'seat' | 'group') => Promise<string | null>;
-  selectedInline?: boolean;
-  compactPaste?: boolean;
-  panel?: boolean;
-  className?: string;
-  style?: React.CSSProperties;
-  /** The committee editor splits step 2 in two (owner, 23 Sep 2026: "the
-   *  ENTIRE right side should just be the countries already added"):
-   *  'add' = the heading plus search, bundles and paste (the left card);
-   *  'list' = only the added seats, with the delegates-per-seat stepper in
-   *  the list's own header (the right card). 'all' = both, as before. */
-  part?: 'all' | 'add' | 'list';
 }) {
   const isCustom = committeeType === 'custom';
   const mode = rosterModeOf(draft, committeeType);
-  const isCharacterRoster = mode === 'character';
-  const { noun: seatNoun } = seatNounsOf(committeeType, isCharacterRoster);
-  const stepper = (
-    <DelegationSizeStepper
-      value={draftDelegationSize(draft)}
-      onChange={(n) => onChange({ delegationSize: n, doubleDelegation: undefined })}
-      noun={seatNoun}
-    />
-  );
-  const title = isCustom ? 'Members' : isCharacterRoster ? 'Characters' : 'Countries';
-
-  if (part === 'list') {
-    // Only the added seats: the count, the stepper and CLEAR ALL on one header
-    // line, then the list, which fills the card and is the only scroller.
-    return (
-      <section aria-label={`${title} added`} className={`flex min-h-0 flex-col ${className ?? ''}`} style={style}>
-        <ConferenceRosterSelected
-          mode={mode}
-          value={draft.roster}
-          onChange={(roster) => onChange({ roster })}
-          committeeType={committeeType}
-          groups={draft.groups}
-          onGroupsChange={isCustom ? (groups) => onChange({ groups }) : undefined}
-          onUploadLogo={onUploadFlag}
-          variant="panel"
-          headerAside={stepper}
-          className="min-h-0 flex-1"
-        />
-      </section>
-    );
-  }
-
-  // DELEGATES PER SEAT sits on the step heading's own line, which is where it
-  // belongs semantically: it describes the list about to be built. In the
-  // editor's 'add' half it moves to the list's header instead.
+  const isCharacter = mode === 'character';
+  const title = seatsTitleOf(committeeType, isCharacter);
   return (
-    <section
-      aria-labelledby={`${nameInputId}-step-seats`}
-      className={panel ? `flex min-h-0 flex-col ${className ?? ''}` : `mt-4 pt-3.5 ${className ?? ''}`}
-      style={panel ? style : { boxShadow: 'inset 0 1px 0 rgba(27,56,40,0.08)', ...style }}
-    >
-      <SetupStep
-        step={2}
-        id={`${nameInputId}-step-seats`}
-        title={part === 'add' ? `Add ${title.toLowerCase()}` : title}
-        aside={part === 'add' ? undefined : stepper}
+    <section aria-labelledby="ced-add-seats">
+      <SetupHeading
+        id="ced-add-seats"
+        title={`Add ${title.toLowerCase()}`}
+        hint={isCharacter
+          ? 'Press Enter after each name. To add many at once, paste your list here with one name on each line.'
+          : 'Press Enter after each country. To add many at once, paste your list here.'}
       />
-      {/* The add controls, then (wizard, or the editor's card) the list. */}
       <ConferenceRosterPicker
         mode={mode}
         value={draft.roster}
         onChange={(roster) => onChange({ roster })}
-        showSelected={false}
-        compact={compactPaste}
         parliament={isCustom}
+        bundles={isCustom ? <ParliamentChips groups={draft.groups} onPick={(p: ParliamentPreset) => onChange({ groups: addPresetGroups(draft.groups, p) })} /> : undefined}
       />
-      {part === 'all' && (selectedInline || panel) && (
-        <ConferenceRosterSelected
-          mode={mode}
-          value={draft.roster}
-          onChange={(roster) => onChange({ roster })}
-          committeeType={committeeType}
-          groups={draft.groups}
-          onGroupsChange={isCustom ? (groups) => onChange({ groups }) : undefined}
-          onUploadLogo={onUploadFlag}
-          variant={panel ? 'panel' : 'dense'}
-          className={panel ? 'mt-3 min-h-0 flex-1' : 'mt-3 rounded-2xl'}
-          style={panel ? undefined : {
-            maxHeight: 340, padding: '14px 14px 12px',
-            backgroundColor: 'rgba(255,255,255,0.55)',
-            boxShadow: 'inset 0 0 0 1px rgba(27,56,40,0.12)',
-          }}
-        />
-      )}
+    </section>
+  );
+}
+
+export function CommitteeSeatsList({ draft, onChange, committeeType, onUploadFlag, className }: {
+  draft: CommitteeSetupDraft;
+  onChange: (patch: Partial<CommitteeSetupDraft>) => void;
+  committeeType: CommitteeType;
+  onUploadFlag?: (file: File, kind: 'seat' | 'group') => Promise<string | null>;
+  className?: string;
+}) {
+  const isCustom = committeeType === 'custom';
+  const mode = rosterModeOf(draft, committeeType);
+  const { noun } = seatNounsOf(committeeType, mode === 'character');
+  return (
+    <section aria-label={`${seatsTitleOf(committeeType, mode === 'character')} added`} className={`flex min-h-0 flex-col ${className ?? ''}`}>
+      <ConferenceRosterSelected
+        mode={mode}
+        value={draft.roster}
+        onChange={(roster) => onChange({ roster })}
+        committeeType={committeeType}
+        groups={draft.groups}
+        onGroupsChange={isCustom ? (groups) => onChange({ groups }) : undefined}
+        onUploadLogo={onUploadFlag}
+        variant="panel"
+        headerAside={
+          <DelegationSizeStepper
+            value={draftDelegationSize(draft)}
+            onChange={(n) => onChange({ delegationSize: n, doubleDelegation: undefined })}
+            noun={noun}
+          />
+        }
+        className="min-h-0 flex-1"
+      />
     </section>
   );
 }

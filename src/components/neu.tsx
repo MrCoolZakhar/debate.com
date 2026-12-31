@@ -16,7 +16,8 @@
  */
 
 import { useId, useState } from 'react';
-import Link from 'next/link';
+import { EMOJI_TO_ICON, GavelIcon } from '@/components/GavelIcon';
+import Link from '@/app/conferences/IntentLink';
 import { Check, ChevronRight } from 'lucide-react';
 
 // ── Tokens ─────────────────────────────────────────────────────────────────
@@ -145,7 +146,8 @@ const darkStop = (g: NeuGradient): string => {
   return KNOWN_DARKER_STOP[g.join('|')] ?? g[0];
 };
 
-// ── Emoji3D, Microsoft Fluent 3D emoji from jsDelivr (same CDN family as ──
+// ── Emoji3D: Gavelling's own icon where there is one (EMOJI_TO_ICON, 29 Dec 2026), ──
+// else the Microsoft Fluent 3D emoji from jsDelivr (same CDN family as
 // the Twemoji flags in countries.ts). Peter explicitly asked for colourful
 // 3D emoji icons on the organiser dashboard, this deliberately overrides
 // the lucide-only rule for THAT dashboard only. Falls back to a lucide
@@ -172,6 +174,8 @@ export function Emoji3D({
   style?: React.CSSProperties;
 }) {
   const [failed, setFailed] = useState(false);
+  const ours = EMOJI_TO_ICON[name];
+  if (ours) return <GavelIcon name={ours} size={size} style={style} />;
   if (failed) {
     return Fallback
       ? <Fallback size={size} strokeWidth={2.2} style={{ color: fallbackColor, ...style }} />
@@ -438,7 +442,7 @@ export function NeuStatTile({
           <span
             className="truncate"
             style={prominent
-              ? { fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 800, letterSpacing: '0.09em', textTransform: 'uppercase', color: NEU.ink }
+              ? { fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, color: NEU.ink }
               : { fontFamily: OUTFIT, fontSize: compact ? 10.5 : 11, fontWeight: 600, color: NEU.muted }}
           >{label}</span>
           {delta && (
@@ -593,7 +597,6 @@ export function NeuPill({
     fontFamily: OUTFIT,
     fontSize: 13,
     fontWeight: 800,
-    letterSpacing: '0.04em',
     fontVariantNumeric: 'tabular-nums',
     backgroundColor: active ? undefined : NEU.surface,
     background: active ? grad(gradient) : undefined,
@@ -758,11 +761,11 @@ export function NeuChecklistRow({
       {done ? (
         <span
           style={{
-            fontFamily: OUTFIT, fontSize: 9, fontWeight: 800, letterSpacing: '0.12em',
+            fontFamily: OUTFIT, fontSize: 11, fontWeight: 700,
             color: NEU.green, flexShrink: 0,
           }}
         >
-          DONE
+          Done
         </span>
       ) : (
         <span className="flex items-center gap-1 flex-shrink-0">

@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import Loader from '@/components/Loader';
 import { createAuthClient } from '@/lib/supabase-auth';
 import {

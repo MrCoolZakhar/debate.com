@@ -4,7 +4,7 @@ import { useExternalApplyLinks } from '@/lib/externalApplyLinks';
 import { openAuth } from '@/lib/authModal';
 import { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useParams, useSearchParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import SiteNav from '@/components/SiteNav';
 import Portal from '@/components/Portal';
 import { useAuth } from '@/components/AuthProvider';
@@ -27,7 +27,7 @@ import { reportBlocked } from '@/lib/reportCrash';
 import { friendlyError, UserFacingError } from '@/lib/friendlyError';
 import { ensureRealName, isNameRefusal, openNameGateOnRefusal } from '@/lib/requireName';
 import { roleWindowState, useServerNow, isApplicationWindowRefusal, formatWindowInstant } from '@/lib/applicationWindow';
-import { themeCssVars, type ConferenceTheme } from '@/lib/theme';
+import { type ConferenceTheme } from '@/lib/theme';
 import {
   type ApplyDraftAnswers, type ApplyDraftRow,
   loadApplyDraft, saveApplyDraft, discardApplyDraft,
@@ -42,21 +42,24 @@ import {
   saveGuestDraft, loadGuestDraft, clearGuestDraft,
 } from '@/lib/guestApplyDraft';
 import AlreadyAppliedActions from './AlreadyAppliedActions';
-import { NEU, NeuInset, OUTFIT, EASE, Emoji3D } from '@/components/neu';
-import { WizardShell, TwoTabPick } from '@/components/wizard';
+import { NEU, OUTFIT, EASE } from '@/components/neu';
+import { WizardShell, WizardFooter, TwoTabPick, DropDown, RecapRow, ApplyCard, TicketFold, applySurface } from './ApplyShell';
 import { CVEntryModal, type CVEntry, type ExperienceEntry } from '@/components/CVEntryModal';
 import { CVSummaryRow } from '@/components/CVSummaryRow';
 import { LogoDisc } from '@/components/LogoDisc';
-import { FlagImg } from '@/components/FlagImg';
 import { DatePicker } from '@/components/DatePicker';
 import { CountryField } from '@/components/CountryField';
 import { GeoGuessNote, useNationalityPrefill } from '@/components/GeoCountryGuess';
-import ApplicationQuestionsStage, { ConferencePlate, SectionStrip, MissingSummary, countQuestions } from '@/components/ApplicationQuestionsStage';
+import ApplicationQuestionsStage, { MissingSummary } from '@/components/ApplicationQuestionsStage';
 import { focusQuestion } from '@/components/ApplicationQuestionCard';
-import { buildQuestionPages, leadTitleBlock } from '@/lib/applyQuestionPages';
+import { InfoHint } from '@/components/HoverHint';
+import { CircleFlag } from '@/components/CircleFlag';
+import { committeeDisplayName } from '@/lib/presetNames';
+import { buildQuestionPages, leadTitleBlock, stagePhoto } from '@/lib/applyQuestionPages';
 import Loader from '@/components/Loader';
 import CrispButton from '@/components/CrispButton';
 import ApplyCommitteeCard from './ApplyCommitteeCard';
+import { ObserverMark } from '../ObserverMark';
 import { rankSocieties, isSameSocietyName, societyDedupeKey, looksIndependentName, MAX_SOCIETY_NAME_CHARS } from './societyMatch';
 import {
   NoDelegationMatch, CreateDelegationButton, CreateDelegationRow, CreateDelegationDialog, RoleSwitchedNotice,
@@ -72,10 +75,10 @@ import { type CustomAnswers, normalizeBlocks, questionsOf, validateAnswers, answ
 import { readFirstTouch, ensureFirstTouch } from '@/lib/trafficSource';
 import {
   Gavel, Users, Sprout,
-  GraduationCap, Trophy, Crown, Sparkles,
-  Check, X, Plus, ArrowRight,
+  GraduationCap, Trophy, Crown,
+  Check, X, Plus,
   Infinity as InfinityIcon, Lock, ChevronUp, ChevronDown,
-  Info, Coins, Pencil, Ban, Cake, CircleAlert, Upload, UserCheck, Minus,
+  Info, Coins, Ban, Cake, CircleAlert, Upload, UserCheck, Minus,
 } from 'lucide-react';
 import { notifyErr } from '@/lib/appNotify';
 import { readDelegationCover, setDelegationCover, setDelegationExpectedSize, type CoverMode } from '../participant/delegation/coverApi';
@@ -89,8 +92,6 @@ import { ListingApplyLine, ListingClaimNote, useListingClaim, useListingForApply
 
 /** Destructive-action red, matching /drafts/[token] exactly. */
 const DANGER = '#8B2020';
-
-const GRAIN = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23grain)' opacity='1'/%3E%3C/svg%3E")`;
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
@@ -163,6 +164,7 @@ interface CountrySlot {
   id: string;
   country_code: string;
   country_name: string;
+  is_observer?: boolean | null;
 }
 
 interface Society {
@@ -231,152 +233,14 @@ const DIFFICULTY_META: Record<string, { label: string; accent: string; icon: Ico
   expert: { label: 'Expert', accent: 'var(--gv-accent)', icon: Crown },
 };
 
-/**
- * Shared step footer — the SAME centered pill button the delegate onboarding
- * wizard uses (src/app/auth/onboarding StepFooter): a filled forest/gold pill
- * for a real "Continue" / "Submit", or an underlined muted link when the step
- * is genuinely optional and nothing has been chosen ("Skip this question →").
- * WizardShell already owns the back arrow, so no back button lives here.
- *
- * `margin-top: auto` is what makes STEP_MIN_BODY work: inside WizardShell's
- * opt-in min-height flex column the footer is pushed to the bottom of that
- * column, so the primary action sits at the same y on every step instead of
- * wandering with the content height. Without a `minBodyHeight` on the shell
- * the auto margin resolves to 0 and only the 26px top spacing applies, which
- * is exactly the old behaviour.
- */
-function WizardFooter({
-  onNext,
-  nextLabel,
-  primary,
-  disabled = false,
-}: {
-  onNext: () => void;
-  nextLabel: string;
-  /** true → filled pill (Continue/Submit); false → underlined skip link. */
-  primary: boolean;
-  disabled?: boolean;
-}) {
-  const [hover, setHover] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  return (
-    <div className="flex justify-center" style={{ marginTop: 'auto', paddingTop: 26 }}>
-      <button
-        type="button"
-        onClick={onNext}
-        disabled={disabled}
-        onMouseEnter={() => setHover(true)}
-        onMouseLeave={() => setHover(false)}
-        onPointerDown={() => setPressed(true)}
-        onPointerUp={() => setPressed(false)}
-        onPointerLeave={() => setPressed(false)}
-        className="inline-flex items-center gap-2 focus:outline-none"
-        style={{
-          fontFamily: OUTFIT,
-          fontWeight: 800,
-          fontSize: 14,
-          padding: '14px 34px',
-          borderRadius: 999,
-          border: 'none',
-          cursor: disabled ? 'default' : 'pointer',
-          // The skip link is a real sentence the applicant has to read to know
-          // they may move on. NEU.muted is 2.71:1 and fails AA; inkSoft is
-          // 6.44:1 on the ivory page.
-          color: primary ? NEU.gold : NEU.inkSoft,
-          background: primary ? NEU.forest : 'transparent',
-          boxShadow: primary ? (hover ? NEU.outSmHover : NEU.outSm) : 'none',
-          textDecoration: primary ? 'none' : 'underline',
-          textUnderlineOffset: 4,
-          opacity: disabled ? 0.6 : 1,
-          transform: `${primary && hover && !disabled ? 'translateY(-1px)' : 'translateY(0)'}${pressed && !disabled ? ' scale(0.96)' : ''}`,
-          transition: `background-color 220ms ${EASE}, box-shadow 220ms ${EASE}, transform 160ms ${EASE}, opacity 220ms ${EASE}`,
-        }}
-      >
-        {nextLabel}
-        <ArrowRight size={16} strokeWidth={2.6} />
-      </button>
-    </div>
-  );
-}
-
-/**
- * One question + answer in the Overview recap, as a control that takes the
- * applicant back to that exact question.
- *
- * Read-only recaps that cannot be acted on are the reason people abandon a
- * review screen: spotting a typo in answer 4 meant walking the whole Questions
- * step again to reach it. The whole row is the target (not a tiny "edit" link)
- * and it is 44px tall at minimum, so it is usable with a thumb at 375px.
- *
- * The answer text is `NEU.inkSoft`, never `NEU.muted` — muted is a 2.71:1
- * wash, and this is the applicant's own words being read back to them.
- */
-function QuestionRecapRow({
-  label, answer, onEdit,
-}: {
-  label: string;
-  answer: string;
-  onEdit: () => void;
-}) {
-  const [hover, setHover] = useState(false);
-  const missing = !answer;
-  return (
-    <button
-      type="button"
-      onClick={onEdit}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => setHover(false)}
-      onFocus={() => setHover(true)}
-      onBlur={() => setHover(false)}
-      className="w-full flex items-start gap-2.5 text-left focus:outline-none"
-      aria-label={`Edit your answer to: ${label}`}
-      style={{
-        minHeight: 44,
-        padding: '7px 8px',
-        margin: '0 -8px',
-        borderRadius: 10,
-        border: 'none',
-        cursor: 'pointer',
-        backgroundColor: hover ? 'color-mix(in srgb, var(--gv-main) 6%, transparent)' : 'transparent',
-        transition: `background-color 180ms ${EASE}`,
-      }}
-    >
-      <span className="flex-1 min-w-0">
-        <span
-          className="block"
-          style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 12, color: NEU.ink, marginBottom: 2 }}
-        >
-          {label}
-        </span>
-        <span
-          className="block whitespace-pre-wrap"
-          style={{
-            fontFamily: OUTFIT,
-            fontSize: 12.5,
-            color: missing ? '#8B2020' : NEU.inkSoft,
-            fontStyle: missing ? 'italic' : 'normal',
-            overflowWrap: 'anywhere',
-          }}
-        >
-          {answer || 'No answer provided.'}
-        </span>
-      </span>
-      <span
-        aria-hidden
-        className="flex-shrink-0 inline-flex items-center justify-center"
-        style={{
-          width: 26, height: 26, borderRadius: 999, marginTop: 1,
-          backgroundColor: hover ? 'color-mix(in srgb, var(--gv-main) 10%, transparent)' : 'transparent',
-          color: hover ? NEU.forest : NEU.inkSoft,
-          opacity: hover ? 1 : 0.55,
-          transition: `opacity 180ms ${EASE}, background-color 180ms ${EASE}, color 180ms ${EASE}`,
-        }}
-      >
-        <Pencil size={13} strokeWidth={2.4} />
-      </span>
-    </button>
-  );
-}
+/** The two pictures of the first step: one delegate at his place, and one team, both sharp, light
+ *  and in suits. No credit line here (Peter, 29 Dec 2026). Both are CC BY-SA and are credited with
+ *  their licence in the Photo Credits list at the foot of /blog (src/components/blog/photos.ts), so
+ *  keep them in that table while they are used here. */
+const PICK_PHOTOS = {
+  alone: '/blog/photos/mun-delegate-notes.webp',
+  team: '/blog/photos/mun-award-plaques.webp',
+};
 
 const PREF_COMMITTEE_GONE = 'One of the committees you picked is no longer offered. Pick your committees again.';
 
@@ -385,38 +249,13 @@ const PREF_COMMITTEE_GONE = 'One of the committees you picked is no longer offer
  *  narrowed — naming the union here fixes that and types the label lookup. */
 type StepKindName = 'society' | 'invoicing' | 'preferences' | 'experience' | 'munExperience' | 'questions' | 'overview';
 
-/**
- * Floor height (px) for a step's title block + body, passed to every
- * WizardShell in this flow.
- *
- * THE PROBLEM IT SOLVES: each step's content is a different height, so the
- * Continue pill sat at a different y on every screen and slid out from under
- * the pointer on each advance. Measured on the LIMUN delegate flow at a 936px
- * viewport, the button's page y ran 694 (Questions, "Logistics") → 794 → 837 →
- * 769 (Experience) → 744 (Society) → 913 (Preferences) — a 300px+ wander
- * between consecutive clicks.
- *
- * 700 puts the pill at a consistent ~867 for every step whose content fits,
- * which is all of them except Overview and a Preferences step the applicant
- * has filled with ranked choices — pages that are genuinely long, scroll
- * anyway, and were never the ones jumping under the cursor.
- *
- * Derivation, if it ever needs retuning: buttonY = railTop(152) + railHeight
- * (30) + railMargin(26) + STEP_MIN_BODY − footerHeight(49).
- *
- * WizardShell caps this at `calc(100dvh - 200px)`, so on a short phone it
- * simply goes inert rather than inventing a scrollbar.
- */
-const STEP_MIN_BODY = 700;
-
-/** Height of the preview banner, in px. WizardShell subtracts this from its
- *  viewport cap so the Continue pill sits where it does in the real flow. */
-const PREVIEW_BANNER_H = 35;
-
 /** The Preferences committee list. A scrollport on a pointer screen, plain
  *  page flow on a phone — see the comment at its render site. `dvh` rather
  *  than `vh` so an iOS toolbar cannot push the box past the visible area;
  *  the two are identical on a desktop browser. */
+/** Countries in even columns, so flags, names and observer marks line up (Peter, 29 Dec 2026). */
+const COUNTRY_GRID = 'grid gap-2 grid-cols-[repeat(auto-fill,minmax(min(100%,218px),1fr))]';
+
 const PREF_PICKER_CSS = `
 @media (min-width:640px){
   .pref-picker-scroll{max-height:58dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
@@ -425,7 +264,7 @@ const PREF_PICKER_CSS = `
 
 /** Human names for the wizard stages, shown on the WizardShell progress rail. */
 const STEP_LABEL: Record<StepKindName, string> = {
-  society: 'Society',
+  society: 'Delegation',
   invoicing: 'Invoicing',
   preferences: 'Preferences',
   experience: 'Experience',
@@ -568,23 +407,44 @@ function DifficultyBadge({ difficulty }: { difficulty: string }) {
       style={{
         fontFamily: OUTFIT,
         fontWeight: 700,
-        fontSize: 12,
+        fontSize: 14,
         color: accent,
       }}
     >
-      <LevelInsignia level={key} size={14} />
+      <LevelInsignia level={key} size={16} />
       {meta.label}
+    </span>
+  );
+}
+
+/** The committee's short name (its acronym when it has one). */
+function shortCommittee(c: Pick<CommitteeOption, 'name' | 'abbreviation'>): string {
+  return committeeDisplayName(c.name, c.abbreviation) || c.name;
+}
+
+/** What the committee will debate, in full, numbered when there are several. */
+function TopicLines({ topics }: { topics: string[] | null | undefined }) {
+  const list = (topics ?? []).map((text, i) => ({ text: (text ?? '').trim(), n: i + 1 })).filter(t => t.text);
+  if (list.length === 0) return null;
+  return (
+    <span className="mt-0.5 block text-[14.5px] font-medium leading-[1.4] [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, color: '#65563F' }}>
+      {list.map(t => (
+        <span key={t.n} className="block">
+          {list.length > 1 ? `${t.n}. ` : ''}{t.text}
+        </span>
+      ))}
     </span>
   );
 }
 
 /** Country slot as a flag chip. Disabled (the ranking is full) → greyed; selectable → tactile. */
 function CountryChip({
-  code, name, committeeLabel, disabled, selected, onClick, reducedMotion,
+  code, name, committeeLabel, observer = false, disabled, selected, onClick, reducedMotion,
 }: {
   code: string;
   name: string;
   committeeLabel?: string;
+  observer?: boolean;
   disabled: boolean;
   selected: boolean;
   onClick: () => void;
@@ -605,10 +465,10 @@ function CountryChip({
       onPointerDown={() => setPressed(true)}
       onPointerUp={() => setPressed(false)}
       onPointerLeave={() => setPressed(false)}
-      className="relative inline-flex items-center gap-2 focus:outline-none"
+      className="relative flex w-full items-center gap-2.5 text-left focus:outline-none"
       style={{
-        padding: '7px 12px 7px 9px',
-        borderRadius: 999,
+        padding: '8px 12px 8px 9px', minHeight: 50,
+        borderRadius: 12,
         backgroundColor: selected ? NEU.forest : NEU.surface,
         border: '1.5px solid transparent',
         boxShadow: disabled ? NEU.inSm : selected ? `0 3px 8px color-mix(in srgb, var(--gv-main) 28%, transparent), ${NEU.outSm}` : hovered ? NEU.outSmHover : NEU.outSm,
@@ -619,9 +479,9 @@ function CountryChip({
         filter: disabled ? 'grayscale(1)' : 'none',
       }}
     >
-      <FlagImg code={resolved} size={22} />
-      <span className="min-w-0">
-        <span className="block [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 12.5, lineHeight: 1.25, color: selected ? NEU.gold : NEU.ink, maxWidth: 150 }}>
+      {resolved ? <CircleFlag code={resolved} size={28} decorative /> : null}
+      <span className="min-w-0 flex-1">
+        <span className="block [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 15, lineHeight: 1.25, color: selected ? 'var(--gv-on-main)' : NEU.ink }}>
           {name}
         </span>
         {committeeLabel && (
@@ -630,6 +490,7 @@ function CountryChip({
           </span>
         )}
       </span>
+      {observer && <ObserverMark size={22} wordColor={selected ? NEU.gold : undefined} />}
       {selected ? (
         <Check size={14} strokeWidth={3} style={{ color: NEU.gold, flexShrink: 0 }} />
       ) : (
@@ -655,7 +516,7 @@ function CountryChip({
  *  is still `draggable` and the grip still takes ArrowUp/ArrowDown), but the
  *  grip is hidden below `sm` where it can do nothing. */
 function RankedRow({
-  index, total, committee, countryCode, countryName, onMove, onRemove, reducedMotion, isDragging,
+  index, total, committee, countryCode, countryName, observer, onMove, onRemove, reducedMotion, isDragging,
   onDragStart, onDragOver, onDrop, onDragEnd,
 }: {
   index: number;
@@ -663,6 +524,7 @@ function RankedRow({
   committee: CommitteeOption | undefined;
   countryCode: string;
   countryName: string;
+  observer: boolean;
   onMove: (dir: -1 | 1) => void;
   onRemove: () => void;
   reducedMotion: boolean;
@@ -688,7 +550,7 @@ function RankedRow({
          own line; from `sm` up the row is the single unwrapped line it was. */
       className="flex flex-wrap sm:flex-nowrap items-center gap-2"
       style={{
-        padding: '6px 8px 6px 10px', borderRadius: 16, backgroundColor: NEU.surface, boxShadow: NEU.outSm,
+        padding: '6px 8px 6px 10px', borderRadius: 14, backgroundColor: NEU.surface, boxShadow: 'inset 0 0 0 1px rgba(28,20,16,0.14)',
         opacity: isDragging ? 0.5 : 1,
         cursor: 'grab',
         transition: reducedMotion ? 'none' : `opacity 160ms ${EASE}`,
@@ -728,19 +590,24 @@ function RankedRow({
       </span>
 
       {committee && <LogoDisc src={committee.logo_url} alt={committee.name} size={34} fallbackText={monogram} />}
-      {countryCode ? <FlagImg code={resolved} size={22} /> : null}
+      {countryCode && resolved ? <CircleFlag code={resolved} size={34} decorative /> : null}
 
       <div className="min-w-0 flex-1">
         {/* Wraps to a second line rather than truncating: the reorder buttons
             take real width on a phone, and a rank the delegate cannot read is
             worse than a rank that takes two lines. */}
-        <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 13, lineHeight: 1.25, color: NEU.ink, overflowWrap: 'anywhere' }}>
+        <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 16.5, lineHeight: 1.25, color: NEU.ink, overflowWrap: 'anywhere' }}>
           {countryName || committee?.abbreviation || committee?.name || 'Preference'}
         </p>
-        <p style={{ fontFamily: OUTFIT, fontWeight: 600, fontSize: 10.5, lineHeight: 1.3, color: NEU.inkSoft, overflowWrap: 'anywhere' }}>
-          {countryName && committee ? (committee.abbreviation || committee.name) : committee ? committee.name : ''}
-        </p>
+        {committee && (
+          <p className="flex flex-wrap items-center gap-x-2" style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 14.5, lineHeight: 1.3, color: '#55483C', overflowWrap: 'anywhere' }}>
+            <span className="min-w-0">{countryName ? shortCommittee(committee) : committee.name}</span>
+            <DifficultyBadge difficulty={committee.difficulty} />
+          </p>
+        )}
+        <TopicLines topics={committee?.topics} />
       </div>
+      {observer && <ObserverMark size={22} />}
 
       <div className="flex items-center flex-shrink-0 w-full justify-end sm:w-auto">
         <button
@@ -799,51 +666,6 @@ const CREDIT_STRIP_LINK: React.CSSProperties = {
   color: '#8B2020', fontWeight: 700, textDecoration: 'underline', textUnderlineOffset: 3,
   background: 'none', border: 'none', padding: 0, font: 'inherit', cursor: 'pointer',
 };
-
-/**
- * Small pill button for the "Need more credits?" row, in the wizard's own
- * button idiom (WizardFooter): a filled forest pill for the primary action, an
- * outlined one beside it. Each opens a global purchase pop-up; no price here.
- */
-function CreditPillButton({
-  label, onClick, primary = false, icon,
-}: {
-  label: string;
-  onClick: () => void;
-  primary?: boolean;
-  icon?: React.ReactNode;
-}) {
-  const [hover, setHover] = useState(false);
-  const [pressed, setPressed] = useState(false);
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      onMouseEnter={() => setHover(true)}
-      onMouseLeave={() => { setHover(false); setPressed(false); }}
-      onPointerDown={() => setPressed(true)}
-      onPointerUp={() => setPressed(false)}
-      className="inline-flex items-center gap-2 focus:outline-none"
-      style={{
-        fontFamily: OUTFIT,
-        fontWeight: 800,
-        fontSize: 13,
-        padding: '10px 20px',
-        borderRadius: 999,
-        border: primary ? 'none' : `1.5px solid color-mix(in srgb, ${NEU.forest} 28%, transparent)`,
-        cursor: 'pointer',
-        color: primary ? NEU.gold : NEU.forest,
-        background: primary ? NEU.forest : NEU.surface,
-        boxShadow: hover ? NEU.outSmHover : NEU.outSm,
-        transform: `${hover ? 'translateY(-1px)' : 'translateY(0)'}${pressed ? ' scale(0.96)' : ''}`,
-        transition: `box-shadow 220ms ${EASE}, transform 160ms ${EASE}`,
-      }}
-    >
-      {icon}
-      {label}
-    </button>
-  );
-}
 
 // ── Inner component (requires Suspense for useSearchParams) ────────────────
 
@@ -923,9 +745,6 @@ function ConferenceApplyInner() {
   // An organizer previewing sees their unpublished draft colours; everyone
   // else sees the published ones. conference can be null before it loads.
   const activeTheme: ConferenceTheme = previewing ? (conference?.theme_draft ?? {}) : (conference?.theme ?? {});
-  // WizardShell's viewport cap needs to know about the banner's chrome too,
-  // or a short window pushes the Continue pill below the fold in preview.
-  const wizardExtraChrome = previewing ? PREVIEW_BANNER_H : 0;
 
   // ── Basics wall (nationality + date of birth), both read from the profile.
   // Nationality drives allocation, date of birth drives every age check a
@@ -1180,7 +999,6 @@ function ConferenceApplyInner() {
     return () => { alive = false; };
   }, [sponsoredConfId, readyUid]);
   const paymentsReady = paymentsReadyAns && paymentsReadyAns.id === sponsoredConfId ? paymentsReadyAns.v : null;
-  const [recapOpen, setRecapOpen] = useState(false);
 
   // ── Age gate derivations, age is computed at the conference START DATE.
   // Both bounds are inclusive and either may be absent.
@@ -1270,6 +1088,9 @@ function ConferenceApplyInner() {
     const openCount = slots.filter(s => !taken.has(s.country_code)).length;
     return { slots, taken, total: slots.length, openCount, full: slots.length > 0 && openCount === 0 };
   };
+  /** Marked by the organiser as an observer (ranking and review; the picker reads its slot). */
+  const isObserverSlot = (committeeId: string, code: string) =>
+    !!code && (countrySlots[committeeId] ?? []).some(s => s.country_code === code && !!s.is_observer);
   // committees_only ranks whole committees; the other modes rank countries.
   const availableUnitCount = committeesOnly
     ? committees.filter(c => !committeeSlotInfo(c.id).full).length
@@ -2233,7 +2054,7 @@ function ConferenceApplyInner() {
     // The auth pop-up opens over the form (src/lib/authModal.ts); `apply`
     // gives it the "carry on with your application" line. Closing it leaves
     // the form exactly as it was.
-    openAuth({ next: buildSignInReturn(), apply: true });
+    openAuth({ next: buildSignInReturn(), apply: true, conference: conference ? { ...conference, slug } : undefined });
   }
 
   /** Drop the draft row once the application it drafted actually exists (or
@@ -2753,6 +2574,7 @@ function ConferenceApplyInner() {
     setSocietyError('');
     setSocietyDropdownOpen(false);
     setStep(1);
+    setReturnStepAfterJump(null);
     setRoleSwitchNotice({ role: next, name, focus: true });
     setCreateDelegationOpen(false);
     const params = new URLSearchParams(searchParams.toString());
@@ -2849,7 +2671,7 @@ function ConferenceApplyInner() {
     const [slotsRes, takenRes] = await Promise.all([
       supabase
         .from('committee_country_slots')
-        .select('id, conference_committee_id, country_code, country_name')
+        .select('id, conference_committee_id, country_code, country_name, is_observer')
         .in('conference_committee_id', ids)
         .order('country_name', { ascending: true }),
       supabase.rpc('get_taken_allocations', { p_conference_id: conference.id }),
@@ -2858,7 +2680,7 @@ function ConferenceApplyInner() {
     const byCommittee: Record<string, CountrySlot[]> = {};
     for (const id of ids) byCommittee[id] = [];
     for (const s of (slotsRes.data as Array<CountrySlot & { conference_committee_id: string }> | null) ?? []) {
-      (byCommittee[s.conference_committee_id] ??= []).push({ id: s.id, country_code: s.country_code, country_name: s.country_name });
+      (byCommittee[s.conference_committee_id] ??= []).push({ id: s.id, country_code: s.country_code, country_name: s.country_name, is_observer: s.is_observer });
     }
 
     const taken: Record<string, Set<string>> = {};
@@ -3039,11 +2861,25 @@ function ConferenceApplyInner() {
     setStep(questionsIdx + 1);
   }
 
+  /** Edit on the overview. A leader's delegation can add or drop the ticket step, so they walk on from there. */
+  function editStep(kind: StepKindName) {
+    const at = stepSequence.indexOf(kind);
+    if (at < 0) return;
+    setReturnStepAfterJump(kind === 'society' && isInvoicingRole ? null : step);
+    setStep(at + 1);
+  }
+
   // Checks the current step, then moves on. Past the last step it submits
   // instead.
   function advanceStep() {
     if (step >= totalSteps) {
       handleSubmit();
+      return;
+    }
+    // Opened from the overview to change one part: straight back there (Peter, 29 Dec 2026).
+    if (returnStepAfterJump !== null) {
+      setReturnStepAfterJump(null);
+      setStep(stepSequence.indexOf('overview') + 1);
       return;
     }
     const nextStep = step + 1;
@@ -3825,15 +3661,11 @@ function ConferenceApplyInner() {
     const twoPart = !!special && special.instalments === 2 && payWithApplication && feeCentsAll > 0;
     const summaryRow: React.CSSProperties = {
       display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-      fontFamily: OUTFIT, fontSize: 13.5, color: NEU.ink,
+      gap: 16, fontFamily: OUTFIT, fontSize: 16, color: NEU.ink,
     };
     const amountStyle: React.CSSProperties = { fontVariantNumeric: 'tabular-nums', fontWeight: 700 };
     return (
-      <NeuInset className="p-5 mb-4">
-        <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.22em', color: NEU.muted, marginBottom: 14 }}>
-          ORDER SUMMARY
-        </p>
-
+      <div className="pt-1">
         {/* Fee line, names the active fee phase when one applies */}
         <div style={{ ...summaryRow, marginBottom: 10 }}>
           <span className="min-w-0 [overflow-wrap:anywhere]" style={{ color: 'color-mix(in srgb, var(--gv-on-bg) 75%, transparent)' }}>
@@ -3857,14 +3689,14 @@ function ConferenceApplyInner() {
 
         {/* Conference fee, no service fee shown — payment happens later,
             direct to the conference, once the applicant is accepted. */}
-        <div style={{ borderTop: '1.5px solid color-mix(in srgb, var(--gv-main) 14%, transparent)', paddingTop: 12 }}>
+        <div style={{ borderTop: '1px solid #EDE5D6', paddingTop: 14 }}>
           <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between' }}>
-            <span style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 11, letterSpacing: '0.18em', color: NEU.muted }}>TOTAL</span>
+            <span style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 18, color: NEU.ink }}>Total</span>
             <span style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 28, color: NEU.ink, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>
               {formatFee(breakdown.postDiscount + extraTotal, breakdown.currency)}
             </span>
           </div>
-          <p className="text-right mt-1" style={{ fontFamily: OUTFIT, fontSize: 11, color: NEU.muted }}>
+          <p className="text-right mt-1.5" style={{ fontFamily: OUTFIT, fontSize: 14.5, color: NEU.inkSoft }}>
             {twoPart
               ? `Paid by card in two parts: ${formatFee(firstPart, breakdown.currency)} now and ${formatFee(secondPart, breakdown.currency)} about 30 days later.`
               : payWithApplication ? 'Paid now, as the last step of applying.'
@@ -3872,7 +3704,7 @@ function ConferenceApplyInner() {
               : 'Paid to the conference.'}
           </p>
         </div>
-      </NeuInset>
+      </div>
     );
   }
 
@@ -3890,34 +3722,31 @@ function ConferenceApplyInner() {
           step={step}
           total={totalSteps}
           labels={stepLabels}
-          minBodyHeight={STEP_MIN_BODY}
-          extraChrome={wizardExtraChrome}
           onBack={step > 1 ? () => setStep(s => s - 1) : undefined}
-          title={withDelegation ? 'Your Delegation' : 'How You Are Applying'}
+          title={withDelegation ? 'Your delegation' : 'How you are applying'}
           sub="This is saved with your application."
         >
           {/* Read only, so not a button and no hover state: the lock and the
               line beneath say why, rather than a disabled-looking field. */}
-          <NeuInset className="p-4" small>
+          <ApplyCard className="p-5">
             <p
               className="flex items-center gap-1.5"
               style={{
-                fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.15em',
-                textTransform: 'uppercase', color: NEU.muted, marginBottom: 3,
+                fontFamily: OUTFIT, fontWeight: 600, fontSize: 15, color: '#65563F', marginBottom: 3,
               }}
             >
               <Lock size={11} strokeWidth={2.6} style={{ color: NEU.muted, flexShrink: 0 }} aria-hidden />
               {withDelegation ? 'Delegation' : 'Applying as'}
             </p>
-            <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 13.5, color: NEU.ink, overflowWrap: 'anywhere' }}>
-              {withDelegation ? (lockedSocietyName ?? 'Your saved delegation') : 'Independent'}
+            <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 18, color: NEU.ink, overflowWrap: 'anywhere' }}>
+              {withDelegation ? (lockedSocietyName ?? 'Your saved delegation') : 'Individual delegate'}
             </p>
-          </NeuInset>
+          </ApplyCard>
           <p className="mt-2" style={{ fontFamily: OUTFIT, fontSize: 12.5, lineHeight: 1.45, color: NEU.inkSoft }}>
             To change this, withdraw this application and apply again.
           </p>
 
-          <WizardFooter onNext={handleContinue} nextLabel="Continue" primary />
+          <WizardFooter onNext={handleContinue} nextLabel={returnStepAfterJump !== null ? 'Back to overview' : 'Continue'} primary />
         </WizardShell>
       );
     }
@@ -3967,16 +3796,14 @@ function ConferenceApplyInner() {
         step={step}
         total={totalSteps}
         labels={stepLabels}
-        minBodyHeight={STEP_MIN_BODY}
-        extraChrome={wizardExtraChrome}
         onBack={step > 1 ? () => setStep(s => s - 1) : undefined}
-        title={!showSociety ? 'A Little Background' : isInvoicingRole ? 'Your Delegation' : 'How Are You Applying?'}
+        title={!showSociety ? 'A little background' : isInvoicingRole ? 'Your delegation' : 'How are you applying?'}
         sub={
           !showSociety
             ? 'As an observer, no delegation information is required. Just continue.'
             : isInvoicingRole
             ? 'Which society or school are you representing?'
-            : 'Are you applying independently or as part of a school or society?'
+            : undefined
         }
       >
         {showSociety && (
@@ -4017,28 +3844,26 @@ function ConferenceApplyInner() {
                 options={[
                   {
                     key: 'independent',
-                    label: 'Independent',
-                    image: '/onboarding/podium-01.webp',
-                    sub: 'Applying on your own',
+                    label: 'Individual delegate',
+                    image: PICK_PHOTOS.alone,
+                    imagePosition: '100% 50%',
+                    hint: 'Applying without a delegation',
                   },
                   {
                     key: 'society',
                     label: 'With a delegation',
-                    image: '/onboarding/handshake-01.webp',
-                    sub: 'Part of a society or school',
+                    image: PICK_PHOTOS.team,
+                    hint: 'Part of a society or school',
                   },
                 ]}
               />
             )}
-            {!isInvoicingRole && role === 'delegate' && (
-              <p className="text-sm mt-3" style={{ color: NEU.inkSoft, fontFamily: OUTFIT, lineHeight: 1.5 }}>
-                If your delegation has not been created yet by your head delegate or faculty advisor, apply as an independent delegate and they can invite you to the delegation later.
-              </p>
-            )}
             {!isInvoicingRole && <div className="mb-6" />}
 
             {/* Invite banner — the applicant arrived via a delegation invite. */}
-            {!isIndependent && invitedSocietyId && (
+            {/* Opens with a slide when "With a delegation" is picked, closes the same way (Peter, 29 Dec 2026). */}
+            <DropDown open={!isIndependent}>
+            {invitedSocietyId && (
               <div
                 className="flex items-center gap-3 rounded-2xl p-4 mb-5"
                 style={{ background: 'linear-gradient(135deg, color-mix(in srgb, var(--gv-accent) 28%, transparent), color-mix(in srgb, var(--gv-main) 5%, transparent))', border: '1.5px solid color-mix(in srgb, var(--gv-accent) 55%, transparent)' }}
@@ -4057,14 +3882,23 @@ function ConferenceApplyInner() {
             )}
 
             {/* Society input */}
-            {!isIndependent && (
               <>
                 <div className="relative">
-                  <label className="block font-semibold text-sm mb-1.5" style={{ color: 'var(--gv-on-surface)', fontFamily: "var(--font-brand), sans-serif" }}>
-                    Society / School Name
-                  </label>
+                  <span className="mb-2 flex items-center gap-1">
+                    <label htmlFor="gv-apply-society" className="text-[17px] font-bold" style={{ color: 'var(--gv-on-surface)', fontFamily: OUTFIT }}>
+                      School or society
+                    </label>
+                    {role === 'delegate' && !invitedSocietyId && (
+                      <InfoHint
+                        label="My delegation is not here yet"
+                        text="Not made yet by your head delegate or faculty advisor? Apply as an individual delegate, and they can invite you to the delegation later."
+                      />
+                    )}
+                  </span>
                   <input
+                    id="gv-apply-society"
                     ref={societyFieldRef}
+                    autoComplete="off"
                     type="text"
                     value={societyInput}
                     maxLength={MAX_SOCIETY_NAME_CHARS}
@@ -4082,7 +3916,7 @@ function ConferenceApplyInner() {
                       setTimeout(() => setSocietyDropdownOpen(false), 150);
                     }}
                     placeholder="e.g. HultMUN, LSE MUN Society..."
-                    className="w-full rounded-xl px-4 py-3 text-base sm:text-sm focus:outline-none"
+                    className="h-[58px] w-full rounded-[16px] px-4 text-[18px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gv-accent)] sm:px-5"
                     style={{
                       border: societyError ? '1.5px solid #8B2020' : '1.5px solid var(--gv-border)',
                       backgroundColor: invitedSocietyId ? 'color-mix(in srgb, var(--gv-main) 5%, transparent)' : 'var(--gv-surface)',
@@ -4095,8 +3929,8 @@ function ConferenceApplyInner() {
                   {!invitedSocietyId && societyDropdownOpen && societyInput.trim() && (isInvoicingRole || societySuggestions.length > 0) && (
                     <div
                       ref={societyListRef}
-                      className="absolute left-0 right-0 rounded-xl shadow-lg overflow-y-auto"
-                      style={{ top: 'calc(100% + 4px)', maxHeight: '200px', backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)', zIndex: 20 }}
+                      className="absolute left-0 right-0 overflow-y-auto rounded-[16px] p-1.5"
+                      style={{ top: 'calc(100% + 6px)', maxHeight: 316, backgroundColor: 'var(--gv-surface)', boxShadow: '0 0 0 1px rgba(28,20,16,0.10), 0 24px 44px -16px rgba(60,44,20,0.45)', zIndex: 20 }}
                       onBlur={(e) => {
                         const next = e.relatedTarget as Node | null;
                         if (next && (e.currentTarget.contains(next) || next === societyFieldRef.current)) return;
@@ -4110,7 +3944,7 @@ function ConferenceApplyInner() {
                           <button
                             key={s.id}
                             type="button"
-                            className="w-full flex items-center justify-between gap-2 text-left px-4 py-2.5 text-sm focus:outline-none focus-visible:bg-[color-mix(in_srgb,var(--gv-main)_8%,transparent)]"
+                            className="flex min-h-[50px] w-full items-center rounded-[11px] px-3.5 py-2 text-left text-[17px] font-semibold leading-[1.3] focus:outline-none focus-visible:bg-[color-mix(in_srgb,var(--gv-main)_8%,transparent)]"
                             style={{
                               color: 'var(--gv-on-surface)',
                               fontFamily: "var(--font-brand), sans-serif",
@@ -4134,8 +3968,8 @@ function ConferenceApplyInner() {
                       {isInvoicingRole ? (
                         !societySuggestions.some(s => isSameSocietyName(s.name, societyInput)) && (
                           <button
-                            className="w-full text-left px-4 py-2.5 text-sm focus:outline-none"
-                            style={{ color: 'var(--gv-main)', fontFamily: "var(--font-brand), sans-serif", borderTop: '1px solid #F0EDE6' }}
+                            className="min-h-[50px] w-full rounded-[11px] px-3.5 py-2 text-left text-[17px] font-bold focus:outline-none"
+                            style={{ color: 'var(--gv-main)', fontFamily: OUTFIT }}
                             onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'color-mix(in srgb, var(--gv-main) 5%, transparent)'; }}
                             onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
                             onMouseDown={() => {
@@ -4156,7 +3990,7 @@ function ConferenceApplyInner() {
                   )}
                 </div>
                 {societyError && (
-                  <p className="mt-1.5 text-xs" style={{ color: '#8B2020', fontFamily: "var(--font-brand), sans-serif" }}>
+                  <p className="mt-2 text-[15px] font-semibold" style={{ color: '#8B2020', fontFamily: OUTFIT }}>
                     {societyError}
                   </p>
                 )}
@@ -4165,7 +3999,7 @@ function ConferenceApplyInner() {
                     role="status"
                     className="mt-2 flex items-start gap-2 rounded-xl"
                     style={{
-                      padding: '10px 12px', fontFamily: OUTFIT, fontWeight: 500, fontSize: 12.5, lineHeight: 1.5, color: NEU.ink,
+                      padding: '12px 14px', fontFamily: OUTFIT, fontWeight: 500, fontSize: 15, lineHeight: 1.5, color: NEU.ink,
                       background: 'color-mix(in srgb, var(--gv-accent, var(--gv-accent-light)) 26%, transparent)',
                       boxShadow: 'inset 0 0 0 1px color-mix(in srgb, var(--gv-accent) 32%, transparent)',
                     }}
@@ -4189,7 +4023,7 @@ function ConferenceApplyInner() {
                             style={{ fontWeight: 700, textDecoration: 'underline', color: NEU.forest, background: 'none', border: 'none', padding: 0, cursor: 'pointer', font: 'inherit' }}
                             onClick={() => { setIsIndependent(true); setSocietyError(''); setSocietyDropdownOpen(false); }}
                           >
-                            Choose Independent above
+                            Choose Individual delegate above
                           </button>
                         </>
                       )}
@@ -4201,7 +4035,7 @@ function ConferenceApplyInner() {
                     role="status"
                     className="mt-2 flex items-start gap-2"
                     // Clears the fixed nav pill when scrolled into view (prompt 85), like the role pages' 96.
-                    style={{ fontFamily: OUTFIT, fontWeight: 500, fontSize: 12.5, lineHeight: 1.45, color: NEU.inkSoft, scrollMarginTop: 96 }}
+                    style={{ fontFamily: OUTFIT, fontWeight: 500, fontSize: 15.5, lineHeight: 1.45, color: '#55483C', scrollMarginTop: 96 }}
                   >
                     <Check size={14} strokeWidth={2.8} style={{ color: NEU.green, flexShrink: 0, marginTop: 2 }} />
                     <span className="min-w-0" style={{ overflowWrap: 'anywhere' }}>
@@ -4215,7 +4049,7 @@ function ConferenceApplyInner() {
                     role="status"
                     className="mt-2 flex items-start gap-2"
                     // Clears the fixed nav pill when scrolled into view (prompt 85), like the role pages' 96.
-                    style={{ fontFamily: OUTFIT, fontWeight: 500, fontSize: 12.5, lineHeight: 1.45, color: NEU.inkSoft, scrollMarginTop: 96 }}
+                    style={{ fontFamily: OUTFIT, fontWeight: 500, fontSize: 15.5, lineHeight: 1.45, color: '#55483C', scrollMarginTop: 96 }}
                   >
                     <Users size={14} strokeWidth={2.6} style={{ color: NEU.green, flexShrink: 0, marginTop: 2 }} />
                     <span className="min-w-0" style={{ overflowWrap: 'anywhere' }}>
@@ -4262,7 +4096,7 @@ function ConferenceApplyInner() {
                           options={[{
                             key: 'society',
                             label: 'With a delegation',
-                            image: '/onboarding/handshake-01.webp',
+                            image: PICK_PHOTOS.team,
                             sub: role === 'faculty-advisor' ? 'The society or school you advise' : 'The society or school you lead',
                           }]}
                         />
@@ -4271,7 +4105,7 @@ function ConferenceApplyInner() {
                   );
                 })()}
               </>
-            )}
+            </DropDown>
           </>
         )}
 
@@ -4284,7 +4118,7 @@ function ConferenceApplyInner() {
             userId={user.id}
             accessToken={session.access_token}
             previewing={previewing}
-            themeStyle={themeCssVars(activeTheme)}
+            themeStyle={applySurface(activeTheme)}
             reducedMotion={reducedMotion}
             onClose={() => setCreateDelegationOpen(false)}
             onSwitch={switchToDelegationRole}
@@ -4297,7 +4131,7 @@ function ConferenceApplyInner() {
           />
         )}
 
-        <WizardFooter onNext={handleContinue} nextLabel="Continue" primary />
+        <WizardFooter onNext={handleContinue} nextLabel={returnStepAfterJump !== null ? 'Back to overview' : 'Continue'} primary />
       </WizardShell>
     );
   }
@@ -4401,14 +4235,11 @@ function ConferenceApplyInner() {
         step={step}
         total={totalSteps}
         labels={stepLabels}
-        minBodyHeight={STEP_MIN_BODY}
-        extraChrome={wizardExtraChrome}
         onBack={() => setStep(s => s - 1)}
-        title="Paying for Your Delegation?"
+        title="Paying for your delegation?"
         sub="You can pay your delegates' fees for them"
       >
         <TwoTabPick
-          compact
           value={coverMode}
           onChange={(key) => {
             const m = key as CoverMode;
@@ -4564,7 +4395,7 @@ function ConferenceApplyInner() {
 
         <WizardFooter
           onNext={handleContinue}
-          nextLabel="Continue"
+          nextLabel={returnStepAfterJump !== null ? 'Back to overview' : 'Continue'}
           primary
           disabled={submitting}
         />
@@ -4636,13 +4467,13 @@ function ConferenceApplyInner() {
     };
 
     const rankedPanel = preferences.length > 0 && (
-      <NeuInset className="mb-5" style={{ padding: 12 }}>
-        <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.2em', color: NEU.muted, marginBottom: 10, marginLeft: 2 }}>
-          YOUR RANKING · {preferences.length}
+      <ApplyCard className="mb-5 p-4 sm:p-5">
+        <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 20, letterSpacing: '-0.02em', color: NEU.ink, marginBottom: 2, marginLeft: 2 }}>
+          Your ranking
         </p>
         {/* Was "Drag to reorder your preferences." — which told a phone user to
             do the one thing their device cannot do. Describe the buttons. */}
-        <p style={{ fontFamily: OUTFIT, fontSize: 11, color: NEU.inkSoft, marginBottom: 8, marginLeft: 2 }}>
+        <p style={{ fontFamily: OUTFIT, fontSize: 15, color: '#65563F', marginBottom: 12, marginLeft: 2 }}>
           Use the arrows to reorder. Rank 1 is your first choice.
         </p>
         <div className="flex flex-col gap-2">
@@ -4657,6 +4488,7 @@ function ConferenceApplyInner() {
                 committee={committees.find(c => c.id === p.committeeId)}
                 countryCode={p.countryCode}
                 countryName={p.countryName}
+                observer={isObserverSlot(p.committeeId, p.countryCode)}
                 onMove={(dir) => move(i, dir)}
                 onRemove={() => removeAt(i)}
                 reducedMotion={reducedMotion}
@@ -4669,7 +4501,7 @@ function ConferenceApplyInner() {
             </div>
           ))}
         </div>
-      </NeuInset>
+      </ApplyCard>
     );
 
     // ── Loading skeleton while slots + availability load.
@@ -4679,10 +4511,8 @@ function ConferenceApplyInner() {
           step={step}
           total={totalSteps}
           labels={stepLabels}
-          minBodyHeight={STEP_MIN_BODY}
-          extraChrome={wizardExtraChrome}
           onBack={step > 1 ? () => setStep(s => s - 1) : undefined}
-          title="Your Preferences"
+          title="Your preferences"
           sub={subtitle}
         >
           <div className="flex items-center justify-center py-16">
@@ -4697,14 +4527,12 @@ function ConferenceApplyInner() {
         step={step}
         total={totalSteps}
         labels={stepLabels}
-        minBodyHeight={STEP_MIN_BODY}
-        extraChrome={wizardExtraChrome}
         onBack={step > 1 ? () => setStep(s => s - 1) : undefined}
-        title="Your Preferences"
-        sub={subtitle}
+        title="Your preferences"
+        sub={minPrefs > 0 ? undefined : subtitle}
       >
         {minPrefs > 0 && (
-          <p className="mb-4" style={{ fontFamily: OUTFIT, fontSize: 12.5, color: NEU.muted }}>
+          <p className="mb-4 text-center" style={{ fontFamily: OUTFIT, fontSize: 16, color: '#55483C' }}>
             Pick and order at least <span style={{ fontWeight: 800, color: NEU.ink, fontVariantNumeric: 'tabular-nums' }}>{minPrefs}</span>
             {atMax ? ' · maximum of 8 reached' : ' · rank up to 8'}.{hideTaken ? ' Taken allocations are not shown.' : ''}
           </p>
@@ -4729,18 +4557,14 @@ function ConferenceApplyInner() {
             there. Below 640px the list simply grows and the page scrolls. */}
         <style>{PREF_PICKER_CSS}</style>
         <div
-          className="pref-picker-scroll"
-          style={{
-            paddingRight: 4,
-            marginRight: -4,
-          }}
+          className="pref-picker-scroll sm:-mx-6 sm:pb-6 sm:pl-6 sm:pr-[18px]"
         >
         {committees.length === 0 ? (
-          <NeuInset style={{ padding: 20 }}>
-            <p style={{ fontFamily: OUTFIT, fontSize: 13, color: NEU.muted, textAlign: 'center' }}>
+          <ApplyCard style={{ padding: 20 }}>
+            <p style={{ fontFamily: OUTFIT, fontSize: 16, color: '#55483C', textAlign: 'center' }}>
               This conference hasn&apos;t published its committees yet. You can still submit. The organisers will assign you.
             </p>
-          </NeuInset>
+          </ApplyCard>
         ) : committeesOnly ? (
           <div className="flex flex-col gap-3">
             {committees.map(c => {
@@ -4773,21 +4597,22 @@ function ConferenceApplyInner() {
                   <div className="flex flex-wrap items-center gap-2.5 mb-2.5">
                     <LogoDisc src={c.logo_url} alt={c.name} size={30} fallbackText={monogram} />
                     <span className="min-w-0">
-                      <span className="block" style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 13, lineHeight: 1.2, color: NEU.ink, overflowWrap: 'anywhere' }}>
+                      <span className="block" style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 17, lineHeight: 1.2, color: NEU.ink, overflowWrap: 'anywhere' }}>
                         {c.abbreviation || c.name}
                       </span>
                       {c.abbreviation && c.abbreviation !== c.name && (
-                        <span className="block" style={{ fontFamily: OUTFIT, fontWeight: 600, fontSize: 10.5, lineHeight: 1.25, color: NEU.inkSoft, overflowWrap: 'anywhere' }}>
+                        <span className="block" style={{ fontFamily: OUTFIT, fontWeight: 600, fontSize: 14, lineHeight: 1.3, color: NEU.inkSoft, overflowWrap: 'anywhere' }}>
                           {c.name}
                         </span>
                       )}
                     </span>
                     <DifficultyBadge difficulty={c.difficulty} />
                     {info.full && (
-                      <span style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, color: '#8B2020' }}>Full</span>
+                      <span style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 13, color: '#8B2020' }}>Full</span>
                     )}
+                    <div className="w-full"><TopicLines topics={c.topics} /></div>
                   </div>
-                  <div className="flex flex-wrap gap-2">
+                  <div className={COUNTRY_GRID}>
                     {info.slots.map(slot => {
                       const isTaken = info.taken.has(slot.country_code);
                       if (isTaken && hideTaken) return null;
@@ -4796,6 +4621,7 @@ function ConferenceApplyInner() {
                           key={slot.id}
                           code={slot.country_code}
                           name={slot.country_name}
+                          observer={!!slot.is_observer}
                           disabled={atMax && !isCountrySelected(c.id, slot.country_code)}
                           selected={isCountrySelected(c.id, slot.country_code)}
                           onClick={() => toggleCountry(c, slot)}
@@ -4830,7 +4656,7 @@ function ConferenceApplyInner() {
                     reducedMotion={reducedMotion}
                   />
                   {expanded && (
-                    <NeuInset className="mt-2" style={{ padding: 12 }}>
+                    <ApplyCard className="mt-2" style={{ padding: 12 }}>
                       {info.total === 0 ? (
                         <p style={{ fontFamily: OUTFIT, fontSize: 12, color: NEU.muted, textAlign: 'center', padding: '6px 0' }}>
                           No countries listed for this committee yet.
@@ -4840,17 +4666,17 @@ function ConferenceApplyInner() {
                         {/* Free-vs-taken summary — mirrors the conference-portal
                             roster: how many allocations are still open to pick. */}
                         <div className="flex items-center justify-between mb-2.5" style={{ paddingLeft: 2 }}>
-                          <span style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.14em', color: NEU.muted }}>
-                            PICK AN ALLOCATION
+                          <span style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 16, color: NEU.ink }}>
+                            Pick an allocation
                           </span>
                           <span
                             className="inline-flex items-center gap-1"
-                            style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10.5, letterSpacing: '0.02em', color: info.openCount <= 0 ? '#8B2020' : NEU.green, fontVariantNumeric: 'tabular-nums' }}
+                            style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 14.5, color: info.openCount <= 0 ? '#8B2020' : NEU.green, fontVariantNumeric: 'tabular-nums' }}
                           >
                             {info.openCount <= 0 ? 'All taken' : `${info.openCount} of ${info.total} free`}
                           </span>
                         </div>
-                        <div className="flex flex-wrap gap-2">
+                        <div className={COUNTRY_GRID}>
                           {info.slots.map(slot => {
                             if (hideTaken && info.taken.has(slot.country_code)) return null;
                             const selected = isCountrySelected(c.id, slot.country_code);
@@ -4859,6 +4685,7 @@ function ConferenceApplyInner() {
                                 key={slot.id}
                                 code={slot.country_code}
                                 name={slot.country_name}
+                                observer={!!slot.is_observer}
                                 disabled={atMax && !selected}
                                 selected={selected}
                                 onClick={() => toggleCountry(c, slot)}
@@ -4869,7 +4696,7 @@ function ConferenceApplyInner() {
                         </div>
                         </>
                       )}
-                    </NeuInset>
+                    </ApplyCard>
                   )}
                 </div>
               );
@@ -4879,7 +4706,7 @@ function ConferenceApplyInner() {
         </div>
 
         {prefError && (
-          <p className="mt-4 text-xs text-center" style={{ color: '#8B2020', fontFamily: OUTFIT }}>
+          <p className="mt-4 text-center text-[16px] font-semibold" style={{ color: '#8B2020', fontFamily: OUTFIT }}>
             {prefError}
           </p>
         )}
@@ -4890,8 +4717,8 @@ function ConferenceApplyInner() {
             required "Continue" (handleContinue blocks below the minimum). */}
         <WizardFooter
           onNext={handleContinue}
-          nextLabel={minPrefs === 0 && preferences.length === 0 ? 'Skip this question' : 'Continue'}
-          primary={!(minPrefs === 0 && preferences.length === 0)}
+          nextLabel={returnStepAfterJump !== null ? 'Back to overview' : minPrefs === 0 && preferences.length === 0 ? 'Skip this question' : 'Continue'}
+          primary={returnStepAfterJump !== null || !(minPrefs === 0 && preferences.length === 0)}
         />
       </WizardShell>
     );
@@ -4905,10 +4732,8 @@ function ConferenceApplyInner() {
         step={step}
         total={totalSteps}
         labels={stepLabels}
-        minBodyHeight={STEP_MIN_BODY}
-        extraChrome={wizardExtraChrome}
         onBack={step > 1 ? () => setStep(s => s - 1) : undefined}
-        title="About You"
+        title="About you"
         sub="Set your MUN level, or import it from your MUN CV."
       >
         {(() => {
@@ -4958,56 +4783,20 @@ function ConferenceApplyInner() {
           };
           const matchesCv = chosenLevel === cvDerived.level;
           return (
-            <div className="mb-2">
-              {/* ── Step imagery — the same onboarding photography used across
-                  the apply flow, so "About you" no longer reads as a bare form. ── */}
-              <div
-                aria-hidden
-                className="relative w-full overflow-hidden mb-5"
-                style={{
-                  height: 132,
-                  borderRadius: 20,
-                  backgroundImage: 'url(/onboarding/graduation-01.webp)',
-                  backgroundSize: 'cover',
-                  backgroundPosition: 'center 38%',
-                  boxShadow: NEU.out,
-                }}
-              >
-                <div
-                  className="absolute inset-0"
-                  style={{ background: 'linear-gradient(180deg, rgba(22,48,31,0.10) 0%, rgba(22,48,31,0.42) 100%)' }}
-                />
-              </div>
+            <ApplyCard className="overflow-hidden">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/onboarding/graduation-01.webp" alt="" className="block h-[132px] w-full object-cover sm:h-[220px]" style={{ objectPosition: 'center 68%' }} />
+              <div className="px-5 pb-6 pt-5 sm:px-9 sm:pb-8 sm:pt-6">
 
-              {/* ── Level hero — the delegate-rank insignia, sized up so the
-                  applicant's tier is the visual anchor of the step. ── */}
-              {(() => {
-                const heroAccent = LEVEL_ACCENT[chosenLevel] ?? NEU.deepGold;
-                const heroLabel = chosenLevel ? chosenLevel.charAt(0).toUpperCase() + chosenLevel.slice(1) : 'Unranked';
-                return (
-                  <div className="flex items-center gap-3.5 mb-4">
-                    <span
-                      className="inline-flex items-center justify-center flex-shrink-0"
-                      style={{
-                        width: 54, height: 54, borderRadius: 9999,
-                        background: `linear-gradient(150deg, ${heroAccent}26, ${heroAccent}12)`,
-                        border: `1.5px solid ${heroAccent}55`,
-                        boxShadow: NEU.outSm,
-                      }}
-                    >
-                      <LevelInsignia level={chosenLevel} size={40} />
-                    </span>
-                    <div className="min-w-0">
-                      <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.16em', color: NEU.muted, marginBottom: 2 }}>
-                        YOUR MUN LEVEL
-                      </p>
-                      <p style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 20, color: NEU.ink, lineHeight: 1.1 }}>
-                        {heroLabel}
-                      </p>
-                    </div>
-                  </div>
-                );
-              })()}
+              <div className="mb-4 flex items-center gap-3">
+                <LevelInsignia level={chosenLevel} size={46} />
+                <div className="min-w-0">
+                  <p className="text-[15px] leading-[1.3]" style={{ color: '#65563F' }}>Your MUN level</p>
+                  <p className="text-[26px] font-extrabold leading-[1.1] tracking-[-0.03em]" style={{ color: NEU.ink }}>
+                    {chosenLevel ? chosenLevel.charAt(0).toUpperCase() + chosenLevel.slice(1) : 'Unranked'}
+                  </p>
+                </div>
+              </div>
 
               {/* Choosable level slider — drag the thumb, click a stop/label, or
                   use the arrow keys; snaps to one of the four bands. */}
@@ -5025,16 +4814,8 @@ function ConferenceApplyInner() {
                 className="relative select-none focus:outline-none"
                 style={{ height: 34, cursor: 'pointer', touchAction: 'none' }}
               >
-                {/* Inset neu track */}
-                <div
-                  className="absolute left-0 right-0"
-                  style={{ top: '50%', transform: 'translateY(-50%)', height: 8, borderRadius: 9999, backgroundColor: NEU.base, boxShadow: NEU.inSm }}
-                />
-                {/* Filled portion */}
-                <div
-                  className="absolute"
-                  style={{ top: '50%', transform: 'translateY(-50%)', left: 0, width: `${pct}%`, height: 8, borderRadius: 9999, background: `linear-gradient(90deg, ${accent}CC, ${accent})`, transition: 'width 320ms cubic-bezier(0.22,1,0.36,1)' }}
-                />
+                <div className="absolute inset-x-0 top-1/2 h-2 -translate-y-1/2 rounded-full" style={{ background: '#E6DCC7' }} />
+                <div className="absolute left-0 top-1/2 h-2 -translate-y-1/2 rounded-full" style={{ width: `${pct}%`, background: accent, transition: 'width 320ms cubic-bezier(0.22,1,0.36,1)' }} />
                 {/* Band stops — each clickable to jump to that level */}
                 {bands.map((b, i) => {
                   const on = i <= chosenIdx;
@@ -5061,7 +4842,6 @@ function ConferenceApplyInner() {
                           width: 13, height: 13, borderRadius: 9999, margin: '0 auto',
                           background: on ? accent : NEU.surface,
                           border: `2px solid ${on ? 'var(--gv-surface)' : 'var(--gv-border)'}`,
-                          boxShadow: NEU.outSm,
                         }}
                       />
                     </button>
@@ -5073,31 +4853,26 @@ function ConferenceApplyInner() {
                   className="absolute flex items-center justify-center"
                   style={{
                     left: `${pct}%`, top: '50%', transform: 'translate(-50%, -50%)',
-                    width: 30, height: 30, borderRadius: 9999,
-                    background: `radial-gradient(120% 120% at 30% 25%, ${accent} 0%, ${accent}CC 70%)`,
-                    border: '3px solid var(--gv-surface)', boxShadow: `0 3px 9px ${accent}66, ${NEU.outSm}`,
+                    width: 34, height: 34, borderRadius: 9999,
+                    background: accent, border: '3px solid var(--gv-surface)', boxShadow: '0 1px 2px rgba(60,44,20,0.3), 0 4px 10px rgba(60,44,20,0.28)',
                     transition: 'left 320ms cubic-bezier(0.22,1,0.36,1)',
                     pointerEvents: 'none',
                   }}
                 >
-                  <RankIcon size={14} strokeWidth={2.4} style={{ color: '#FAF8F3' }} />
+                  <RankIcon size={16} strokeWidth={2.4} style={{ color: '#FAF8F3' }} />
                 </span>
               </div>
-              {/* Stop labels — also clickable */}
-              <div className="flex justify-between mt-2">
+              {/* Each label sits under its own stop. */}
+              <div className="relative mt-1.5 h-9">
                 {bands.map((b, i) => (
                   <button
                     key={b.level}
                     type="button"
                     onClick={() => setLevelByIdx(i)}
-                    className="focus:outline-none"
+                    className="absolute top-0 h-9 rounded-[8px] border-0 bg-transparent p-0 text-[13px] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gv-main)] sm:text-[16px]"
                     style={{
-                      fontFamily: OUTFIT, fontSize: 10.5,
-                      fontWeight: i === chosenIdx ? 800 : 600,
-                      color: i === chosenIdx ? accent : 'var(--gv-muted)',
-                      flex: '1 1 0',
-                      textAlign: i === 0 ? 'left' : i === n - 1 ? 'right' : 'center',
-                      background: 'transparent', border: 'none', padding: 0, cursor: 'pointer',
+                      fontFamily: OUTFIT, fontWeight: i === chosenIdx ? 800 : 500, color: i === chosenIdx ? NEU.ink : '#65563F', cursor: 'pointer',
+                      ...(i === 0 ? { left: 0 } : i === n - 1 ? { right: 0 } : { left: `${(i / (n - 1)) * 100}%`, transform: 'translateX(-50%)' }),
                     }}
                   >
                     {b.label}
@@ -5105,10 +4880,10 @@ function ConferenceApplyInner() {
                 ))}
               </div>
 
-              <p className="text-xs mt-3" style={{ color: '#6E5F4E', fontFamily: OUTFIT, lineHeight: 1.5 }}>
+              <p className="mt-3 text-[16px]" style={{ color: '#55483C', lineHeight: 1.45 }}>
                 {matchesCv
                   ? (cvDerived.nextLabel
-                      ? `This matches your MUN CV (${cvEntryCount} conference${cvEntryCount === 1 ? '' : 's'} → ${cvDerived.label}). Add ${cvDerived.remaining} more to reach ${cvDerived.nextLabel}.`
+                      ? `This matches your MUN CV (${cvEntryCount} conference${cvEntryCount === 1 ? '' : 's'}, ${cvDerived.label}). Add ${cvDerived.remaining} more to reach ${cvDerived.nextLabel}.`
                       : `This matches your MUN CV, ${cvDerived.label}, the top rank. Nicely done.`)
                   : `Your MUN CV suggests ${cvDerived.label} (${cvEntryCount} conference${cvEntryCount === 1 ? '' : 's'}). Import to match, or keep your choice.`}
               </p>
@@ -5117,36 +4892,20 @@ function ConferenceApplyInner() {
                   separate "Add a conference" button was removed — importing from
                   the MUN CV is the single, clear affordance now. ── */}
               <div className="mt-5">
-                <button
-                  type="button"
-                  onClick={refreshCvCount}
-                  disabled={cvRefreshing}
-                  className="w-full flex items-center justify-center gap-2.5 rounded-2xl px-5 py-3.5 focus:outline-none"
-                  style={{
-                    backgroundColor: NEU.surface,
-                    boxShadow: cvRefreshing ? NEU.inSm : NEU.out,
-                    border: '1.5px solid color-mix(in srgb, var(--gv-accent) 40%, transparent)',
-                    cursor: cvRefreshing ? 'default' : 'pointer',
-                    transition: `box-shadow 220ms ${EASE}, transform 220ms ${EASE}`,
-                  }}
-                  onMouseEnter={(e) => { if (!cvRefreshing) { (e.currentTarget as HTMLElement).style.boxShadow = NEU.outHover; (e.currentTarget as HTMLElement).style.transform = 'translateY(-2px)'; } }}
-                  onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.boxShadow = cvRefreshing ? NEU.inSm : NEU.out; (e.currentTarget as HTMLElement).style.transform = 'translateY(0)'; }}
-                >
-                  <Emoji3D name="Counterclockwise arrows button" size={26} fallback={Sparkles} fallbackColor={NEU.deepGold} />
-                  <span style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 13.5, color: NEU.ink }}>
-                    {cvRefreshing ? 'Importing…' : 'Import from my MUN CV'}
-                  </span>
-                </button>
+                <CrispButton tone="line" size={52} onClick={refreshCvCount} disabled={cvRefreshing} className="w-full">
+                  {cvRefreshing ? 'Importing…' : 'Import from my MUN CV'}
+                </CrispButton>
                 {/* How many conferences the delegate already has on their CV. */}
-                <p className="text-center text-xs font-semibold mt-2.5" style={{ color: 'var(--gv-muted)', fontFamily: OUTFIT }}>
+                <p className="mt-3 text-center text-[15px]" style={{ color: '#65563F' }}>
                   You have <span style={{ fontWeight: 800, color: NEU.ink, fontVariantNumeric: 'tabular-nums' }}>{cvEntryCount}</span> conference{cvEntryCount === 1 ? '' : 's'} on your MUN CV
                 </p>
               </div>
-            </div>
+              </div>
+            </ApplyCard>
           );
         })()}
 
-        <WizardFooter onNext={handleContinue} nextLabel="Continue" primary />
+        <WizardFooter onNext={handleContinue} nextLabel={returnStepAfterJump !== null ? 'Back to overview' : 'Continue'} primary />
       </WizardShell>
     );
   }
@@ -5278,10 +5037,8 @@ function ConferenceApplyInner() {
         step={step}
         total={totalSteps}
         labels={stepLabels}
-        minBodyHeight={STEP_MIN_BODY}
-        extraChrome={wizardExtraChrome}
         onBack={step > 1 ? () => setStep(s => s - 1) : undefined}
-        title="MUN Experience"
+        title="MUN experience"
         sub="The conferences you have chaired or staffed. A conference you add here is saved to your MUN CV too."
       >
         {/* Owner, 31 Oct 2026: Add a conference sits at the very top of the step. */}
@@ -5345,25 +5102,7 @@ function ConferenceApplyInner() {
         {/* Owner, 31 Oct 2026: shown only when the CV has entries this application does not. */}
         {munCvRows !== null && importableRows.length > 0 && (
         <div className="mt-4">
-          <button
-            type="button"
-            onClick={handleImportFromCv}
-            disabled={importDisabled}
-            className="w-full flex items-center justify-center gap-2.5 rounded-2xl px-5 py-3 focus:outline-none"
-            style={{
-              backgroundColor: NEU.surface,
-              boxShadow: importDisabled ? NEU.inSm : NEU.outSm,
-              border: '1.5px solid color-mix(in srgb, var(--gv-accent) 40%, transparent)',
-              cursor: importDisabled ? 'default' : 'pointer',
-              opacity: munCvRows === null ? 0.7 : 1,
-              transition: `box-shadow 220ms ${EASE}`,
-            }}
-            onMouseEnter={(e) => { if (!importDisabled) (e.currentTarget as HTMLElement).style.boxShadow = NEU.outSmHover; }}
-            onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.boxShadow = importDisabled ? NEU.inSm : NEU.outSm; }}
-          >
-            <Emoji3D name="Counterclockwise arrows button" size={22} fallback={Sparkles} fallbackColor={NEU.deepGold} />
-            <span style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 13, color: NEU.ink }}>{importLabel}</span>
-          </button>
+          <CrispButton tone="line" size={52} onClick={handleImportFromCv} disabled={importDisabled} className="w-full">{importLabel}</CrispButton>
           {munCvRows !== null && munCvRows.length === 0 && (
             <p className="text-center text-xs mt-2" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
               Nothing on your MUN CV yet.{' '}
@@ -5411,7 +5150,7 @@ function ConferenceApplyInner() {
         </div>
         )}
 
-        <WizardFooter onNext={handleContinue} nextLabel="Continue" primary />
+        <WizardFooter onNext={handleContinue} nextLabel={returnStepAfterJump !== null ? 'Back to overview' : 'Continue'} primary />
 
         {munExpModalOpen && user && (
           <CVEntryModal
@@ -5511,6 +5250,9 @@ function ConferenceApplyInner() {
     const isFirstPage = questionPage === 0;
     const isLastPage = questionPage === pages.length - 1;
     const pageQuestions = questionsOf(page.blocks);
+    // Numbered over the whole form, not per page; a single question needs no number.
+    const allQuestions = pages.flatMap(p => questionsOf(p.blocks));
+    const questionNumbers = allQuestions.length > 1 ? Object.fromEntries(allQuestions.map((q, i) => [q.id, i + 1])) : undefined;
 
     // The organiser's own Title block outranks our placeholder copy: promote
     // it to the H1/subtitle rather than rendering it as 14px body text under a
@@ -5569,35 +5311,11 @@ function ConferenceApplyInner() {
         step={step}
         total={totalSteps}
         labels={stepLabels}
-        minBodyHeight={STEP_MIN_BODY}
-        extraChrome={wizardExtraChrome}
         subStep={pages.length > 1 ? { index: questionPage, total: pages.length } : undefined}
         onBack={canGoBack ? handleBackQuestions : undefined}
         title={heading}
         sub={subheading}
       >
-        {isFirstPage && conference && (
-          <ConferencePlate
-            seed={conference.id}
-            bannerUrl={conference.banner_url}
-            logoUrl={conference.logo_url}
-            acronym={conference.acronym}
-            fullName={conference.full_name}
-            startDate={conference.start_date}
-            questionCount={countQuestions(allBlocks)}
-          />
-        )}
-        {!isFirstPage && conference && (
-          <SectionStrip
-            seed={conference.id}
-            index={questionPage}
-            total={pages.length}
-            acronym={conference.acronym}
-            startDate={conference.start_date}
-            bannerUrl={conference.banner_url}
-          />
-        )}
-
         <MissingSummary
           count={missingHere.length}
           onJump={() => { if (missingHere[0]) focusQuestion(missingHere[0]); }}
@@ -5607,6 +5325,7 @@ function ConferenceApplyInner() {
           <div className="mb-2">
             <ApplicationQuestionsStage
               blocks={page.blocks}
+              numbers={questionNumbers}
               hideBlockId={lead?.id ?? null}
               solo={solo}
               answers={customAnswers}
@@ -5654,8 +5373,8 @@ function ConferenceApplyInner() {
     const societyLabel = isObserver
       ? null
       : delegationLocked
-      ? (existingApp!.is_independent ? 'Independent' : (lockedSocietyName ?? 'Your saved delegation'))
-      : isIndependent ? 'Independent' : (societyInput.trim() || 'Not set');
+      ? (existingApp!.is_independent ? 'Individual delegate' : (lockedSocietyName ?? 'Your saved delegation'))
+      : isIndependent ? 'Individual delegate' : (societyInput.trim() || 'Not set');
     const isTrialPlan = financeProfile.subscription_plan === 'unlimited_trial';
     const tierLabel = isTrialPlan ? 'Free trial' : hasUnlimited ? 'Unlimited' : 'Free';
     const costLabel = isExemptRole
@@ -5690,95 +5409,125 @@ function ConferenceApplyInner() {
         step={step}
         total={totalSteps}
         labels={stepLabels}
-        minBodyHeight={STEP_MIN_BODY}
-        extraChrome={wizardExtraChrome}
         onBack={() => {
           // Landing back on Experience (skipped entirely for advisors) always
           // re-opens the Questions step's first section page.
           if (stepSequence[step - 2] === 'questions') setQuestionPage(0);
           setStep(s => s - 1);
         }}
-        title="Overview"
-        sub={payWithApplication ? 'Review your application before paying.' : 'Review your application before submitting.'}
+        title={payWithApplication ? 'Check it before you pay' : 'Check it before you send'}
       >
-        {/* ── Application recap, collapsed by default (click to toggle) ── */}
-        <button
-          type="button"
-          onClick={() => setRecapOpen(v => !v)}
-          className="w-full flex items-center justify-between rounded-xl px-4 py-3 mb-2 focus:outline-none"
-          style={{ backgroundColor: 'color-mix(in srgb, var(--gv-main) 5%, transparent)', border: '1.5px solid color-mix(in srgb, var(--gv-main) 14%, transparent)' }}
-        >
-          <span className="font-bold text-sm" style={{ color: 'var(--gv-on-surface)', fontFamily: OUTFIT }}>
-            Your application
-          </span>
-          {recapOpen
-            ? <ChevronUp size={18} strokeWidth={2.3} style={{ color: NEU.muted }} />
-            : <ChevronDown size={18} strokeWidth={2.3} style={{ color: NEU.muted }} />}
-        </button>
+        {/* The ticket (Peter, 29 Dec 2026): the conference, everything entered with an Edit each, then the cost. */}
+        <ApplyCard className="overflow-hidden">
+        {conference && (
+          <div>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={conference.banner_url || stagePhoto(conference.id)} alt="" className="block h-[104px] w-full object-cover sm:h-[168px]" style={{ background: 'var(--gv-main)' }} />
+            <div className="relative px-5 pb-4 pt-[42px] sm:px-8 sm:pb-5 sm:pt-[52px]">
+              <span className="absolute -top-[34px] left-5 rounded-full sm:-top-[42px] sm:left-8" style={{ background: '#FFFFFF', padding: 4, boxShadow: '0 6px 16px -6px rgba(60,44,20,0.5)' }}>
+                <LogoDisc src={conference.logo_url} alt="" size={68} fallbackText={conference.acronym.slice(0, 3)} />
+              </span>
+              <h2 className="text-[24px] font-extrabold leading-[1.1] tracking-[-0.03em] [overflow-wrap:anywhere] sm:text-[30px]" style={{ color: NEU.ink }}>
+                {conference.full_name || conferenceAcronymLabel(conference)}
+              </h2>
+            </div>
+          </div>
+        )}
+        <div className="px-5 pb-1 sm:px-8">
+          <RecapRow label="Applying as">
+            <span className="inline-block first-letter:uppercase">{role.replace(/-/g, ' ')}</span>
+          </RecapRow>
 
-        {recapOpen && (
-          <NeuInset className="p-4 mb-4" small>
-            <div className="flex flex-col gap-3">
-              <div>
-                <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.15em', color: NEU.muted, marginBottom: 3 }}>ROLE</p>
-                <p className="capitalize" style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 13.5, color: NEU.ink }}>{role.replace(/-/g, ' ')}</p>
-              </div>
-
-              {societyLabel && (
-                <div>
-                  <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.15em', color: NEU.muted, marginBottom: 3 }}>DELEGATION</p>
-                  <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 13.5, color: NEU.ink }}>{societyLabel}</p>
-                </div>
+          {societyLabel && (
+            <RecapRow label="Delegation" onEdit={showSocietyStep && !delegationLocked ? () => editStep('society') : undefined} missing={societyLabel === 'Not set'}>
+              {societyLabel}
+              {creatingDelegation && (newDelegation.city.trim() || newDelegation.countryName.trim()) && (
+                <span className="block text-[16px] font-medium">{[newDelegation.city.trim(), newDelegation.countryName.trim()].filter(Boolean).join(', ')}</span>
               )}
+            </RecapRow>
+          )}
 
-              {showPreferenceStep && (
-                <div>
-                  <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.15em', color: NEU.muted, marginBottom: 3 }}>PREFERENCES</p>
-                  {preferences.length === 0 ? (
-                    <p style={{ fontFamily: OUTFIT, fontSize: 13, color: NEU.muted, fontStyle: 'italic' }}>None selected.</p>
-                  ) : (
-                    <ol className="flex flex-col gap-1">
-                      {preferences.map((p, i) => (
-                        <li key={i} style={{ fontFamily: OUTFIT, fontSize: 13, color: NEU.ink }}>
-                          {i + 1}. {p.committeeName}{p.countryName ? `, ${p.countryName}` : ''}
-                        </li>
-                      ))}
-                    </ol>
-                  )}
-                </div>
+          {stepSequence.includes('invoicing') && coverMode && (
+            <RecapRow label="Paying for your delegation" onEdit={() => editStep('invoicing')}>
+              {coverMode === 'none' ? 'No, my delegates pay their own way' : coverMode === 'all' ? `Yes, all ${expectedTyped || ''} delegates`.replace('  ', ' ') : `${payFor} of ${expectedTyped} delegates`}
+              {willPledgeAdvisors && Number(advisorsPledged) > 0 && (
+                <span className="block text-[16px] font-medium">
+                  {role === 'faculty-advisor'
+                    ? `${advisorsPledged} other advisor${Number(advisorsPledged) === 1 ? '' : 's'}`
+                    : `${advisorsPledged} advisor ticket${Number(advisorsPledged) === 1 ? '' : 's'}`}
+                </span>
               )}
+            </RecapRow>
+          )}
 
-              {!skipExperience && (
-                <div>
-                  <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.15em', color: NEU.muted, marginBottom: 3 }}>EXPERIENCE</p>
-                  <p className="capitalize" style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 13.5, color: NEU.ink }}>{experienceLevel || 'Not set'}</p>
-                </div>
-              )}
-
-              {questions.length > 0 && (
-                <div className="flex flex-col gap-1 pt-1" style={{ borderTop: '1px solid color-mix(in srgb, var(--gv-main) 10%, transparent)' }}>
-                  {/* Every recap answer is a way BACK to the question that
-                      produced it: goToQuestion opens the Questions step on the
-                      right section page, scrolls the card into view and puts
-                      the cursor in the field — then "Back to overview" returns
-                      here with everything still in `customAnswers`. */}
-                  {questions.map(q => {
-                    const ans = displayAnswer(q, customAnswers[q.id]);
+          {showPreferenceStep && (
+            <RecapRow label="Preferences" onEdit={() => editStep('preferences')}>
+              {preferences.length === 0 ? <span className="font-medium">None selected</span> : (
+                <ol className="m-0 mt-1.5 flex sm:mt-0 list-none flex-col gap-3 p-0">
+                  {preferences.map((p, i) => {
+                    const c = committees.find(x => x.id === p.committeeId);
+                    const flag = p.countryCode || (p.countryName ? getCountryByName(p.countryName)?.code || '' : '');
                     return (
-                      <QuestionRecapRow
-                        key={q.id}
-                        label={q.label}
-                        answer={ans}
-                        onEdit={() => goToQuestion(q.id, step)}
-                      />
+                      <li key={i} className="grid grid-cols-[18px_38px_minmax(0,1fr)_52px] items-center gap-3 sm:grid-cols-[18px_38px_minmax(0,1fr)_52px_minmax(0,0.55fr)]">
+                        <span style={{ fontWeight: 800, fontVariantNumeric: 'tabular-nums', color: '#65563F' }}>{i + 1}</span>
+                        {p.countryName && flag
+                          ? <CircleFlag code={flag} size={38} decorative />
+                          : <LogoDisc src={c?.logo_url} alt="" size={38} fallbackText={(c?.abbreviation || p.committeeName).slice(0, 3).toUpperCase()} />}
+                        <span className="min-w-0">
+                          {p.countryName && <span className="block leading-[1.25]">{p.countryName}</span>}
+                          <span className={`flex flex-wrap items-center gap-x-2 leading-[1.35] ${p.countryName ? 'text-[15px]' : ''}`} style={p.countryName ? { color: '#55483C' } : undefined}>
+                            {p.countryName && <LogoDisc src={c?.logo_url} alt="" size={20} fallbackText={(c?.abbreviation || p.committeeName).slice(0, 3).toUpperCase()} />}
+                            <span className="min-w-0">{c ? shortCommittee(c) : p.committeeName}</span>
+                            {c && <DifficultyBadge difficulty={c.difficulty} />}
+                          </span>
+                        </span>
+                        {/* One column in the middle of the line, the same spot in every row (Peter, 29 Dec 2026). */}
+                        {isObserverSlot(p.committeeId, p.countryCode) ? <ObserverMark /> : <span />}
+                      </li>
                     );
                   })}
-                </div>
+                </ol>
               )}
-            </div>
-          </NeuInset>
-        )}
+            </RecapRow>
+          )}
 
+          {!skipExperience && (
+            <RecapRow label="Experience" onEdit={() => editStep('experience')}>
+              <span className="flex items-center gap-2.5">
+                {experienceLevel && <LevelInsignia level={experienceLevel} size={26} />}
+                <span className="inline-block first-letter:uppercase">{experienceLevel || 'Not set'}</span>
+              </span>
+            </RecapRow>
+          )}
+
+          {showMunExperienceStep && (
+            <RecapRow label="MUN experience" onEdit={() => editStep('munExperience')}>
+              {experienceEntries.length === 0 ? <span className="font-medium">No conferences added</span> : (
+                <ul className="m-0 flex list-none flex-col gap-1.5 p-0">
+                  {experienceEntries.map(e => (
+                    <li key={e.id}>
+                      {e.conference_name}
+                      {e.committee ? <span className="block text-[15px] font-medium leading-[1.35]" style={{ color: '#55483C' }}>{e.committee}</span> : null}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </RecapRow>
+          )}
+
+          {/* Each answer goes back to its own question, and "Back to overview" returns here. */}
+          {questions.map(q => {
+            const ans = displayAnswer(q, customAnswers[q.id]);
+            return (
+              <RecapRow key={q.id} label={q.label} onEdit={() => goToQuestion(q.id, step)} editLabel={`Edit your answer to: ${q.label}`} missing={!ans && q.required}>
+                <span className={ans && ans.length <= 60 ? '' : 'font-medium'}>{ans || 'No answer provided'}</span>
+              </RecapRow>
+            );
+          })}
+        </div>
+
+        <TicketFold />
+        <div className="px-5 pb-6 pt-3 sm:px-8 sm:pb-8">
         {/* ── Registration fee, surfaced here (final review) instead
             of a leading price step. Null for free/edit-mode. ── */}
         {renderOrderSummary()}
@@ -5787,17 +5536,11 @@ function ConferenceApplyInner() {
             so the balance/plan/buy-more UI is replaced entirely by a single
             celebratory banner. ── */}
         {guestGate ? (
-          <div
-            className="relative rounded-2xl p-5 mb-4"
-            style={{ backgroundColor: 'color-mix(in srgb, var(--gv-main) 5%, transparent)', border: '1.5px solid color-mix(in srgb, var(--gv-main) 14%, transparent)' }}
-          >
-            <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.15em', color: NEU.muted, marginBottom: 6 }}>
-              ALMOST THERE
-            </p>
-            <p className="font-bold text-base mb-1.5" style={{ color: 'var(--gv-on-surface)', fontFamily: OUTFIT }}>
+          <div className="pt-3">
+            <p className="mb-1.5 text-[20px] font-extrabold tracking-[-0.02em]" style={{ color: 'var(--gv-on-surface)', fontFamily: OUTFIT }}>
               {payWithApplication ? 'Create an account to pay and send' : 'Create an account to submit'}
             </p>
-            <p className="text-sm" style={{ color: payWithApplication ? NEU.inkSoft : NEU.muted, fontFamily: OUTFIT, lineHeight: 1.6 }}>
+            <p className="text-[16px]" style={{ color: '#55483C', fontFamily: OUTFIT, lineHeight: 1.5 }}>
               {payWithApplication
                 ? 'Your answers are saved on this device. Sign in and they carry straight into your application. Applying here means paying as the last step: your application is sent once it is paid.'
                 : 'Your answers are saved on this device. Sign in and they carry straight into your application.'}
@@ -5807,79 +5550,67 @@ function ConferenceApplyInner() {
                 balance, plan, pool or Unlimited state, all of which need an
                 account and would just be a guess here. */}
             {gavellingSponsored ? (
-              <p className="text-xs mt-3" style={{ color: payWithApplication ? NEU.inkSoft : NEU.muted, fontFamily: OUTFIT }}>
+              <p className="mt-2.5 text-[16px] font-bold" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
                 Credits for this conference have been sponsored by Gavelling, so applying is free.
               </p>
             ) : isExemptRole ? null : creditsSponsored ? (
-              <p className="text-xs mt-3" style={{ color: payWithApplication ? NEU.inkSoft : NEU.muted, fontFamily: OUTFIT }}>
+              <p className="mt-2.5 text-[16px] font-bold" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
                 {creditSponsoredLine(conference?.acronym || conference?.full_name || 'The conference', gavellingSponsors)}
               </p>
             ) : (
-              <p className="text-xs mt-3" style={{ color: payWithApplication ? NEU.inkSoft : NEU.muted, fontFamily: OUTFIT }}>
+              <p className="mt-2.5 text-[16px] font-bold" style={{ color: NEU.ink, fontFamily: OUTFIT }}>
                 {payWithApplication ? 'Sending this application uses 1 Gavelling credit.' : 'Submitting this application uses 1 Gavelling credit.'}
               </p>
             )}
           </div>
         ) : gavellingSponsored ? (
-          <div
-            className="relative rounded-2xl p-5 mb-4 flex items-center gap-3"
-            style={{ background: 'linear-gradient(135deg, color-mix(in srgb, var(--gv-accent) 28%, transparent), color-mix(in srgb, var(--gv-main) 6%, transparent))', border: '1.5px solid color-mix(in srgb, var(--gv-accent) 55%, transparent)' }}
-          >
-            <span
-              className="flex items-center justify-center flex-shrink-0"
-              style={{ width: 34, height: 34, borderRadius: 11, background: 'linear-gradient(150deg, #16301F, var(--gv-main-mid))' }}
-            >
-              <Sparkles size={17} strokeWidth={2.2} style={{ color: 'var(--gv-on-main)' }} />
-            </span>
-            <p className="font-bold text-sm" style={{ color: 'var(--gv-on-surface)', fontFamily: OUTFIT }}>
+          <div className="flex items-center gap-3.5 pt-3">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/credit-token.webp" alt="" width={44} height={44} className="shrink-0" style={{ height: 44, objectFit: 'contain' }} />
+            <p className="text-[17px] font-bold leading-[1.35]" style={{ color: 'var(--gv-on-surface)', fontFamily: OUTFIT }}>
               Credits for this conference have been sponsored by Gavelling, so applying is free.
             </p>
           </div>
         ) : (
           <>
-            <div className="relative rounded-2xl p-5 mb-4" style={{ backgroundColor: 'color-mix(in srgb, var(--gv-main) 5%, transparent)', border: '1.5px solid color-mix(in srgb, var(--gv-main) 14%, transparent)' }}>
-              <div className="absolute top-3.5 right-3.5">
+            <div className="relative pt-3">
+              <div className="absolute right-0 top-4">
                 <CreditInfoTip />
               </div>
 
-              <div className="flex items-center gap-3 mb-3 pr-8">
-                <span
-                  className="flex items-center justify-center flex-shrink-0"
-                  style={{ width: 34, height: 34, borderRadius: 11, background: 'linear-gradient(150deg, #16301F, var(--gv-main-mid))' }}
-                >
-                  <Coins size={17} strokeWidth={2.2} style={{ color: 'var(--gv-on-main)' }} />
-                </span>
+              <div className="flex items-center gap-3.5 pr-9">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src="/credit-token.webp" alt="" width={44} height={44} className="shrink-0" style={{ height: 44, objectFit: 'contain' }} />
                 <div className="min-w-0">
                   {creditSponsored && !isExemptRole && !hasUnlimited && <CreditSponsoredMark size="sm" style={{ marginBottom: 2 }} gavellingHint="Free to apply today, sponsored by Gavelling" />}
-                  <p className="font-bold text-sm" style={{ color: 'var(--gv-on-surface)', fontFamily: OUTFIT, margin: 0 }}>
+                  <p className="text-[17px] font-bold leading-[1.35]" style={{ color: 'var(--gv-on-surface)', fontFamily: OUTFIT, margin: 0 }}>
                     {costLabel}
                   </p>
+                  {!isExemptRole && !hasUnlimited && !poolCovered && !creditSponsored && !creditTakenElsewhere && (
+                    <p className="text-[15px]" style={{ color: '#55483C', fontFamily: OUTFIT }}>
+                      You have {creditBalanceLoading || creditBalance === null ? '…' : creditBalance} credit{creditBalance === 1 ? '' : 's'}.
+                    </p>
+                  )}
                 </div>
               </div>
 
-              {!isExemptRole && !hasUnlimited && !poolCovered && !creditSponsored && !creditTakenElsewhere && (
-                <p className="text-xs" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
-                  You have {creditBalanceLoading || creditBalance === null ? '…' : creditBalance} credit{creditBalance === 1 ? '' : 's'}.
-                </p>
-              )}
-
               {/* Subscription placard */}
-              <div className="flex items-center justify-between mt-4 pt-3" style={{ borderTop: '1px solid color-mix(in srgb, var(--gv-main) 10%, transparent)' }}>
-                <span style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 11.5, color: NEU.muted }}>Your plan</span>
-                <span className="inline-flex items-center gap-1" style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 13, color: hasUnlimited ? '#8A6614' : NEU.ink }}>
+              <div className="mt-4 flex items-center justify-between pt-3.5" style={{ borderTop: '1px solid #EDE5D6' }}>
+                <span style={{ fontFamily: OUTFIT, fontSize: 16, color: '#65563F' }}>Your plan</span>
+                <span className="inline-flex items-center gap-1" style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 16, color: hasUnlimited ? '#8A6614' : NEU.ink }}>
                   {hasUnlimited && <InfinityIcon size={14} strokeWidth={2.4} aria-hidden />}
                   {tierLabel}
                 </span>
               </div>
               {trialEndingSoon && (
-                <p className="text-xs mt-2" style={{ color: NEU.muted, fontFamily: OUTFIT }}>
+                <p className="mt-2 text-[15px]" style={{ color: '#55483C', fontFamily: OUTFIT }}>
                   Your trial ends in {trialDaysLeft} day{trialDaysLeft === 1 ? '' : 's'}.
                 </p>
               )}
             </div>
 
             {resubmitNeedsCredit && (
-              <div className="rounded-xl p-4 mb-4" style={{ backgroundColor: 'rgba(139,32,32,0.06)', border: '1.5px solid rgba(139,32,32,0.22)' }}>
+              <div className="mt-4 rounded-[16px] p-4" style={{ backgroundColor: 'rgba(139,32,32,0.06)', border: '1.5px solid rgba(139,32,32,0.22)' }}>
                 <p className="text-sm font-semibold" style={{ color: '#8B2020', fontFamily: OUTFIT }}>
                   Out of credits?{' '}
                   <button type="button" onClick={() => goBuyCredits()} className="focus:outline-none" style={CREDIT_STRIP_LINK}>
@@ -5900,19 +5631,17 @@ function ConferenceApplyInner() {
             pop-ups (prices live there). Only when this role actually spends
             credits: never for sponsored / exempt / Unlimited / edit resubmits. */}
         {!creditsSponsored && !isExemptRole && !hasUnlimited && !creditTakenElsewhere && !poolCovered && !isEditMode && !guestGate && !payWithApplication && (
-          <div className="mb-4">
-            <p style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.2em', color: NEU.inkSoft, marginBottom: 10 }}>
-              NEED MORE CREDITS?
-            </p>
-            <div className="flex flex-wrap gap-2.5">
-              <CreditPillButton label="Buy credits" onClick={goBuyCredits} primary />
-              <CreditPillButton label="Go Unlimited" onClick={goUnlimitedPopup} icon={<InfinityIcon size={15} strokeWidth={2.4} />} />
-            </div>
+          <div className="mt-5 flex flex-wrap items-center gap-2.5">
+            <p className="mr-auto text-[16px]" style={{ fontFamily: OUTFIT, color: '#65563F' }}>Need more credits?</p>
+            <CrispButton tone="line" onClick={() => goBuyCredits()}>Buy credits</CrispButton>
+            <CrispButton tone="line" onClick={() => goUnlimitedPopup()}><InfinityIcon size={17} strokeWidth={2.4} aria-hidden />Go Unlimited</CrispButton>
           </div>
         )}
+        </div>
+        </ApplyCard>
 
         {submitError && (
-          <p className="mb-4 text-sm text-center" style={{ color: '#8B2020', fontFamily: OUTFIT }}>
+          <p className="mt-5 text-center text-[16px] font-semibold" style={{ color: '#8B2020', fontFamily: OUTFIT }}>
             {submitError}
           </p>
         )}
@@ -5995,7 +5724,7 @@ function ConferenceApplyInner() {
 
   if (loadFailed && !authLoading) {
     return (
-      <div className="min-h-screen flex flex-col" style={{ ...themeCssVars(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
+      <div className="min-h-screen flex flex-col" style={{ ...applySurface(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
         <SiteNav />
         <div className="relative z-10 flex-1 flex items-center justify-center px-6 py-20">
           <div role="alert" className="flex w-full max-w-sm flex-col items-center gap-5 text-center" style={{ backgroundColor: '#FFFFFF', borderRadius: 20, padding: '32px 24px', boxShadow: '0 1px 2px rgba(60,44,20,.10), 0 8px 22px -10px rgba(60,44,20,.22)', fontFamily: 'var(--font-brand), sans-serif', color: '#1C1410' }}>
@@ -6012,7 +5741,7 @@ function ConferenceApplyInner() {
 
   if (authLoading || loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center" style={{ ...themeCssVars(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
+      <div className="min-h-screen flex items-center justify-center" style={{ ...applySurface(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
         <Loader size={72} label="Loading application" />
       </div>
     );
@@ -6020,14 +5749,13 @@ function ConferenceApplyInner() {
 
   if (notFound || !conference) {
     return (
-      <div className="min-h-screen flex flex-col" style={{ ...themeCssVars(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
-        <div className="pointer-events-none fixed inset-0 z-[1]" style={{ backgroundImage: GRAIN, backgroundRepeat: 'repeat', backgroundSize: '300px 300px', mixBlendMode: 'multiply', opacity: 0.18 }} />
+      <div className="min-h-screen flex flex-col" style={{ ...applySurface(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
         <SiteNav />
         <div className="relative z-10 flex-1 flex items-center justify-center px-6 py-20 text-center">
           <div>
             <p className="text-xs tracking-widest mb-3" style={{ color: 'var(--gv-muted)', fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>404</p>
             <h1 className="font-black text-2xl mb-2" style={{ color: 'var(--gv-on-surface)', fontFamily: "var(--font-brand), sans-serif" }}>Conference Not Found</h1>
-            <Link href="/conferences/explore" className="text-sm font-semibold" style={{ color: 'var(--gv-main)', textDecoration: 'none' }}>
+            <Link href="/explore" className="text-sm font-semibold" style={{ color: 'var(--gv-main)', textDecoration: 'none' }}>
               Explore conferences →
             </Link>
           </div>
@@ -6040,8 +5768,7 @@ function ConferenceApplyInner() {
   if (conference.external_apply_url) {
     const shortName = conference.acronym || conference.full_name;
     return (
-      <div className="min-h-screen flex flex-col" style={{ ...themeCssVars(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
-        <div className="pointer-events-none fixed inset-0 z-[1]" style={{ backgroundImage: GRAIN, backgroundRepeat: 'repeat', backgroundSize: '300px 300px', mixBlendMode: 'multiply', opacity: 0.18 }} />
+      <div className="min-h-screen flex flex-col" style={{ ...applySurface(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
         <SiteNav />
         <div className="relative z-10 flex-1 flex items-center justify-center px-6 py-20">
           <div className="rounded-2xl p-10 text-center max-w-sm w-full" style={{ backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)' }}>
@@ -6101,8 +5828,7 @@ function ConferenceApplyInner() {
       return `/conferences/${slug}/apply?${params.toString()}`;
     })();
     return (
-      <div className="min-h-screen flex flex-col" style={{ ...themeCssVars(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
-        <div className="pointer-events-none fixed inset-0 z-[1]" style={{ backgroundImage: GRAIN, backgroundRepeat: 'repeat', backgroundSize: '300px 300px', mixBlendMode: 'multiply', opacity: 0.18 }} />
+      <div className="min-h-screen flex flex-col" style={{ ...applySurface(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
         <SiteNav />
         <div className="relative z-10 flex-1 flex items-center justify-center px-6 py-20">
           <div className="rounded-2xl p-10 text-center max-w-md w-full" style={{ backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)' }}>
@@ -6138,14 +5864,13 @@ function ConferenceApplyInner() {
     // Unsent: the effect above is sending it to Pay to Send; the loader meanwhile.
     if (existingApp.status === 'payment_pending') {
       return (
-        <div className="min-h-screen flex items-center justify-center" style={{ ...themeCssVars(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
+        <div className="min-h-screen flex items-center justify-center" style={{ ...applySurface(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
           <Loader size={72} label="Loading application" />
         </div>
       );
     }
     return (
-      <div className="min-h-screen flex flex-col" style={{ ...themeCssVars(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
-        <div className="pointer-events-none fixed inset-0 z-[1]" style={{ backgroundImage: GRAIN, backgroundRepeat: 'repeat', backgroundSize: '300px 300px', mixBlendMode: 'multiply', opacity: 0.18 }} />
+      <div className="min-h-screen flex flex-col" style={{ ...applySurface(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
         <SiteNav />
         <div className="relative z-10 flex-1 flex items-center justify-center px-6 py-20">
           <div className="rounded-2xl p-10 text-center max-w-sm w-full" style={{ backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)' }}>
@@ -6188,8 +5913,7 @@ function ConferenceApplyInner() {
     const openAt = roleWindow === 'not_open' ? roleConfig?.applications_open_at ?? null : null;
     const closeAt = roleWindow === 'closed' ? roleConfig?.applications_close_at ?? null : null;
     return (
-      <div className="min-h-screen flex flex-col" style={{ ...themeCssVars(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
-        <div className="pointer-events-none fixed inset-0 z-[1]" style={{ backgroundImage: GRAIN, backgroundRepeat: 'repeat', backgroundSize: '300px 300px', mixBlendMode: 'multiply', opacity: 0.18 }} />
+      <div className="min-h-screen flex flex-col" style={{ ...applySurface(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
         <SiteNav />
         <div className="relative z-10 flex-1 flex items-center justify-center px-4 sm:px-6 py-20">
           <div className="rounded-2xl p-8 sm:p-10 text-center max-w-sm w-full" style={{ backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)' }}>
@@ -6225,8 +5949,7 @@ function ConferenceApplyInner() {
 
   if ((underAge || overAge) && !previewing) {
     return (
-      <div className="min-h-screen flex flex-col" style={{ ...themeCssVars(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
-        <div className="pointer-events-none fixed inset-0 z-[1]" style={{ backgroundImage: GRAIN, backgroundRepeat: 'repeat', backgroundSize: '300px 300px', mixBlendMode: 'multiply', opacity: 0.18 }} />
+      <div className="min-h-screen flex flex-col" style={{ ...applySurface(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
         <SiteNav />
         <div className="relative z-10 flex-1 flex items-center justify-center px-6 py-20">
           <div className="rounded-2xl p-10 text-center max-w-md w-full" style={{ backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)' }}>
@@ -6276,8 +5999,7 @@ function ConferenceApplyInner() {
     if (guestDobStage === 'blocked') {
       const guestAgeAtStart = guestDobInput ? ageAt(guestDobInput, conference.start_date) : null;
       return (
-        <div className="min-h-screen flex flex-col" style={{ ...themeCssVars(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
-          <div className="pointer-events-none fixed inset-0 z-[1]" style={{ backgroundImage: GRAIN, backgroundRepeat: 'repeat', backgroundSize: '300px 300px', mixBlendMode: 'multiply', opacity: 0.18 }} />
+        <div className="min-h-screen flex flex-col" style={{ ...applySurface(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
           <SiteNav />
           <div className="relative z-10 flex-1 flex items-center justify-center px-6 py-20">
             <div className="rounded-2xl p-10 text-center max-w-md w-full" style={{ backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)' }}>
@@ -6317,8 +6039,7 @@ function ConferenceApplyInner() {
     }
 
     return (
-      <div className="min-h-screen flex flex-col" style={{ ...themeCssVars(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
-        <div className="pointer-events-none fixed inset-0 z-[1]" style={{ backgroundImage: GRAIN, backgroundRepeat: 'repeat', backgroundSize: '300px 300px', mixBlendMode: 'multiply', opacity: 0.18 }} />
+      <div className="min-h-screen flex flex-col" style={{ ...applySurface(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
         <SiteNav />
         <div className="relative z-10 flex-1 flex items-center justify-center px-6 py-20">
           <div className="rounded-2xl p-10 max-w-md w-full" style={{ backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)' }}>
@@ -6384,8 +6105,7 @@ function ConferenceApplyInner() {
   if (needsBasics) {
     const basicsIncomplete = basicsSaving || !natInput.trim() || !dobInput;
     return (
-      <div className="min-h-screen flex flex-col" style={{ ...themeCssVars(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
-        <div className="pointer-events-none fixed inset-0 z-[1]" style={{ backgroundImage: GRAIN, backgroundRepeat: 'repeat', backgroundSize: '300px 300px', mixBlendMode: 'multiply', opacity: 0.18 }} />
+      <div className="min-h-screen flex flex-col" style={{ ...applySurface(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
         <SiteNav />
         <div className="relative z-10 flex-1 flex items-center justify-center px-6 py-20">
           <div className="rounded-2xl p-10 max-w-md w-full" style={{ backgroundColor: 'var(--gv-surface)', border: '1px solid var(--gv-border)' }}>
@@ -6484,8 +6204,7 @@ function ConferenceApplyInner() {
   // ── Main form ─────────────────────────────────────────────────────────────
 
   return (
-    <div className="min-h-screen flex flex-col relative" style={{ ...themeCssVars(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
-      <div className="pointer-events-none fixed inset-0 z-[1]" style={{ backgroundImage: GRAIN, backgroundRepeat: 'repeat', backgroundSize: '300px 300px', mixBlendMode: 'multiply', opacity: 0.18 }} />
+    <div className="min-h-screen flex flex-col relative" style={{ ...applySurface(activeTheme), backgroundColor: 'var(--gv-bg)' }}>
       <SiteNav />
 
       {/* Unmistakable, and present on every step since this wraps the whole
@@ -6507,7 +6226,7 @@ function ConferenceApplyInner() {
         </div>
       )}
 
-      <div className="relative z-10 flex-1 px-6 py-10" style={{ maxWidth: 760, margin: '0 auto', width: '100%' }}>
+      <div className="relative z-10 flex-1 px-4 pb-10 pt-5 sm:px-6 sm:pt-8" style={{ maxWidth: 868, margin: '0 auto', width: '100%' }}>
         {/* Breadcrumb, and opposite it the escape hatch for a resumed draft.
             This row is the only always-rendered strip above the steps: each
             step supplies its own WizardShell and that has no slot for a
@@ -6516,10 +6235,14 @@ function ConferenceApplyInner() {
         <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           <Link
             href={`/conferences/${slug}`}
-            className="text-xs inline-flex items-center"
-            style={{ minHeight: 44, color: 'var(--gv-muted)', fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, textDecoration: 'none' }}
+            aria-label={`Back to ${conferenceAcronymLabel(conference)}`}
+            className="inline-flex min-h-[48px] min-w-0 items-center gap-3 rounded-[14px] text-[17px] font-extrabold hover:underline focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--gv-main)] sm:text-[18px]"
+            style={{ color: 'var(--gv-on-bg)', fontFamily: OUTFIT, letterSpacing: '-0.015em', textDecorationThickness: 2, textUnderlineOffset: 4 }}
           >
-            ← {conferenceAcronymLabel(conference)}
+            <span className="shrink-0 rounded-full" style={{ background: '#FFFFFF', padding: 3, boxShadow: '0 4px 12px -4px rgba(60,44,20,0.45)' }}>
+              <LogoDisc src={conference?.logo_url} alt="" size={42} fallbackText={(conference?.acronym ?? '').slice(0, 3)} />
+            </span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{conferenceAcronymLabel(conference)}</span>
           </Link>
 
           {/* Only when a draft row actually exists. Never in edit mode (there
@@ -6530,7 +6253,7 @@ function ConferenceApplyInner() {
           {hasDraft && !isEditMode && !previewing && !draftConflict && (
             discardArmed ? (
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
-                <span style={{ fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 600, color: NEU.ink }}>
+                <span style={{ fontFamily: OUTFIT, fontSize: 15, fontWeight: 600, color: NEU.ink }}>
                   Discard this draft for good?
                 </span>
                 <button
@@ -6540,7 +6263,7 @@ function ConferenceApplyInner() {
                   className="focus:outline-none inline-flex items-center"
                   style={{
                     minHeight: 44,
-                    fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 700,
+                    fontFamily: OUTFIT, fontSize: 15, fontWeight: 700,
                     color: DANGER, background: 'none', border: 'none', padding: 0,
                     cursor: discarding ? 'default' : 'pointer',
                     opacity: discarding ? 0.6 : 1,
@@ -6556,7 +6279,7 @@ function ConferenceApplyInner() {
                   className="focus:outline-none inline-flex items-center"
                   style={{
                     minHeight: 44,
-                    fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 600,
+                    fontFamily: OUTFIT, fontSize: 15, fontWeight: 600,
                     color: NEU.inkSoft, background: 'none', border: 'none', padding: 0,
                     cursor: discarding ? 'default' : 'pointer',
                   }}
@@ -6571,7 +6294,7 @@ function ConferenceApplyInner() {
                 className="inline-flex items-center gap-1.5 focus:outline-none transition-colors"
                 style={{
                   minHeight: 44,
-                  fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 600,
+                  fontFamily: OUTFIT, fontSize: 15, fontWeight: 600,
                   color: NEU.inkSoft, background: 'none', border: 'none', padding: 0,
                   cursor: 'pointer',
                 }}
@@ -6595,8 +6318,8 @@ function ConferenceApplyInner() {
 
         {isEditMode && (
           <div className="flex justify-center mb-2">
-            <p style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.15em', color: '#8A6614', fontFamily: "var(--font-brand), sans-serif" }}>
-              EDITING YOUR APPLICATION
+            <p style={{ fontSize: 16, fontWeight: 700, color: '#75560F', fontFamily: OUTFIT }}>
+              Editing your application
             </p>
           </div>
         )}
@@ -6624,7 +6347,7 @@ function ConferenceApplyInner() {
             saved. Silently letting the last writer win would eat whatever
             was typed in the other tab with nothing on screen to notice by. */}
         {draftConflict && (
-          <div className="w-full mx-auto mb-4" style={{ maxWidth: 720 }}>
+          <div className="w-full mx-auto mb-4" style={{ maxWidth: 820 }}>
             <div
               className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-xl px-4 py-3"
               style={{ backgroundColor: 'color-mix(in srgb, var(--gv-accent) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--gv-accent) 34%, transparent)' }}
@@ -6653,7 +6376,7 @@ function ConferenceApplyInner() {
             key with no owner cannot tell two applicants on a shared machine
             apart, so silently filling the form is a real outcome to avoid. */}
         {guestDraftOffer && !user && (
-          <div className="w-full mx-auto mb-4" style={{ maxWidth: 720 }}>
+          <div className="w-full mx-auto mb-4" style={{ maxWidth: 820 }}>
             <div
               className="rounded-xl px-4 py-3"
               style={{ backgroundColor: 'color-mix(in srgb, var(--gv-accent) 12%, transparent)', border: '1px solid color-mix(in srgb, var(--gv-accent) 34%, transparent)' }}
@@ -6718,7 +6441,7 @@ function ConferenceApplyInner() {
           <p
             role="status"
             className="w-full mx-auto mb-4"
-            style={{ maxWidth: 720, fontFamily: OUTFIT, fontSize: 13, fontWeight: 500, color: NEU.inkSoft, lineHeight: 1.5, margin: '0 auto 16px' }}
+            style={{ maxWidth: 820, fontFamily: OUTFIT, fontSize: 13, fontWeight: 500, color: NEU.inkSoft, lineHeight: 1.5, margin: '0 auto 16px' }}
           >
             We kept the answers you just filled in.{' '}
             <button
@@ -6755,8 +6478,8 @@ function ConferenceApplyInner() {
           <p
             className="text-center mx-auto"
             style={{
-              maxWidth: 720, marginTop: 4, fontFamily: OUTFIT, fontSize: 12,
-              fontWeight: 500, color: NEU.inkSoft, lineHeight: 1.5,
+              maxWidth: 820, marginTop: 4, fontFamily: OUTFIT, fontSize: 15,
+              fontWeight: 500, color: '#65563F', lineHeight: 1.5,
             }}
           >
             Your progress saves automatically. You can close this and pick it up later.

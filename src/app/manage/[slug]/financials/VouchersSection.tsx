@@ -422,7 +422,7 @@ export default function VouchersSection({
                 onChange={e => setCode(sanitizeCode(e.target.value))}
                 placeholder="EARLYBIRD"
                 spellCheck={false}
-                style={{ ...inputStyle, letterSpacing: '0.08em', fontWeight: 800 }}
+                style={{ ...inputStyle, letterSpacing: '0.04em', fontWeight: 800 }}
               />
               <button
                 type="button"

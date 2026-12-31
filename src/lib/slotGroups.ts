@@ -202,6 +202,10 @@ export interface ParliamentPreset {
   flag?: string;
   /** Display only: a Fluent 3D emoji name, for a preset with no flag. */
   emoji?: string;
+  /** Display only: the short word on the preset's chip ("Lok Sabha", "UK Commons"). */
+  chip: string;
+  /** Other names the committee may be given. A name that matches picks the preset by itself. */
+  aliases?: string[];
 }
 
 const EP_GROUPS: PresetGroup[] = [
@@ -217,8 +221,8 @@ const EP_GROUPS: PresetGroup[] = [
 ];
 
 export const PARLIAMENT_PRESETS: ParliamentPreset[] = [
-  { key: 'mep', label: 'Model European Parliament', hint: 'The political groups of the European Parliament', flag: 'EU', groups: EP_GROUPS },
-  { key: 'commons', label: 'UK House of Commons', hint: 'Government, official opposition and the other parties', flag: 'GB', groups: [
+  { key: 'mep', chip: 'EU Parliament', aliases: ['European Parliament', 'EU Parliament', 'MEP', 'Europarl'], label: 'Model European Parliament', hint: 'The political groups of the European Parliament', flag: 'EU', groups: EP_GROUPS },
+  { key: 'commons', chip: 'UK Commons', aliases: ['House of Commons', 'British Parliament', 'UK Parliament', 'British House of Commons'], label: 'UK House of Commons', hint: 'Government, official opposition and the other parties', flag: 'GB', groups: [
     { name: 'Labour', short: 'Lab', color: '#E4003B' },
     { name: 'Conservative', short: 'Con', color: '#0087DC' },
     { name: 'Liberal Democrats', short: 'LD', color: '#FAA61A' },
@@ -229,12 +233,12 @@ export const PARLIAMENT_PRESETS: ParliamentPreset[] = [
     { name: 'Democratic Unionist Party', short: 'DUP', color: '#D46A4C' },
     { name: 'Independents', short: 'Ind', color: '#8C8C8C' },
   ] },
-  { key: 'congress', label: 'US Congress', hint: 'The two parties and independents', flag: 'US', groups: [
+  { key: 'congress', chip: 'US Congress', aliases: ['Congress of the United States', 'United States Congress', 'US House of Representatives', 'US Senate', 'United States Senate'], label: 'US Congress', hint: 'The two parties and independents', flag: 'US', groups: [
     { name: 'Democratic Party', short: 'Dem', color: '#1A4FBF' },
     { name: 'Republican Party', short: 'Rep', color: '#D3202A' },
     { name: 'Independents', short: 'Ind', color: '#7A7A7A' },
   ] },
-  { key: 'lok-sabha', label: 'Lok Sabha', hint: 'Treasury and opposition benches', flag: 'IN', groups: [
+  { key: 'lok-sabha', chip: 'Lok Sabha', aliases: ['Indian Parliament', 'Parliament of India', 'Loksabha', 'Lok Sabha of India', 'House of the People'], label: 'Lok Sabha', hint: 'Treasury and opposition benches', flag: 'IN', groups: [
     { name: 'Bharatiya Janata Party', short: 'BJP', color: '#FF9933' },
     { name: 'Indian National Congress', short: 'INC', color: '#19AAED' },
     { name: 'Samajwadi Party', short: 'SP', color: '#E3170A' },
@@ -245,7 +249,7 @@ export const PARLIAMENT_PRESETS: ParliamentPreset[] = [
     { name: 'Shiv Sena (UBT)', short: 'SS(UBT)', color: '#F26F21' },
     { name: 'Independents and others', short: 'Others', color: '#8C8C8C' },
   ] },
-  { key: 'bundestag', label: 'German Bundestag', hint: 'Fraktionen', flag: 'DE', groups: [
+  { key: 'bundestag', chip: 'Bundestag', aliases: ['Bundestag', 'Deutscher Bundestag'], label: 'German Bundestag', hint: 'Fraktionen', flag: 'DE', groups: [
     { name: 'CDU/CSU', short: 'Union', color: '#151518' },
     { name: 'Alternative für Deutschland', short: 'AfD', color: '#009EE0' },
     { name: 'SPD', short: 'SPD', color: '#E3000F' },
@@ -253,25 +257,25 @@ export const PARLIAMENT_PRESETS: ParliamentPreset[] = [
     { name: 'Die Linke', short: 'Linke', color: '#BE3075' },
     { name: 'Fraktionslos', short: 'fraktionslos', color: '#8C8C8C' },
   ] },
-  { key: 'canada', label: 'Canadian House of Commons', hint: 'Government and opposition parties', flag: 'CA', groups: [
+  { key: 'canada', chip: 'Canada', aliases: ['Canadian Parliament', 'House of Commons of Canada', 'Parliament of Canada'], label: 'Canadian House of Commons', hint: 'Government and opposition parties', flag: 'CA', groups: [
     { name: 'Liberal Party', short: 'LPC', color: '#D71920' },
     { name: 'Conservative Party', short: 'CPC', color: '#1A4782' },
     { name: 'Bloc Québécois', short: 'BQ', color: '#33B2CC' },
     { name: 'New Democratic Party', short: 'NDP', color: '#F37021' },
     { name: 'Green Party', short: 'GPC', color: '#3D9B35' },
   ] },
-  { key: 'australia', label: 'Australian House of Representatives', hint: 'Government, opposition and crossbench', flag: 'AU', groups: [
+  { key: 'australia', chip: 'Australia', aliases: ['Australian Parliament', 'Parliament of Australia', 'Australian House'], label: 'Australian House of Representatives', hint: 'Government, opposition and crossbench', flag: 'AU', groups: [
     { name: 'Australian Labor Party', short: 'ALP', color: '#DE3533' },
     { name: 'Liberal–National Coalition', short: 'Coalition', color: '#1C4F9C' },
     { name: 'Australian Greens', short: 'Greens', color: '#10C25B' },
     { name: 'Crossbench', short: 'Crossbench', color: '#8C8C8C' },
   ] },
-  { key: 'benches', label: 'Government vs Opposition', hint: 'The simplest split', emoji: 'Ballot box with ballot', groups: [
+  { key: 'benches', chip: 'Two sides', label: 'Government vs Opposition', hint: 'The simplest split', emoji: 'Ballot box with ballot', groups: [
     { name: 'Government', short: 'Gov', color: '#1B3828' },
     { name: 'Opposition', short: 'Opp', color: '#8B2020' },
     { name: 'Crossbench', short: 'Cross', color: '#B6871F' },
   ] },
-  { key: 'spectrum', label: 'Left to Right', hint: 'A youth parliament by political family', emoji: 'Left-right arrow', groups: [
+  { key: 'spectrum', chip: 'Left to right', label: 'Left to Right', hint: 'A youth parliament by political family', emoji: 'Left-right arrow', groups: [
     { name: 'Left', short: 'Left', color: '#8B2020' },
     { name: 'Centre-left', short: 'C-Left', color: '#DB3A3A' },
     { name: 'Centre', short: 'Centre', color: '#F5C400' },
@@ -279,3 +283,56 @@ export const PARLIAMENT_PRESETS: ParliamentPreset[] = [
     { name: 'Right', short: 'Right', color: '#1C3F7A' },
   ] },
 ];
+
+/** The groups with a preset's parties added. A name already there is skipped, an existing
+ *  group keeps its id and its seats, and nothing is ever cleared. */
+export function addPresetGroups(prev: SlotGroup[], preset: ParliamentPreset): SlotGroup[] {
+  const have = new Set(prev.map((g) => g.name.toLowerCase()));
+  const add: SlotGroup[] = [];
+  for (const pg of preset.groups) {
+    if (have.has(pg.name.toLowerCase())) continue;
+    have.add(pg.name.toLowerCase());
+    add.push({
+      id: newGroupId(), name: pg.name, logo_url: null,
+      color: pg.color || GROUP_COLORS[(prev.length + add.length) % GROUP_COLORS.length],
+      short_name: pg.short && pg.short !== pg.name ? pg.short : null,
+    });
+  }
+  return add.length > 0 ? [...prev, ...add] : prev;
+}
+
+/** Every party of this preset is already on the committee. */
+export function hasPreset(groups: SlotGroup[], preset: ParliamentPreset): boolean {
+  const have = new Set(groups.map((g) => g.name.toLowerCase()));
+  return preset.groups.every((g) => have.has(g.name.toLowerCase()));
+}
+
+// Edit distance where swapping two neighbouring letters is one slip ("sabah" for "sabha").
+function slips(a: string, b: string): number {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i, ...Array<number>(b.length).fill(0)]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + cost);
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
+
+const plainName = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+  .replace(/[^a-z\s]/g, ' ').replace(/\b(the|model|mock|youth|junior|student|session|simulation)\b/g, ' ').replace(/\s+/g, ' ').trim();
+
+/** The parliament a committee's name IS (Peter, 30 Dec 2026: "if they put in Lok Sabha, then
+ *  just choose that"): the whole name, never a word inside it, with "Youth", "Model" and years
+ *  ignored and small slips forgiven ("Log Sabah"). Null for any other name. */
+export function parliamentForName(name: string): ParliamentPreset | null {
+  const n = plainName(name);
+  if (n.length < 3) return null;
+  const all = PARLIAMENT_PRESETS.flatMap((p) => [p.label, ...(p.aliases ?? [])].map((a) => ({ p, a: plainName(a) })));
+  const exact = all.find((x) => x.a === n);
+  if (exact) return exact.p;
+  if (n.length < 8) return null;
+  return all.find((x) => x.a.length >= 8 && slips(x.a, n) <= (x.a.length > 12 ? 1 : 2))?.p ?? null;
+}

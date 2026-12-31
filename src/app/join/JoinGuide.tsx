@@ -2,21 +2,18 @@
 
 // "How Joining Works": a short section under the /join card (item 17, Oct 2026).
 //
-// Mounted by ./layout.tsx AFTER the page, so it never touches the join card's
-// fixed slots (code field, message rail, stage, Join button) and sits below the
+// Mounted by ./layout.tsx AFTER the page, so it never touches the join card and sits below the
 // fold. It is server-rendered in English (the language provider's default), so
 // the raw HTML has real, visible text for crawlers, and the FAQPage JSON-LD in
 // the layout is built from the same English strings (sessionsSchema.ts). On the
 // client the reader's own language replaces it, like every other sessions text.
 //
-// Look: no ground of its own (the page's fixed backdrop and the ivory body show through, so there is no seam), one white card with a soft forest-tinted
-// shadow, questions as a roomy two-column list on wide screens. Below lg the
+// Look: the page colour, one white card with a soft brown shadow (Peter, 29 Dec 2026), questions as a roomy two-column list on wide screens. Below lg the
 // phone tab bar (MobileTabBar, fixed, 62px + safe area) covers the foot, so the
 // section pads for it.
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { useT } from '@/contexts/LanguageContext';
-import { GoldWord } from '@/components/BrandHeading';
-import { C, SHADOW } from './joinUi';
+import { C, PAGE_BG } from './joinUi';
 import { JOIN_FAQ } from './sessionsSchema';
 
 const BRAND = 'var(--font-brand), sans-serif';
@@ -27,7 +24,7 @@ export default function JoinGuide() {
     <section
       aria-labelledby="join-guide-title"
       className="relative z-10 w-full px-4 pt-10 pb-[calc(62px+env(safe-area-inset-bottom)+40px)] sm:px-6 lg:pb-16"
-      style={{ fontFamily: BRAND }}
+      style={{ fontFamily: BRAND, backgroundColor: PAGE_BG }}
     >
       <div className="mx-auto w-full max-w-[1120px]">
         <h2
@@ -35,11 +32,11 @@ export default function JoinGuide() {
           className="m-0 text-[clamp(24px,2.4vw,34px)] font-extrabold tracking-[-0.02em]"
           style={{ color: C.ink, lineHeight: 1.1 }}
         >
-          {t('cj_join_title_lead')} <GoldWord tone="light">{t('cj_join_title_accent')}</GoldWord>
+          {t('cj_join_title_lead')}{' '}{t('cj_join_title_accent')}
         </h2>
         <dl
-          className="m-0 mt-6 grid grid-cols-1 gap-x-10 gap-y-6 rounded-3xl bg-white p-6 sm:p-8 md:grid-cols-2"
-          style={{ boxShadow: SHADOW.card }}
+          className="m-0 mt-6 grid grid-cols-1 gap-x-10 gap-y-6 rounded-[20px] bg-white p-6 sm:p-8 md:grid-cols-2"
+          style={{ boxShadow: '0 1px 2px rgba(90,67,32,0.08), 0 14px 34px -16px rgba(90,67,32,0.28)' }}
         >
           {JOIN_FAQ.map(([q, a]) => (
             <div key={q}>

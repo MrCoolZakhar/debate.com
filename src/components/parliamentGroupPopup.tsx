@@ -292,10 +292,11 @@ export function ParliamentGroupPopup({
                             }}
                           />
                         ) : (
-                          <span className="gv-gp-name">
-                            {m.name}
-                            {m.isObserver && <Megaphone size={13} className="gv-gp-obs" aria-label="Observer" />}
-                          </span>
+                          <span className="gv-gp-name">{m.name}</span>
+                        )}
+                        {/* Its own column, so the marks stand under each other whatever the name's length. */}
+                        {editing !== m.idx && members.some((x) => x.isObserver) && (
+                          <span className="gv-gp-obs">{m.isObserver && <Megaphone size={13} aria-label="Observer" />}</span>
                         )}
                         {editing !== m.idx && (
                           <span className="gv-gp-ctls">
@@ -394,7 +395,7 @@ const GROUP_POPUP_CSS = `
 .gv-gp-unassigned .gv-gp-list{max-height:200px;overflow-y:auto}
 .gv-gp-row{display:flex;align-items:center;gap:10px;min-height:42px;padding:4px 6px 4px 8px;border-radius:12px;background:rgba(255,255,255,0.8);box-shadow:inset 0 0 0 1px rgba(27,56,40,0.08)}
 .gv-gp-name{flex:1;min-width:0;display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;color:${INK};overflow-wrap:anywhere}
-.gv-gp-obs{flex-shrink:0;color:${INK_SOFT}}
+.gv-gp-obs{display:flex;width:13px;flex-shrink:0;color:${INK_SOFT}}
 .gv-gp-ctls{display:flex;align-items:center;gap:1px;flex-shrink:0}
 .gv-gp-ic{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:9px;border:none;background:transparent;color:${MUTED};cursor:pointer}
 .gv-gp-ic:hover{background:rgba(27,56,40,0.07);color:${FOREST}}

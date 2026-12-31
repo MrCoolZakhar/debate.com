@@ -9,7 +9,7 @@
 // which handles the credit, the card or the proof, and the confirmation.
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { Wallet } from 'lucide-react';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { formatFee } from '@/lib/finance';

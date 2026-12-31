@@ -10,7 +10,7 @@ import type { SpotlitConference } from '@/lib/runningSpotlights';
 
 const CSS = `
 .sp-shelf h2 { margin: 0 0 14px; font: 800 24px/1.15 var(--font-brand), sans-serif; letter-spacing: -0.02em; color: #1C1410; }
-.sp-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 420px)); gap: 16px; }
+.sp-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
 @media (max-width: 639px) { .sp-row { grid-template-columns: minmax(0, 1fr); gap: 10px; } }
 `;
 

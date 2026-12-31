@@ -176,7 +176,7 @@ export default function AddRoomSheet({
                 maxLength={8}
                 placeholder="ABC123"
                 className="adv-input h-14 min-w-0 flex-1 rounded-2xl px-4"
-                style={{ fontSize: 24, fontWeight: 800, letterSpacing: '0.18em', color: C.forest, backgroundColor: '#fff', fontFamily: FONT }}
+                style={{ fontSize: 24, fontWeight: 800, letterSpacing: '0.04em', color: C.forest, backgroundColor: '#fff', fontFamily: FONT }}
               />
               <button
                 type="submit"
@@ -213,7 +213,7 @@ export default function AddRoomSheet({
             <div className="mb-3 rounded-2xl px-4 py-3" style={{ backgroundColor: C.surface }}>
               <div style={{ fontSize: 16, fontWeight: 800, color: C.ink }}>{getCommitteeDisplayName(room.name, language) || room.code}</div>
               {room.topic && room.topic !== 'TBD' && <div className="mt-0.5" style={{ fontSize: 13.5, fontWeight: 500, color: C.inkSoft }}>{room.topic}</div>}
-              <div className="mt-1" style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.12em', color: C.forestSoft }}>{room.code}</div>
+              <div className="mt-1" style={{ fontSize: 12, fontWeight: 700, letterSpacing: '0.04em', color: C.forestSoft }}>{room.code}</div>
             </div>
             <p className="mb-2" style={{ fontSize: 14, fontWeight: 600, color: C.inkSoft }}>{t('adv_pick_hint')}</p>
             {delegates.length > 10 && (

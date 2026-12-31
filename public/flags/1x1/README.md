@@ -47,8 +47,9 @@ Each file is a 512x512 square, so it fills a round frame edge to edge. Nepal is
 the one flag that is not a rectangle and shows the page ground around it.
 
 Render them ONLY through `src/components/CircleFlag.tsx` (URL helper:
-`getCircleFlagUrl` in `src/lib/countries.ts`). Rectangular flags stay on
-`getFlagUrl` (Twemoji).
+`getCircleFlagUrl` in `src/lib/countries.ts`). Country flags are
+round everywhere; the few rectangles left (`getFlagUrl`, Twemoji) are listed at
+the top of `CircleFlag.tsx`.
 
 ## License
 

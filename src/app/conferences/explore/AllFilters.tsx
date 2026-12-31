@@ -21,13 +21,15 @@ import {
   ROLE_OPTIONS, SIZE_OPTIONS, priceSteps,
   type ExploreSort, type PriceFilter, type RoleKey, type SizeKey,
 } from './exploreFilters';
+import MonthRange from './MonthRange';
 import { EXPERIENCE_OPTIONS, type CommitteeIndex, type ExperienceKey } from './exploreCommittees';
 import type { DateTab } from './ExploreChrome';
 
 const FONT = 'var(--font-brand), sans-serif';
 
 export interface FilterValues {
-  continent: string | null;
+  /** Chosen regions; a conference in any of them, or in a chosen country, matches. */
+  continents: string[];
   /** Chosen countries (ISO identities). */
   countries: string[];
   city: string;
@@ -113,7 +115,7 @@ function Switch({ on, onClick, icon, title, count }: { on: boolean; onClick: () 
 const flip = <T,>(xs: T[], x: T): T[] => (xs.includes(x) ? xs.filter((y) => y !== x) : [...xs, x]);
 
 export default function AllFilters({
-  values: v, set, onClear, onClose, resultCount, continentLabels, countries, cities, counts, committees, committeesFailed, facetsFailed, dateTabs, sort, onSort,
+  values: v, set, onClear, onClose, resultCount, continentLabels, countries, cities, counts, committees, committeesFailed, facetsFailed, dateTabs, from, to, onRange, sort, onSort, countryLimit,
 }: {
   values: FilterValues;
   set: (patch: Partial<FilterValues>) => void;
@@ -130,6 +132,12 @@ export default function AllFilters({
   committeesFailed: boolean;
   facetsFailed: boolean;
   dateTabs: DateTab[];
+  /** The months chosen in When, as a first and last day. */
+  from: string;
+  to: string;
+  onRange: (from: string, to: string) => void;
+  /** The most countries that can be chosen at once. */
+  countryLimit: number;
   sort: ExploreSort;
   onSort: (s: ExploreSort) => void;
 }) {
@@ -153,14 +161,13 @@ export default function AllFilters({
   const money = (n: number) => `${sym}${sym.length > 1 && /[A-Z]$/.test(sym) ? ' ' : ''}${n.toLocaleString('en-GB')}`;
   const currencyOptions = useMemo<GSelectOption[]>(() => CURRENCIES.map((c) => ({ value: c.code, label: c.symbol === c.code ? c.code : `${c.code} ${c.symbol}`, hint: c.name })), []);
 
-  const country = v.countries[0] ?? '';
   const countryOptions = useMemo<GSelectOption[]>(() => [
-    { value: '', label: 'Any country' },
-    ...countries.map((c) => ({
+    ...countries.filter((c) => !v.countries.includes(c.id)).map((c) => ({
       value: c.id, label: c.name, hint: `${c.count} ${c.count === 1 ? 'conference' : 'conferences'}`,
       icon: c.code ? <CircleFlag code={c.code} size={24} decorative /> : undefined,
     })),
-  ], [countries]);
+  ], [countries, v.countries]);
+  const chosenCountries: PlaceCount[] = v.countries.map((id) => countries.find((c) => c.id === id) ?? { id, name: id, count: 0 });
   const cityOptions = useMemo<GSelectOption[]>(() => [
     { value: '', label: 'Any city' },
     ...cities.map((c) => ({ value: c.name, label: c.name, hint: `${c.count} ${c.count === 1 ? 'conference' : 'conferences'}` })),
@@ -188,19 +195,28 @@ export default function AllFilters({
               <h3 className="gf-h">Where</h3>
               <div className="gf-chips">
                 {['europe', 'asia', 'north-america', 'africa', 'south-america', 'oceania'].map((k) => (
-                  <Chip key={k} on={v.continent === k} onClick={() => set({ continent: v.continent === k ? null : k, countries: [], city: '' })}>{continentLabels[k]}</Chip>
+                  <Chip key={k} on={v.continents.includes(k)} onClick={() => set({ continents: flip(v.continents, k), city: '' })}>{continentLabels[k]}</Chip>
                 ))}
               </div>
               <div className="gf-two">
                 <div>
                   <label className="gf-lab" htmlFor="gf-country">Country</label>
-                  <GSelect id="gf-country" className="gf-sel" value={country} options={countryOptions} onChange={(id) => set({ countries: id ? [id] : [], continent: null, city: '' })} searchPlaceholder="Search countries" />
+                  <GSelect id="gf-country" className="gf-sel" value="" disabled={v.countries.length >= countryLimit} placeholder={v.countries.length >= countryLimit ? `Up to ${countryLimit} countries` : v.countries.length > 0 ? 'Add another country' : 'Any country'} options={countryOptions} onChange={(id) => { if (id) set({ countries: [...v.countries, id], city: '' }); }} searchPlaceholder="Search countries" />
                 </div>
                 <div>
                   <label className="gf-lab" htmlFor="gf-city">City</label>
                   <GSelect id="gf-city" className="gf-sel" value={v.city} options={cityOptions} onChange={(c) => set({ city: c })} searchPlaceholder="Search cities" />
                 </div>
               </div>
+              {chosenCountries.length > 0 && (
+                <div className="gf-chips" style={{ marginTop: 12 }}>
+                  {chosenCountries.map((c) => (
+                    <button key={c.id} type="button" className="gf-chip" aria-pressed="true" aria-label={`Remove ${c.name}`} onClick={() => set({ countries: v.countries.filter((x) => x !== c.id), city: '' })}>
+                      {c.code && <CircleFlag code={c.code} size={20} decorative />}{c.name}<X size={15} strokeWidth={2.6} aria-hidden />
+                    </button>
+                  ))}
+                </div>
+              )}
             </section>
 
             <section className="gf-sec gf-phone">
@@ -208,6 +224,8 @@ export default function AllFilters({
               <div className="gf-chips">
                 {dateTabs.map((t) => <Chip key={t.key} on={t.active} onClick={t.onClick}>{t.label}</Chip>)}
               </div>
+              <span className="gf-lab">From month to month</span>
+              <MonthRange from={from} to={to} onChange={onRange} />
             </section>
 
             <section className="gf-sec">
@@ -255,7 +273,7 @@ export default function AllFilters({
 
             <section className="gf-sec gf-two">
               <Switch on={v.crisis} onClick={() => set({ crisis: !v.crisis })} title="Has a crisis" count={committees ? com.crisis : null} icon={<Siren size={30} strokeWidth={2} style={{ color: '#B3262B', flexShrink: 0 }} aria-hidden />} />
-              <Switch on={v.checkmark} onClick={() => set({ checkmark: !v.checkmark })} title="Checkmark only" count={counts.checkmark} icon={<BadgeCheck size={34} strokeWidth={2.2} fill="#2F8DEB" style={{ color: '#FFFFFF', flexShrink: 0 }} aria-hidden />} />
+              <Switch on={v.checkmark} onClick={() => set({ checkmark: !v.checkmark })} title="Gavelling verified" count={counts.checkmark} icon={<BadgeCheck size={34} strokeWidth={2.2} fill="#2F8DEB" style={{ color: '#FFFFFF', flexShrink: 0 }} aria-hidden />} />
               {(counts.sponsored > 0 || v.sponsored) && (
                 <Switch on={v.sponsored} onClick={() => set({ sponsored: !v.sponsored })} title="Pays your credit" count={counts.sponsored} icon={<Heart size={28} strokeWidth={2} fill="rgba(179,38,43,0.18)" style={{ color: '#B3262B', flexShrink: 0 }} aria-hidden />} />
               )}
@@ -319,7 +337,7 @@ export default function AllFilters({
             </section>
           </div>
           <div className="gf-foot">
-            <button type="button" className="gf-link" onClick={onClear}>Clear all</button>
+            <CrispButton tone="line" size={54} onClick={onClear}>Clear all</CrispButton>
             <CrispButton size={54} onClick={close}>
               {resultCount === 0 ? 'No conferences match' : `Show ${resultCount.toLocaleString('en-GB')} ${resultCount === 1 ? 'conference' : 'conferences'}`}
             </CrispButton>

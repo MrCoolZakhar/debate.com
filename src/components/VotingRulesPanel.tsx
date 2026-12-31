@@ -194,8 +194,8 @@ function InfoDot({ title, body }: { title: string; body: string }) {
             }}
           >
             <style>{`@keyframes gvRuleFade{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}`}</style>
-            <p className="text-[10px] font-black tracking-widest mb-1" style={{ color: '#EED98A' }}>
-              {title.toUpperCase()}
+            <p className="text-[11px] font-bold mb-1" style={{ color: '#EED98A' }}>
+              {title}
             </p>
             <p className="text-[11px] leading-snug" style={{ color: 'rgba(255,255,255,0.72)' }}>{body}</p>
           </div>
@@ -210,7 +210,7 @@ function InfoDot({ title, body }: { title: string; body: string }) {
 function RuleLabel({ children, info }: { children: React.ReactNode; info?: { title: string; body: string } }) {
   return (
     <div className="flex items-center gap-1.5 mb-1.5">
-      <span className="text-[10px] font-black tracking-widest" style={{ color: 'rgba(255,255,255,0.5)' }}>
+      <span className="text-[11px] font-bold" style={{ color: 'rgba(255,255,255,0.5)' }}>
         {children}
       </span>
       {info && <InfoDot title={info.title} body={info.body} />}
@@ -309,7 +309,7 @@ function Stat({ label, value, tone = 'plain' }: { label: string; value: string; 
       style={{ backgroundColor: 'rgba(0,0,0,0.24)', border: '1px solid rgba(255,255,255,0.08)' }}
     >
       <div className="text-[16px] font-black tabular-nums leading-none truncate" style={{ color }}>{value}</div>
-      <div className="text-[8.5px] font-black tracking-widest mt-1 truncate" style={{ color: 'rgba(255,255,255,0.42)' }}>
+      <div className="text-[10px] font-bold mt-1 truncate" style={{ color: 'rgba(255,255,255,0.42)' }}>
         {label}
       </div>
     </div>
@@ -372,7 +372,7 @@ export function VotingRulesPanel({
 
   const verdict = (() => {
     if (hideTally) {
-      return { text: t('voting_tally_hidden').toUpperCase(), fg: 'rgba(255,255,255,0.62)', bg: 'rgba(255,255,255,0.10)' };
+      return { text: t('voting_tally_hidden'), fg: 'rgba(255,255,255,0.62)', bg: 'rgba(255,255,255,0.10)' };
     }
     if (resultShown) {
       return outcome.passed
@@ -411,7 +411,7 @@ export function VotingRulesPanel({
         <div className="flex items-center justify-between gap-2 mb-2.5">
           <h2 className="text-base font-black text-white leading-none">{t('voting_rules_title')}</h2>
           <span
-            className="text-[9px] font-black tracking-widest px-2 py-1 rounded-full whitespace-nowrap"
+            className="text-[11px] font-bold px-2 py-1 rounded-full whitespace-nowrap"
             style={{ backgroundColor: verdict.bg, color: verdict.fg }}
           >
             {verdict.text}
@@ -593,7 +593,7 @@ export function VotingRulesPanel({
       </div>
 
       <div className="px-4 py-2.5 shrink-0" style={{ borderTop: '1px solid rgba(255,255,255,0.12)' }}>
-        <p className="text-[9px] text-center font-mono tracking-wider" style={{ color: 'rgba(255,255,255,0.35)' }}>
+        <p className="text-[11px] text-center" style={{ color: 'rgba(255,255,255,0.35)' }}>
           {t('settings_changes_apply')}
         </p>
       </div>

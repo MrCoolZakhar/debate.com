@@ -2,10 +2,9 @@
 
 // PublishControls — the conference's status and Publish / Unpublish, in the
 // manage header (prompt 106; they used to sit on the dashboard). It says "Public"
-// or "Draft" in words, with the big button beside it (23 Dec 2026):
-//   Publish    a banner (src/lib/publishReadiness.ts; the logo and committees are optional
-//              since 4 Dec 2026; payments never block publishing, owner 12 Oct 2026),
-//              then PublishModal
+// or "Private" in words (never Draft: Peter, 29 Dec 2026), with the big button beside it:
+//   Publish    PublishModal, which asks for the conference's own picture first when it has none
+//              (payments never block publishing, owner 12 Oct 2026)
 //   Unpublish  "Unpublish Your Conference?" first, then is_public false and
 //              status 'private' as a verified write (exactly one row)
 // Publishing is open to every organizer, as it is on the dashboard (the
@@ -18,10 +17,9 @@ import CrispButton from '@/components/CrispButton';
 import PopupCard from '@/components/PopupCard';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError } from '@/lib/friendlyError';
-import { notifyErr, notifyOk } from '@/lib/appNotify';
+import { notifyOk } from '@/lib/appNotify';
 import type { Conference } from './layout';
 import PublishModal from './PublishModal';
-import { checkPublishReady } from '@/lib/publishReadiness';
 
 const CSS = `
 .gv-pc-when{font-size:14px;font-weight:600;color:#5C5248;white-space:nowrap}
@@ -37,7 +35,6 @@ export default function PublishControls({ conference, onChanged, beside }: {
 }) {
   const [publishing, setPublishing] = useState(false);
   const [unpublishing, setUnpublishing] = useState(false);
-  const [checking, setChecking] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const busyRef = useRef(false);
@@ -65,22 +62,6 @@ export default function PublishControls({ conference, onChanged, beside }: {
     };
   })();
 
-  const startPublish = async () => {
-    if (busyRef.current) return;
-    busyRef.current = true; setChecking(true);
-    try {
-      const c = await getFreshAuthedClient();
-      if (!c) { notifyErr('Your session has expired. Please sign in again.', 'publish'); return; }
-      // A logo, a banner and a committee before anything goes public (owner, 22 Nov 2026).
-      const ready = await checkPublishReady(c, conference.id, conference);
-      if (ready.error) { notifyErr(friendlyError(ready.error, 'Could not check your conference. Try again in a moment.'), 'publish'); return; }
-      if (ready.sentence) { notifyErr(ready.sentence, 'publish'); return; }
-      setPublishing(true);
-    } finally {
-      busyRef.current = false; setChecking(false);
-    }
-  };
-
   const unpublish = async () => {
     if (busyRef.current) return;
     busyRef.current = true; setBusy(true); setErr('');
@@ -94,16 +75,16 @@ export default function PublishControls({ conference, onChanged, beside }: {
       }
       await onChanged();
       setUnpublishing(false);
-      notifyOk('Your conference is now a draft', 'publish');
+      notifyOk('Your conference is private now', 'publish');
     } finally {
       busyRef.current = false; setBusy(false);
     }
   };
 
-  const status = <span className="gv-pc-when" title={goLive?.title}><b>{live ? 'Public' : 'Draft'}</b>{goLive ? <>, {goLive.text.replace(/^./, ch => ch.toLowerCase())}</> : null}</span>;
+  const status = <span className="gv-pc-when" title={goLive?.title}><b>{live ? 'Public' : 'Private'}</b>{goLive ? <>, {goLive.text.replace(/^./, ch => ch.toLowerCase())}</> : null}</span>;
   const button = live
     ? <CrispButton size={beside ? 44 : 40} tone="line" onClick={() => { setErr(''); setUnpublishing(true); }}>Unpublish</CrispButton>
-    : <CrispButton size={beside ? 44 : 46} disabled={checking} onClick={() => { void startPublish(); }}>{!beside && <Globe2 size={19} strokeWidth={2.2} aria-hidden />}{checking ? 'Checking' : 'Publish'}</CrispButton>;
+    : <CrispButton size={beside ? 44 : 46} onClick={() => setPublishing(true)}>{!beside && <Globe2 size={19} strokeWidth={2.2} aria-hidden />}Publish</CrispButton>;
 
   return (
     <span className={beside ? 'flex flex-col gap-2.5' : 'inline-flex items-center gap-3'}>

@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { PillToggle } from '@/app/account/accountUi';
 import { saveAllocationEmailAuto, allocationAutoSavedMessage } from '@/app/manage/[slug]/allocations/allocationEmails';
 import { AlertTriangle, FileText, Info } from 'lucide-react';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { readAllRows } from '@/lib/publicConferences';
 import { readFeeTokens } from '@/lib/feeToken';
@@ -29,7 +29,7 @@ import { notifyErr, notifyOk, clearErr } from '@/lib/appNotify';
 import { type EmailBlock, normalizeBlocks, flattenBlocksToPlainText, blocksHaveContent } from '@/lib/emailBlocks';
 import { renderEmailHtml, resolveEmailTheme, type EmailTheme } from '@/lib/emailHtml';
 import { triggerEmailDelivery } from '@/lib/emailDelivery';
-import { queueAdHocEmail } from '@/lib/adHocEmail';
+import { queueAdHocEmail, sameSendSentence, type SameSend } from '@/lib/adHocEmail';
 import EmailAttachments, { AttachmentChipsReadOnly, useEmailAttachmentsSupport } from './EmailAttachments';
 import { attachmentsProblem, fromTemplateAttachments, templateAttachments, withDocumentsButton, type EmailAttachment } from '@/lib/emailAttachments';
 import { readEmailAllowance, emailsShort, emailsShortSentence, emailsUsedLine, isEmailAllowanceMessage, type EmailAllowance } from '@/lib/emailAllowance';
@@ -148,7 +148,7 @@ interface AppRow {
   assigned_committee_id: string | null;
   assigned_committee: { abbreviation: string | null; name: string; session_code: string | null } | null;
   assigned_country_name: string | null;
-  profiles: { display_name: string; email: string | null; notify_email_marketing: boolean | null; avatar_url: string | null } | null;
+  profiles: { display_name: string; email: string | null; notify_email_conferences: boolean | null; avatar_url: string | null } | null;
   invited_email: string | null;
   invited_name: string | null;
   aid_status: string | null;
@@ -988,6 +988,7 @@ function CommunicationsPageInner() {
   // ── Send confirmation ──
   const [sendConfirmOpen, setSendConfirmOpen] = useState(false);
   const [sendConfirmText, setSendConfirmText] = useState('');
+  const [sameSend, setSameSend] = useState<SameSend | null>(null);
 
   const builderJustOpenedRef = useRef(false);
   // Serialized subject+blocks as they were when the builder opened. The
@@ -1053,7 +1054,7 @@ function CommunicationsPageInner() {
         assigned_committee_id,
         assigned_committee:conference_committees!assigned_committee_id (abbreviation, name, session_code),
         assigned_country_name,
-        profiles (display_name, email, notify_email_marketing, avatar_url),
+        profiles (display_name, email, notify_email_conferences, avatar_url),
         invited_email, invited_name, aid_status
       `)
       .eq('conference_id', conferenceId)
@@ -1483,7 +1484,7 @@ function CommunicationsPageInner() {
         aid: new Set(a?.aidStatuses ?? []),
       };
       out[seed.id] = eligibleApplications.filter(
-        x => appMatchesAudience(x, sets) && x.profiles?.notify_email_marketing !== false
+        x => appMatchesAudience(x, sets) && x.profiles?.notify_email_conferences !== false
       ).length;
     }
     return out;
@@ -1506,14 +1507,14 @@ function CommunicationsPageInner() {
     return result;
   }, [filterMatched, excludedIds, manuallyAddedIds, applications]);
 
-  // GDPR: registered recipients who opted out of marketing emails (Account ->
-  // notify_email_marketing) never receive an ad-hoc/broadcast send, manual
+  // GDPR: registered recipients who turned off conference emails (Account ->
+  // notify_email_conferences) never receive an ad-hoc/broadcast send, manual
   // add can't override that consent. Imported/unclaimed applicants (no
   // profiles row) have no preference to honour yet, so they stay eligible.
   // `finalRecipients` is the actual send list; the excluded count is
   // surfaced to the organizer as a "N opted out" note.
   const finalRecipients = useMemo(
-    () => matchedRecipients.filter(a => a.profiles?.notify_email_marketing !== false),
+    () => matchedRecipients.filter(a => a.profiles?.notify_email_conferences !== false),
     [matchedRecipients]
   );
   const optedOutCount = matchedRecipients.length - finalRecipients.length;
@@ -1552,7 +1553,7 @@ function CommunicationsPageInner() {
       let g = map.get(key);
       if (!g) { g = { key, label, members: [], optedOut: 0 }; map.set(key, g); }
       g.members.push(a);
-      if (a.profiles?.notify_email_marketing === false) g.optedOut += 1;
+      if (a.profiles?.notify_email_conferences === false) g.optedOut += 1;
     }
     return [...map.values()].sort((a, b) => b.members.length - a.members.length || a.label.localeCompare(b.label));
   }, [matchedRecipients, selDelegations]);
@@ -1617,7 +1618,7 @@ function CommunicationsPageInner() {
     const inSet = new Set(matchedRecipients.map(a => a.id));
     return eligibleApplications.map(a =>
       inSet.has(a.id)
-        ? (a.profiles?.notify_email_marketing === false ? 'opted' : 'in')
+        ? (a.profiles?.notify_email_conferences === false ? 'opted' : 'in')
         : 'out'
     );
   }, [eligibleApplications, matchedRecipients]);
@@ -1640,7 +1641,7 @@ function CommunicationsPageInner() {
           avatarUrl: a.profiles?.avatar_url ?? null,
           userId: a.user_id,
           registered: !!a.profiles,
-          optedOut: a.profiles?.notify_email_marketing === false,
+          optedOut: a.profiles?.notify_email_conferences === false,
           manual: manuallyAddedIds.has(a.id),
           /* The roster panel draws these as their own columns rather than the
              joined `sub` string, so it can show who someone is at the
@@ -2355,6 +2356,7 @@ function CommunicationsPageInner() {
     setOpeningSend(false);
     if (!id) return;
     setSendConfirmText('');
+    setSameSend(null);
     setSendConfirmOpen(true);
   }
 
@@ -2385,7 +2387,7 @@ function CommunicationsPageInner() {
     // the same one the Applications bulk bar uses. The consent gate runs in
     // there through recipientAllowsCategory('marketing') — this page passes
     // the PRE-consent match list and lets the shared predicate drop
-    // opt-outs, instead of reading notify_email_marketing itself. (The
+    // opt-outs, instead of reading notify_email_conferences itself. (The
     // sidebar's `finalRecipients` preview applies the same `!== false`
     // semantics, so the numbers agree; the shared path is authoritative.)
     const sendAttachments = builderEventKey === null && attachSupport.enabled ? builderAttachments : [];
@@ -2397,7 +2399,10 @@ function CommunicationsPageInner() {
       applicationIds: matchedRecipients.map(a => a.id),
       recipientFilter: recipientFilterPayload,
       attachments: sendAttachments,
+      sendAgain: !!sameSend,
     });
+    // The same message to the same people: say so first, the next press sends it.
+    if (result.sameAs) { setSameSend(result.sameAs); setSending(false); return; }
 
     if (result.error && result.attachmentRefused) {
       // The outbox trigger's own sentence about the files: shown in the page
@@ -2424,7 +2429,7 @@ function CommunicationsPageInner() {
       notifyErr(result.skippedUnresolved > 0
         ? `Nothing was sent. ${result.skippedUnresolved} recipient${result.skippedUnresolved === 1 ? ' is' : 's are'} missing ${result.unresolvedFields.map(unresolvedFieldLabel).join(', ')}, which this email uses.`
         : result.optedOut > 0
-        ? `Nothing was sent. Every matched recipient (${result.optedOut}) has opted out of marketing emails.`
+        ? `Nothing was sent. Every matched recipient (${result.optedOut}) has turned off conference announcements.`
         : 'Nothing was sent. No eligible recipients.', 'communications-builder');
       setSending(false);
       setSendConfirmOpen(false);
@@ -3043,6 +3048,9 @@ function CommunicationsPageInner() {
    *  shown only while the email is on. Same writes as before
    *  (handleUpdateRecurring, clamped on blur). */
   function renderReminder(template: EmailTemplate) {
+    // An unfinished application: two at most, then one by itself 3 days before applications close (Peter, 28 Dec 2026).
+    const draft = template.event_key === 'draft_reminder';
+    const most = draft ? 2 : 10;
     const numberStyle = {
       border: CARD_BORDER, backgroundColor: '#FFFFFF', color: '#1C1410', fontFamily: OUTFIT,
       width: 64, minHeight: 40, fontSize: 16, textAlign: 'center' as const,
@@ -3081,21 +3089,24 @@ function CommunicationsPageInner() {
             <input
               type="number"
               min={1}
-              max={10}
+              max={most}
               aria-label="Most reminders to send"
-              value={template.recurring_max_sends ?? 3}
+              value={Math.min(most, template.recurring_max_sends ?? 3)}
               onChange={(e) => {
                 const raw = e.target.value === '' ? null : Number(e.target.value);
                 setTemplates(ts => ts.map(t => (t.id === template.id ? { ...t, recurring_max_sends: raw } : t)));
               }}
               onBlur={(e) => {
-                const clamped = Math.min(10, Math.max(1, Math.round(Number(e.target.value)) || 3));
+                const clamped = Math.min(most, Math.max(1, Math.round(Number(e.target.value)) || Math.min(most, 3)));
                 handleUpdateRecurring(template, { recurring_max_sends: clamped });
               }}
               className="rounded-xl px-2 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
               style={numberStyle}
             />
             <span>times</span>
+            {draft && (template.recurring_max_sends ?? 2) > 1 && (
+              <span className="basis-full" style={{ color: SOFT }}>And one last time, 3 days before applications close.</span>
+            )}
           </>
         )}
       </div>
@@ -3636,6 +3647,11 @@ function CommunicationsPageInner() {
                   </p>
                 </div>
               )}
+              {sameSend && (
+                <div role="alert" className="rounded-xl px-3 py-2.5" style={{ backgroundColor: 'rgba(201,154,46,0.14)', border: '1px solid rgba(201,154,46,0.6)' }}>
+                  <p className="font-semibold" style={{ color: '#5A3E06' }}>{sameSendSentence(sameSend)}</p>
+                </div>
+              )}
               {requireTypedConfirm && (
                 <div className="mt-1">
                   <label className="block text-xs font-semibold mb-1" style={{ color: '#1C1410' }}>
@@ -3654,7 +3670,7 @@ function CommunicationsPageInner() {
             </div>
           }
           width={460}
-          confirmLabel={sending ? 'Sending' : unresolvedCount > 0 ? `Send to ${sendableCount}` : 'Send'}
+          confirmLabel={sending ? 'Sending' : sameSend ? 'Send it again' : unresolvedCount > 0 ? `Send to ${sendableCount}` : 'Send'}
           cancelLabel="Cancel"
           loading={sending}
           confirmDisabled={confirmDisabled || sendableCount === 0 || !!attachProblem}

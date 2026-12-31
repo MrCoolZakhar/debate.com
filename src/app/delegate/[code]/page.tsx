@@ -93,7 +93,7 @@ function GavelLoader() {
   return (
     <div className="min-h-screen bg-[#EDE7D8] flex flex-col items-center justify-center gap-4">
       <Loader size={72} label={t('session_loading_label')} />
-      <p className="text-[#9A8A78] text-sm font-mono tracking-widest">{t('session_loading')}</p>
+      <p className="text-[#9A8A78] text-sm">{t('session_loading')}</p>
     </div>
   );
 }
@@ -120,7 +120,7 @@ function SeatGateScreen({ title, body, primaryLabel, onPrimary, backLabel, onBac
             type="button"
             onClick={onBack}
             className="focus:outline-none"
-            style={{ display: 'block', margin: '14px auto 0', padding: '8px 12px', background: 'none', border: 'none', fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, letterSpacing: '0.06em', color: DG.forest, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer' }}
+            style={{ display: 'block', margin: '14px auto 0', padding: '8px 12px', background: 'none', border: 'none', fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: DG.forest, textDecoration: 'underline', textUnderlineOffset: 3, cursor: 'pointer' }}
           >
             {backLabel}
           </button>
@@ -565,7 +565,7 @@ function DelegateDocumentsTab({ committee, country }: { committee: Committee; co
 
   return (
     <div className="w-full max-w-2xl mx-auto space-y-4">
-      <h2 className="text-lg font-black tracking-wide" style={{ color: '#1B3828', fontFamily: "var(--font-brand), sans-serif" }}>{t('delegate_doc_submit_heading')}</h2>
+      <h2 className="text-lg font-bold" style={{ color: '#1B3828', fontFamily: "var(--font-brand), sans-serif" }}>{t('delegate_doc_submit_heading')}</h2>
       {submitted && (
         <div className="rounded-xl p-3 text-sm font-semibold" style={{ backgroundColor: 'rgba(27,56,40,0.1)', border: '1px solid rgba(27,56,40,0.3)', color: '#1B3828' }}>
           {t('delegate_doc_submitted_success')}
@@ -682,7 +682,7 @@ function DelegateDocumentsTab({ committee, country }: { committee: Committee; co
           return (
             <button onClick={handleSubmit} disabled={disabled}
               className="w-full text-white py-3 rounded-xl text-sm font-black transition-colors focus:outline-none"
-              style={{ backgroundColor: disabled ? '#DDD4C0' : '#1B3828', color: disabled ? '#9A8A78' : 'white', letterSpacing: '0.05em' }}>
+              style={{ backgroundColor: disabled ? '#DDD4C0' : '#1B3828', color: disabled ? '#9A8A78' : 'white' }}>
               {limitReached
                 ? t('documents_limit_reached').replace('{current}', String(existingCount)).replace('{limit}', String(limit))
                 : sending ? t('delegate_doc_submitting') : t('delegate_doc_submit_to_chair')}
@@ -752,7 +752,7 @@ function StatisticsTab({ committee, country }: { committee: Committee; country: 
             <div style={{ ...num, fontFamily: OUTFIT, fontSize: 28, fontWeight: 900, color: DG.forest, lineHeight: 1.1 }}>
               {s.value}
             </div>
-            <div style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, letterSpacing: '0.06em', textTransform: 'uppercase', color: DG.faint, marginTop: 2 }}>
+            <div style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: DG.faint, marginTop: 2 }}>
               {s.label}
             </div>
           </div>
@@ -786,7 +786,7 @@ function StatisticsTab({ committee, country }: { committee: Committee; country: 
                   </div>
                   <div
                     className="text-start"
-                    style={{ marginTop: 2, fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, letterSpacing: '0.05em', textTransform: 'uppercase', color: DG.deepGold }}
+                    style={{ marginTop: 2, fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: DG.deepGold }}
                   >
                     {contextLabel(l.context)}
                   </div>
@@ -2097,7 +2097,7 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
           className="dgv-focus dgv-code truncate"
           style={{
             border: 'none', background: 'transparent', cursor: 'pointer',
-            fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, letterSpacing: '0.1em',
+            fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, letterSpacing: '0.04em',
             color: DG.faint, maxWidth: '100%',
           }}
         >
@@ -2264,7 +2264,7 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
       <div className="min-h-dvh flex flex-col items-center justify-center text-center px-6" style={{ background: DG.ivory }}>
         <DelegateStyles />
         {idleWarning}
-        <p style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase', color: DG.deepGold }}>
+        <p style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: DG.deepGold }}>
           {getCommitteeDisplayName(committee.name, language)} · {committee.code}
         </p>
         <h1 className="dgv-rise" style={{ margin: '12px 0 14px', fontFamily: OUTFIT, fontSize: 'clamp(30px, 9vw, 46px)', fontWeight: 900, letterSpacing: '-0.02em', color: DG.forest }}>
@@ -2287,7 +2287,7 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
       <div className="min-h-dvh flex flex-col items-center justify-center text-center px-6 py-10" style={{ background: DG.ivory }}>
         <DelegateStyles />
         {idleWarning}
-        <p style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase', color: DG.deepGold }}>
+        <p style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 700, color: DG.deepGold }}>
           {getCommitteeDisplayName(committee.name, language)}
         </p>
         {committee.topic && (
@@ -2568,7 +2568,7 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
       className={pulse ? 'animate-pulse' : undefined}
       style={{
         flexShrink: 0, padding: '3px 9px', borderRadius: 999,
-        fontFamily: OUTFIT, fontSize: 10, fontWeight: 900, letterSpacing: '0.06em',
+        fontFamily: OUTFIT, fontSize: 11, fontWeight: 700,
         color, border: border ?? `1px solid ${color}`,
       }}
     >
@@ -2593,7 +2593,7 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
   const endedView = (
     <div className="flex flex-col items-center justify-center text-center px-6" style={{ minHeight: 'calc(100dvh - 56px - 52px)' }}>
       <h1 className="dgv-rise" style={{ margin: 0, fontFamily: OUTFIT, fontSize: 'clamp(30px, 9vw, 46px)', fontWeight: 900, letterSpacing: '-0.02em', color: DG.forest }}>
-        {t('session_ended_title').toUpperCase()}
+        {t('session_ended_title')}
       </h1>
       <p style={{ margin: '14px 0 2px', fontFamily: OUTFIT, fontSize: 19, color: DG.body }}>{getCommitteeDisplayName(committee.name, language)}</p>
       <p style={{ margin: '0 0 28px', fontFamily: OUTFIT, fontSize: 15, color: DG.faint }}>{committee.topic}</p>
@@ -2631,7 +2631,7 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
               className="dgv-focus flex-1"
               style={{
                 minHeight: 44, border: 'none', cursor: 'pointer', background: 'transparent',
-                fontFamily: OUTFIT, fontSize: 12, fontWeight: 900, letterSpacing: '0.06em',
+                fontFamily: OUTFIT, fontSize: 13, fontWeight: 700,
                 color: endedTab === k ? DG.forest : DG.faint,
                 boxShadow: endedTab === k ? `inset 0 -2px 0 ${DG.forest}` : 'none',
               }}
@@ -2687,9 +2687,9 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
                   <Emoji3D name="File folder" size={docIcon} fallback={FolderOpen} fallbackColor={DG.forest} />
                   <span
                     style={{
-                      fontFamily: OUTFIT, fontWeight: 800, color: DG.body, textAlign: 'center',
-                      fontSize: 'clamp(9px, 2.3vw, 10.5px)', letterSpacing: '0.04em',
-                      textTransform: 'uppercase', lineHeight: 1.15,
+                      fontFamily: OUTFIT, fontWeight: 700, color: DG.body, textAlign: 'center',
+                      fontSize: 'clamp(11px, 2.8vw, 12px)',
+                      lineHeight: 1.15,
                     }}
                   >
                     {t('delegate_view_documents')}
@@ -2710,9 +2710,8 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
                   >
                     <span
                       style={{
-                        fontFamily: OUTFIT, fontWeight: 800, color: DG.body,
-                        fontSize: '9px', letterSpacing: '0.04em',
-                        textTransform: 'uppercase',
+                        fontFamily: OUTFIT, fontWeight: 700, color: DG.body,
+                        fontSize: '11px',
                       }}
                     >
                       {t('delegate_roll_call_label')}
@@ -3029,7 +3028,7 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
                 className="dgv-tap dgv-focus"
                 style={{
                   flex: 1, minHeight: 40, borderRadius: 999, border: 'none', cursor: 'pointer',
-                  fontFamily: OUTFIT, fontSize: 12, fontWeight: 800, letterSpacing: '0.04em',
+                  fontFamily: OUTFIT, fontSize: 12, fontWeight: 700,
                   background: on ? `linear-gradient(135deg, ${DG.forestMid}, ${DG.forest})` : 'transparent',
                   color: on ? DG.gold : DG.body,
                 }}
@@ -3055,7 +3054,7 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
         {docsSection === 'view' && (
           <div className="w-full max-w-2xl mx-auto space-y-6">
             <div className="space-y-3">
-              <SectionLabel>{docName(committee, 'draft-resolution', 'plural', t('delegate_draft_resolutions')).toUpperCase()}</SectionLabel>
+              <SectionLabel>{docName(committee, 'draft-resolution', 'plural', t('delegate_draft_resolutions'))}</SectionLabel>
               {drs.length === 0 ? (
                 <p className="text-center" style={{ padding: '14px 0', fontFamily: OUTFIT, fontSize: 14, fontWeight: 600, color: DG.faint }}>
                   {t('delegate_no_docs_floor', { doc: docName(committee, 'draft-resolution', 'plural', t('documents_draft_resolutions_tab')) })}
@@ -3097,7 +3096,7 @@ function DelegateSessionInner({ params }: { params: Promise<{ code: string }> })
             </div>
 
             <div className="space-y-3">
-              <SectionLabel>{docName(committee, 'working-paper', 'plural', t('delegate_working_papers')).toUpperCase()}</SectionLabel>
+              <SectionLabel>{docName(committee, 'working-paper', 'plural', t('delegate_working_papers'))}</SectionLabel>
               {wps.length === 0 ? (
                 <p className="text-center" style={{ padding: '14px 0', fontFamily: OUTFIT, fontSize: 14, fontWeight: 600, color: DG.faint }}>
                   {t('delegate_no_docs_submitted', { doc: docName(committee, 'working-paper', 'plural', t('documents_working_papers_tab')) })}

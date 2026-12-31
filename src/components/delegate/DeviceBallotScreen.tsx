@@ -155,7 +155,7 @@ export default function DeviceBallotScreen({ code, country, committee, accessTok
     >
       <DelegateStyles />
       <div className="min-h-full w-full max-w-lg mx-auto flex flex-col px-5 pt-8 pb-10" style={{ paddingInline: 'max(20px, env(safe-area-inset-left))' }}>
-        <p style={{ margin: 0, fontSize: 12, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase', color: DG.deepGold }}>
+        <p style={{ margin: 0, fontSize: 13, fontWeight: 700, color: DG.deepGold }}>
           {t('dvote_eyebrow')} · {getCountryDisplayName(country, language)}
         </p>
         <p style={{ margin: '14px 0 0', fontSize: 13, fontWeight: 800, letterSpacing: '0.06em', color: DG.forestMid }}>{ballot.docCode}</p>

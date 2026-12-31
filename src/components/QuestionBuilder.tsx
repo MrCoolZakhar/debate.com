@@ -793,7 +793,7 @@ export default function QuestionBuilder({ value, onChange, hasApplications = fal
                             {(needsLabel || needsOptions) && (
                               <p className="text-xs mt-3" style={{ color: '#8B2020', fontFamily: "var(--font-brand), sans-serif" }}>
                                 {needsLabel && !needsOptions
-                                  ? 'A question needs a label.'
+                                  ? 'Type your question above'
                                   : 'At least 2 options are required. Nothing on this form is saved until you fill them in.'}
                               </p>
                             )}

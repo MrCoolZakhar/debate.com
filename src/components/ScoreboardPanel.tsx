@@ -28,7 +28,7 @@
 // EVERY ONE OF THOSE IS A DEFAULTED-OFF PROP OR A SEPARATE COMPONENT, never a
 // change to what the organiser board renders: `onSortChange`, `sortDir`,
 // `circleFlags`, `flagSize` and `renderDetail` are all absent on the conferences
-// side, which therefore still draws plain headers, 20px rectangular flags, its
+// side, which therefore still draws plain headers, 20px flags, its
 // SORT BY pills and `DelegateDetail`, unchanged.
 //
 // THREE NUMBERS THAT USED TO DISAGREE, and now do not:
@@ -311,7 +311,7 @@ export default function ScoreboardPanel({ committee, onClose, feedbackVersion = 
   };
 
   const TH: React.CSSProperties = {
-    fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.08em',
+    fontFamily: OUTFIT, fontWeight: 700, fontSize: 11,
     color: SOFT, borderBottom: `2px solid ${CARD_BORDER_COLOR}`, padding: '6px 8px',
   };
   const TD: React.CSSProperties = {
@@ -361,7 +361,7 @@ export default function ScoreboardPanel({ committee, onClose, feedbackVersion = 
           {/* Header */}
           <div className="px-5 py-3 flex items-center gap-3 shrink-0 sticky top-0 z-10" style={{ backgroundColor: NEU.forest }}>
             <div className="w-1 h-4 rounded-full" style={{ backgroundColor: NEU.gold }} />
-            <span className="text-sm font-black tracking-wide" style={{ color: NEU.gold }}>{t('sb_title')}</span>
+            <span className="text-sm font-bold" style={{ color: NEU.gold }}>{t('sb_title')}</span>
             <div className="ms-auto flex items-center gap-2">
               {awardsHref && (
                 <button onClick={openAwards} title={t('chair_ended_awards_title')}

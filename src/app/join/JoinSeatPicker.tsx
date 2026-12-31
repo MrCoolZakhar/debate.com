@@ -9,7 +9,7 @@
 // row with its round flag (or its crest), its name in the reader's language,
 // and its state as an icon and plain words.
 //
-// 26 Sep 2026 (owner: "choosing the country is also a pain"): a big round search
+// 26 Sep 2026 (owner: "choosing the country is also a pain"): a big search
 // that filters as you type, roomy 56px rows with 36px flags and names that wrap
 // (never cut), a taller list, and OPEN SEATS FIRST: everything that cannot be taken
 // sits below under "Not available", still marked Taken / Reserved / Removed. One
@@ -32,12 +32,13 @@
 // (CircleFlag loads lazily). Filtering is one memo over a pre-folded index.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, Lock, Megaphone, Search, UserRound, UserX, X } from 'lucide-react';
 import { CircleFlag } from '@/components/CircleFlag';
 import { countryMatchRank, getCountryDisplayName } from '@/lib/countries';
 import SeatName from '@/components/SeatName';
-import { C, OUTFIT } from './joinUi';
+import CrispButton from '@/components/CrispButton';
+import { C, CHOSEN, INK_LINE, OUTFIT } from './joinUi';
 
 /** 'removed' = a chair removed this device from this seat in the last 10 minutes. */
 export type SeatTone = 'open' | 'taken' | 'reserved' | 'removed' | 'mine';
@@ -101,6 +102,8 @@ export default function JoinSeatPicker({
   const [active, setActive] = useState<string>(value);
   const listRef = useRef<HTMLDivElement>(null);
   const listId = useId();
+
+  const hasObservers = seats.some((s) => s.isObserver);
 
   // Pre-folded once per roster, so typing never re-normalises 200 strings.
   const index = useMemo(
@@ -243,8 +246,8 @@ export default function JoinSeatPicker({
 
   return (
     // `gv-join-picker` / `gv-join-picker-list` are hooks for the desktop one-screen
-    // fit in page.tsx (JOIN_FIT_CSS): there the list takes the flexible space of the
-    // stage instead of its fixed height. Presentation only.
+    // fit in joinUi.tsx (JOIN_CARD_CSS): there the list takes the flexible space of the
+    // stage. Presentation only.
     <div className="gv-join-picker">
       <style>{PICKER_CSS}</style>
       {/* Search + counter */}
@@ -273,12 +276,12 @@ export default function JoinSeatPicker({
             placeholder={labels.search}
             className="w-full focus:outline-none"
             style={{
-              height: 54, borderRadius: 999, paddingInlineStart: 46, paddingInlineEnd: query ? 48 : 18,
-              backgroundColor: '#FFFFFF', boxShadow: SEARCH_REST,
-              fontFamily: OUTFIT, fontSize: 16, fontWeight: 500, color: C.ink,
+              height: 54, borderRadius: 14, paddingInlineStart: 46, paddingInlineEnd: query ? 48 : 18,
+              backgroundColor: '#FBF8F1', boxShadow: INK_LINE,
+              fontFamily: OUTFIT, fontSize: 17, fontWeight: 500, color: C.ink,
             }}
-            onFocus={(e) => { setFocused(true); e.currentTarget.style.boxShadow = `inset 0 0 0 2px ${C.forest}, 0 6px 18px rgba(27,56,40,0.10)`; }}
-            onBlur={(e) => { setFocused(false); e.currentTarget.style.boxShadow = SEARCH_REST; }}
+            onFocus={(e) => { setFocused(true); e.currentTarget.style.boxShadow = `inset 0 0 0 2.5px ${C.forest}`; }}
+            onBlur={(e) => { setFocused(false); e.currentTarget.style.boxShadow = INK_LINE; }}
           />
           {query && (
             <button
@@ -294,28 +297,20 @@ export default function JoinSeatPicker({
         </div>
         <span
           className="flex-shrink-0 basis-full sm:basis-auto"
-          style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 600, color: C.inkSoft, fontVariantNumeric: 'tabular-nums' }}
+          style={{ fontFamily: OUTFIT, fontSize: 14, fontWeight: 600, color: C.inkSoft, fontVariantNumeric: 'tabular-nums' }}
         >
           {labels.counter}
         </span>
       </div>
 
-      {/* The list. From lg a fixed-height scroller, so the card never resizes (on a
-          desktop of 700px+ it takes the stage's flexible space). Below lg it grows
-          with the page instead: a 380px box inside a scrolling page left only the
-          search field on screen above the sticky Join bar. */}
+      {/* The list, two countries a row from 640px (Peter, 29 Dec 2026: choices side by side).
+          From lg it takes the height left in the stage and scrolls; below lg it grows with the page. */}
       <div
         id={listId}
         ref={listRef}
         role="listbox"
         aria-label={labels.search}
-        className="gv-join-picker-list relative min-h-[220px] lg:h-[420px] lg:overflow-y-auto lg:overscroll-contain"
-        style={{
-          borderRadius: 20,
-          backgroundColor: '#FFFFFF',
-          boxShadow: 'inset 0 0 0 1px rgba(27,56,40,0.09)',
-          padding: 6,
-        }}
+        className="gv-join-picker-list relative grid min-h-[220px] grid-cols-1 content-start gap-x-2 gap-y-0.5 sm:grid-cols-2 lg:overflow-y-auto lg:overscroll-contain"
       >
         {seats.length === 0 ? (
           <EmptyState text={labels.rosterEmpty} />
@@ -332,12 +327,13 @@ export default function JoinSeatPicker({
               ? labels.groupOpen
               : i === firstClosed ? labels.groupClosed : null;
             return (
-              <div key={seat.country} role="presentation">
+              <Fragment key={seat.country}>
               {heading && (
                 <p
                   role="presentation"
                   aria-hidden
-                  style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700, color: C.inkSoft, padding: i === 0 ? '6px 12px 4px' : '14px 12px 4px' }}
+                  className="col-span-full"
+                  style={{ fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, color: C.inkSoft, padding: i === 0 ? '0 10px 4px' : '14px 10px 4px' }}
                 >
                   {heading}
                 </p>
@@ -363,10 +359,8 @@ export default function JoinSeatPicker({
                   borderRadius: 14,
                   cursor: point ? 'pointer' : 'default',
                   opacity: point ? 1 : 0.62,
-                  backgroundColor: picked ? C.forest : pointed ? 'rgba(238,217,138,0.40)' : isActive && point ? 'rgba(27,56,40,0.07)' : undefined,
-                  boxShadow: picked
-                    ? `inset 0 0 0 1.5px ${C.gold}, 0 4px 12px rgba(27,56,40,0.22)`
-                    : pointed ? 'inset 0 0 0 1.5px rgba(182,135,31,0.7)'
+                  backgroundColor: picked || pointed ? CHOSEN.backgroundColor : isActive && point ? 'rgba(27,56,40,0.07)' : undefined,
+                  boxShadow: picked || pointed ? CHOSEN.boxShadow
                     : isActive && point ? 'inset 0 0 0 1px rgba(27,56,40,0.14)' : 'none',
                   transitionProperty: 'background-color, box-shadow, opacity',
                   transitionDuration: '140ms',
@@ -377,24 +371,31 @@ export default function JoinSeatPicker({
                   logoUrl={seat.logoUrl ?? null}
                   size={36}
                   decorative
-                  ring={picked ? 'rgba(238,217,138,0.5)' : true}
+                  ring
                 />
-                <SeatName name={label} max={26} className="min-w-0 flex-1" style={{ fontFamily: OUTFIT, fontSize: 16, lineHeight: 1.25, fontWeight: picked ? 700 : 600, color: picked ? '#FFFFFF' : C.ink }} subScale={0.8} />
-                {seat.isObserver && (
-                  <span role="img" aria-label={labels.observer} title={labels.observer} className="flex flex-shrink-0" style={{ color: picked ? C.gold : '#8A6414' }}>
-                    <Megaphone size={15} strokeWidth={2.2} />
+                <SeatName name={label} max={26} className="min-w-0 flex-1" style={{ fontFamily: OUTFIT, fontSize: 16, lineHeight: 1.25, fontWeight: picked ? 700 : 600, color: C.ink }} subScale={0.8} />
+                {/* Its own column in the middle, the same spot in every row (Peter, 29 Dec 2026). */}
+                {hasObservers && (
+                  <span className="flex flex-shrink-0" style={{ width: 15, color: '#8A6414' }}>
+                    {seat.isObserver && (
+                      <span role="img" aria-label={labels.observer} title={labels.observer} className="flex">
+                        <Megaphone size={15} strokeWidth={2.2} />
+                      </span>
+                    )}
                   </span>
                 )}
-                {picked ? <Check size={19} strokeWidth={3} color={C.gold} /> : chipFor(seat)}
+                <span className="flex flex-shrink-0 justify-end" style={hasObservers ? { width: 104 } : undefined}>
+                  {picked ? <Check size={20} strokeWidth={3} color={C.goldDeep} /> : chipFor(seat)}
+                </span>
               </div>
-              </div>
+              </Fragment>
             );
           })
         )}
       </div>
 
       {blockedNote && (
-        <div className="mt-2" style={{ fontFamily: OUTFIT, fontSize: 11.5, lineHeight: 1.5, color: C.inkSoft, textWrap: 'pretty' }}>
+        <div className="mt-2" style={{ fontFamily: OUTFIT, fontSize: 14, lineHeight: 1.5, color: C.inkSoft, textWrap: 'pretty' }}>
           {blockedNote}
         </div>
       )}
@@ -402,35 +403,16 @@ export default function JoinSeatPicker({
   );
 }
 
-const SEARCH_REST = 'inset 0 0 0 1.5px rgba(27,56,40,0.16), 0 1px 2px rgba(27,56,40,0.05)';
-// Hover tint for rows that can be pointed at (the picked row keeps its forest).
+// Hover tint for rows that can be pointed at (the picked row keeps its gold).
 const PICKER_CSS = '@media (hover:hover){.gv-seat-row[data-point]:not([aria-selected="true"]):hover{background-color:rgba(27,56,40,0.05)}}';
 
 function EmptyState({ text, action }: { text: string; action?: { label: string; onClick: () => void } }) {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
-      <span
-        className="flex items-center justify-center"
-        style={{ width: 42, height: 42, borderRadius: 999, backgroundColor: 'rgba(27,56,40,0.07)', color: C.forest }}
-      >
-        <Search size={19} strokeWidth={2.2} />
-      </span>
-      <p style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 600, color: C.inkSoft, textWrap: 'pretty', maxWidth: 260 }}>{text}</p>
+    <div className="col-span-full flex min-h-[180px] flex-col items-center justify-center gap-3 px-6 text-center">
+      <Search size={26} strokeWidth={2.2} color={C.forest} />
+      <p style={{ fontFamily: OUTFIT, fontSize: 15, fontWeight: 600, color: C.inkSoft, textWrap: 'pretty', maxWidth: 300 }}>{text}</p>
       {action && (
-        <button
-          type="button"
-          onClick={action.onClick}
-          className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2 active:scale-[0.96]"
-          style={{
-            fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: C.forest,
-            minHeight: 44, cursor: 'pointer',
-            padding: '8px 14px', borderRadius: 12, backgroundColor: 'rgba(27,56,40,0.06)',
-            boxShadow: 'inset 0 0 0 1px rgba(27,56,40,0.12)',
-            transitionProperty: 'background-color, transform', transitionDuration: '150ms',
-          }}
-        >
-          {action.label}
-        </button>
+        <CrispButton tone="line" onClick={action.onClick}>{action.label}</CrispButton>
       )}
     </div>
   );

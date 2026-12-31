@@ -33,7 +33,7 @@
 import AuthLink from '@/components/auth/AuthLink';
 import { useEffect, useState, useCallback, Suspense } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { FileClock } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { supabaseAuthClient } from '@/lib/supabase-auth';
@@ -77,7 +77,7 @@ const secondaryPillStyle: React.CSSProperties = {
 };
 
 function roleLabel(role: string): string {
-  return role.replace(/-/g, ' ').toUpperCase();
+  return role.replace(/-/g, ' ').replace(/^./, c => c.toUpperCase());
 }
 
 function formatEdited(iso: string | undefined): string | null {
@@ -215,7 +215,7 @@ function DraftLandingInner() {
         <p className="text-sm mb-6" style={{ color: NEU.inkSoft, fontFamily: OUTFIT, lineHeight: 1.55 }}>
           The draft this link points to has been submitted, deleted, or never existed. If you are still hoping to apply, you can start again from the conference page.
         </p>
-        <Link href="/conferences/explore" className="inline-flex items-center gap-2 rounded-full py-2.5 px-5 font-bold text-sm focus:outline-none" style={primaryPillStyle}>
+        <Link href="/explore" className="inline-flex items-center gap-2 rounded-full py-2.5 px-5 font-bold text-sm focus:outline-none" style={primaryPillStyle}>
           Browse conferences
         </Link>
       </CardShell>
@@ -233,7 +233,7 @@ function DraftLandingInner() {
         <p className="text-sm mb-6" style={{ color: NEU.inkSoft, fontFamily: OUTFIT, lineHeight: 1.55 }}>
           Your saved answers are gone and you will not be reminded about them again. You can always start a fresh application from the conference page.
         </p>
-        <Link href="/conferences/explore" className="inline-flex items-center gap-2 rounded-full py-2.5 px-5 font-bold text-sm focus:outline-none" style={primaryPillStyle}>
+        <Link href="/explore" className="inline-flex items-center gap-2 rounded-full py-2.5 px-5 font-bold text-sm focus:outline-none" style={primaryPillStyle}>
           Browse conferences
         </Link>
       </CardShell>
@@ -277,7 +277,7 @@ function DraftLandingInner() {
 
       {/* Read-only summary. No answers here — the RPC never returns them. */}
       <div className="rounded-2xl px-5 py-4 mb-7" style={{ backgroundColor: NEU.base, boxShadow: NEU.inSm }}>
-        <p className="text-xs" style={{ color: NEU.deepGold, fontFamily: OUTFIT, fontWeight: 800, letterSpacing: '0.1em' }}>
+        <p className="text-xs" style={{ color: NEU.deepGold, fontFamily: OUTFIT, fontWeight: 700 }}>
           {roleLabel(role)}
         </p>
         <p className="text-sm mt-1.5" style={{ color: NEU.ink, fontFamily: OUTFIT, lineHeight: 1.5 }}>

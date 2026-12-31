@@ -432,19 +432,18 @@ export function Eyebrow({ children, color = '#B6871F', className = '', size = 's
   // An eyebrow is a micro-label, so it lives at or under `caption` — but 9px
   // was below the threshold at which uppercase letter-spaced Outfit is legible
   // at all, on a phone or on a laptop. The steps now bottom out at 10.5.
-  const fontSize = size === 'lg' ? `${T.caption}px` : size === 'md' ? '11.5px' : '10.5px';
-  const letterSpacing = size === 'lg' ? '0.16em' : '0.14em';
+  const fontSize = size === 'lg' ? `${T.caption + 1}px` : size === 'md' ? '13px' : '12px';
+
   return (
     <p
       className={className}
       style={{
         fontFamily: OUTFIT,
-        fontWeight: size === 'sm' ? 700 : 800,
+        fontWeight: 700,
         fontSize,
-        letterSpacing,
+
         color,
         margin: 0,
-        textTransform: 'uppercase',
       }}
     >
       {children}

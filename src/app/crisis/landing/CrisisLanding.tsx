@@ -11,7 +11,7 @@
 //   6. The Crisis Guide (Guide), then the closing band with the same buttons, then the site footer.
 
 import { Suspense } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';
 import { InfoHint } from '@/components/HoverHint';

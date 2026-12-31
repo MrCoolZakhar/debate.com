@@ -4,7 +4,7 @@
 // canvas "Advent Gifts 8 to 20", board Gift24CrisisLaunch. CSS and inline SVG only; no data, no prize.
 
 import type { CSSProperties } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 
 /** The height of the string of lights at x (0 to 1), so the bulbs hang exactly on the wire. */
 const wireY = (x: number) => 16 + 8 * Math.sin(x * Math.PI * 8);

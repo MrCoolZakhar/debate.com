@@ -42,7 +42,7 @@ export const metadata: Metadata = pageMetadata({
 // No extra link row under the page (removed 24 Sep 2026: it read as a second
 // footer). Every hub it carried is reached by a plain server-rendered <a> on
 // this page already: the site nav (/sessions, /about, /contact), the page's own
-// sections (/conferences/explore, /jobs,
+// sections (/explore, /jobs,
 // /organisers) and FooterLegal (/conferences/all, /blog, /create, /join).
 
 const organizationSchema = {
@@ -69,7 +69,7 @@ const organizationSchema = {
 };
 
 // WebSite schema lives on the site root (one per site). The SearchAction
-// mirrors the landing search bar, which hands the query to /conferences/explore
+// mirrors the landing search bar, which hands the query to /explore/conferences
 // via its ?search= param.
 const websiteSchema = {
   '@context': 'https://schema.org',
@@ -81,7 +81,7 @@ const websiteSchema = {
     '@type': 'SearchAction',
     target: {
       '@type': 'EntryPoint',
-      urlTemplate: 'https://gavelling.com/conferences/explore?search={search_term_string}',
+      urlTemplate: 'https://gavelling.com/explore/conferences?search={search_term_string}',
     },
     'query-input': 'required name=search_term_string',
   },
@@ -154,8 +154,6 @@ export default async function HomePage() {
   const conferences = all.filter(c => inHero.has(c.id) || isUpcoming(c)).map(({ listing_meta, ...c }) => ({
     ...c, updated_at: null, is_demo: null, listing_meta: listing_meta ? { checked_at: '', delegates_known: !!listingMeta({ listing_meta })?.delegates_known } : null,
   }));
-  // The numbers come from siteCounts.ts, the same on every page.
-  const homeStats = site && { total_conferences: site.conferences, published_conferences: all.length, countries: site.countries };
   return (
     <>
       <script
@@ -166,7 +164,7 @@ export default async function HomePage() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
       />
-      <StagefrontClient conferences={conferences} counts={counts} spotlights={spots.map(s => ({ id: s.id, booking: s.booking_id }))} stats={homeStats} guides={homeGuides()} featured={featured} jobs={jobs} />
+      <StagefrontClient conferences={conferences} counts={counts} spotlights={spots.map(s => ({ id: s.id, booking: s.booking_id }))} guides={homeGuides()} featured={featured} jobs={jobs} />
     </>
   );
 }

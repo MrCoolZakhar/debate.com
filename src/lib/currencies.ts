@@ -9,10 +9,10 @@
 //
 // Each entry also carries the presentation and geo data the shared
 // CurrencyPicker needs:
-//   `country`      an ISO 3166-1 alpha-2 code used ONLY to draw a rectangular
-//                  flag through getFlagUrl(). EUR is the one non-country: it
+//   `country`      an ISO 3166-1 alpha-2 code used ONLY to draw the round
+//                  flag (CircleFlag). EUR is the one non-country: it
 //                  uses 'EU', the ISO 3166-1 exceptionally-reserved code, which
-//                  Twemoji ships as the European flag (1f1ea-1f1fa.svg) so it
+//                  has its own artwork (public/flags/1x1/eu.svg) so it
 //                  goes through the exact same flag pipeline as every other row
 //                  rather than needing a bespoke glyph.
 //   `countryLabel` the human place name shown as the row's second line and
@@ -88,7 +88,8 @@ export const CURRENCIES: CurrencyOption[] = [
   { code: 'OMR', symbol: 'OMR', name: 'Omani Rial', country: 'OM', countryLabel: 'Oman', usedIn: ['OM'] },
   { code: 'PEN', symbol: 'S/', name: 'Peruvian Sol', country: 'PE', countryLabel: 'Peru', usedIn: ['PE'] },
   { code: 'PHP', symbol: '₱', name: 'Philippine Peso', country: 'PH', countryLabel: 'Philippines', usedIn: ['PH'] },
-  { code: 'PKR', symbol: '₨', name: 'Pakistani Rupee', country: 'PK', countryLabel: 'Pakistan', usedIn: ['PK'] },
+  // "Rs" in plain letters: the one-character sign made every MUNillion visitor fetch an 85 KB font file (29 Dec 2026).
+  { code: 'PKR', symbol: 'Rs', name: 'Pakistani Rupee', country: 'PK', countryLabel: 'Pakistan', usedIn: ['PK'] },
   { code: 'PLN', symbol: 'zł', name: 'Polish Złoty', country: 'PL', countryLabel: 'Poland', usedIn: ['PL'] },
   { code: 'QAR', symbol: 'QR', name: 'Qatari Riyal', country: 'QA', countryLabel: 'Qatar', usedIn: ['QA'] },
   { code: 'RON', symbol: 'lei', name: 'Romanian Leu', country: 'RO', countryLabel: 'Romania', usedIn: ['RO'] },

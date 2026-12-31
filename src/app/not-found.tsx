@@ -3,7 +3,7 @@
 // The root layout renders no nav, so this page mounts SiteNav and SiteFooter like the other public pages.
 // A short message card, centred and at most 480 px wide on every screen, in the same look as error.tsx.
 
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { Compass, Home, MapPinOff } from 'lucide-react';
 import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';
@@ -36,7 +36,7 @@ export default function NotFound() {
 
           <div className="flex flex-wrap items-center justify-center gap-2.5">
             <Link
-              href="/conferences/explore"
+              href="/explore"
               className="inline-flex items-center gap-2 rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] focus-visible:ring-offset-2"
               style={{
                 padding: '12px 20px', background: 'linear-gradient(135deg, #1B3828 0%, #2A5A3C 100%)', color: '#FFFDF8',

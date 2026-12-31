@@ -6,25 +6,25 @@
 // Brazilian Portuguese (pt-BR), sessions only. The main dictionary lives in three files
 // (translationsPtA/B/C.ts) so it can be translated in parallel; see .claude/pt-glossary.md.
 // Any key still missing falls back to English in t() (LanguageContext).
-import { advisorBoardTranslations } from '../translationsAdvisorBoard';
-import { advisorRoomTranslations } from '../translationsAdvisorRoom';
-import { advisorConfTranslations } from '../translationsAdvisorConf';
-import { commentDockTranslations } from '../translationsCommentDock';
-import { docIntroTranslations } from '../translationsDocIntro';
-import { motionCardsTranslations } from '../translationsMotionCards';
-import { scoreAdjustTranslations } from '../translationsScoreAdjust';
-import { placeholderTranslations } from '../translationsPlaceholders';
-import { floorToolsTranslations } from '../translationsFloorTools';
-import { createJoinTranslations } from '../translationsCreateJoin';
-import { restartTranslations } from '../translationsRestart';
-import { deviceChairTranslations } from '../translationsDeviceChair';
-import { sessionsVideoTranslations } from '../translationsSessionsVideo';
-import { seatAdmissionTranslations } from '../translationsSeatAdmission';
-import { rollCallPickerTranslations } from '../translationsRollCallPicker';
-import { chairConsoleTranslations } from '../translationsChairConsole';
-import { tutorialTranslations } from '../translationsTutorial';
-import { broadcastsTranslations } from '../translationsBroadcasts';
-import { floorNameTranslations } from '../translationsFloorName';
+import { advisorBoardOther as advisorBoardTranslations } from '../translationsAdvisorBoardOther';
+import { advisorRoomOther as advisorRoomTranslations } from '../translationsAdvisorRoomOther';
+import { advisorConfOther as advisorConfTranslations } from '../translationsAdvisorConfOther';
+import { commentDockOther as commentDockTranslations } from '../translationsCommentDockOther';
+import { docIntroOther as docIntroTranslations } from '../translationsDocIntroOther';
+import { motionCardsOther as motionCardsTranslations } from '../translationsMotionCardsOther';
+import { scoreAdjustOther as scoreAdjustTranslations } from '../translationsScoreAdjustOther';
+import { placeholderOther as placeholderTranslations } from '../translationsPlaceholdersOther';
+import { floorToolsOther as floorToolsTranslations } from '../translationsFloorToolsOther';
+import { createJoinOther as createJoinTranslations } from '../translationsCreateJoinOther';
+import { restartOther as restartTranslations } from '../translationsRestartOther';
+import { deviceChairOther as deviceChairTranslations } from '../translationsDeviceChairOther';
+import { sessionsVideoOther as sessionsVideoTranslations } from '../translationsSessionsVideoOther';
+import { seatAdmissionOther as seatAdmissionTranslations } from '../translationsSeatAdmissionOther';
+import { rollCallPickerOther as rollCallPickerTranslations } from '../translationsRollCallPickerOther';
+import { chairConsoleOther as chairConsoleTranslations } from '../translationsChairConsoleOther';
+import { tutorialOther as tutorialTranslations } from '../translationsTutorialOther';
+import { broadcastsOther as broadcastsTranslations } from '../translationsBroadcastsOther';
+import { floorNameOther as floorNameTranslations } from '../translationsFloorNameOther';
 import { ptTranslationsA } from '../translationsPtA';
 import { ptTranslationsB } from '../translationsPtB';
 import { ptTranslationsC } from '../translationsPtC';

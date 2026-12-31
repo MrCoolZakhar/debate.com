@@ -74,7 +74,7 @@ export function IconStat({
         <span style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 14.5, color: NEU.ink, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
           {value}
         </span>
-        <span style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 9.5, letterSpacing: '0.09em', color: SOFT, lineHeight: 1, whiteSpace: 'nowrap' }}>
+        <span style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 11, color: SOFT, lineHeight: 1, whiteSpace: 'nowrap' }}>
           {label}
         </span>
       </span>
@@ -92,7 +92,7 @@ export function IconStat({
       <p title={title} style={{ fontFamily: OUTFIT, fontWeight: 900, fontSize: 19, color: NEU.ink, lineHeight: 1, fontVariantNumeric: 'tabular-nums' }}>
         {value}
       </p>
-      <p title={title} style={{ fontFamily: OUTFIT, fontSize: 8.5, fontWeight: 800, letterSpacing: '0.1em', color: SOFT, marginBlockStart: 5 }}>
+      <p title={title} style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, color: SOFT, marginBlockStart: 5 }}>
         {label}
       </p>
     </NeuInset>
@@ -112,7 +112,7 @@ export function SectionHead({
       >
         <Icon size={13} strokeWidth={2.4} />
       </span>
-      <span style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.12em', color: NEU.forest }}>
+      <span style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 12, color: NEU.forest }}>
         {label}
       </span>
       {trailing != null && (

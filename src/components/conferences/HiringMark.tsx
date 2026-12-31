@@ -14,7 +14,7 @@ export function HiringMark({ conferenceId, style }: { conferenceId: string; styl
   const go = (e: React.SyntheticEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    router.push(`/jobs?conference=${encodeURIComponent(conferenceId)}`);
+    router.push(`/explore/jobs?conference=${encodeURIComponent(conferenceId)}`);
   };
   return (
     <span

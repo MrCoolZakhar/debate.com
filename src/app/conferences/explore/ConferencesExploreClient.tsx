@@ -1,14 +1,17 @@
 'use client';
 
-// ── Explore (/conferences/explore), Peter's Round 4 (22 Dec 2026) ───────────
-//   1. ExploreHero: one photo card moving through the booked Spotlights and the
-//      next conferences, with the search pill over its lower edge.
+// ── Explore, Peter's Round 4 (22 Dec 2026), in two pages since 23 Dec (Christian) ──
+//   /explore (mode "home"): the banner, twelve conferences taking applications and
+//   the open roles. Any filter or a search carries on to /explore/conferences.
+//   /explore/conferences (mode "all"): All Conferences, the whole list.
+//   1. ExploreHero (home only): the conferences with a Spotlight running today
+//      and no others, with the search pill over its lower edge.
 //   2. The pill holds Where, When, Role and Filters (AllFilters: every filter in
 //      one panel). Sort sits beside it. No row of filter buttons; what is chosen
-//      shows as removable chips only when something is chosen.
-//   3. Conferences as photos (ExploreCard) beside the open roles (OpenRoles, the
-//      Job Board's own read: it left the top bar). "See all" (?all=1), a filter
-//      or a search opens the whole width, loading as you scroll.
+//      shows as removable chips only when something is chosen. ViewToggle (cards or
+//      a list by month) is on both pages, in sight.
+//   3. Conferences as white cards (ExploreCard) beside the open roles (OpenRoles, the
+//      Job Board's own read: it left the top bar).
 //   Phones: the photo, the pill, a Conferences / Roles switch with Filters, then
 //      one white row per conference.
 // Near you is the visitor's IP country (/api/geo), never applied by itself
@@ -16,7 +19,7 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { ArrowLeft, Globe, MapPin, Plus, SlidersHorizontal, X } from 'lucide-react';
+import { ArrowLeft, Globe, LayoutGrid, MapPin, Plus, Rows3, SlidersHorizontal, Sparkles, X } from 'lucide-react';
 
 /** Country names are matched in English, Spanish, French and Portuguese (localised names
  *  and aliases through countryMatchRank), best rank wins. */
@@ -39,7 +42,9 @@ import { fetchDelegatePrices, withDelegatePrice } from '@/lib/publicFees';
 import { compareStartDate, hasConcluded, hasNoDates } from '@/lib/conferenceDates';
 import IntentLink from '../IntentLink';
 import CrispButton from '@/components/CrispButton';
+import { InfoHint } from '@/components/HoverHint';
 import ExploreCard, { EXPLORE_CARD_CSS, ExploreCardSkeleton } from './ExploreCard';
+import { HERO_PLACES, OPENING, knownDelegates, recommendedScore } from './exploreOrder';
 import ExploreHero, { EXPLORE_HERO_CSS } from './ExploreHero';
 import OpenRoles, { OPEN_ROLES_CSS } from './OpenRoles';
 import AllFilters, { type FilterValues } from './AllFilters';
@@ -47,7 +52,7 @@ import { experienceBit, EXPERIENCE_OPTIONS, type CommitteeIndex, type Experience
 import { useFxRates } from '@/lib/fxRates';
 import { currencySymbol } from '@/lib/currencies';
 import {
-  SearchPill, SortMenu, useIsNarrow,
+  SearchPill, SortMenu, ViewToggle, useIsNarrow,
   type DateTab, type ExploreView, type SuggestConference, type SuggestCountry,
 } from './ExploreChrome';
 import {
@@ -55,7 +60,7 @@ import {
   type ExploreConference, type SpotlightItem,
 } from './ExploreFeed';
 import { isListedConference, readAllRows } from '@/lib/publicConferences';
-import { isGavellingListing, listingMeta } from '@/lib/listings';
+import { isGavellingListing } from '@/lib/listings';
 import { conferenceImageSrc } from '@/lib/listingImage';
 import { fetchFeatured, recordSpotlightClick, recordSpotlightView, type FeaturedRow, type SpotlightPlacement } from '@/lib/spotlight';
 import { PREVIEW_CLICK_HINT, PreviewHint, SpotlightPreviewBar, previewFeaturedRow, useSpotlightPreview } from '@/lib/spotlightPreview';
@@ -66,7 +71,7 @@ import SpotlightPlacePopup, { claimPlacePopup, fetchSpotlightPopups, type PlaceP
 
 type PlacePopup = { placement: PlacePopupPlacement; target: string; rows: PlacePopupRow[] };
 import {
-  ROLE_OPTIONS, SIZE_OPTIONS, matchesDateBucket, matchesDateRange, matchesPriceIn, matchesRoles, priceSteps, sizeOf,
+  ROLE_OPTIONS, SIZE_OPTIONS, monthsLabel, rangeToMonths, matchesDateBucket, matchesDateRange, matchesPriceIn, matchesRoles, priceSteps, sizeOf,
   parseDateOnly, parseFacets, readExploreQuery, writeExploreQuery, toDateOnly,
   type DateFilter, type ExploreSort, type FacetMap, type PriceFilter, type RoleKey, type SizeKey,
 } from './exploreFilters';
@@ -157,22 +162,8 @@ function countryNameFromCode(code: string | null | undefined): string | null {
 // old key (often just the old default being clicked) is not carried over.
 const VIEW_STORAGE_KEY = 'gavelling-explore-view-v2';
 
-/** How many cards the opening view shows beside the roles, and how many join per scroll. */
-const OPENING = 9;
+/** How many cards join per scroll (the opening count is in exploreOrder.ts). */
 const PAGE = 36;
-
-/** A listing's head count only when the conference publishes one (src/lib/listings.ts). */
-function knownDelegates(c: ExploreConference): number {
-  return isGavellingListing(c) && !listingMeta(c)?.delegates_known ? 0 : c.expected_delegates ?? 0;
-}
-
-/** Recommended: applications open here first, then the checkmark, a photo, size and a date that is
- *  neither tomorrow nor a year away. Booked Spotlights are placed before all of it by the page. */
-function recommendedScore(c: ExploreConference, open: boolean, now: number): number {
-  const days = c.start_date ? (new Date(`${c.start_date}T00:00:00`).getTime() - now) / 864e5 : 400;
-  return (open ? 3 : 0) + (c.is_verified ? 1.5 : 0) + (c.banner_url ? 1 : -1.5) + (c.logo_url ? 0.5 : -1)
-    + Math.min(knownDelegates(c), 3000) / 1200 + (days < 7 ? -1.5 : days <= 120 ? 1 : days > 240 ? -1 : 0);
-}
 
 /** The country from the browser's locale, only when the locale NAMES a region
  *  ("en-GB" → United Kingdom). A bare language ("en") is not a place. */
@@ -190,23 +181,31 @@ function localeCountry(): string | null {
 
 
 
+/** The whole list; /explore is the opening page. */
+const ALL_PATH = '/explore/conferences';
+const EMPTY_QUERY = readExploreQuery(new URLSearchParams());
+
 const PAGE_CSS = `
-.gx-wrap { width: 100%; max-width: 1784px; margin: 0 auto; padding: 0 64px; }
-.gx-bar { position: relative; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-top: -42px; }
-.gx-bar-side { display: flex; align-items: center; gap: 22px; flex-shrink: 0; margin-bottom: -22px; }
+.gx-wrap { width: 100%; max-width: 1784px; margin: 0 auto; padding: 0 56px; }
+.gx-bar { position: relative; z-index: 2; display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; margin-top: -31px; }
+.gx-head-acts { display: flex; align-items: center; gap: 10px; flex: none; }
+.gx-sortview { display: flex; align-items: center; gap: 16px; flex: none; }
 .gx-phonebar { display: none; }
-.gx-two { display: grid; grid-template-columns: minmax(0, 1fr) clamp(350px, 28.6vw, 440px); gap: 44px; align-items: start; }
-.gx-results, .gx-side { padding-top: 34px; min-width: 0; }
-.gx-head2 { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 22px; }
-.gx-head2 h2 { margin: 0; font-size: clamp(24px, 2.2vw, 34px); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; color: #1C1410; font-variant-numeric: tabular-nums; }
-.gx-see { border: 0; background: none; padding: 4px 0; cursor: pointer; font: 700 16px/1.2 var(--font-brand), sans-serif; color: #1C1410; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; white-space: nowrap; border-radius: 4px; }
-.gx-see:focus-visible, .gx-back:focus-visible, .gx-switch button:focus-visible, .gx-filters:focus-visible { outline: 3px solid #B6871F; outline-offset: 2px; }
-.gx-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 34px 20px; }
-.gx-grid.is-wide { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-@media (min-width: 1700px) { .gx-grid.is-wide { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
-.gx-back { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 0; cursor: pointer; font: 700 16px/1 var(--font-brand), sans-serif; color: #1C1410; border-radius: 6px; }
-.gx-allhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 6px 0 20px; }
-.gx-allhead h1 { margin: 0; font-size: clamp(34px, 3.7vw, 56px); font-weight: 800; letter-spacing: -0.035em; line-height: 1.05; color: #1C1410; }
+.gx-two { display: grid; grid-template-columns: minmax(0, 1fr) clamp(310px, 23vw, 360px); gap: 28px; align-items: stretch; }
+.gx-results, .gx-side { padding-top: 24px; min-width: 0; display: flex; flex-direction: column; }
+.gx-side-in { position: sticky; top: 14px; max-height: calc(100vh - 28px); display: flex; flex-direction: column; }
+.gx-side .gx-roles { flex: 0 1 auto; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: #D8CFBB transparent; justify-content: flex-start; padding-bottom: 26px; -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent); mask-image: linear-gradient(#000 calc(100% - 30px), transparent); }
+.gx-end { width: 100%; margin-top: 18px; flex: none; }
+.gx-head2 { display: flex; align-items: center; min-height: 36px; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.gx-head2 h2 { margin: 0; font-size: clamp(22px, 1.9vw, 30px); font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; color: #1C1410; font-variant-numeric: tabular-nums; }
+.gx-back:focus-visible, .gx-switch button:focus-visible, .gx-filters:focus-visible { outline: 3px solid #B6871F; outline-offset: 2px; }
+.gx-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+/* Three a row on Explore, four on All Conferences, on every desktop size (Christian, 27 Dec 2026). */
+.gx-grid.is-wide { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+.gx-back { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 0; cursor: pointer; text-decoration: none; font: 700 15px/1 var(--font-brand), sans-serif; color: #1C1410; border-radius: 6px; }
+.gx-allhead { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; margin: 4px 0 18px; }
+.gx-acts { display: flex; flex-wrap: wrap; gap: 10px 20px; } .gx-acts > span { display: inline-flex; align-items: center; gap: 8px; }
+.gx-allhead h1 { margin: 0; font-size: clamp(32px, 3.2vw, 52px); font-weight: 800; letter-spacing: -0.035em; line-height: 1.05; color: #1C1410; }
 .gx-allbar { display: flex; align-items: center; justify-content: space-between; gap: 28px; }
 .gx-switch { display: inline-flex; padding: 4px; border-radius: 9999px; background: #EAE4D6; }
 .gx-switch button { border: 0; background: none; cursor: pointer; height: 44px; padding: 0 18px; border-radius: 9999px; font: 700 16px/1 var(--font-brand), sans-serif; color: #5C5248; white-space: nowrap; }
@@ -216,20 +215,19 @@ const PAGE_CSS = `
 .gv-place-chip { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 6px 0 14px; border-radius: 9999px; background: #FFFFFF; box-shadow: inset 0 0 0 1px rgba(28,20,16,0.14); font-size: 15px; font-weight: 700; color: #1C1410; }
 .gv-place-chip-x { width: 28px; height: 28px; border-radius: 9999px; border: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; background: transparent; color: #5C5248; }
 .gv-place-chip-x:hover { background: #F1ECE0; color: #1C1410; }
-.gv-place-clear { background: none; border: none; cursor: pointer; padding: 0 6px; font: 700 15px/1.2 var(--font-brand), sans-serif; color: #1C1410; text-decoration: underline; text-underline-offset: 4px; }
-@media (max-width: 1279px) { .gx-list { display: none !important; } }
 @media (max-width: 1179px) {
   .gx-two { grid-template-columns: minmax(0, 1fr); gap: 8px; }
-  .gx-grid.is-wide { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .gx-grid, .gx-grid.is-wide { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 }
-@media (max-width: 1023px) { .gx-wrap { padding: 0 28px; } .gx-bar { flex-wrap: wrap; } .gx-bar-side { margin: 0 0 -10px auto; } .gx-allbar { flex-wrap: wrap; gap: 12px; } }
-@media (max-width: 899px) { .gx-grid, .gx-grid.is-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 1023px) { .gx-wrap { padding: 0 28px; }  .gx-allbar { flex-wrap: wrap; gap: 12px; } }
+@media (max-width: 859px) { .gx-grid, .gx-grid.is-wide { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 639px) {
   .gx-wrap { padding: 0 16px; }
-  .gx-bar { margin-top: -44px; } .gx-bar-side { display: none; }
+  .gx-bar { margin-top: -30px; } .gx-acts { display: none; }
   .gx-phonebar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; }
-  .gx-switch { flex: 1 1 auto; } .gx-switch button { flex: 1 1 auto; height: 38px; padding: 0 12px; font-size: 14.5px; }
-  .gx-filters { flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 15px; border: 0; border-radius: 9999px; background: #FFFFFF; font: 700 14.5px/1 var(--font-brand), sans-serif; color: #1C1410; box-shadow: 0 1px 3px rgba(60,44,20,0.18); cursor: pointer; }
+  .gx-switch { flex: 1 1 auto; } .gx-switch button { flex: 1 1 auto; height: 38px; padding: 0 9px; font-size: 14px; } .gx-switch em { display: none; }
+  .gx-filters { flex-shrink: 0; display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 13px; border: 0; border-radius: 9999px; background: #FFFFFF; font: 700 14.5px/1 var(--font-brand), sans-serif; color: #1C1410; box-shadow: 0 1px 3px rgba(60,44,20,0.18); cursor: pointer; }
+  .gx-filters.is-view { width: 46px; padding: 0; justify-content: center; }
   .gx-results, .gx-side { padding-top: 14px; }
   .gx-head2 { margin-bottom: 12px; } .gx-results > .gx-head2:first-child { display: none; }
   .gx-grid, .gx-grid.is-wide { grid-template-columns: minmax(0, 1fr); gap: 9px; }
@@ -242,7 +240,17 @@ const PAGE_CSS = `
 /** What the server already knows for the opening picture (page.tsx). */
 export type HeroSeed = ExploreConference & { open: boolean };
 
-export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] }) {
+/** One of the first cards, read on the server so they show at once. */
+export type FirstCard = { conf: ExploreConference; open: boolean; spotlight: boolean };
+
+export default function ConferencesExploreClient({ mode, hero, first, running }: {
+  mode: 'home' | 'all';
+  hero: HeroSeed[];
+  /** The opening cards in the Recommended order (page.tsx): they stand in until the whole list is read. */
+  first: FirstCard[];
+  /** Every Spotlight running today, wherever it was booked. */
+  running: FeaturedRow[];
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -256,12 +264,12 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
   // Read once, on the first render (a lazy initial state, the same as the old empty-deps memo).
   const [initialQuery] = useState(() => readExploreQuery(searchParams));
   // "Preview Spotlight" (prompt 128): ?spotlight_preview=<id> shows that
-  // conference's Explore, Region or Country Spotlight to the people who manage
+  // conference's Banner, Explore, Region or Country Spotlight to the people who manage
   // it. While the flag is being checked or the preview is shown, nothing is
   // recorded and the once-per-visit pop-ups are not claimed; a flag the viewer
   // may not use leaves the page exactly as today.
   const [previewPlacement] = useState<SpotlightPlacement>(() =>
-    searchParams.get('continent') ? 'region' : searchParams.get('country') ? 'country' : 'explore');
+    mode === 'home' ? 'banner' : searchParams.get('continent') ? 'region' : searchParams.get('country') ? 'country' : 'explore');
   const spotPreview = useSpotlightPreview(previewPlacement);
   const previewing = spotPreview.status === 'checking' || spotPreview.status === 'active';
   const previewingRef = useRef(previewing);
@@ -287,6 +295,7 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
   const [checkmarkFilter, setCheckmarkFilter] = useState(initialQuery.checkmark);
   const [committeeFilter, setCommitteeFilter] = useState<string[]>(initialQuery.committees);
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const [pillOpen, setPillOpen] = useState(false);
   // Committees of every upcoming conference (/api/explore-committees, cached for everyone):
   // asked for once, when All Filters opens or a shared link filters by one.
   const [committeeIndex, setCommitteeIndex] = useState<CommitteeIndex | null>(null);
@@ -301,13 +310,7 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
       .catch(() => { if (!cancelled) setCommitteesFailed(true); });
     return () => { cancelled = true; };
   }, [needsCommittees, committeeIndex]);
-  // "See all": the whole list at full width. Its own step in the browser's history.
-  const [showAll, setShowAll] = useState(initialQuery.all);
-  useEffect(() => {
-    const onPop = () => setShowAll(new URLSearchParams(window.location.search).get('all') === '1');
-    window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
-  }, []);
+  const home = mode === 'home';
   const [phoneTab, setPhoneTab] = useState<'conferences' | 'roles'>('conferences');
   const [jobs, setJobs] = useState<{ total: number; items: JobCard[] } | null>(null);
   const narrow = useIsNarrow();
@@ -349,14 +352,11 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
     });
   }
 
-  // Region (one continent key, ?continent=) and countries (ISO identities,
-  // several, ?country=Name&country=Name). Both AND with every other filter.
+  // Regions (?continent=a&continent=b) and countries (ISO identities, ?country=Name&country=Name),
+  // several of each: a conference in ANY of them matches (Christian, 27 Dec 2026). Both AND with every other filter.
   // Only a ?continent= or ?country= URL param (or the visitor) sets them;
   // nothing is applied from the visitor's location (owner, 18 Nov 2026).
-  const [continent, setContinent] = useState<string | null>(() => {
-    const c = searchParams.get('continent');
-    return c && CONTINENT_LABELS[c] ? c : null;
-  });
+  const [continents, setContinents] = useState<string[]>(() => [...new Set(searchParams.getAll('continent').filter(c => CONTINENT_LABELS[c]))]);
   const [countryIds, setCountryIds] = useState<string[]>(() => {
     const out: string[] = [];
     for (const v of searchParams.getAll('country')) {
@@ -365,10 +365,9 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
     }
     return out;
   });
-  function changeContinent(k: string | null) {
-    setContinent(k);
-    // A region replaces any countries (27 Sep 2026).
-    if (k) setCountryIds([]);
+  function toggleContinent(k: string) {
+    setContinents(prev => (prev.includes(k) ? prev.filter(x => x !== k) : [...prev, k]));
+    setCityFilter('');
   }
   function addCountry(id: string) {
     // At most MAX_PLACE_COUNTRIES countries (27 Sep 2026).
@@ -398,6 +397,8 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
   useEffect(() => {
     async function fetchConferences() {
       setLoading(true);
+      // Beside the list, not after it: the roles do not depend on it.
+      void fetchJobBoard({}, 60).then(b => { setJobs('items' in b ? { total: b.total, items: b.items } : { total: 0, items: [] }); });
       // Finished ones are never shown here, so they are not read (a day's slack for time zones).
       const since = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
       const { data } = await readAllRows<Conference & { is_demo?: boolean | null }>((from, to) => supabase
@@ -442,12 +443,13 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
       // Credit sponsored and the Explore Spotlight row, in the background.
       void fetchCreditSponsoredIds().then(setSponsoredIds);
       void fetchHiringConferences().then(setHiringIds);
-      void fetchJobBoard({}, 60).then(b => { if ('items' in b) setJobs({ total: b.total, items: b.items }); });
       void fetchFeatured(supabase, 'explore', '').then(rows => {
         // A Gavelling listing (src/lib/listings.ts) is never a spotlight, whatever a row says.
         const listingIds = new Set(confs.filter(isGavellingListing).map(c => c.id));
         const booked = rows.filter(r => r.is_spotlight && !listingIds.has(r.conference_id));
         setExploreSpots(booked);
+        // Its pop-up belongs to All Conferences (Christian, 23 Dec 2026).
+        if (home) return;
         // The Conference Spotlight pop-up, once per site visit, only when a
         // booking is live today.
         if (booked.length > 0) {
@@ -457,7 +459,7 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
       });
     }
     fetchConferences();
-  }, []);
+  }, [home]);
 
   // The address bar follows the filters (replaceState, so Back is not
   // flooded). Region keys keep their existing spelling so an old
@@ -470,14 +472,21 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
     const next = writeExploreQuery({
       search: searchQuery, format: formatFilter, level: levelFilter,
       roles: [...roleFilter], price: priceFilter, when: dateFilter, from: dateFrom, to: dateTo,
-      sort: dateSort, continent, country, sponsored: sponsoredFilter,
+      sort: dateSort, continent: continents, country, sponsored: sponsoredFilter,
       max: maxPrice, currency, city: cityFilter, size: sizeFilter, experience, crisis: crisisFilter,
-      checkmark: checkmarkFilter, committees: committeeFilter, all: showAll,
+      checkmark: checkmarkFilter, committees: committeeFilter,
     });
+    if (home) {
+      // The opening page keeps no filters: choosing one carries on to All Conferences. It waits for an
+      // open panel (several places, months or roles can be chosen first). A typed search goes with Search or Enter.
+      if (!next || next === writeExploreQuery({ ...EMPTY_QUERY, search: searchQuery }) || filtersOpen || pillOpen) return;
+      const t = window.setTimeout(() => router.push(`${ALL_PATH}${next}`), 500);
+      return () => window.clearTimeout(t);
+    }
     const current = window.location.search;
     if (next === current) return;
     window.history.replaceState(window.history.state, '', window.location.pathname + next + window.location.hash);
-  }, [searchQuery, formatFilter, levelFilter, roleFilter, priceFilter, dateFilter, dateFrom, dateTo, dateSort, continent, countryIds, sponsoredFilter, maxPrice, currency, cityFilter, sizeFilter, experience, crisisFilter, checkmarkFilter, committeeFilter, showAll]);
+  }, [searchQuery, formatFilter, levelFilter, roleFilter, priceFilter, dateFilter, dateFrom, dateTo, dateSort, continents, countryIds, sponsoredFilter, maxPrice, currency, cityFilter, sizeFilter, experience, crisisFilter, checkmarkFilter, committeeFilter, home, filtersOpen, pillOpen, router]);
 
   // Near you (27 Sep 2026, owner: "the country that the IP is geographically"):
   // where the visitor IS, never where they are from (Peter, in Indonesia, was
@@ -549,8 +558,8 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
     [memberIds, user],
   );
 
-  const continentKey = continent;
-  const continentLabel = continentKey ? (CONTINENT_LABELS[continentKey] ?? null) : null;
+  /** The first chosen region leads the Region Spotlight, as the first country does for its own. */
+  const continentKey = continents[0] ?? null;
   const nearId = userCountry ? countryIdentity(userCountry) : null;
   const nearActive = !!nearId && countryIds.includes(nearId);
   // Only the near-you country is chosen: the "N conferences in {country}" view.
@@ -707,7 +716,6 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
     return out;
   }, [conferences, searchQuery]);
   function pickCountry(id: string) {
-    setContinent(null);
     addCountry(id);
     setSearchQuery('');
   }
@@ -715,18 +723,15 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
   const filtered = useMemo(() => preRegion.filter(c => {
     // Compared by ISO identity, not by string: a row saved under an older
     // spelling ("Turkey", "Czechia", "Holland") must still count as local.
-    if (countryIdSet.size > 0 && !countryIdSet.has(countryIdentity(c.country))) return false;
-    if (cityFilter && fold(c.city?.trim() ?? '') !== fold(cityFilter)) return false;
-    if (continentKey) {
-      // CONTINENT_COUNTRIES is hand-written and uses several non-canonical
-      // names ("Ivory Coast", "Cape Verde", "East Timor", "Democratic Republic
-      // of the Congo"), so a raw `.includes(c.country)` dropped those rows out
-      // of their own continent. Both sides go through countryIdentity.
-      const codes = continentIdentities[continentKey];
-      return !!codes && codes.has(countryIdentity(c.country));
+    // CONTINENT_COUNTRIES is hand-written and uses several non-canonical names ("Ivory Coast",
+    // "Cape Verde"), so both sides go through countryIdentity.
+    if (countryIdSet.size > 0 || continents.length > 0) {
+      const id = countryIdentity(c.country);
+      if (!countryIdSet.has(id) && !continents.some(k => continentIdentities[k]?.has(id))) return false;
     }
+    if (cityFilter && fold(c.city?.trim() ?? '') !== fold(cityFilter)) return false;
     return true;
-  }), [preRegion, countryIdSet, cityFilter, continentKey, continentIdentities]);
+  }), [preRegion, countryIdSet, cityFilter, continents, continentIdentities]);
 
   // The spotlight row in force: the country's Country Spotlight under a
   // country filter, the continent's Region Spotlight under a continent, else
@@ -807,6 +812,7 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
   // grid and stay in their date place in the list. (The Explore row is never
   // REPLACED by the Country row: both are read and merged here.)
   const spotItems = useMemo<SpotlightItem[]>(() => {
+    if (home) return []; // the opening page is in the Recommended order: its paid places are the banner
     // A spotlight needs dates (the database refuses to book one without), so
     // an undated conference is never looked up here.
     const inFilter = new Map(filtered.filter(c => !hasNoDates(c)).map(c => [c.id, c]));
@@ -832,14 +838,17 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
     }
     for (const r of spotlightRows) if (spotTarget) push(r, inFilter.get(r.conference_id));
     for (const r of exploreSpots) push(r, inFilter.get(r.conference_id));
+    // Then the Spotlights booked for the homepage or a region: they lead here too (Peter, 23 Dec 2026).
+    for (const r of running) push(r, inFilter.get(r.conference_id));
     return out;
-  }, [filtered, spotlightRows, spotTarget, exploreSpots, spotPreview.preview, conferences]);
+  }, [filtered, spotlightRows, spotTarget, exploreSpots, running, spotPreview.preview, conferences, home]);
 
   // One 'view' per session per spotlight booking that is on screen.
   useEffect(() => {
     if (previewing) return;
     for (const s of spotItems) recordSpotlightView(s.spot.booking_id);
-  }, [spotItems, previewing]);
+    if (home) for (const r of running) recordSpotlightView(r.booking_id);
+  }, [spotItems, previewing, home, running]);
   const feed = useMemo(() => {
     if (spotItems.length === 0) return sorted;
     const ids = new Set(spotItems.map(s => s.conf.id));
@@ -903,7 +912,7 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
     setDateFrom('');
     setDateTo('');
     setSponsoredFilter(false);
-    setContinent(null);
+    setContinents([]);
     setCountryIds([]);
     setSearchQuery('');
     setMaxPrice(null);
@@ -924,6 +933,7 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
 
   const resultsRef = useRef<HTMLElement>(null);
   function scrollToResults() {
+    if (home) { router.push(`${ALL_PATH}${writeExploreQuery({ ...EMPTY_QUERY, search: searchQuery })}`); return; }
     const el = resultsRef.current;
     if (!el) return;
     const top = el.getBoundingClientRect().top + window.scrollY - 88;
@@ -968,29 +978,25 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
     { key: 'quarter', label: 'Next 3 months', active: dateFilter === 'quarter' && !dateFrom && !dateTo, onClick: () => pickBucket(dateFilter === 'quarter' ? '' : 'quarter') },
     { key: 'later', label: 'Later', active: dateFilter === 'later' && !dateFrom && !dateTo, onClick: () => pickBucket(dateFilter === 'later' ? '' : 'later') },
   ];
+  const pickRange = (from: string, to: string) => { setDateFilter(''); setDateFrom(from); setDateTo(to); };
   const shortDate = (iso: string) => parseDateOnly(iso)?.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) ?? '';
-  const rangeSummary = customRange ? `${dateFrom ? shortDate(dateFrom) : 'Any'} to ${dateTo ? shortDate(dateTo) : 'Any'}` : null;
+  const months = rangeToMonths(dateFrom, dateTo);
+  const rangeSummary = customRange ? months ? monthsLabel(months) : `${dateFrom ? shortDate(dateFrom) : 'Any'} to ${dateTo ? shortDate(dateTo) : 'Any'}` : null;
 
-  // The opening picture: booked Explore Spotlights, then the next conferences taking applications here.
+  // The banner (/explore only): the running Spotlights the server found, never a filler (Peter, 28 Dec 2026).
   const heroItems = useMemo(() => {
-    // The server's five stand from the first moment, and nothing swaps under the visitor; the list
-    // is worked out here only when there are none, or a Spotlight has been booked within the hour.
-    if (hero.length > 0 && exploreSpots.every(r => hero.some(h => h.id === r.conference_id))) return hero.filter(h => !hasConcluded(h));
-    const byId = new Map(conferences.map(c => [c.id, c]));
-    const out: Conference[] = [];
-    for (const r of exploreSpots) { const c = byId.get(r.conference_id); if (c && c.banner_url && !hasConcluded(c)) out.push(c); }
-    // Verified ones that have not started yet, soonest first; the rest only when those run out.
-    const today = new Date().toISOString().slice(0, 10);
-    const ready = conferences.filter(c => c.banner_url && c.logo_url && !hasNoDates(c) && (c.start_date ?? '') > today && isOpen(c));
-    for (const c of [...ready.filter(x => x.is_verified), ...ready.filter(x => !x.is_verified)]) {
-      if (out.length >= 5) break;
-      if (!out.includes(c)) out.push(c);
+    if (!home) return [];
+    // "Preview Spotlight": the banner with only this conference first in it.
+    const p = spotPreview.preview?.conference;
+    if (p) {
+      const conf: Conference = conferences.find(c => c.id === p.id) ?? { ...p, format: p.format ?? '', student_level: '', is_public: true, organizer_id: null } as Conference;
+      return [conf, ...hero.filter(h => h.id !== p.id)].slice(0, HERO_PLACES);
     }
-    return out.slice(0, 5);
-  }, [conferences, exploreSpots, isOpen, hero]);
+    return hero.filter(h => !hasConcluded(h));
+  }, [home, conferences, hero, spotPreview.preview]);
   const heroIsOpen = (c: Conference) => (loading ? hero.find(h => h.id === c.id)?.open ?? false : isOpen(c));
   const heroOpen = (c: Conference) => {
-    const spot = exploreSpots.find(r => r.conference_id === c.id);
+    const spot = running.find(r => r.conference_id === c.id);
     if (spot && !previewing) recordSpotlightClick(spot.booking_id);
   };
 
@@ -1012,25 +1018,24 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
     [allCountries],
   );
   const cityOptions = useMemo(() => {
-    const codes = continentKey ? continentIdentities[continentKey] : null;
     const by = new Map<string, { name: string; count: number }>();
     for (const c of upcoming) {
       const city = c.city?.trim();
       const id = countryIdentity(c.country);
-      if (!city || (countryIdSet.size > 0 && !countryIdSet.has(id)) || (codes && !codes.has(id))) continue;
+      if (!city || ((countryIdSet.size > 0 || continents.length > 0) && !countryIdSet.has(id) && !continents.some(k => continentIdentities[k]?.has(id)))) continue;
       const hit = by.get(fold(city));
       if (hit) hit.count += 1; else by.set(fold(city), { name: city, count: 1 });
     }
     return [...by.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
-  }, [upcoming, countryIdSet, continentKey, continentIdentities]);
+  }, [upcoming, countryIdSet, continents, continentIdentities]);
 
   const filterValues: FilterValues = {
-    continent: continentKey, countries: countryIds, city: cityFilter, roles: roleFilter, price: priceFilter, max: maxPrice,
+    continents, countries: countryIds, city: cityFilter, roles: roleFilter, price: priceFilter, max: maxPrice,
     currency, experience, crisis: crisisFilter, checkmark: checkmarkFilter, sponsored: sponsoredFilter,
     level: levelFilter, format: formatFilter, size: sizeFilter, committees: committeeFilter,
   };
   const setFilters = (p: Partial<FilterValues>) => {
-    if (p.continent !== undefined) setContinent(p.continent);
+    if (p.continents !== undefined) setContinents(p.continents);
     if (p.countries !== undefined) setCountryIds(p.countries);
     if (p.city !== undefined) setCityFilter(p.city);
     if (p.roles !== undefined) setRoleFilter(new Set(p.roles));
@@ -1049,7 +1054,7 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
 
   // Everything chosen, as removable chips under the pill. Nothing chosen = no row at all.
   const chips: { key: string; label: string; icon?: React.ReactNode; off: () => void }[] = [];
-  if (continentKey && continentLabel) chips.push({ key: 'continent', label: continentLabel, icon: <Globe size={15} strokeWidth={2.2} aria-hidden />, off: () => { changeContinent(null); setCityFilter(''); } });
+  for (const k of continents) chips.push({ key: `g-${k}`, label: CONTINENT_LABELS[k], icon: <Globe size={15} strokeWidth={2.2} aria-hidden />, off: () => toggleContinent(k) });
   for (const c of chosenFacets) chips.push({ key: `c-${c.id}`, label: c.name, icon: c.code ? <CircleFlag code={c.code} size={20} decorative /> : <MapPin size={15} strokeWidth={2.2} aria-hidden />, off: () => { removeCountry(c.id); setCityFilter(''); } });
   if (cityFilter) chips.push({ key: 'city', label: cityFilter, icon: <MapPin size={15} strokeWidth={2.2} aria-hidden />, off: () => setCityFilter('') });
   const when = dateTabs.find(t => t.active && t.key !== 'any')?.label ?? rangeSummary;
@@ -1062,7 +1067,7 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
   }
   for (const x of EXPERIENCE_OPTIONS) if (experience.includes(x.key)) chips.push({ key: `e-${x.key}`, label: x.label, off: () => setExperience(v => v.filter(k => k !== x.key)) });
   if (crisisFilter) chips.push({ key: 'crisis', label: 'Has a crisis', off: () => setCrisisFilter(false) });
-  if (checkmarkFilter) chips.push({ key: 'checkmark', label: 'Checkmark', off: () => setCheckmarkFilter(false) });
+  if (checkmarkFilter) chips.push({ key: 'checkmark', label: 'Gavelling verified', off: () => setCheckmarkFilter(false) });
   if (sponsoredFilter) chips.push({ key: 'sponsored', label: 'Pays your credit', off: () => setSponsoredFilter(false) });
   if (levelFilter) chips.push({ key: 'level', label: levelFilter === 'school' ? 'High school' : 'University', off: () => setLevelFilter('') });
   if (formatFilter) chips.push({ key: 'format', label: formatFilter === 'online' ? 'Online' : 'In person', off: () => setFormatFilter('') });
@@ -1073,18 +1078,26 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
 
   const sectionGap = 'clamp(28px, 3vw, 44px)';
 
-  // The opening view is nine conferences beside the roles; See all, any filter, the list and phones
-  // use the whole width and load more as they scroll.
-  const wide = showAll || hasActiveFilters || narrow || view === 'list';
+  // The opening page is twelve conferences beside the roles; All Conferences and phones use the whole
+  // width and load more as they scroll.
+  const wide = !home || narrow;
+  const grid = view === 'grid';
   const total = filtered.length;
   const [limit, setLimit] = useState(PAGE);
   const moreRef = useRef<HTMLDivElement>(null);
   const ordered = useMemo(
-    () => [...spotItems.map(s => ({ conf: s.conf, spot: s.spot as FeaturedRow | undefined })), ...displayed.map(conf => ({ conf, spot: undefined as FeaturedRow | undefined }))],
-    [spotItems, displayed],
+    // The opening page shows only conferences taking applications; a typed search looks at all of them.
+    () => home && !searchQuery && displayed.some(isOpen) ? displayed.filter(isOpen).map(conf => ({ conf, spot: undefined as FeaturedRow | undefined })) : [...spotItems.map(s => ({ conf: s.conf, spot: s.spot as FeaturedRow | undefined })), ...displayed.map(conf => ({ conf, spot: undefined as FeaturedRow | undefined }))],
+    [spotItems, displayed, home, searchQuery, isOpen],
   );
   const cards = wide ? ordered.slice(0, limit) : ordered.slice(0, OPENING);
-  const hasMore = wide && view === 'grid' && limit < ordered.length;
+  // The opening page's list holds the same conferences as its cards, by month.
+  const homeMonths = useMemo(() => {
+    if (!home || grid) return [];
+    const all = (wide ? ordered : ordered.slice(0, OPENING)).map(x => x.conf);
+    return groupByMonth(all.sort((a, b) => compareStartDate(a.start_date, b.start_date, 'asc')).slice(0, limit));
+  }, [home, grid, wide, ordered, limit]);
+  const hasMore = wide && (grid || home) && limit < ordered.length;
   useEffect(() => {
     const el = moreRef.current;
     if (!hasMore || !el) return;
@@ -1093,28 +1106,17 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
     return () => io.disconnect();
   }, [hasMore, limit]);
 
-  function openAll() {
-    const q = new URLSearchParams(window.location.search);
-    q.set('all', '1');
-    window.history.pushState(window.history.state, '', `${window.location.pathname}?${q}`);
-    setShowAll(true);
-    setLimit(PAGE);
-    window.scrollTo({ top: 0 });
-  }
-  function closeAll() {
-    setShowAll(false);
-    clearFilters();
-    window.scrollTo({ top: 0 });
-  }
+  const allHref = `${ALL_PATH}${writeExploreQuery({ ...EMPTY_QUERY, search: searchQuery })}`;
 
   const jobTotal = jobs?.total ?? 0;
   const conferenceWord = total === 1 ? 'conference' : 'conferences';
-  const undatedShown = !loading && wide && !hasMore && undated.length > 0;
+  const undatedShown = !loading && !home && !hasMore && undated.length > 0;
 
   const pill = (max: number) => (
     <SearchPill
       search={searchQuery} onSearch={setSearchQuery}
-      continent={continentKey} continentLabels={CONTINENT_LABELS} onContinent={changeContinent}
+      continents={continents} continentLabels={CONTINENT_LABELS} onToggleContinent={toggleContinent}
+      onRange={pickRange} resultCount={loading ? null : total} onOpenChange={setPillOpen}
       nearCountry={userCountry} nearCode={userCode} nearActive={nearActive} onToggleNear={toggleNear}
       chosenCountryNames={chosenFacets.map(c => c.name)}
       dateFilter={dateFilter} dateFrom={dateFrom} dateTo={dateTo}
@@ -1129,13 +1131,26 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
       countrySuggestions={countrySuggestions}
       conferenceSuggestions={conferenceSuggestions}
       onPickCountry={pickCountry}
-      countryLimitReached={!continentKey && countryIds.length >= MAX_PLACE_COUNTRIES}
+      countryLimitReached={countryIds.length >= MAX_PLACE_COUNTRIES}
     />
   );
   const placeSwitch = (
     <div className="gx-switch" role="group" aria-label="Show">
-      <button type="button" aria-pressed={!narrow || phoneTab === 'conferences'} onClick={() => setPhoneTab('conferences')}>Conferences <em>{total.toLocaleString('en-GB')}</em></button>
-      <button type="button" aria-pressed={narrow && phoneTab === 'roles'} onClick={() => (narrow ? setPhoneTab('roles') : router.push('/jobs'))}>{narrow ? 'Roles' : 'Open roles'} <em>{jobTotal || ''}</em></button>
+      <button type="button" aria-pressed={phoneTab === 'conferences'} onClick={() => setPhoneTab('conferences')}>Conferences <em>{total.toLocaleString('en-GB')}</em></button>
+      <button type="button" aria-pressed={phoneTab === 'roles'} onClick={() => setPhoneTab('roles')}>Roles <em>{jobTotal || ''}</em></button>
+    </div>
+  );
+  const phoneBar = (
+    <div className="gx-wrap gx-phonebar">
+      {placeSwitch}
+      {phoneTab === 'conferences' && (
+        <button type="button" className="gx-filters is-view" aria-label={grid ? 'Show as a list by month' : 'Show as cards'} onClick={() => changeView(grid ? 'list' : 'grid')}>
+          {grid ? <Rows3 size={19} strokeWidth={2.3} aria-hidden /> : <LayoutGrid size={19} strokeWidth={2.3} aria-hidden />}
+        </button>
+      )}
+      <button type="button" className="gx-filters" data-explore-filters onClick={() => setFiltersOpen(true)}>
+        <SlidersHorizontal size={18} strokeWidth={2.3} aria-hidden /> Filters{chips.length > 0 && <em>{chips.length}</em>}
+      </button>
     </div>
   );
 
@@ -1148,64 +1163,77 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
       <style>{`${FEED_CSS}${EXPLORE_CARD_CSS}${EXPLORE_HERO_CSS}${OPEN_ROLES_CSS}${PAGE_CSS}`}</style>
 
       <div className="flex flex-col flex-1">
-        <SiteNav hideLanguage />
+        <SiteNav hideLanguage overlay={home} />
 
-        {showAll && !narrow ? (
-          <header className="gx-wrap" style={{ paddingTop: 8 }}>
-            <button type="button" className="gx-back" onClick={closeAll}><ArrowLeft size={18} strokeWidth={2.4} aria-hidden /> Explore</button>
-            <div className="gx-allhead">
-              <h1>All Conferences</h1>
-              {placeSwitch}
+        {!home ? (
+          <header style={{ paddingTop: narrow ? 0 : 6 }}>
+            <div className="gx-wrap">
+              <IntentLink href="/explore" className="gx-back"><ArrowLeft size={17} strokeWidth={2.4} aria-hidden /> Explore</IntentLink>
+              <div className="gx-allhead">
+                <h1>All Conferences</h1>
+                <div className="gx-acts">
+                  <span><CrispButton tone="forest" size={46} href="/conferences/new"><Plus size={18} strokeWidth={2.6} aria-hidden /> List a conference</CrispButton>
+                    <InfoHint label="About listing a conference" text="Put your conference on Gavelling for free. Verified conferences show higher here." side="bottom" /></span>
+                  <span><CrispButton tone="gold" size={46} href="/store"><Sparkles size={17} strokeWidth={2.2} aria-hidden /> Promote a conference</CrispButton>
+                    <InfoHint label="About promoting a conference" text="Spotlights are paid for by the conference. They show first here, with a gold edge, or in the banner at the top of Explore." side="bottom" /></span>
+                </div>
+              </div>
+              <div className="gx-allbar">
+                {pill(1060)}
+                <span className="gx-sortview">
+                  <SortMenu sort={dateSort} onChange={setDateSort} />
+                  {!narrow && <ViewToggle view={view} onChange={changeView} />}
+                </span>
+              </div>
             </div>
-            <div className="gx-allbar">
-              {pill(1100)}
-              <SortMenu sort={dateSort} onChange={setDateSort} view={view} onView={changeView} />
-            </div>
+            {phoneBar}
           </header>
         ) : (
           <header>
             <h1 className="sr-only">Explore Model UN Conferences</h1>
-            <ExploreHero items={heroItems} isOpen={heroIsOpen} onOpen={heroOpen} />
+            <ExploreHero items={heroItems} isOpen={heroIsOpen} onOpen={heroOpen} still={!!spotPreview.preview} />
             <div className="gx-wrap gx-bar">
-              {pill(960)}
-              <div className="gx-bar-side">
-                <SortMenu sort={dateSort} onChange={setDateSort} view={view} onView={changeView} />
-                <CrispButton tone="line" size={48} href="/conferences/new" className="gx-list"><Plus size={18} strokeWidth={2.4} aria-hidden /> List your conference</CrispButton>
-              </div>
+              {pill(920)}
             </div>
-            <div className="gx-wrap gx-phonebar">
-              {placeSwitch}
-              <button type="button" className="gx-filters" data-explore-filters onClick={() => setFiltersOpen(true)}>
-                <SlidersHorizontal size={18} strokeWidth={2.3} aria-hidden /> Filters{chips.length > 0 && <em>{chips.length}</em>}
-              </button>
-            </div>
+            {phoneBar}
           </header>
         )}
 
         {chips.length > 0 && (
           <ul aria-label="Chosen filters" className="gx-wrap gv-place-chips">
             {chips.map(c => <li key={c.key}><PlaceChip label={c.label} icon={c.icon} onRemove={c.off} /></li>)}
-            <li><button type="button" onClick={clearFilters} className="gv-place-clear focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828] rounded">Clear all</button></li>
+            <li><CrispButton tone="line" size={40} onClick={clearFilters}>Clear all</CrispButton></li>
           </ul>
         )}
 
-        <main className="gx-wrap flex-1" style={{ paddingTop: showAll && !narrow ? 26 : undefined, paddingBottom: 'clamp(24px, 3vw, 48px)' }}>
+        <main className="gx-wrap flex-1" style={{ paddingBottom: 'clamp(24px, 3vw, 48px)' }}>
           {loading && <span className="sr-only" role="status">Loading conferences</span>}
           {narrow && phoneTab === 'roles' ? (
             <section aria-label="Open roles" style={{ marginTop: 14 }}>
-              <OpenRoles jobs={jobs?.items ?? []} />
+              <OpenRoles jobs={jobs?.items ?? null} />
             </section>
           ) : (
           <div className={wide ? undefined : 'gx-two'}>
             <section ref={resultsRef} aria-label="Conferences" className="gx-results">
-              {!(showAll && !hasActiveFilters) && (
+              {(home || hasActiveFilters) && (
                 <div className="gx-head2">
                   <h2>{loading ? 'Conferences' : `${total.toLocaleString('en-GB')} ${conferenceWord}`}</h2>
-                  {!wide && !loading && <button type="button" className="gx-see" onClick={openAll}>See all</button>}
+                  {home && (
+                    <span className="gx-head-acts">
+                      <ViewToggle view={view} onChange={changeView} />
+                      <CrispButton tone="forest" size={36} href="/conferences/new" style={{ padding: '0 22px' }}><Plus size={16} strokeWidth={2.8} aria-hidden /> List conference</CrispButton>
+                      <CrispButton tone="line" size={36} href={allHref}>See all</CrispButton>
+                    </span>
+                  )}
                 </div>
               )}
               {loading ? (
-                view === 'list' ? <FeedSkeleton /> : (
+                // The server's own first cards, never an empty screen; only a filtered address waits for the list.
+                !grid ? <FeedSkeleton /> : !hasActiveFilters && dateSort === 'best' && first.length > 0 ? (
+                  <div className={wide ? 'gx-grid is-wide' : 'gx-grid'} aria-busy="true">
+                    {first.map((x, i) => <ExploreCard key={x.conf.id} conf={x.conf} open={x.open} spotlight={x.spotlight} eager={i < 6} />)}
+                  </div>
+                ) : (
                   <div className={wide ? 'gx-grid is-wide' : 'gx-grid'} aria-busy="true">
                     {Array.from({ length: OPENING }).map((_, i) => <ExploreCardSkeleton key={i} />)}
                   </div>
@@ -1219,7 +1247,7 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
                     {hasActiveFilters ? 'Clear filters' : 'List your conference'}
                   </CrispButton>
                 </div>
-              ) : view === 'grid' ? (
+              ) : grid ? (
                 // Booked Spotlights first, then the chosen order.
                 <div className={wide ? 'gx-grid is-wide' : 'gx-grid'}>
                   {cards.map((x, i) => cardFor(x.conf, x.spot, i < 6))}
@@ -1227,7 +1255,7 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
               ) : (
                 <div className="flex flex-col" style={{ gap: 'clamp(8px, 1vw, 14px)' }}>
                   {/* The list is plain date order: a Spotlight keeps its own date place. */}
-                  {listMonths.map(g => (
+                  {(home ? homeMonths : listMonths).map(g => (
                     <section key={g.key} aria-label={g.label}>
                       <MonthHeader label={g.label} count={g.items.length} />
                       <FeedRows
@@ -1245,9 +1273,9 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
                 </div>
               )}
               {hasMore && <div ref={moreRef} aria-hidden style={{ height: 1 }} />}
-              {!wide && !loading && (
-                <CrispButton tone="line" size={52} onClick={openAll} style={{ width: '100%', marginTop: 34 }}>
-                  See all {total.toLocaleString('en-GB')} conferences
+              {home && !hasMore && (
+                <CrispButton tone="line" size={50} href={allHref} className="gx-end">
+                  See all {loading || searchQuery ? '' : `${total.toLocaleString('en-GB')} `}conferences
                 </CrispButton>
               )}
 
@@ -1255,7 +1283,7 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
               {undatedShown && (
                 <section aria-label="Dates to Be Decided" style={{ marginTop: ordered.length > 0 ? sectionGap : 0 }}>
                   <div className="gx-head2"><h2>Dates to Be Decided</h2></div>
-                  {view === 'grid' ? (
+                  {grid ? (
                     <div className="gx-grid is-wide">{undated.map(conf => cardFor(conf))}</div>
                   ) : (
                     <FeedRows
@@ -1274,11 +1302,14 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
 
             {!wide && (
               <section aria-label="Open roles" className="gx-side">
+                {/* Every role, scrolled inside a panel that stays in view beside the conferences (Peter, 28 Dec 2026). */}
+                <div className="gx-side-in">
                 <div className="gx-head2">
                   <h2>{jobTotal ? `${jobTotal} open ${jobTotal === 1 ? 'role' : 'roles'}` : 'Open roles'}</h2>
-                  <IntentLink href="/jobs" className="gx-see">See all</IntentLink>
+                  <CrispButton tone="line" size={36} href="/explore/jobs">See all</CrispButton>
                 </div>
-                <OpenRoles jobs={jobs?.items ?? []} limit={9} />
+                <OpenRoles jobs={jobs?.items ?? null} />
+                </div>
               </section>
             )}
           </div>
@@ -1301,7 +1332,7 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
           values={filterValues} set={setFilters} onClear={clearFilters} onClose={() => setFiltersOpen(false)}
           resultCount={total} continentLabels={CONTINENT_LABELS} countries={placeCountries} cities={cityOptions}
           counts={filterCounts} committees={committeeIndex} committeesFailed={committeesFailed} facetsFailed={facetsFailed}
-          dateTabs={dateTabs} sort={dateSort} onSort={setDateSort}
+          dateTabs={dateTabs} from={thisWeek ? '' : dateFrom} to={thisWeek ? '' : dateTo} onRange={pickRange} countryLimit={MAX_PLACE_COUNTRIES} sort={dateSort} onSort={setDateSort}
         />
       )}
 
@@ -1335,7 +1366,7 @@ export default function ConferencesExploreClient({ hero }: { hero: HeroSeed[] })
           onClose={() => setPreviewPopupOpen(false)}
         />
       )}
-      {spotPreview.preview && previewPopupOpen && previewPlacement !== 'explore' && (
+      {spotPreview.preview && previewPopupOpen && (previewPlacement === 'region' || previewPlacement === 'country') && (
         <SpotlightPlacePopup
           preview
           previewHint={PREVIEW_CLICK_HINT}

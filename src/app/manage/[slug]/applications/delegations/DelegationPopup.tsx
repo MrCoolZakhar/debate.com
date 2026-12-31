@@ -58,6 +58,8 @@ export interface DelegationPopupProps<M extends DelegationMemberLite = Delegatio
   data?: DelegationsData<M>;
   /** A write here changed applications (a role, a removal): the caller re-reads them. */
   onChanged?: () => void;
+  /** Opened from another pop-up, which it replaced: the way back to it. */
+  back?: { label: string; onClick: () => void };
 }
 
 export default function DelegationPopup<M extends DelegationMemberLite>(props: DelegationPopupProps<M>) {
@@ -106,8 +108,8 @@ function CountsRow({ row }: { row: DelegationView }) {
     <div className="flex items-baseline flex-wrap" style={{ gap: '6px 20px' }}>
       {counts.map(c => (
         <span key={c.word} className="inline-flex items-baseline" title={c.title} style={{ gap: 5 }}>
-          <span style={{ fontFamily: FONT, fontSize: 17, fontWeight: 600, color: INK, fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>{c.n}</span>
-          <span style={{ fontFamily: FONT, fontSize: 13, color: INK_SOFT }}>{c.word}</span>
+          <span style={{ fontFamily: FONT, fontSize: 24, fontWeight: 800, letterSpacing: '-0.03em', color: INK, fontVariantNumeric: 'tabular-nums', lineHeight: 1.2 }}>{c.n}</span>
+          <span style={{ fontFamily: FONT, fontSize: 14.5, color: INK_SOFT }}>{c.word}</span>
         </span>
       ))}
       {row.expected == null && <span style={{ fontFamily: FONT, fontSize: 13, color: INK_SOFT }}>No expected size yet</span>}
@@ -128,13 +130,18 @@ function Header({ row, loading }: { row: DelegationView | null; loading: boolean
   const place = placeOf(row.city, row.countryCode);
   return (
     <div className="flex items-center gap-5 min-w-0">
-      <DelegationCrest name={row.name} logoUrl={row.logoUrl} size={96} />
+      <span className="relative flex-shrink-0" style={{ lineHeight: 0 }}>
+        <DelegationCrest name={row.name} logoUrl={row.logoUrl} size={96} />
+        {/* The country sits on the crest's edge, so the name has the line to itself. */}
+        {place?.code && (
+          <span className="absolute rounded-full" style={{ insetInlineEnd: -4, bottom: -2, boxShadow: '0 0 0 3px #FFFFFF' }}>
+            <CircleFlag code={place.code} size={34} label={place.label} title={place.label} />
+          </span>
+        )}
+      </span>
       <div className="flex flex-col min-w-0" style={{ gap: 6 }}>
         <div className="flex items-center min-w-0" style={{ gap: 12, fontFamily: FONT }}>
           <DelegationNameLines name={row.name} size={30} restSize={16} gap={2} />
-          {place?.code && (
-            <CircleFlag code={place.code} size={34} label={place.label} title={place.label} />
-          )}
         </div>
         {place && (
           <span className="[overflow-wrap:anywhere]" style={{ fontFamily: FONT, fontSize: 13, color: INK_SOFT }}>{place.label}</span>
@@ -158,7 +165,7 @@ function Header({ row, loading }: { row: DelegationView | null; loading: boolean
 }
 
 function PopupFrame<M extends DelegationMemberLite>({
-  conference, societyId, initialTab = 'people', onClose, data, onChanged,
+  conference, societyId, initialTab = 'people', onClose, data, onChanged, back,
 }: DelegationPopupProps<M> & { data: DelegationsData<M> }) {
   const [tab, setTab] = useState<DelegationTab>(initialTab);
   const [step, setStep] = useState<PopupStep | null>(null);
@@ -180,11 +187,17 @@ function PopupFrame<M extends DelegationMemberLite>({
           // A sensible width (owner, 21 Oct 2026: "too wide"): fills a 1440
           // screen's middle well and never stretches at 1920.
           width: 'min(1040px, calc(100vw - 32px))', height: 'min(800px, calc(100dvh - 48px))',
-          background: '#FFFFFF', borderRadius: 22, boxShadow: '0 30px 80px rgba(27,56,40,0.30)', overflow: 'hidden',
+          background: '#FFFFFF', borderRadius: 26, boxShadow: '0 30px 80px rgba(60,44,20,0.34)', overflow: 'hidden',
         }}
       >
         {/* Header */}
-        <div className="flex flex-col" style={{ padding: '24px 28px 16px', gap: 18 }}>
+        <div className="flex flex-col" style={{ padding: back ? '16px 28px 16px' : '24px 28px 16px', gap: back ? 12 : 18 }}>
+          {back && (
+            <button type="button" onClick={back.onClick} className={`${BTN_CLASS} inline-flex items-center gap-2 self-start text-left [overflow-wrap:anywhere]`}
+              style={{ minHeight: 40, background: 'none', border: 'none', padding: 0, cursor: 'pointer', fontFamily: FONT, fontSize: 15, fontWeight: 700, color: INK }}>
+              <ArrowLeft size={19} strokeWidth={STROKE} aria-hidden style={{ flexShrink: 0 }} />{back.label}
+            </button>
+          )}
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1 min-w-0 flex flex-wrap items-center justify-between" style={{ gap: '16px 28px' }}>
               <Header row={row} loading={data.loading} />
@@ -208,7 +221,7 @@ function PopupFrame<M extends DelegationMemberLite>({
                   className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
                   style={{
                     height: 36, padding: '0 14px', borderRadius: 9, border: 'none', cursor: 'pointer',
-                    fontFamily: FONT, fontSize: 14, fontWeight: 500,
+                    fontFamily: FONT, fontSize: 15, fontWeight: active ? 700 : 600,
                     background: active ? '#FFFFFF' : 'transparent', color: active ? INK : INK_SOFT,
                     boxShadow: active ? '0 1px 3px rgba(27,56,40,0.12)' : 'none',
                   }}

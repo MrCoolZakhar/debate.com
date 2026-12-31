@@ -74,8 +74,7 @@ export function DelegationAvatar({ name, size = 52, logoUrl }: { name: string; s
   );
 }
 
-/** A real rectangular flag for a nationality (Applications keeps real flags,
- *  never circles, owner 23 Sep 2026), or nothing. */
+/** The round flag of a nationality, or nothing. */
 export function RectFlag({ country, size = 16 }: { country: string | null | undefined; size?: number }) {
   if (!country) return null;
   const code = getCountryByName(country)?.code ?? getCountryByCode(country.toUpperCase())?.code ?? null;
@@ -189,6 +188,8 @@ export interface DelegationSummary {
    *  leaders, never counting them); when that is null, delegationExpected (the bigger of
    *  the live pledges' delegate tickets and the delegates who joined). Null when 0. */
   expected: number | null;
+  /** Everybody in it, leaders first, then people with a photo. */
+  people: { id: string; name: string; url: string | null }[];
 }
 
 interface SummaryApp {
@@ -202,7 +203,7 @@ interface SummaryApp {
   societies: { name: string; city?: string | null; country_code?: string | null; logo_url?: string | null; expected_size?: number | null } | null;
   invited_name: string | null;
   invited_email: string | null;
-  profiles: { display_name: string; nationality: string | null } | null;
+  profiles: { display_name: string; nationality: string | null; avatar_url?: string | null } | null;
 }
 
 const LIVE = new Set(['submitted', 'accepted', 'assigned', 'checked-in']);
@@ -251,6 +252,8 @@ export function useDelegationSummaries(apps: SummaryApp[]): Map<string, Delegati
         leadRole: first ? (heads.length ? 'Head Delegate' : 'Faculty Advisor') : null,
         leadAppIds: leaders.map(a => a.id),
         expected: expected > 0 ? expected : null,
+        people: [...leaders, ...g.filter(a => !leaders.includes(a)).sort((a, b) => Number(!!b.profiles?.avatar_url) - Number(!!a.profiles?.avatar_url))]
+          .map(a => ({ id: a.id, name: nameOf(a), url: a.profiles?.avatar_url ?? null })),
       });
     }
     return out;

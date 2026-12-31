@@ -8,6 +8,7 @@ paths:
 # Applications and Participants
 
 - **Applications and participants.** Several roles per person (9 Nov 2026): a person may apply to several roles at one conference; accepting one drops their other applications under review (deleted; withdrawn with a refund_due item if money is on it; withdrawn if it leads a delegation with members).
+- **One writer for allocations.** `allocations/insertAllocation.ts` gives a person a place (one-place check, undo, the allocation email when the conference sends it by itself). The Allocations page and the review pop-up on Applications (`allocateHere`) both use it; never write `conference_allocations` for a new place another way.
 - One accepted role per person (16 Nov 2026, owner): anyone may apply for another role while holding one; accepting a role that does not combine goes through accept_role_swap_check and accept_role_swap, which remove the old role completely (allocation, delegation, dais, team access, the old application) in one transaction; a paid old role keeps its paid ticket on the person and opens a refund_due in Things to Do; a lone delegation leader, a leader holding delegation tickets, or payments on both applications are refused with a sentence.
 - Team roles still combine.
 - Database: guard_application_write, triggers aa_one_role_guard and zz_one_role_drop_others, application_payment_on_hold.

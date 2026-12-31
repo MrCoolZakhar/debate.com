@@ -74,7 +74,7 @@ const DELEGATES: FaqEntry[] = [
     question: 'How do I apply to a conference?',
     answer: 'Open the conference\'s page and press Apply. The application saves a draft as you go, so you can stop and come back. Your drafts and applications are under Needs your attention in the profile menu and in your account under Conferences.',
     actions: [
-      { kind: 'link', label: 'Explore conferences', href: '/conferences/explore' },
+      { kind: 'link', label: 'Explore conferences', href: '/explore' },
       { kind: 'link', label: 'My conferences', href: '/account/conferences' },
     ],
     pages: [],
@@ -130,7 +130,7 @@ const CHAIRS: FaqEntry[] = [
     id: 'chair-applications-free',
     question: 'Does applying to chair cost a credit?',
     answer: 'No. Chair applications are always free. Credits are only used by delegates, head delegates, faculty advisors and observers.',
-    actions: [{ kind: 'link', label: 'Chair and staff roles', href: '/jobs' }],
+    actions: [{ kind: 'link', label: 'Chair and staff roles', href: '/explore/jobs' }],
     pages: [],
     keywords: ['chair', 'credit', 'free', 'apply', 'job board', 'roles', 'staff'],
   },

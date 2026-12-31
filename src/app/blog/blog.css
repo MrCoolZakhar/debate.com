@@ -16,33 +16,27 @@
  * the scale and the rhythm for every post at every width, and a new post
  * inherits all of it by writing plain <p> and <h2>.
  *
- * THE MEASURE is the point of the whole file: `--gv-measure` is 34rem (544 px),
- * MEASURED at 69 characters per line in the app's shipping sans at 17 px (the
- * app loads no webfont for body text, so that is SF Pro or Segoe UI, not
- * Outfit). 42rem, the obvious-looking choice, measured 85 characters, which is
- * a newspaper column's worth past comfortable. On a phone the page gutter is
- * 16 px a side and the prose fills what is left, so a 375 px screen reads at
- * 343 px instead of the 247 px it used to.
+ * THE MEASURE. An article is a white sheet of up to 920px over a wide photo
+ * (Peter, 29 Dec 2026). Running text stops at `--gv-measure`, about 80
+ * characters; tables, pictures, panels and the game preview take the sheet's
+ * whole inner width. On a phone the text fills the sheet.
  *
- * THE SCALE is 1:1.6 between body and h2, the ratio the sessions side settled
- * on (AGENTS.md → FEATURE: SETTINGS, "Type and text"). Sizes are written once,
- * here, as custom properties.
+ * Sizes are written once, here, as custom properties. One typeface: Inter.
  */
 
 .gv-blog {
-  --gv-measure: 34rem;
-  --gv-body: 17px;
-  --gv-lh: 1.75;
-  --gv-h2: 27px;
-  --gv-h3: 19.5px;
-  --gv-caption: 13.5px;
+  --gv-measure: 43rem;
+  --gv-body: 18px;
+  --gv-lh: 1.65;
+  --gv-h2: 29px;
+  --gv-h3: 21px;
+  --gv-caption: 14px;
   --gv-ink: #1c1410;
   --gv-ink-soft: #55483c;
   --gv-forest: #1b3828;
-  --gv-rule: #ddd4c0;
+  --gv-rule: #e6dcc7;
   --gv-rule-strong: #cdc0a6;
-  --gv-surface: #faf8f3;
-  --gv-surface-alt: #f2ecdf;
+  --gv-panel: #f7f1e4;
   --gv-gold: #b6871f;
   /* Set per article by ArticleLayout, from the shelf the post sits on. */
   --gv-accent: #2a5a3c;
@@ -60,6 +54,253 @@
 @media (min-width: 768px) {
   .gv-shelf {
     scroll-margin-top: 140px;
+  }
+}
+
+/* ── The photo, the sheet and the tabs (Peter, 29 Dec 2026) ───────────────── */
+/* The photo's height is fixed, so nothing moves while it loads. Its files are
+   1200px wide: past 1440px it stops growing and rounds its lower corners. */
+
+.gv-hero {
+  height: 200px;
+  max-width: 1440px;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #ddd4c0;
+}
+
+.gv-hero img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.gv-page {
+  position: relative;
+  max-width: 984px;
+  margin: -52px auto 0;
+  padding: 0 16px;
+}
+
+.gv-sheet {
+  background: #ffffff;
+  border-radius: 20px;
+  padding: 22px 18px 30px;
+  box-shadow: 0 2px 6px rgba(60, 44, 20, 0.06), 0 24px 60px -24px rgba(60, 44, 20, 0.34);
+}
+
+.gv-sheet > header + .gv-prose {
+  margin-top: 30px;
+}
+
+.gv-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: 20px -18px 22px;
+  padding: 10px 0;
+  background: #ffffff;
+}
+
+.gv-tabs[data-stuck='true'] {
+  box-shadow: 0 12px 14px -14px rgba(60, 44, 20, 0.5);
+}
+
+.gv-tabs ol {
+  position: relative;
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 2px 18px;
+  list-style: none;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.gv-tabs ol::-webkit-scrollbar {
+  display: none;
+}
+
+.gv-tabs li {
+  flex: none;
+  display: flex;
+}
+
+.gv-tabs a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: max-content;
+  max-width: 212px;
+  min-height: 46px;
+  padding: 7px 14px;
+  border-radius: 12px;
+  background: var(--gv-panel);
+  color: var(--gv-ink);
+  font-size: 14.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  text-wrap: balance;
+  text-decoration: none;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+
+.gv-tabs a:hover {
+  background: #efe5cf;
+}
+
+.gv-tabs a[aria-current] {
+  background: var(--gv-forest);
+  color: #ffffff;
+}
+
+.gv-tabs a:focus-visible,
+.gv-tabs button:focus-visible {
+  outline: 2.5px solid #b6871f;
+  outline-offset: 1px;
+}
+
+/* The row fades out on the side that has more. */
+.gv-tabs::before,
+.gv-tabs::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 40px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 140ms ease;
+}
+
+.gv-tabs::before {
+  left: 0;
+  background: linear-gradient(to right, #ffffff 25%, rgba(255, 255, 255, 0));
+}
+
+.gv-tabs::after {
+  right: 0;
+  background: linear-gradient(to left, #ffffff 25%, rgba(255, 255, 255, 0));
+}
+
+.gv-tabs[data-left='true']::before,
+.gv-tabs[data-right='true']::after {
+  opacity: 1;
+}
+
+.gv-tabs button {
+  display: none;
+}
+
+@media (min-width: 640px) {
+  .gv-hero {
+    height: 300px;
+  }
+
+  .gv-page {
+    margin-top: -90px;
+    padding: 0 32px;
+  }
+
+  .gv-sheet {
+    padding: 38px 44px 48px;
+  }
+
+  .gv-tabs {
+    margin: 24px -44px 28px;
+  }
+
+  .gv-tabs ol {
+    padding-inline: 44px;
+  }
+}
+
+@media (min-width: 960px) {
+  .gv-hero {
+    height: 400px;
+  }
+
+  .gv-page {
+    margin-top: -140px;
+  }
+
+  .gv-sheet {
+    padding: 44px 84px 60px;
+  }
+
+  .gv-tabs {
+    margin-inline: -84px;
+  }
+
+  .gv-tabs ol {
+    padding-inline: 84px;
+  }
+
+  .gv-tabs::before,
+  .gv-tabs::after {
+    width: 110px;
+  }
+
+  .gv-tabs::before {
+    background: linear-gradient(to right, #ffffff 68%, rgba(255, 255, 255, 0));
+  }
+
+  .gv-tabs::after {
+    background: linear-gradient(to left, #ffffff 68%, rgba(255, 255, 255, 0));
+  }
+}
+
+/* SiteNav's pill is fixed over the top 72px from here up. */
+@media (min-width: 1024px) {
+  .gv-tabs {
+    top: 80px;
+  }
+
+  .gv-tabs[data-stuck='true'] {
+    box-shadow: 0 -30px 0 #ffffff, 0 -80px 0 #ffffff, 0 12px 14px -14px rgba(60, 44, 20, 0.5);
+  }
+}
+
+/* Arrows for a mouse; a finger swipes the row. */
+@media (min-width: 960px) and (hover: hover) {
+  .gv-tabs[data-left='true'] .gv-tabs-left,
+  .gv-tabs[data-right='true'] .gv-tabs-right {
+    position: absolute;
+    top: 12px;
+    bottom: 12px;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--gv-ink);
+    cursor: pointer;
+  }
+
+  .gv-tabs-left {
+    left: 34px;
+  }
+
+  .gv-tabs-right {
+    right: 34px;
+  }
+
+  .gv-tabs button:hover {
+    background: var(--gv-panel);
+  }
+}
+
+@media (min-width: 1480px) {
+  .gv-hero {
+    border-radius: 0 0 28px 28px;
   }
 }
 
@@ -89,7 +330,6 @@
 /* ── Prose ────────────────────────────────────────────────────────────────── */
 
 .gv-prose {
-  max-width: var(--gv-measure);
   color: var(--gv-ink);
   font-size: var(--gv-body);
   line-height: var(--gv-lh);
@@ -104,6 +344,10 @@
   margin-bottom: 1rem;
 }
 
+.gv-prose > :is(p, ul, ol, h2, h3) {
+  max-width: var(--gv-measure);
+}
+
 .gv-prose > *:last-child {
   margin-bottom: 0;
 }
@@ -113,34 +357,22 @@
    callout or a figure does not accidentally shout its caption. */
 .gv-prose .gv-lead,
 .gv-prose > p:first-child {
-  font-size: 19.5px;
-  line-height: 1.66;
+  font-size: 20px;
+  line-height: 1.55;
   color: var(--gv-ink);
 }
 
 .gv-prose h2 {
   font-size: var(--gv-h2);
   font-weight: 800;
-  line-height: 1.22;
-  color: var(--gv-forest);
-  letter-spacing: -0.01em;
+  line-height: 1.2;
+  color: var(--gv-ink);
+  letter-spacing: -0.02em;
+  text-wrap: balance;
   margin-top: 2.75rem;
   margin-bottom: 0.75rem;
-  /* Scroll-margin so an anchor jump from the contents does not tuck the
-     heading under the sticky site header. */
-  scroll-margin-top: 92px;
-}
-
-/* The editorial detail: a short accent rule over every section heading. Drawn
-   on the heading itself, so it can never end up orphaned at a column break. */
-.gv-prose h2::before {
-  content: '';
-  display: block;
-  width: 34px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--gv-accent);
-  margin-bottom: 14px;
+  /* An anchor jump lands clear of the sticky tabs. */
+  scroll-margin-top: 88px;
 }
 
 .gv-prose h2:first-child {
@@ -150,16 +382,17 @@
 .gv-prose h3 {
   font-size: var(--gv-h3);
   font-weight: 700;
-  line-height: 1.34;
-  color: var(--gv-forest);
+  line-height: 1.3;
+  color: var(--gv-ink);
+  letter-spacing: -0.01em;
   margin-top: 1.75rem;
   margin-bottom: 0.5rem;
-  scroll-margin-top: 92px;
+  scroll-margin-top: 88px;
 }
 
 .gv-prose strong {
   font-weight: 700;
-  color: var(--gv-forest);
+  color: var(--gv-ink);
 }
 
 .gv-prose em {
@@ -183,6 +416,14 @@
 
 /* ── Lists ────────────────────────────────────────────────────────────────── */
 
+.gv-prose ul {
+  list-style: disc;
+}
+
+.gv-prose ol {
+  list-style: decimal;
+}
+
 .gv-prose ul,
 .gv-prose ol {
   padding-left: 1.4rem;
@@ -195,7 +436,7 @@
 }
 
 .gv-prose li::marker {
-  color: var(--gv-accent);
+  color: var(--gv-gold);
   font-weight: 700;
 }
 
@@ -249,15 +490,13 @@
   display: flex;
   gap: 13px;
   align-items: flex-start;
-  background: var(--gv-surface-alt);
-  border: 1.5px solid var(--gv-rule-strong);
-  border-left: 4px solid var(--gv-accent);
-  border-radius: 12px;
-  padding: 16px 20px;
+  background: var(--gv-panel);
+  border-radius: 16px;
+  padding: 18px 22px;
   margin: 1.75rem 0;
-  font-size: 15.5px;
-  line-height: 1.68;
-  color: var(--gv-forest);
+  font-size: 17px;
+  line-height: 1.6;
+  color: var(--gv-ink);
 }
 
 /* The migrated posts whose callout spans several lines kept a plain <div> and
@@ -281,34 +520,29 @@
 }
 
 /* ── Chair script: words to say out loud ──────────────────────────────────── */
-/* Forest ground, gold quote mark, Playfair italic. Playfair is the one serif
-   the app actually loads (src/app/layout.tsx), and it is already the editorial
-   accent on /join, so the blog is not introducing a font. */
+/* A gold panel with a quote mark, in the page's own typeface. */
 
 .gv-script {
   position: relative;
-  background: linear-gradient(135deg, #2a5a3c 0%, #1b3828 100%);
-  border-radius: 14px;
-  padding: 22px 24px 22px 56px;
+  background: #fbf0cf;
+  border-radius: 16px;
+  padding: 20px 24px 20px 58px;
   margin: 1.75rem 0;
-  color: #ede7d8;
-  font-family: 'Playfair Display', Georgia, serif;
-  font-style: italic;
-  font-size: 17px;
-  line-height: 1.66;
-  box-shadow: 0 10px 26px rgba(27, 56, 40, 0.18);
+  color: var(--gv-ink);
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.55;
 }
 
 .gv-script::before {
   content: '\201C';
   position: absolute;
-  left: 18px;
-  top: 10px;
-  font-family: 'Playfair Display', Georgia, serif;
-  font-size: 52px;
+  left: 20px;
+  top: 14px;
+  font-size: 56px;
+  font-weight: 800;
   line-height: 1;
-  color: #eed98a;
-  opacity: 0.85;
+  color: var(--gv-gold);
 }
 
 .gv-script p {
@@ -336,8 +570,8 @@
   display: block;
   width: 100%;
   height: auto;
-  border-radius: 14px;
-  box-shadow: 0 10px 26px rgba(27, 56, 40, 0.16);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px rgba(60, 44, 20, 0.1), 0 12px 28px -12px rgba(60, 44, 20, 0.3);
 }
 
 .gv-prose .gv-figure figcaption {
@@ -388,24 +622,23 @@
 /* ── Fact card: a titled block inside the prose ───────────────────────────── */
 
 .gv-fact {
-  background: var(--gv-surface);
-  border: 1.5px solid var(--gv-rule);
-  border-radius: 12px;
-  padding: 15px 18px;
+  background: var(--gv-panel);
+  border-radius: 16px;
+  padding: 18px 22px;
   margin: 0.75rem 0;
 }
 
 .gv-fact-title {
-  font-size: 16px;
+  font-size: 18px;
   font-weight: 700;
-  color: var(--gv-forest);
+  color: var(--gv-ink);
   margin: 0 0 4px;
   line-height: 1.35;
 }
 
 .gv-fact-body {
-  font-size: 15.5px;
-  line-height: 1.66;
+  font-size: 17px;
+  line-height: 1.6;
   color: var(--gv-ink);
   margin: 0;
 }
@@ -419,47 +652,35 @@
   -webkit-overflow-scrolling: touch;
   max-width: 100%;
   margin: 1.5rem 0;
-  border: 1.5px solid var(--gv-rule-strong);
-  border-radius: 12px;
-  background: var(--gv-surface);
+  border: 1.5px solid var(--gv-rule);
+  border-radius: 16px;
+  background: #ffffff;
 }
 
 .gv-prose table {
   width: 100%;
   min-width: 460px;
   border-collapse: collapse;
-  font-size: 14.5px;
-  line-height: 1.55;
+  /* A column is never narrower than its longest word. */
+  overflow-wrap: break-word;
+  font-size: 16px;
+  line-height: 1.5;
 }
 
 .gv-prose thead th {
-  background: var(--gv-forest);
-  color: #ede7d8;
+  background: var(--gv-panel);
+  color: var(--gv-ink);
   text-align: left;
   font-weight: 700;
-  padding: 11px 14px;
+  padding: 13px 18px;
   vertical-align: bottom;
 }
 
-.gv-prose thead th:first-child {
-  border-top-left-radius: 10px;
-}
-
-.gv-prose thead th:last-child {
-  border-top-right-radius: 10px;
-}
-
 .gv-prose tbody td {
-  padding: 11px 14px;
+  padding: 13px 18px;
   border-bottom: 1px solid var(--gv-rule);
   color: var(--gv-ink);
   vertical-align: top;
-}
-
-/* Zebra. `nth-child(odd)` matches what the posts drew by hand, which keyed on
-   `i % 2 === 0`, i.e. the first body row was the tinted one. */
-.gv-prose tbody tr:nth-child(odd) td {
-  background: var(--gv-surface-alt);
 }
 
 .gv-prose tbody tr:last-child td {
@@ -470,45 +691,45 @@
 
 @media (max-width: 640px) {
   .gv-blog {
-    --gv-body: 16.5px;
-    --gv-lh: 1.72;
-    --gv-h2: 22px;
-    --gv-h3: 18px;
+    --gv-body: 17px;
+    --gv-lh: 1.6;
+    --gv-h2: 24px;
+    --gv-h3: 19px;
   }
 
   .gv-prose .gv-lead,
   .gv-prose > p:first-child {
     font-size: 18px;
-    line-height: 1.6;
+    line-height: 1.55;
   }
 
   .gv-prose h2 {
     margin-top: 2.2rem;
-    scroll-margin-top: 76px;
-  }
-
-  .gv-prose h3 {
-    scroll-margin-top: 76px;
   }
 
   .gv-callout {
-    padding: 14px 16px;
-    font-size: 15px;
+    padding: 15px 16px;
+    font-size: 16px;
   }
 
   .gv-script {
-    padding: 20px 18px 20px 46px;
-    font-size: 16px;
+    padding: 16px 18px 16px 48px;
+    font-size: 17px;
   }
 
   .gv-script::before {
     left: 14px;
-    font-size: 44px;
+    top: 12px;
+    font-size: 46px;
   }
 
   .gv-prose table {
-    font-size: 13.5px;
-    min-width: 420px;
+    font-size: 15px;
+    min-width: 520px;
+  }
+
+  .gv-prose tbody td:first-child {
+    min-width: 108px;
   }
 
   .gv-prose thead th,
@@ -522,11 +743,31 @@
   }
 }
 
+@media (min-width: 1024px) {
+  .gv-prose :is(h2, h3) {
+    scroll-margin-top: 168px;
+  }
+
+  /* The MUNillion preview runs a little past the text (Peter, 29 Dec 2026). */
+  .gv-prose > .mnp {
+    margin-inline: -36px;
+  }
+
+  .gv-prose > .mnp .mnp-screen {
+    aspect-ratio: 16 / 9;
+  }
+
+  .gv-prose > .mnp .mnp-foot {
+    padding-inline: 36px;
+  }
+}
+
 /* ── Motion ───────────────────────────────────────────────────────────────── */
 
 @media (prefers-reduced-motion: reduce) {
   .gv-card,
   .gv-prose a,
+  .gv-tabs a,
   .gv-anchor {
     transition: none !important;
   }

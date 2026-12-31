@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import SpotlightShelf from '@/components/conferences/SpotlightShelf';
 import { loadSpotlights, spotlightsFor } from '@/lib/runningSpotlights';
 import { pageMetadata, SITE_URL } from '@/lib/seo';
@@ -9,7 +9,7 @@ import type { Continent } from '@/lib/countries';
 import { Breadcrumbs, breadcrumbSchema, H2, HubGrid, HubShell, HubTitle, INLINE_LINK, JsonLd, Lead } from './hubKit';
 
 // /conferences/in: every country with a public conference that is upcoming or
-// was held in the last year, each with its rectangle flag and its count,
+// was held in the last year, each with its round flag and its count,
 // grouped by continent and linking to its hub; above them the online, year
 // and month hubs. Server-rendered plain links (the crawl path to the hubs,
 // with /conferences/all). Which hubs exist is src/lib/countryHubs.ts.
@@ -69,7 +69,7 @@ export default async function CountryListPage() {
   };
   const crumbs = breadcrumbSchema([
     { name: 'Home', url: SITE_URL },
-    { name: 'Conferences', url: `${SITE_URL}/conferences/explore` },
+    { name: 'Conferences', url: `${SITE_URL}/explore` },
     { name: 'By country', url },
   ]);
 
@@ -77,7 +77,7 @@ export default async function CountryListPage() {
     <HubShell>
       <JsonLd data={collection} />
       <JsonLd data={crumbs} />
-      <Breadcrumbs items={[{ label: 'Conferences', href: '/conferences/explore' }, { label: 'By country' }]} />
+      <Breadcrumbs items={[{ label: 'Conferences', href: '/explore' }, { label: 'By country' }]} />
       <HubTitle>Model UN Conferences by Country</HubTitle>
       <Lead>
         {upcomingTotal > 0

@@ -15,6 +15,7 @@
 import { useMemo, useState, type CSSProperties, type ReactNode } from 'react';
 import Link from 'next/link';
 import { CalendarCheck2, Camera, DoorClosed, Eye, Gavel, GraduationCap, MessageCircle, Search, Ticket } from 'lucide-react';
+import { GavelIcon } from '@/components/GavelIcon';
 import CrispButton from '@/components/CrispButton';
 import { useFitGrid } from '../useFitGrid';
 import VerifiedCheck from '@/components/VerifiedCheck';
@@ -384,7 +385,7 @@ function Applications({ slug, week, series }: { slug: string; week: number; seri
       <div className="oh-h"><h2>Applications</h2>{at != null && p
         ? <span style={{ fontSize: 14, color: 'var(--soft)' }}>{new Date(p.t).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</span>
         : <Link href={`/manage/${slug}/applications`} className="oh-link">Open</Link>}</div>
-      {!last ? <p className="oh-none">Nobody has applied yet. Share your page to get the first one.</p> : (
+      {!last ? <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}><GavelIcon name="tray" size={64} /><p className="oh-none" style={{ margin: 0 }}>Nobody has applied yet. Share your page to get the first one.</p></div> : (
         <>
           <div className="oh-week"><b>{week > 0 ? `+${fmt(week)}` : fmt(last.applied)}</b><span>{week > 0 ? 'this week' : 'so far'}</span></div>
           <div className="oh-plot"

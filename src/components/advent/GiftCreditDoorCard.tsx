@@ -8,7 +8,7 @@
 // 8 to 20", gift 8 boards. Never odds, limits or counts.
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { CircleCheck, Gift } from 'lucide-react';
 import GiftVoucher from '@/components/gifts/GiftVoucher';
 import { openGiftPopup } from '@/lib/giftVouchers';

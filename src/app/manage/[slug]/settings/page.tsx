@@ -11,7 +11,8 @@ import {
   ChevronRight as ChevronRightIcon, CalendarDays, Palette,  History,
    ReceiptText, Gift, Ticket, HandHeart, Coins, type LucideIcon,
 } from 'lucide-react';
-import { useManage, type Conference } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
+import type { Conference } from '@/app/manage/[slug]/layout';
 
 import { getAuthedClient, getFreshAuthedClient } from '@/lib/supabase-auth';
 import { useAuth } from '@/components/AuthProvider';
@@ -48,8 +49,8 @@ import { type FormBlock, normalizeBlocks } from '@/lib/customQuestions';
 import { type FeeDeleteAsk } from '@/components/QuestionBuilder';
 import { conferencePaymentsReady } from '@/lib/payments';
 import { friendlyError } from '@/lib/friendlyError';
-import { checkPublishReady } from '@/lib/publishReadiness';
-import { ensureRealName, openNameGateOnRefusal } from '@/lib/requireName';
+import PublishModal from '../PublishModal';
+import { openNameGateOnRefusal } from '@/lib/requireName';
 import { useConferenceTimezone } from './timelineUi';
 import ProfileLink from '@/components/ProfileLink';
 import { useNow } from '@/lib/useNow';
@@ -748,6 +749,7 @@ export default function SettingsPage() {
   const [minAgeSaving, setMinAgeSaving] = useState(false);
   const [swapModeSaving, setSwapModeSaving] = useState(false);
   const [publicToggleSaving, setPublicToggleSaving] = useState(false);
+  const [publishAsk, setPublishAsk] = useState(false);
   const [withdrawingClaim, setWithdrawingClaim] = useState(false);
   const [soloSaving, setSoloSaving] = useState(false);
 
@@ -1739,6 +1741,8 @@ export default function SettingsPage() {
 
   function handlePublicToggle(next: boolean) {
     if (!conference || publicToggleSaving) return;
+    // Going public is the same pop-up as the Publish button: it asks for a picture first.
+    if (next) { setPublishAsk(true); return; }
     // Dates to be decided no longer block publishing (owner, 12 Oct 2026):
     // Explore lists such a conference under "Dates to Be Decided". Until the
     // owner drops the CHECK conferences_tbd_not_public (scratch-tbd-public.sql)
@@ -1752,20 +1756,6 @@ export default function SettingsPage() {
         notifyErr('Your session has expired, please refresh and sign in again.', 'settings-privacy');
         return;
       }
-      // Going public needs a banner (src/lib/publishReadiness.ts; logo and committees optional since 4 Dec 2026).
-      if (next) {
-        const ready = await checkPublishReady(supabase, conference.id, conference);
-        if (ready.error || ready.sentence) {
-          setPublicToggleSaving(false);
-          notifyErr(ready.sentence ?? friendlyError(ready.error, 'Could not check your conference. Try again in a moment.'), 'settings-privacy');
-          return;
-        }
-        // And the publisher a real first and last name.
-        if (user && !(await ensureRealName(supabase, user.id, 'publish'))) {
-          setPublicToggleSaving(false);
-          return;
-        }
-      }
       const { data, error } = await supabase.from('conferences').update({
         is_public: next,
         status: next ? 'public' : 'private',
@@ -1775,15 +1765,6 @@ export default function SettingsPage() {
         if (user && openNameGateOnRefusal(error, supabase, user.id, 'publish')) return;
         notifyErr(saveFailMessage(error), 'settings-privacy');
         return;
-      }
-      if (next) {
-        // Fire-and-forget: ping search engines (IndexNow) so the newly public
-        // conference page gets crawled right away.
-        void fetch('/api/indexnow', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ slug: conference.slug }),
-        }).catch(() => {});
       }
       await refreshConferenceQuiet();
       setPublicToggleSaving(false);
@@ -3231,6 +3212,13 @@ export default function SettingsPage() {
           </button>
         </Row>
       </div>
+      {publishAsk && conference && (
+        <PublishModal
+          conference={conference}
+          onClose={() => setPublishAsk(false)}
+          onPublished={() => { void refreshConferenceQuiet().then(() => setPublishAsk(false)); }}
+        />
+      )}
     </Group>
   );
 
@@ -3803,7 +3791,6 @@ export default function SettingsPage() {
                   className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-[11px] font-bold"
                   style={{
                     fontFamily: "var(--font-brand), sans-serif",
-                    letterSpacing: '0.06em',
                     color: '#1B3828',
                     border: '1.5px solid #DDD4C0',
                     backgroundColor: '#FFFDF9',
@@ -3967,17 +3954,18 @@ export default function SettingsPage() {
                   className="py-3"
                   style={{ borderBottom: isLast ? 'none' : '1px solid #F0EDE6' }}
                 >
-                <div className="flex items-center gap-3">
+                {/* On a phone the star, the kind and the buttons go to a line of their own, so a name is never squeezed. */}
+                <div className="flex flex-wrap items-center gap-3">
                   <PartnerDisc
                     logoUrl={isCompany ? link.company_logo_url : (conf?.logo_url ?? null)}
                     acronym={partnerLabel(link)}
                   />
-                  <div className="flex-1 min-w-0">
+                  <div className="min-w-0" style={{ flex: '1 1 200px' }}>
                     <p
                       className="[overflow-wrap:anywhere]"
                       style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", fontWeight: 800, fontSize: TYPE_PX.body, fontVariantNumeric: 'tabular-nums' }}
                     >
-                      {partnerLabel(link)}{!isCompany && year ? ` ${year}` : ''}
+                      {partnerLabel(link)}{!isCompany && year && !partnerLabel(link).includes(String(year)) ? ` ${year}` : ''}
                     </p>
                     {subLine && (
                       <p className="text-xs [overflow-wrap:anywhere]" style={{ color: '#6E6152', fontFamily: "var(--font-brand), sans-serif" }}>
@@ -4643,6 +4631,7 @@ export default function SettingsPage() {
               <Row
                 label={<span className="inline-flex items-center gap-2.5"><EmojiDisc emoji="Credit card" icon={CreditCard} size={32} tint={TINT_GOLD_BG} />Payment method</span>}
                 align="end"
+                stack
                 on={ready}
                 need={!ready}
                 desc={ready ? method : 'Set this up when you want to take payments.'}
@@ -5087,7 +5076,7 @@ export default function SettingsPage() {
         const close = () => setMemberSheetId(null);
 
         const groupHeading = (text: string) => (
-          <p className="font-bold text-[12px] mb-2" style={{ color: NEU.inkSoft, fontFamily: OUTFIT, letterSpacing: '0.14em' }}>
+          <p className="font-bold text-[12px] mb-2" style={{ color: NEU.inkSoft, fontFamily: OUTFIT }}>
             {text}
           </p>
         );

@@ -32,6 +32,7 @@ import { useBackroomMessages } from '../messages/useBackroomMessages';
 import NewsDialog from './NewsDialog';
 import ProfileCard from './ProfileCard';
 import FactsCard from './FactsCard';
+import ColumnMore, { COLUMN_MORE_CSS } from './ColumnMore';
 import GlanceCard from './GlanceCard';
 import NewsPanel from './NewsPanel';
 import SpeakersList from './SpeakersList';
@@ -196,7 +197,7 @@ export default function DelegateHome() {
   .dh-grid { flex: 1 1 0; min-height: 0; align-items: stretch !important; grid-template-rows: minmax(0, 1fr); }
   .dh-col { min-height: 0; overflow-y: auto; scrollbar-width: none; padding: 12px 3px 3px; margin: -12px -3px 0; }
   .dh-col::-webkit-scrollbar { display: none; }
-}`}</style>
+}${COLUMN_MORE_CSS}`}</style>
       <ParamDeepLink name="chat" onValue={openChatAt} />
       {loadError && <p role="status" style={{ margin: '0 0 10px', fontSize: 13, color: CK.danger }}>{loadError}</p>}
 
@@ -226,6 +227,7 @@ export default function DelegateHome() {
           <div className="order-6 xl:order-none min-w-0">
             <FactsCard types={res?.types ?? null} resources={myResources} pies={pies} characterId={characterId} color={myColor} />
           </div>
+          <ColumnMore label="More resources" />
         </div>
 
         {/* Middle: the most important thing on the page, the Send a Directive form, at full height. */}
@@ -276,6 +278,7 @@ export default function DelegateHome() {
               onEditReturned={editReturned}
             />
           </div>
+          <ColumnMore label="More directives" />
         </div>
       </div>
 

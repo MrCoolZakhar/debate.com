@@ -1,15 +1,15 @@
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { CalendarDays, Globe } from 'lucide-react';
 import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';
-import { getFlagUrl } from '@/lib/countries';
+import { getCircleFlagUrl } from '@/lib/countries';
 import { hubPath, type Hub } from '@/lib/countryHubs';
 
 // The shared server-rendered pieces of the hub pages: /conferences/in (the
 // country list) and /conferences/in/<hub> (a country, online, a year, a
 // month). Every link is a plain <a href> in the raw HTML: these pages are the
 // crawl path from /conferences/all to the hubs and back to the conferences.
-// Flags here are RECTANGLES (getFlagUrl) only, never mixed with round flags.
+// Flags here are round, like everywhere else.
 
 export const SANS = 'var(--font-brand), sans-serif';
 export const FOREST = '#1B3828';
@@ -107,18 +107,18 @@ export function Lead({ children }: { children: React.ReactNode }) {
   );
 }
 
-/** A rectangle flag, the same artwork as the conference hero's. */
-export function RectFlag({ code, name, size = 22 }: { code: string; name: string; size?: number }) {
+/** A round flag, the same as everywhere else (Peter, 29 Dec 2026). */
+export function HubFlag({ code, name, size = 22 }: { code: string; name: string; size?: number }) {
   return (
     // eslint-disable-next-line @next/next/no-img-element
     <img
-      src={getFlagUrl(code)}
+      src={getCircleFlagUrl(code) ?? ''}
       alt={`Flag of ${name}`}
       width={size}
-      height={Math.round(size * 0.7)}
+      height={size}
       loading="lazy"
       decoding="async"
-      style={{ width: size, height: Math.round(size * 0.7), borderRadius: 3, objectFit: 'cover', flexShrink: 0, boxShadow: '0 1px 2px rgba(27,56,40,0.25)' }}
+      style={{ width: size, height: size, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, boxShadow: '0 0 0 1px rgba(28,20,16,0.12)' }}
     />
   );
 }
@@ -147,7 +147,7 @@ export function HubCard({ hub }: { hub: Hub }) {
       style={{ backgroundColor: '#FFFFFF', boxShadow: '0 1px 2px rgba(27,56,40,0.06), 0 8px 22px rgba(27,56,40,0.07)', textDecoration: 'none' }}
     >
       {hub.kind === 'country' && hub.code ? (
-        <RectFlag code={hub.code} name={hub.name} />
+        <HubFlag code={hub.code} name={hub.name} />
       ) : hub.kind === 'online' ? (
         <Globe size={20} aria-hidden="true" style={{ color: FOREST, flexShrink: 0 }} />
       ) : (

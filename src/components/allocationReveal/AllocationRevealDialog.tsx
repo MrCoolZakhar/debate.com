@@ -14,7 +14,7 @@
  */
 
 import { useEffect, useRef } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ArrowRight, BookOpen, FileText, X } from 'lucide-react';
 import Portal from '@/components/Portal';
 import { CircleFlag, SeatCircleFlag } from '@/components/CircleFlag';

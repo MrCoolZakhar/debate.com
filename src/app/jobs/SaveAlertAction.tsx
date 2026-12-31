@@ -139,8 +139,8 @@ export default function SaveAlertAction({ query }: { query: JobQuery }) {
 
 const SAVE_ALERT_CSS = `
 .gv-sa{color:${INK}}
-.gv-sa-link{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 2px;background:none;border:none;cursor:pointer;font-family:${FONT};font-size:14.5px;font-weight:700;color:${INK};text-decoration:underline;text-underline-offset:3px}
-.gv-sa-link:hover{color:${FOREST}}
+.gv-sa-link{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 17px;background:#FFFFFF;border:none;border-radius:11px;cursor:pointer;font-family:${FONT};font-size:15px;font-weight:700;color:${INK};box-shadow:inset 0 0 0 1px rgba(28,20,16,0.18),0 1px 1px rgba(28,20,16,0.06)}
+.gv-sa-link:hover{background:#FAF8F3}
 .gv-sa-form{display:flex;flex-direction:column;gap:6px;max-width:100%}
 .gv-sa-label{font-size:13px;font-weight:700;color:${INK_SOFT}}
 .gv-sa-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}

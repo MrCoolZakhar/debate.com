@@ -5,7 +5,7 @@
 // Data: press_desk (src/lib/press.ts, scratch-press.sql). Read only apart from the release.
 
 import { useCallback, useMemo, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { LogIn } from 'lucide-react';
 import { OUTFIT } from '@/components/neu';
 import Loader from '@/components/Loader';

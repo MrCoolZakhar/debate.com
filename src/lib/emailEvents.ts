@@ -99,7 +99,7 @@ export const EVENT_REGISTRY = [
   { key: 'session_chair_invite', label: 'Session Chair Invite', description: 'Sent to committee chairs with their session code and chair password.', defaultDelivery: 'manual' },
   { key: 'session_join_invite', label: 'Session Join Invite', description: 'Sent to committee participants inviting them to join the live session.', defaultDelivery: 'manual' },
   { key: 'request_reply', label: 'Request reply', description: 'Sent to a participant when the organizing team replies to their question.', defaultDelivery: 'immediate' },
-  { key: 'request_received', label: 'Question received', description: 'Sent to your organizing team when a participant asks a question on Gavelling, and again as a digest every 3 days while questions are still awaiting a reply. Each organizer can turn it off under Questions & Reminders on their own profile.', defaultDelivery: 'immediate' },
+  { key: 'request_received', label: 'Question received', description: 'The first question goes to your whole organizing team. After that, questions go to whoever answers them, or to the main organizer until somebody has. Each organizer can turn it off under Questions & Reminders on their own profile.', defaultDelivery: 'immediate' },
   { key: 'delegation_swap', label: 'Delegation swap', description: 'Sent to both delegates when their committee allocations are swapped within a delegation.', defaultDelivery: 'immediate' },
   { key: 'import_join_invite', label: 'Import: join Gavelling', description: 'Sent to imported applicants asking them to create a Gavelling account so their registration attaches automatically. Always sends, clicking INVITE is the consent, using your draft if enabled, otherwise our default.', defaultDelivery: 'immediate', functional: true },
   { key: 'awards_open', label: 'Awards open for chairs', description: "Sent to a committee's chairs when the secretariat opens award nominations, pointing them to their committee page to nominate.", defaultDelivery: 'manual' },
@@ -223,7 +223,7 @@ export const PREFERENCE_FIELD: Record<NotificationCategory, PreferenceField> = {
   applications: 'notify_email_applications',
   payments: 'notify_email_payments',
   documents: 'notify_email_documents',
-  marketing: 'notify_email_marketing',
+  marketing: 'notify_email_conferences',
   requests: 'notify_email_reminders',
 };
 
@@ -231,7 +231,7 @@ export type PreferenceField =
   | 'notify_email_applications'
   | 'notify_email_payments'
   | 'notify_email_documents'
-  | 'notify_email_marketing'
+  | 'notify_email_conferences'
   | 'notify_email_reminders';
 
 export type PreferenceRow = Partial<Record<PreferenceField, boolean | null>>;
@@ -562,7 +562,7 @@ interface RecipientRow {
   profiles: {
     display_name: string; email: string | null;
     notify_email_applications: boolean | null; notify_email_payments: boolean | null; notify_email_documents: boolean | null;
-    notify_email_marketing: boolean | null;
+    notify_email_conferences: boolean | null;
   } | null;
   invited_email: string | null;
   invited_name: string | null;
@@ -669,7 +669,7 @@ export async function queueEventEmail(
         assigned_committee_id,
         assigned_country_name,
         assigned_country_code,
-        profiles (display_name, email, notify_email_applications, notify_email_payments, notify_email_documents, notify_email_marketing),
+        profiles (display_name, email, notify_email_applications, notify_email_payments, notify_email_documents, notify_email_conferences),
         invited_email, invited_name
       `)
       .in('id', part));
@@ -1083,7 +1083,7 @@ export async function turnOnDefaultEmail(
     // A recurring event starts on, at the default cadence, because the row
     // being absent already meant "recurring at 3 sends every 3 days".
     // Inserting it off would quietly reduce what people already receive.
-    ...(event?.recurring ? { recurring_enabled: true, recurring_interval_days: 3, recurring_max_sends: 3 } : {}),
+    ...(event?.recurring ? { recurring_enabled: true, recurring_interval_days: 3, recurring_max_sends: eventKey === 'draft_reminder' ? 2 : 3 } : {}),
   });
   // A double press or a second tab inserted the row first (prompt 56): switch that row on instead of reporting "That already exists."
   if (error && (error as { code?: string }).code === '23505') return setExistingEmailEnabled(supabase, conferenceId, eventKey, true, error, 'Could not turn this on.');

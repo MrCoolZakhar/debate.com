@@ -2,7 +2,7 @@
 
 // Right after the creation wizard (owner, 22 Nov 2026): the wizard lands here with
 // `&publish_failed=1` when the conference was created but the Publish write was refused (it stays
-// a draft; `=conference_name` when its name is not a real one), and `&invites_failed=N` when some
+// private; `=conference_name` when its name is not a real one), and `&invites_failed=N` when some
 // chair invites did not go out. Says so once in the glass pill and takes the flags off the address
 // in place. Writes nothing.
 
@@ -21,8 +21,8 @@ export default function CreateOutcomeNotice() {
     if (publishFailed) {
       notifyErr(
         why === 'conference_name'
-          ? `Your conference was created as a draft. ${constraintMessage('conference_name_not_real')}`
-          : 'Your conference was created as a draft but could not be published. Press Publish at the top to try again.',
+          ? `Your conference was made and is private. ${constraintMessage('conference_name_not_real')}`
+          : 'Your conference was made but could not be published, so it is private. Press Publish at the top to try again.',
         'create-publish',
       );
     }

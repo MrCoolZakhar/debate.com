@@ -7,7 +7,7 @@
 // button that opens a purchase pop-up. Plain disclosure rows, no cards.
 
 import { useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ChevronDown } from 'lucide-react';
 import { OUTFIT } from '@/components/neu';
 import { openCreditsPopup, openUnlimitedPopup } from '@/lib/purchasePopup';
@@ -62,7 +62,7 @@ export function FaqList({ entries, defaultOpen, context = 'pricing', compact = f
         .gv-faq-a{padding:0 0 ${compact ? '16px' : '20px'};max-width:68ch}
         .gv-faq-a p{margin:0;font-size:${compact ? '14.5px' : '15.5px'};line-height:1.6;color:${INK_SOFT}}
         .gv-faq-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-        .gv-faq-act{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:none;border-radius:999px;background:${FOREST};color:#EED98A;font-family:${OUTFIT};font-size:12.5px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;text-decoration:none;cursor:pointer;transition:background-color 140ms ease,transform 120ms ease}
+        .gv-faq-act{display:inline-flex;align-items:center;min-height:40px;padding:0 14px;border:none;border-radius:999px;background:${FOREST};color:#EED98A;font-family:${OUTFIT};font-size:13.5px;font-weight:700;text-decoration:none;cursor:pointer;transition:background-color 140ms ease,transform 120ms ease}
         .gv-faq-act:hover{background:#2A5A3C}
         .gv-faq-act:active{transform:scale(0.98)}
         .gv-faq-act:focus{outline:none}

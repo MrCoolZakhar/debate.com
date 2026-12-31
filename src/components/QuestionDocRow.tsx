@@ -139,13 +139,13 @@ export default function QuestionDocRow({ conferenceId, questionId, doc, onChange
           style={{ background: 'none', border: 'none', padding: '4px 0', cursor: 'pointer', fontFamily: FONT, fontSize: 13, fontWeight: 600, color: INK }}
         >
           <Paperclip size={16} strokeWidth={1.5} aria-hidden />
-          Attach a document
+          Add a document (optional)
         </button>
       ))}
 
       {open && (
-        <section aria-label="Attach a Document" style={{ padding: '14px 16px', borderRadius: 14, border: `1px solid ${LINE}`, background: '#FFFFFF', boxShadow: '0 1px 2px rgba(27,56,40,0.05), 0 8px 20px rgba(27,56,40,0.08)' }}>
-          <h4 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: INK }}>Attach a Document</h4>
+        <section aria-label="Add a Document" style={{ padding: '14px 16px', borderRadius: 14, border: `1px solid ${LINE}`, background: '#FFFFFF', boxShadow: '0 1px 2px rgba(27,56,40,0.05), 0 8px 20px rgba(27,56,40,0.08)' }}>
+          <h4 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: INK }}>Add a Document</h4>
           <p style={{ margin: '4px 0 12px', fontSize: 13, color: INK_SOFT, lineHeight: 1.45 }}>
             People see it under this question and can download it. PDF or Word, up to 10 MB.
           </p>

@@ -1,7 +1,7 @@
 // Delegate reviews tab, its own route so it's a real, shareable, deep-linkable URL.
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/seo';
-import { getConference } from '../page';
+import { getConference } from '../conferenceReads';
 import ConferenceDetailClient from '../ConferenceDetailClient';
 
 // Metadata only — the page logic is untouched. Unlike ../apply/page.tsx, the

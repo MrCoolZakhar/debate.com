@@ -30,7 +30,7 @@
  * bare URL in someone's group chat.
  */
 
-import { getCountryByName, getFlagUrl } from '@/lib/countries';
+import { getCountryByName } from '@/lib/countries';
 import { fetchListingImage } from '@/lib/listingImageFetch';
 import { isThirdPartyImage } from '@/lib/listingImage';
 
@@ -50,20 +50,17 @@ const MAX_SOURCE_BYTES = 16 * 1024 * 1024;
  *  the uploader ever writes, so the restriction costs nothing. */
 const ALLOWED_ASSET_HOSTS = new Set([
   'luruhkwrgisytejswlas.supabase.co',
-  // Country flags (twemoji SVGs), for the place chip. Not organiser-controlled:
-  // the only thing we ever build against this host is a two-letter ISO code
-  // resolved from our own country table, so no row can steer a fetch here.
-  'cdn.jsdelivr.net',
-  // Our own site, for the preset banners only (`/banners/preset-N.jpg`, see the
-  // path check below). A preset is stored as a relative path; the conference
-  // icon route turns it into this absolute address (`presetBannerUrl`).
+  // Our own site, for two folders only (the path check below): the preset banners
+  // (`/banners/preset-N.jpg`; a preset is stored as a relative path and the
+  // conference icon route makes it absolute, `presetBannerUrl`) and the round
+  // country flags the emails use (`/email/flags/xx.png`).
   'gavelling.com',
 ]);
 
 function isAllowedAssetUrl(raw: string): boolean {
   try {
     const url = new URL(raw);
-    if (url.hostname === 'gavelling.com' && !/^\/banners\/[a-z0-9-]+\.(jpe?g|png|webp)$/i.test(url.pathname)) return false;
+    if (url.hostname === 'gavelling.com' && !/^\/(banners\/[a-z0-9-]+\.(jpe?g|png|webp)|email\/flags\/[a-z]{2}\.png)$/i.test(url.pathname)) return false;
     return url.protocol === 'https:' && ALLOWED_ASSET_HOSTS.has(url.hostname);
   } catch {
     return false;
@@ -281,7 +278,8 @@ export async function encodeCard(
 // ── Country flags ────────────────────────────────────────────────────────────
 
 /**
- * The flag for a country NAME, as a small PNG data URI.
+ * The round flag for a country NAME, as a small PNG data URI (Peter, 29 Dec 2026:
+ * flags are always round). It is the emails' own artwork, a ready-made disc.
  *
  * Why not the flag emoji: a flag emoji is a pair of regional-indicator
  * codepoints, and Inter has no glyph for them. Satori would render either the
@@ -291,14 +289,15 @@ export async function encodeCard(
  * like every other remote asset on this card.
  *
  * Cached per country code at module scope. A lambda serving one conference's
- * card repeatedly pays the fetch once; the miss costs one small request against
- * a CDN we already trust for nothing else.
+ * card repeatedly pays the fetch once; the miss costs one small request for a
+ * static file on our own site.
  *
  * `null` for a country we cannot resolve — a made-up place, a crisis committee's
  * fictional state, a typo. The place chip then simply carries no flag, which is
  * the correct outcome rather than a fallback globe nobody asked for.
  */
 const flagCache = new Map<string, string | null>();
+const FLAG_RING = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="76" height="76"><circle cx="38" cy="38" r="36.5" fill="none" stroke="#1C1410" stroke-opacity=".3" stroke-width="3"/></svg>');
 
 export async function loadFlagDataUri(countryName: string | null | undefined): Promise<string | null> {
   const name = (countryName ?? '').trim();
@@ -306,7 +305,7 @@ export async function loadFlagDataUri(countryName: string | null | undefined): P
 
   const country = getCountryByName(name);
   if (!country) return null;
-  const code = country.code.toUpperCase();
+  const code = country.code.toLowerCase();
 
   const cached = flagCache.get(code);
   if (cached !== undefined) return cached;
@@ -314,13 +313,15 @@ export async function loadFlagDataUri(countryName: string | null | undefined): P
   const result = await (async (): Promise<string | null> => {
     const sharp = await loadSharp();
     if (!sharp) return null;
-    const bytes = await fetchBytes(getFlagUrl(code));
+    const bytes = await fetchBytes(`https://gavelling.com/email/flags/${code}.png`);
     if (!bytes) return null;
     try {
-      // Drawn at 30px; rasterised at 60 so it stays crisp and still costs
-      // roughly a kilobyte inside the finished JPEG.
-      const png = await sharp(bytes, { density: 300 })
-        .resize({ height: 60, fit: 'contain', background: { r: 0, g: 0, b: 0, alpha: 0 } })
+      // Drawn at up to 38px; kept at 76 so it stays crisp and still costs
+      // only a few kilobytes inside the finished JPEG.
+      const png = await sharp(bytes)
+        .resize(76, 76)
+        // A thin edge line, so Pakistan or Japan stays a whole disc on a white card.
+        .composite([{ input: FLAG_RING }])
         .png()
         .toBuffer();
       return `data:image/png;base64,${png.toString('base64')}`;

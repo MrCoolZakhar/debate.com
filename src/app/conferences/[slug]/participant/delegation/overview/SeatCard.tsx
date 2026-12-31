@@ -20,7 +20,7 @@
 //                    (in review, to pay with Pay now, paid, or covered), at the card's foot
 // Names wrap, never cut; the conference's own colours (var(--gv-main)).
 
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { useEffect, useState } from 'react';
 import { ArrowRight, BookOpen, CalendarClock, CheckCircle2, Compass, CreditCard, ExternalLink, Hourglass } from 'lucide-react';
 import { CircleFlag } from '@/components/CircleFlag';

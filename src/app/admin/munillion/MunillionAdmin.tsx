@@ -10,7 +10,7 @@
 // /admin keeps raw error text, but known reason codes are said in plain words.
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { ExternalLink, Plus, Search, Trash2 } from 'lucide-react';
+import { ChevronDown, ExternalLink, Plus, Search, Trash2 } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import SiteNav from '@/components/SiteNav';
 import Loader from '@/components/Loader';
@@ -77,7 +77,7 @@ const TIER_OPTIONS = GROUP_TIERS.map((t) => ({ value: String(t), label: `${tierM
 const DEFAULT_TIER_OPTIONS = [{ value: '', label: 'Not set' }, ...[85, 60, 30, 10].map((t) => ({ value: String(t), label: `${tierMeta(t).name} (${t})` }))];
 const KIND_WORD: Record<QuestionKind, string> = { list: 'List', number: 'Number', conference: 'Conference' };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const SHOW_FIRST = 40;
+const SHOW_FIRST = 15;
 
 function formatDate(iso: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso ?? '');
@@ -175,6 +175,9 @@ export default function MunillionAdmin() {
   const [blocked, setBlocked] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // One question open at a time: a game holds up to 10,000 answers, and drawing the
+  // rows of all seven at once is what made this page slow (Peter, 28 Dec 2026).
+  const [openQ, setOpenQ] = useState<string | null>(null);
   const seq = useRef(0);
   const numberRef = useRef<number | null>(null);
 
@@ -272,7 +275,7 @@ export default function MunillionAdmin() {
             <GameBar view={view} game={game} act={act} busy={busy} onPick={(n) => { setLoading(true); void load(n); }} />
             <div className="flex flex-col gap-5 mt-6">
               {view.questions.map((q) => (
-                <QuestionCard key={`${q.id}|${q.prompt}|${q.hint}|${q.default_tier}|${q.number_max}|${q.seconds}`} q={q} act={act} busy={busy} />
+                <QuestionCard key={`${q.id}|${q.prompt}|${q.hint}|${q.default_tier}|${q.number_max}|${q.seconds}`} q={q} act={act} busy={busy} shown={openQ === q.id} onToggle={() => setOpenQ((id) => (id === q.id ? null : q.id))} />
               ))}
             </div>
           </>
@@ -372,7 +375,9 @@ function GameBar({ view, game, act, busy, onPick }: {
 
 // ── One question ────────────────────────────────────────────────────────────
 
-function QuestionCard({ q, act, busy }: { q: AdminQuestion; act: Act; busy: boolean }) {
+function QuestionCard({ q, act, busy, shown, onToggle }: {
+  q: AdminQuestion; act: Act; busy: boolean; shown: boolean; onToggle: () => void;
+}) {
   const [prompt, setPrompt] = useState(q.prompt);
   const [hint, setHint] = useState(q.hint ?? '');
   const [defTier, setDefTier] = useState(q.default_tier == null ? '' : String(q.default_tier));
@@ -416,11 +421,26 @@ function QuestionCard({ q, act, busy }: { q: AdminQuestion; act: Act; busy: bool
 
   return (
     <NeuCard style={{ padding: 20 }}>
-      {/* Heading: position, kind word, and the editable text */}
-      <div className="flex flex-wrap items-baseline gap-3 mb-3">
-        <h2 style={{ margin: 0, fontFamily: OUTFIT, fontWeight: 800, fontSize: 20, letterSpacing: '-0.01em', color: INK }}>Question {q.position}</h2>
-        <span style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: DEEP_GOLD }}>{KIND_WORD[q.kind] ?? q.kind}</span>
-      </div>
+      {/* Heading: position, the question and its counts. It opens and closes the card. */}
+      <h2 style={{ margin: 0 }}>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={shown}
+          className="flex w-full items-center gap-4 rounded-lg text-start focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
+          style={{ minHeight: 44, padding: 0, border: 'none', background: 'transparent', cursor: 'pointer', fontFamily: OUTFIT, color: INK }}
+        >
+          <span className="min-w-0 flex-1">
+            <span className="block [overflow-wrap:anywhere]" style={{ fontWeight: 800, fontSize: 18, letterSpacing: '-0.01em', lineHeight: 1.3 }}>{q.position}. {q.prompt}</span>
+            <span className="block" style={{ marginTop: 3, fontSize: 13, fontWeight: 500, color: INK_SOFT, fontVariantNumeric: 'tabular-nums' }}>
+              {KIND_WORD[q.kind] ?? q.kind}, {q.answers.length.toLocaleString('en-GB')} answers{misses.length > 0 ? `, ${misses.length === 60 ? 'top 60' : misses.length} missed` : ''}
+              {!q.answers.some((a) => a.tier === 100) && <strong style={{ color: '#8B2020' }}> No Gavel answer yet</strong>}
+            </span>
+          </span>
+          <ChevronDown size={22} strokeWidth={1.5} aria-hidden className="shrink-0" style={{ transform: shown ? 'rotate(180deg)' : 'none', transition: 'transform 200ms' }} />
+        </button>
+      </h2>
+      {shown && (<div className="mt-4">
 
       <div className="grid gap-3 md:grid-cols-2">
         <div>
@@ -554,6 +574,7 @@ function QuestionCard({ q, act, busy }: { q: AdminQuestion; act: Act; busy: bool
           </ul>
         )}
       </section>
+      </div>)}
     </NeuCard>
   );
 }

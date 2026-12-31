@@ -126,7 +126,7 @@ export const EVENT_COPY: Record<EventKey, { name: string; when: string }> = {
   organizer_invite_reminder_1: { name: 'Team invite reminder 1', when: '3 days after the invite, if it is not answered' },
   organizer_invite_reminder_2: { name: 'Team invite reminder 2', when: 'About a week later' },
   organizer_invite_reminder_3: { name: 'Team invite reminder 3', when: 'Around day 21, the last one' },
-  request_received: { name: 'New question', when: 'To your team, when someone asks you a question' },
+  request_received: { name: 'New question', when: 'The first one goes to your whole team, then to whoever answers' },
   request_reply: { name: 'Your reply', when: "When you answer someone's question" },
 };
 

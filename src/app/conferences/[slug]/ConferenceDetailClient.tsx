@@ -4,7 +4,7 @@ import { openAuth } from '@/lib/authModal';
 import { PayLink } from './participant/PaymentsLocked';
 import { Fragment, useEffect, useLayoutEffect, useState, useRef, useCallback } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { Globe, MessageCircle, Music, Users, GraduationCap, Monitor, MonitorSmartphone, Mail, Landmark, ChevronDown, ChevronLeft, ChevronRight, Check, Circle, X, Plus, ArrowUp, ArrowDown, ArrowUpDown, Star, LayoutDashboard, UserRound, CreditCard, Languages, Cake, Clock, CheckCircle2, Hourglass, XCircle, MinusCircle } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { committeeLanguageCode, committeeLanguageFlag } from '@/lib/committeeLanguage';
@@ -16,12 +16,13 @@ import RichDescriptionText from '@/components/RichDescriptionText';
 import RichDescriptionEditor from '@/components/RichDescriptionEditor';
 import { DifficultyTile, levelAccent } from '@/components/DifficultyTile';
 import { CardTopic, CommitteeDais, CommitteeInfoDialog, PersonAvatar, committeeHasMore } from '@/app/conferences/[slug]/CommitteeInfoDialog';
+import { ObserverMark } from '@/app/conferences/[slug]/ObserverMark';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { supabase as anonSupabase } from '@/lib/supabase';
 import { fetchConferenceCreditSponsored, creditSponsoredLine, useGavellingSponsoredNow } from '@/lib/creditSponsored';
 import { CreditSponsoredMark } from '@/components/conferences/SpotlightTag';
-import { getFlagUrl, getCountryByName } from '@/lib/countries';
+import { getCountryByName } from '@/lib/countries';
 import { effectiveSlotArt, parseGroups, type SlotGroup } from '@/lib/slotGroups';
 import { OrganizerPencil } from '@/components/OrganizerPencil';
 import ProfileLink from '@/components/ProfileLink';
@@ -67,7 +68,7 @@ import { reportCrash } from '@/lib/reportCrash';
  *  sits looking at a spinner wondering whether it is broken. */
 const LOAD_WATCHDOG_MS = 12_000;
 import { useServerNow } from '@/lib/applicationWindow';
-import { RoleApplyCards, type RoleTile } from './RoleApplyCards';
+import { RoleApplyCards, applyAsLabel, type RoleTile } from './RoleApplyCards';
 import OtherRolesBlock from './OtherRolesBlock';
 import { useFitSticky } from './useFitSticky';
 import { ContactOrganisers, conferenceContactEmails, copyEmailWithToast } from './ContactOrganisers';
@@ -244,6 +245,7 @@ interface CommitteeSlot {
   /** Seat crest and group, see `src/lib/slotGroups.ts`. */
   logo_url?: string | null;
   group_id?: string | null;
+  is_observer?: boolean | null;
 }
 
 interface RoleConfig {
@@ -344,7 +346,8 @@ function fmtReviewDate(iso: string): string {
 /** The white card of the page's top: the three facts and Apply. */
 const APPLY_CARD: React.CSSProperties = {
   backgroundColor: '#FFFFFF', borderRadius: 20,
-  boxShadow: '0 1px 2px rgba(90,67,32,0.08), 0 14px 34px -16px rgba(90,67,32,0.32)',
+  // The conference's own colour round every white card (Christian, 27 Dec 2026).
+  border: '1.5px solid var(--gv-main)', boxShadow: '0 14px 34px -16px rgba(90,67,32,0.32)',
 };
 
 const DAY_WORDS = ['', 'one day', 'two days', 'three days', 'four days', 'five days', 'six days', 'seven days'];
@@ -1507,14 +1510,14 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
       const [slotsRes, occRes] = await Promise.all([
         supabase
           .from('committee_country_slots')
-          .select('conference_committee_id, country_code, country_name, delegation_size, logo_url, group_id')
+          .select('conference_committee_id, country_code, country_name, delegation_size, logo_url, group_id, is_observer')
           .in('conference_committee_id', ccIds)
           .order('country_name', { ascending: true }),
         supabase.rpc('get_committee_occupancy', { p_committee_ids: ccIds }),
       ]);
       const slotsMap: Record<string, CommitteeSlot[]> = {};
       for (const row of ((slotsRes.data ?? []) as (CommitteeSlot & { conference_committee_id: string })[])) {
-        (slotsMap[row.conference_committee_id] ??= []).push({ country_code: row.country_code, country_name: row.country_name, delegation_size: row.delegation_size, logo_url: row.logo_url ?? null, group_id: row.group_id ?? null });
+        (slotsMap[row.conference_committee_id] ??= []).push({ country_code: row.country_code, country_name: row.country_name, delegation_size: row.delegation_size, logo_url: row.logo_url ?? null, group_id: row.group_id ?? null, is_observer: row.is_observer ?? false });
       }
       const occMap: Record<string, Record<string, number>> = {};
       for (const row of ((occRes.data ?? []) as { conference_committee_id: string; country_code: string; seats_taken: number }[])) {
@@ -1883,11 +1886,11 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
       <div className="min-h-screen flex flex-col" style={{ ...themeVars, backgroundColor: 'var(--gv-bg)' }}>
         <SiteNav />
         <div className="flex-1 flex flex-col items-center justify-center text-center px-6">
-          <p className="text-xs font-mono tracking-widest mb-4" style={{ color: 'var(--gv-muted)' }}>404</p>
+          <p className="text-xs mb-4" style={{ color: 'var(--gv-muted)' }}>404</p>
           <h1 className="font-black text-2xl mb-2" style={{ color: 'var(--gv-on-bg)', fontFamily: "var(--font-brand), sans-serif" }}>Conference Not Found</h1>
           <p className="text-sm mb-6" style={{ color: 'var(--gv-muted)', fontFamily: "var(--font-brand), sans-serif" }}>This conference may be private or doesn&apos;t exist.</p>
           <Link
-            href="/conferences/explore"
+            href="/explore"
             className="rounded-xl py-2.5 px-6 font-bold text-sm focus:outline-none"
             style={{ backgroundColor: 'var(--gv-main)', color: 'var(--gv-on-main)', textDecoration: 'none', fontFamily: "var(--font-brand), sans-serif" }}
           >
@@ -1913,7 +1916,6 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
   // A listing (not on Gavelling yet) shows no partners.
   const orbitPartners = isListing ? [] : partners;
   const countryObj = getCountryByName((conference.country ?? "").trim());
-  const flagUrl = countryObj ? getFlagUrl(countryObj.code) : null;
   const enabledRoles = roleConfigs.filter(r => r.is_enabled);
   const now = new Date(serverNowMs);
   // The hero's headline price is displayDelegatePrice (src/lib/publicFees.ts):
@@ -2129,11 +2131,11 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
             className="relative w-full text-center"
             style={{
               backgroundColor: 'var(--gv-main)', color: 'var(--gv-on-main)', fontFamily: "var(--font-brand), sans-serif",
-              fontSize: 12, fontWeight: 800, letterSpacing: '0.08em',
+              fontSize: 13, fontWeight: 700,
               padding: '9px 16px', zIndex: 20,
             }}
           >
-            PREVIEW MODE. These colours are not live yet. Publish them from Settings.
+            Preview mode. These colours are not live yet. Publish them from Settings.
           </div>
         )}
 
@@ -2234,7 +2236,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                     <LogoDisc src={logoSrc} alt={conference.acronym} size={60} fallbackText={discLetters(conference.acronym)} style={{ boxShadow: '0 8px 18px rgba(0,0,0,0.4)' }} />
                   </PartnerOrbit>
                 )}
-                <p style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '11px', color: 'var(--gv-on-main)', letterSpacing: '0.14em', marginBottom: '6px' }}>
+                <p style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '13px', color: 'var(--gv-on-main)', marginBottom: '6px' }}>
                   {conferenceAcronymLabel(conference)}
                 </p>
                 <h1 style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 900, color: 'white', fontSize: 'clamp(26px, 4vw, 54px)', lineHeight: 1.05, marginBottom: '10px', textShadow: '0 2px 24px rgba(0,0,0,0.3)' }}>
@@ -2244,12 +2246,8 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                 </h1>
                 <div className="flex items-center flex-wrap gap-x-4 gap-y-1.5">
                   <span className="flex items-center gap-2">
-                    {!isOnline && flagUrl && (
-                      <img
-                        src={flagUrl}
-                        alt={conference.country}
-                        style={{ width: '20px', height: '14px', borderRadius: '3px', objectFit: 'cover', flexShrink: 0, boxShadow: '0 1px 3px rgba(0,0,0,0.4)' }}
-                      />
+                    {!isOnline && countryObj && (
+                      <CircleFlag code={countryObj.code} label={conference.country} size={20} loading="eager" ring={false} style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.4)' }} />
                     )}
                     <span style={{ fontSize: '14px', color: 'rgba(237,231,216,0.92)', fontFamily: "var(--font-brand), sans-serif", fontWeight: 500 }}>
                       {/* City in full, country as its ISO code, the flag already
@@ -2356,13 +2354,15 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
               ].map((cell, i) => (
                 <div
                   key={cell.sub}
-                  className="conf-rise flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3.5 text-center sm:text-left px-1.5 py-3 sm:px-4 sm:py-3.5"
+                  className={`conf-rise flex flex-col sm:flex-row items-center gap-1.5 sm:gap-3.5 text-center sm:text-left px-1.5 py-3 sm:px-4 sm:py-3.5${
+                    // Beside the Apply card a tablet leaves each fact about 90px: stacked, like on a phone.
+                    railBesideHero ? ' md:max-[1119px]:flex-col md:max-[1119px]:text-center md:max-[1119px]:gap-1.5 md:max-[1119px]:px-1.5' : ''}`}
                   style={{ ...APPLY_CARD, animationDelay: `${i * 60}ms`, minWidth: 0, fontFamily: "var(--font-brand), sans-serif" }}
                 >
                   <cell.icon strokeWidth={1.8} aria-hidden className="shrink-0 h-[24px] w-[24px] sm:h-[30px] sm:w-[30px]" style={{ color: 'var(--gv-main)' }} />
                   <div className="min-w-0">
-                    <p className="text-[14px] sm:text-[19px]" style={{ color: '#1C1410', fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums', margin: 0 }}>{cell.value}</p>
-                    <p className="text-[12px] sm:text-[14px]" style={{ color: '#5C5248', fontWeight: 500, lineHeight: 1.25, margin: '3px 0 0' }}>{cell.sub}</p>
+                    <p className={`text-[14px] sm:text-[19px]${railBesideHero ? ' md:max-[1119px]:text-[14px]' : ''}`} style={{ color: '#1C1410', fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.15, fontVariantNumeric: 'tabular-nums', margin: 0 }}>{cell.value}</p>
+                    <p className={`text-[12px] sm:text-[14px]${railBesideHero ? ' md:max-[1119px]:text-[12px]' : ''}`} style={{ color: '#5C5248', fontWeight: 500, lineHeight: 1.25, margin: '3px 0 0' }}>{cell.sub}</p>
                   </div>
                 </div>
               ))}
@@ -2797,8 +2797,8 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
               {pane === 'reviews' && (
                 <div className="flex flex-col gap-6">
                   <SectionCard>
-                    <p style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '9px', letterSpacing: '0.14em', color: 'var(--gv-accent)', margin: '0 0 14px 0' }}>
-                      DELEGATE REVIEWS
+                    <p style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '12px', color: 'var(--gv-accent)', margin: '0 0 14px 0' }}>
+                      Delegate reviews
                     </p>
                     {reviewCount === 0 ? (
                       <div className="flex flex-col items-center text-center py-8">
@@ -2822,8 +2822,8 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                         </span>
                         <div className="flex flex-col gap-1">
                           <StarRow rating={Math.round(avgRating)} size={16} />
-                          <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontVariantNumeric: 'tabular-nums', fontSize: '10.5px', letterSpacing: '0.1em', color: 'var(--gv-muted)' }}>
-                            {reviewCount} {reviewCount === 1 ? 'REVIEW' : 'REVIEWS'}
+                          <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontVariantNumeric: 'tabular-nums', fontSize: '12px', color: 'var(--gv-muted)' }}>
+                            {reviewCount} {reviewCount === 1 ? 'review' : 'reviews'}
                           </span>
                         </div>
                       </div>
@@ -2866,8 +2866,8 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                     <div className="flex flex-col gap-3">
                       <div className="flex items-center gap-3 mt-1">
                         <span className="flex-1" style={{ height: '1px', backgroundColor: 'color-mix(in srgb, var(--gv-border) 90%, transparent)' }} />
-                        <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '9px', letterSpacing: '0.14em', color: 'var(--gv-muted)', whiteSpace: 'nowrap' }}>
-                          FROM PREVIOUS EDITION{predAcronym ? ` · ${predAcronym.toUpperCase()}` : ''}
+                        <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '12px', color: 'var(--gv-muted)', whiteSpace: 'nowrap' }}>
+                          From previous edition{predAcronym ? ` · ${predAcronym.toUpperCase()}` : ''}
                         </span>
                         <span className="flex-1" style={{ height: '1px', backgroundColor: 'color-mix(in srgb, var(--gv-border) 90%, transparent)' }} />
                       </div>
@@ -2890,7 +2890,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                 on the wrong things, and on a tablet it squeezed the one-page
                 dashboard into a 280px column. Overview keeps it, and from xl
                 (where the dashboard has its sub-nav) it is unchanged. */}
-            <div className={`${youWide ? 'hidden ' : ''}${railBesideHero ? 'md:-mt-[96px] ' : ''}conf-rise w-full md:w-[340px] md:flex-shrink-0 order-first md:order-none`} style={{ animationDelay: '120ms' }}>
+            <div className={`${youWide ? 'hidden ' : ''}${railBesideHero ? 'md:-mt-[96px] ' : ''}conf-rise w-full md:w-[270px] lg:w-[340px] md:flex-shrink-0 order-first md:order-none`} style={{ animationDelay: '120ms' }}>
               <div ref={railRef} className="flex flex-col gap-4 md:sticky md:top-3 lg:top-[84px]">
 
                 {isOver && (
@@ -2932,14 +2932,12 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                     ) : isOrganizerViewer ? (
                       /* 1, Organizer/secretariat: manage affordances, never apply buttons */
                       <>
-                        <p style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, fontSize: '14px', color: '#1C1410', margin: '0 0 8px 0' }}>
-                          {capitalize(organizerRole ?? 'owner')}
-                        </p>
-                        <p className="font-bold text-base mb-1" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>
+                        {/* The type and the button of "Apply as" (RoleApplyCards). */}
+                        <p className="font-bold" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", margin: 0, fontSize: 22, letterSpacing: '-0.015em', lineHeight: 1.2 }}>
                           You run this conference
                         </p>
-                        <p className="text-xs mb-4" style={{ color: '#5C5248', fontFamily: "var(--font-brand), sans-serif", lineHeight: 1.6 }}>
-                          Manage applications, committees, and your public page
+                        <p style={{ color: '#5C5248', fontFamily: "var(--font-brand), sans-serif", fontSize: 15, fontWeight: 500, lineHeight: 1.45, margin: '6px 0 16px' }}>
+                          {capitalize(organizerRole ?? 'owner')}. Manage applications, committees and your public page
                         </p>
                         {myApp && (
                           <div
@@ -2963,12 +2961,12 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                         )}
                         <Link
                           href={`/manage/${slug}`}
-                          className="flex items-center justify-center gap-2 w-full rounded-xl py-3 font-bold text-sm transition-colors focus:outline-none"
-                          style={{ backgroundColor: 'var(--gv-accent-light)', color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.6), 0 1px 2px rgba(60,44,10,0.25)', textDecoration: 'none' }}
+                          className="flex items-center justify-center gap-2.5 w-full font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1C1410]"
+                          style={{ minHeight: 58, borderRadius: 16, fontSize: 18, backgroundColor: 'var(--gv-accent-light)', color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.6), 0 1px 2px rgba(60,44,10,0.25)', textDecoration: 'none' }}
                           onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.filter = 'brightness(1.04)'; }}
                           onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.filter = ''; }}
                         >
-                          <LayoutDashboard size={15} strokeWidth={2.2} />
+                          <LayoutDashboard size={20} strokeWidth={2.1} />
                           Manage conference
                         </Link>
                       </>
@@ -2988,7 +2986,6 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                         const statusMark = appStatusMark(myApp.status);
                         const StatusIcon = statusMark.icon;
                         const allocCountry = myAllocation ? getCountryByName(myAllocation.country_name) : null;
-                        const allocFlag = allocCountry ? getFlagUrl(allocCountry.code) : null;
                         // The conference application fee (if any) is always
                         // payable pre-acceptance, so the entry point shows as
                         // soon as the application is submitted, regardless of
@@ -3059,13 +3056,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                   {myAllocation.conference_committees?.name ?? 'Committee'}
                                 </p>
                                 <div className="flex items-center gap-2 mt-1.5">
-                                  {allocFlag && (
-                                    <img
-                                      src={allocFlag}
-                                      alt=""
-                                      style={{ width: '18px', height: '12px', borderRadius: '2px', objectFit: 'cover', flexShrink: 0, boxShadow: '0 1px 3px rgba(0,0,0,0.4)' }}
-                                    />
-                                  )}
+                                  {allocCountry && <CircleFlag code={allocCountry.code} size={18} decorative />}
                                   <span className="text-[12.5px] font-semibold" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>
                                     {myAllocation.country_name}
                                   </span>
@@ -3154,7 +3145,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                           <RoleApplyCards
                             tiles={externalLinks.map((l, i): RoleTile => ({ role: `delegate:${i}`, label: l.label, state: 'open', price: l.price, note: l.note }))}
                             onPick={(key) => window.open(externalLinks[Number(key.split(':')[1])].url, '_blank', 'noopener,noreferrer')}
-                            goLabel="Apply on their website"
+                            goLabel={(t) => applyAsLabel(t.label)}
                           />
                         ) : <RoleApplyCards
                           tiles={enabledRoles.map((r): RoleTile => {
@@ -3206,7 +3197,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                     </p>
                     {regFee && heroPrice !== null && (
                       <p className="text-center" style={{ margin: '12px 0 0', fontFamily: "var(--font-brand), sans-serif", fontSize: '12.5px', fontWeight: 600, color: 'var(--gv-muted)', overflowWrap: 'anywhere' }}>
-                        + {regFee.label}
+                        + {formatFeeCompact(regFee.amount_cents / 100, regFee.currency)} {regFee.label}{regFee.applies_to === 'per_delegate' ? '' : ' per delegation'}
                       </p>
                     )}
                     {medallionOptions.map((o, oi) => (
@@ -3618,7 +3609,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                     className="absolute inline-flex items-center gap-1"
                                     title={`Working language: ${c.working_language}`}
                                     aria-label={`Working language: ${c.working_language}`}
-                                    style={{ top: isOrganizerViewer ? 50 : 16, left: 16, fontFamily: "var(--font-brand), sans-serif", fontSize: 11, fontWeight: 700, color: '#6B5F52', letterSpacing: '0.06em' }}
+                                    style={{ top: isOrganizerViewer ? 50 : 16, left: 16, fontFamily: "var(--font-brand), sans-serif", fontSize: 11, fontWeight: 700, color: '#6B5F52' }}
                                   >
                                     {committeeLanguageFlag(c.working_language)
                                       ? <CircleFlag code={committeeLanguageFlag(c.working_language)!} size={14} decorative />
@@ -3690,7 +3681,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                         {showAcr && (
                                           <p
                                             className="max-w-full text-center [overflow-wrap:anywhere]"
-                                            style={{ margin: '16px 0 0 0', fontFamily: "var(--font-brand), sans-serif", fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', color: 'var(--gv-accent)' }}
+                                            style={{ margin: '16px 0 0 0', fontFamily: "var(--font-brand), sans-serif", fontSize: 12, fontWeight: 700, color: 'var(--gv-accent)' }}
                                           >
                                             {acr!.toUpperCase()}
                                           </p>
@@ -3717,8 +3708,8 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                     {isCrisis && (
                                       <>
                                         <span aria-hidden style={{ color: 'color-mix(in srgb, var(--gv-accent) 55%, transparent)', fontSize: '7px' }}>◆</span>
-                                        <span className="text-[10px] font-bold" style={{ color: '#8B2020', fontFamily: "var(--font-brand), sans-serif", letterSpacing: '0.12em' }}>
-                                          CRISIS
+                                        <span className="text-[12px] font-bold" style={{ color: '#8B2020', fontFamily: "var(--font-brand), sans-serif" }}>
+                                          Crisis
                                         </span>
                                       </>
                                     )}
@@ -3774,10 +3765,10 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                   {showFill && (
                                   <div className="w-full mt-4">
                                     <div className="flex items-center justify-between mb-1.5">
-                                      <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: '9.5px', letterSpacing: '0.08em', color: '#6B5F52' }}>
+                                      <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: '11px', color: '#6B5F52' }}>
                                         {hasDoubles
                                           ? `${countriesTaken}/${countryCapacity} · ${seatsTaken}/${seatCapacity} places`
-                                          : `${countriesTaken}/${countryCapacity} FILLED`}
+                                          : `${countriesTaken}/${countryCapacity} filled`}
                                       </span>
                                       <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: '9.5px', color: 'var(--gv-muted)' }}>
                                         {pct}%
@@ -3801,11 +3792,13 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                 <div className="px-5 pb-5 pt-4">
                                   <button
                                     onClick={() => setExpandedRoster(c.id)}
-                                    className="w-full rounded-xl py-2.5 text-[11px] font-bold transition-colors focus:outline-none gv-lift min-h-11 sm:min-h-0"
+                                    className="w-full font-bold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1C1410] gv-lift"
                                     style={{
+                                      // The site's button shape (CrispButton), in the conference's own colour.
+                                      height: 44, borderRadius: 12, fontSize: 15,
                                       backgroundColor: 'transparent',
                                       color: 'var(--gv-main)',
-                                      border: '1.5px solid color-mix(in srgb, var(--gv-main) 35%, transparent)',
+                                      border: '1.5px solid var(--gv-main)',
                                       fontFamily: "var(--font-brand), sans-serif",
                                       cursor: 'pointer',
                                     }}
@@ -3878,6 +3871,12 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                       // Parliamentary committees list their seats by group under a
                       // small header; ungrouped seats last. Everything else is flat.
                       const groups: SlotGroup[] = c.committee_type === 'custom' ? parseGroups(c.groups) : [];
+                      const hasObservers = slots.some(s => s.is_observer);
+                      // Fixed columns, so Open / Taken start at the same place in every row: two to a line
+                      // at most, one on a very narrow phone.
+                      const chipCols = !isCrisis && slots.some(s => (s.delegation_size || 1) > 1)
+                        ? 'grid-cols-[57px] min-[360px]:grid-cols-[57px_57px]'
+                        : 'grid-cols-[57px]';
                       const orderedSlots: { slot: CommitteeSlot; header: { name: string; color: string | null } | null }[] = [];
                       if (groups.length > 0) {
                         for (const g of groups) {
@@ -3900,10 +3899,10 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                     {c.name}
                                   </p>
                                   {showFill && (
-                                  <p className="mt-1" style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: '10px', letterSpacing: '0.1em', color: 'var(--gv-muted)', margin: '4px 0 0 0' }}>
+                                  <p className="mt-1" style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 600, fontVariantNumeric: 'tabular-nums', fontSize: '11px', color: 'var(--gv-muted)', margin: '4px 0 0 0' }}>
                                     {hasDoubles
-                                      ? `${seatsTaken}/${seatCapacity} PLACES FILLED`
-                                      : `${countriesTaken}/${countryCapacity} ${isCrisis ? 'ROLES' : 'PLACES'} FILLED`}
+                                      ? `${seatsTaken}/${seatCapacity} places filled`
+                                      : `${countriesTaken}/${countryCapacity} ${isCrisis ? 'roles' : 'places'} filled`}
                                   </p>
                                   )}
                                 </div>
@@ -3939,7 +3938,6 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                   const seatsTakenHere = Math.min(occ[s.country_code] ?? 0, seatSize);
                                   const openHere = seatSize - seatsTakenHere;
                                   const co = getCountryByName(s.country_name);
-                                  const flag = co ? getFlagUrl(co.code) : null;
                                   const art = effectiveSlotArt(s, groups);
                                   const logo = art.kind === 'logo' ? art : null;
                                   return (
@@ -3947,32 +3945,21 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                     {header && (
                                       <div className="flex items-center gap-1.5 px-3 pt-3 pb-1">
                                         <span aria-hidden style={{ width: 7, height: 7, borderRadius: '9999px', backgroundColor: header.color ?? '#9A8A78', flexShrink: 0 }} />
-                                        <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '10px', letterSpacing: '0.1em', color: '#9A8A78', textTransform: 'uppercase' }}>{header.name}</span>
+                                        <span style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: '12px', color: '#9A8A78' }}>{header.name}</span>
                                       </div>
                                     )}
                                     <div
-                                      className="flex items-center gap-3 px-3 py-2.5"
+                                      className="flex items-center gap-2 sm:gap-3 px-3 py-2.5"
                                       style={{ borderTop: i === 0 || header ? 'none' : '1px solid color-mix(in srgb, var(--gv-border) 45%, transparent)' }}
                                     >
                                       {logo ? (
-                                        <span
-                                          className="flex items-center justify-center flex-shrink-0"
-                                          style={{ width: '22px', height: '22px', borderRadius: '5px', backgroundColor: 'rgba(250,248,243,0.85)', overflow: 'hidden', boxShadow: '0 1px 3px color-mix(in srgb, var(--gv-main) 18%, transparent)' }}
-                                          title={logo.label}
-                                        >
-                                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                                          <img src={logo.url} alt={logo.label} style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }} />
-                                        </span>
-                                      ) : flag ? (
-                                        <img
-                                          src={flag}
-                                          alt=""
-                                          style={{ width: '22px', height: '15px', borderRadius: '3px', objectFit: 'cover', flexShrink: 0, boxShadow: '0 1px 3px color-mix(in srgb, var(--gv-main) 25%, transparent)' }}
-                                        />
+                                        <CircleFlag logoUrl={logo.url} label={logo.label} title={logo.label} logoFit="contain" size={26} />
+                                      ) : co ? (
+                                        <CircleFlag code={co.code} size={26} decorative />
                                       ) : (
                                         <span
                                           className="flex items-center justify-center flex-shrink-0"
-                                          style={{ width: '22px', height: '22px', borderRadius: '9999px', backgroundColor: 'color-mix(in srgb, var(--gv-main) 8%, transparent)', fontFamily: "var(--font-brand), sans-serif", fontSize: '8px', fontWeight: 700, letterSpacing: '0.06em', fontVariantNumeric: 'tabular-nums', color: 'var(--gv-main)' }}
+                                          style={{ width: '26px', height: '26px', borderRadius: '9999px', backgroundColor: 'color-mix(in srgb, var(--gv-main) 8%, transparent)', fontFamily: "var(--font-brand), sans-serif", fontSize: '9px', fontWeight: 700, letterSpacing: '0.06em', fontVariantNumeric: 'tabular-nums', color: 'var(--gv-main)' }}
                                         >
                                           {s.country_code.slice(0, 2)}
                                         </span>
@@ -3983,8 +3970,12 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                                       >
                                         {s.country_name}
                                       </span>
+                                      {/* One column in the middle, the same spot in every row (Peter, 29 Dec 2026). */}
+                                      {hasObservers && (
+                                        <span className="flex w-[52px] flex-shrink-0 justify-center sm:me-6">{s.is_observer && <ObserverMark />}</span>
+                                      )}
                                       {showSeatChips && (
-                                      <div className="flex items-center gap-1 flex-shrink-0">
+                                      <div className={`grid items-center gap-y-1 flex-shrink-0 ${chipCols}`}>
                                         {Array.from({ length: seatsTakenHere }, (_, ti) => (
                                           <span
                                             key={`taken-${ti}`}

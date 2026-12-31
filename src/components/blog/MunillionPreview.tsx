@@ -9,7 +9,7 @@ import { Press_Start_2P, VT323 } from 'next/font/google';
 import Link from '@/app/conferences/IntentLink';
 import { ArmSprite } from '@/components/munillion/PixelArt';
 
-const pixel = Press_Start_2P({ subsets: ['latin'], weight: '400', display: 'swap' });
+const pixel = Press_Start_2P({ subsets: ['latin'], weight: '400', display: 'swap', preload: false });
 const pixelBody = VT323({ subsets: ['latin'], weight: '400', display: 'swap' });
 
 // Two classes on every rule so `.gv-prose a` (0,1,1) never restyles the links.
@@ -19,7 +19,7 @@ const CSS = `
   gap: 12px; padding: 14px; aspect-ratio: 16 / 11; border: 3px solid #0B0E13; box-shadow: 0 14px 36px rgba(27,56,40,.22);
   text-decoration: none; color: #F3EEDF; background: #1A2230; }
 .mnp .mnp-screen:focus-visible { outline: 3px solid #EED98A; outline-offset: 3px; }
-.mnp .mnp-bg { position: absolute; inset: 0; z-index: -3; background: url('/games/munillion-hall.webp') center 35% / cover no-repeat;
+.mnp .mnp-bg { position: absolute; inset: 0; z-index: -3; background: url('/games/munillion-hall.webp') center 35% / cover no-repeat; background-image: image-set(url('/games/munillion-hall.avif') type('image/avif'), url('/games/munillion-hall.webp') type('image/webp'));
   image-rendering: pixelated; transition: transform 600ms ease; }
 .mnp .mnp-screen:hover .mnp-bg { transform: scale(1.03); }
 .mnp .mnp-shade { position: absolute; inset: 0; z-index: -2;
@@ -56,13 +56,13 @@ const CSS = `
 .mnp .mnp-raise { display: inline-flex; align-items: center; padding: 0 14px; background: #FF8FA3; color: #1C1410; border: 3px solid #0B0E13;
   box-shadow: 4px 4px 0 #0B0E13; font-size: 9px; }
 .mnp .mnp-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 14px; }
-.mnp .mnp-play { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 12px;
-  background: linear-gradient(180deg, #24503A 0%, #1B3828 100%); color: #FFFFFF; font-weight: 700; font-size: 16px; text-decoration: none;
-  box-shadow: 0 6px 16px rgba(27,56,40,.25); transition: transform 120ms ease, box-shadow 120ms ease; }
-.mnp .mnp-play:hover { color: #FFFFFF; transform: translateY(-1px); box-shadow: 0 9px 20px rgba(27,56,40,.3); }
+.mnp .mnp-play { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 22px; border-radius: 13px;
+  background: #1B3828; color: #FFFFFF; font-weight: 700; font-size: 16px; text-decoration: none;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.16), 0 1px 2px rgba(16,34,24,.4); transition: background-color 150ms ease, transform 150ms ease; }
+.mnp .mnp-play:hover { color: #FFFFFF; background: #234733; }
 .mnp .mnp-play:active { transform: scale(.97); }
 .mnp .mnp-play:focus-visible { outline: 3px solid #EED98A; outline-offset: 2px; }
-.mnp .mnp-note { color: #55483C; font-size: 14.5px; line-height: 1.45; }
+.mnp .mnp-note { color: #55483C; font-size: 15px; line-height: 1.45; }
 @media (max-width: 560px) {
   .mnp .mnp-screen { aspect-ratio: 4 / 5; padding: 10px; }
   .mnp .mnp-box { min-width: 0; padding: 4px 7px; }

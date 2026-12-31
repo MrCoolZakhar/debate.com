@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { pageMetadata, JSONLD_PUBLISHER } from '@/lib/seo';
 import ArticleLayout from '@/components/blog/ArticleLayout';
 import { H2, H3, Callout, FactCard, TableWrap } from '@/components/blog/prose';
@@ -184,7 +184,7 @@ export default function Article() {
           15 to 20 percent contingency, which is the figure widely used for student-run events because it covers roughly one supplier surprise. Plus, if your institution lets you carry a balance, a small surplus so that year two does not start from zero.
         </FactCard>
         <p>
-          Then sense-check against the market. Look at what three comparable conferences in your region charge, with what included; <Link href="/conferences/explore">Explore</Link> lists conferences you can compare against. If your number is 40 percent above them, the problem is your venue, not your maths.
+          Then sense-check against the market. Look at what three comparable conferences in your region charge, with what included; <Link href="/explore">Explore</Link> lists conferences you can compare against. If your number is 40 percent above them, the problem is your venue, not your maths.
         </p>
 
         <H2>A sample budget, filled in</H2>

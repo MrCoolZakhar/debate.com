@@ -67,17 +67,26 @@ const CSS = `
 .gv-as-go{display:flex;align-items:center;justify-content:center;width:100%;min-height:58px;margin-top:6px;padding:8px 18px;border:0;border-radius:16px;background:var(--gv-accent-light);color:#1C1410;font-family:${FONT};font-size:18px;font-weight:700;line-height:1.2;text-wrap:balance;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(60,44,10,.18),0 1px 2px rgba(60,44,10,.25),0 12px 22px -12px color-mix(in srgb,var(--gv-accent) 70%,transparent);transition:transform 150ms ease,filter 150ms ease}
 .gv-as-go:hover{filter:brightness(1.04)}.gv-as-go:active{transform:scale(.97)}
 .gv-as-go:focus{outline:none}.gv-as-go:focus-visible{outline:2px solid #1C1410;outline-offset:3px}
-.gv-as-until{margin:6px 0 0;text-align:center;font-family:${FONT};font-size:15px;font-weight:600;color:#1C1410}
+.gv-as-until{margin:20px 0 4px;text-align:center;font-family:${FONT};font-size:15px;font-weight:600;color:#1C1410}
 @media (prefers-reduced-motion:reduce){.gv-as-row,.gv-as-go{transition:none}.gv-as-go:active{transform:none}}
 `;
+
+/** "Pakistani Delegates" -> "Apply as a Pakistani delegate", for a conference that names its own links. */
+export function applyAsLabel(name: string): string {
+  const w = name.trim().split(/\s+/).map((x) => (/^(international|local|national|private|school|university|regular|junior|senior|independent|outstation|foreign|head|faculty|delegates?|advisors?|observers?)$/i.test(x) ? x.toLowerCase() : x));
+  const last = w.length - 1;
+  w[last] = w[last].replace(/^(delegate|advisor|observer)s$/, '$1');
+  const words = w.join(' ');
+  return `Apply as ${/^(uni|eu|one)/i.test(words) || !/^[aeiou]/i.test(words) ? 'a' : 'an'} ${words}`;
+}
 
 export function RoleApplyCards({ tiles: given, onPick, name = 'gv-apply-as', goLabel }: {
   tiles: RoleTile[];
   onPick: (role: string) => void;
   /** The radio group's name, when two lists can be on one page. */
   name?: string;
-  /** The button's words, when it is not "Apply as a delegate". */
-  goLabel?: string;
+  /** The button's words for a role, when it is not "Apply as a delegate". */
+  goLabel?: (t: RoleTile) => string;
 }) {
   const tiles = orderRoleTiles(given);
   const open = tiles.filter(t => t.state === 'open');
@@ -106,7 +115,7 @@ export function RoleApplyCards({ tiles: given, onPick, name = 'gv-apply-as', goL
         })}
         {on && (
           <button type="button" className="gv-as-go" onClick={() => onPick(on.role)}>
-            {goLabel ?? `Apply as ${roleWithArticle(on.role)}`}
+            {goLabel?.(on) ?? `Apply as ${roleWithArticle(on.role)}`}
           </button>
         )}
       </fieldset>

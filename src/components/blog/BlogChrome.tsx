@@ -15,7 +15,7 @@
 import SiteNav from '@/components/SiteNav';
 import SiteFooter from '@/components/SiteFooter';
 
-const PAGE = '#EDE7D8';
+const PAGE = '#E9E1D1';
 
 export default function BlogChrome({ children }: { children: React.ReactNode }) {
   return (

@@ -31,8 +31,9 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Users, FileText, ScrollText, Trophy, AlertTriangle,
-  Mic, Timer, Pause, Flag, Moon, UserRound, Gavel, Clock3, DoorOpen, Copy, Check,
+  UserRound, Gavel, Clock3, DoorOpen, Copy, Check, Plus,
 } from 'lucide-react';
+import { GavelIcon, type GavelIconName } from '@/components/GavelIcon';
 import { LogoDisc } from '@/components/LogoDisc';
 import { committeeEmblemSrc } from '@/app/conferences/[slug]/participant/delegation/leaderKit';
 import { secretariatRoomHref } from '@/lib/secretariatView';
@@ -154,14 +155,9 @@ const FLAG_HOVER_SCALE = 1.28;
 
 // ── Now-playing panel ────────────────────────────────────────────────────────
 
-const GLYPH_ICON: Record<NowGlyph, React.ComponentType<{ size?: number; style?: React.CSSProperties }>> = {
-  mic: Mic,
-  timer: Timer,
-  users: Users,
-  ballot: ScrollText,
-  pause: Pause,
-  closed: Flag,
-  dormant: Moon,
+/** The object in the panel's disc when no delegation has the floor. */
+const GLYPH_ART: Record<NowGlyph, GavelIconName> = {
+  mic: 'microphone', timer: 'clock', users: 'badges', ballot: 'ballotbox', pause: 'pause', closed: 'gavel', dormant: 'hourglass',
 };
 
 /** Eyebrow ink and meter fill per tone. Every value here is a measured token:
@@ -481,8 +477,8 @@ function QueueOverflow({
             }}
           >
             <p
-              className="font-extrabold uppercase"
-              style={{ color: SOFT, fontSize: 9.5, letterSpacing: '0.08em', marginBlockEnd: 6 }}
+              className="font-bold"
+              style={{ color: SOFT, fontSize: 11, marginBlockEnd: 6 }}
             >
               {label} · {rest.length} more
             </p>
@@ -725,7 +721,7 @@ function DaisSummary({ seated, pending, headChair }: {
               padding: '9px 10px', fontFamily: OUTFIT,
             }}
           >
-            <p className="font-extrabold uppercase" style={{ color: SOFT, fontSize: 9.5, letterSpacing: '0.08em', marginBlockEnd: 6 }}>
+            <p className="font-bold" style={{ color: SOFT, fontSize: 11, marginBlockEnd: 6 }}>
               The dais · {entries.length}
             </p>
             <div className="flex flex-col" style={{ gap: 6 }}>
@@ -758,7 +754,6 @@ function NowPlayingPanel({
   /** null when this room has no scoreboard to open (no linked session). */
   onOpenDelegate: ((country: string) => void) | null;
 }) {
-  const Glyph = GLYPH_ICON[np.glyph];
   const ink = toneInk(np.tone);
   const [from, to] = toneFill(np.tone);
   const hasMeter = np.pct !== null;
@@ -798,7 +793,7 @@ function NowPlayingPanel({
               fills the whole 56px disc now instead of floating in it. */}
           {np.flag
             ? <DelegationMark country={np.flag} size={56} />
-            : <Glyph size={25} style={{ color: np.tone === 'off' ? SOFT : ink }} />}
+            : <GavelIcon name={GLYPH_ART[np.glyph]} size={np.glyph === 'closed' || np.glyph === 'dormant' ? 44 : 40} />}
         </span>
 
         <div className="min-w-0 flex-1">
@@ -809,11 +804,10 @@ function NowPlayingPanel({
               AMBER_INK 5.70:1, SOFT 5.55:1, all past AA. It still WRAPS; nothing
               on this card is ever cut. */}
           <p
-            className="font-extrabold uppercase"
+            className="font-bold"
             style={{
               color: ink, fontFamily: OUTFIT,
-              fontSize: 12,
-              letterSpacing: '0.075em',
+              fontSize: 13,
               lineHeight: 1.25,
               overflowWrap: 'anywhere',
             }}
@@ -850,7 +844,7 @@ function NowPlayingPanel({
             </p>
           )}
           <p
-            className="font-extrabold"
+            className="font-bold"
             style={{
               color: np.dim ? SOFT : NEU.ink,
               fontFamily: OUTFIT,
@@ -886,6 +880,8 @@ function NowPlayingPanel({
             backgroundColor: 'rgba(27,56,40,0.08)',
             boxShadow: 'inset 0 0 0 1px rgba(27,56,40,0.06)',
             opacity: hasMeter ? 1 : 0.55,
+            // A room that has not started has nothing to time.
+            visibility: np.kind === 'not-started' ? 'hidden' : undefined,
           }}
         >
           <div
@@ -960,10 +956,10 @@ function NowPlayingPanel({
           {np.next && (
             <>
               <p
-                className="font-extrabold uppercase"
+                className="font-bold"
                 style={{
-                  color: SOFT, fontFamily: OUTFIT, fontSize: 9.5,
-                  letterSpacing: '0.08em', lineHeight: 1.3, marginBlockEnd: 5,
+                  color: SOFT, fontFamily: OUTFIT, fontSize: 11,
+                  lineHeight: 1.3, marginBlockEnd: 5,
                   overflowWrap: 'anywhere',
                 }}
               >
@@ -1154,8 +1150,6 @@ export function CommitteeCard({
   // WARNING_SLOT_HEIGHT. Its two tenants are mutually exclusive by construction:
   // `cardWarnings` returns early for `status === 'not-started'`.
   const hasSlotContent = !!top;
-  /** Nobody has opened this room: its name, its chairs and one line, nothing about a floor that is not there. */
-  const idle = status === 'not-started';
   const roomCode = data.session?.code ?? data.conf.sessionCode;
 
   return (
@@ -1185,7 +1179,7 @@ export function CommitteeCard({
         overflow: 'visible',
         // The card must never be shorter than the shortest useful reading of a
         // room; the grid stretches it up from here, and the panel absorbs the rest.
-        minHeight: idle ? 120 : CARD_MIN_HEIGHT,
+        minHeight: CARD_MIN_HEIGHT,
       }}
     >
       {/* ── The emblem, straddling the top edge ──────────────────────────────
@@ -1235,7 +1229,7 @@ export function CommitteeCard({
                 trustworthy acronym WRAPS to as many lines as it needs — the
                 old two-line clamp is what produced "Disarmament and Inter…". */}
             <h3
-              className="font-extrabold"
+              className="font-bold"
               style={{
                 color: NEU.ink, fontFamily: OUTFIT,
                 fontSize: hasAcronym ? 22 : 18, lineHeight: 1.14,
@@ -1281,13 +1275,11 @@ export function CommitteeCard({
               drives the word, the rail colour beside it and the card's position
               in the grid. */}
           <div className="flex flex-col items-end flex-shrink-0" style={{ paddingBlockStart: 3, maxWidth: '52%' }}>
-            {/* The word alone, in its colour (never a dot). A room nobody opened says so once, below. */}
-            {!idle && (
-              <span title="When this room last did something: a chair action, a speech or a message"
-                style={{ color: meta.ink, fontFamily: OUTFIT, fontSize: 14, fontWeight: 800 }}>
-                {meta.label}
-              </span>
-            )}
+            {/* The word alone, in its colour (never a dot). */}
+            <span title={status === 'not-started' ? 'No chair has opened this room yet' : 'When this room last did something: a chair action, a speech or a message'}
+              style={{ color: meta.ink, fontFamily: OUTFIT, fontSize: 14, fontWeight: 800 }}>
+              {meta.label}
+            </span>
 
             {/* THE DAIS, CAPPED AT TWO ROWS (owner, 23 Sep 2026: "with more
                 chairs the tab just gets taller; just have the most important
@@ -1316,15 +1308,13 @@ export function CommitteeCard({
             marginInlineEnd: -(PAD_END - PANEL_GUTTER),
           }}
         >
-          {idle
-            ? <p style={{ margin: 'auto 0 16px 18px', fontFamily: OUTFIT, fontSize: 15, color: SOFT }}>Not opened yet</p>
-            : <NowPlayingPanel
+            <NowPlayingPanel
               np={np}
               // A room with no linked session has no scoreboard rows and no
               // roll, so its flags are inert rather than dead-ended. In practice
               // it also has no queue, so this is belt and braces.
               onOpenDelegate={data.conf.sessionId ? (country) => onOpenDelegate(data, country) : null}
-            />}
+            />
         </div>
 
         {/* ── BAND 4 · warning slot ───────────────────────────────────────────
@@ -1398,7 +1388,6 @@ export function CommitteeCard({
             `flex-wrap`, not `flex-nowrap`: a pill that will not fit drops to a
             second row WHOLE. The old `nowrap` is what forced every pill to
             shrink and clip at 1280. */}
-        {!idle && (
         <div
           className="flex items-center gap-1.5 flex-wrap min-w-0"
           style={{ marginBlockStart: 9, marginBlockEnd: 9, rowGap: 8 }}
@@ -1456,20 +1445,16 @@ export function CommitteeCard({
           {data.session && <CrisisLiveLink code={data.session.code} />}
 
         </div>
-        )}
         </div>
 
         {/* ── BAND 6 · footer, one action ─────────────────────────────────────
             INSIDE the clipping shell, so its hover fill still squares off
             against the card's bottom corners now that the card itself is
             `overflow: visible`. */}
-        {(!idle || roomCode) && (
         <div className="flex items-center justify-between flex-wrap gap-x-4" style={{ borderBlockStart: `1px solid ${CARD_BORDER_COLOR}`, padding: `4px ${PAD_END}px 4px ${PAD_START}px` }}>
-          {!idle && (
-            <button type="button" className="gv-live-door" onClick={(e) => { e.stopPropagation(); onOpenScoreboard(data); }}>
-              <Trophy size={15} aria-hidden />Points
-            </button>
-          )}
+          <button type="button" className="gv-live-door" onClick={(e) => { e.stopPropagation(); onOpenScoreboard(data); }}>
+            <Trophy size={15} aria-hidden />Points
+          </button>
           {/* The code on every room, opened or not (Christian, 22 Dec 2026: he joins rooms from here). */}
           {roomCode && <RoomCodeButton code={roomCode} />}
           {/* The secretariat's way into the room (owner, 23 Oct 2026): read only, in a new tab, and the
@@ -1481,9 +1466,18 @@ export function CommitteeCard({
             </a>
           )}
         </div>
-        )}
       </div>
     </div>
     </SeatArtProvider>
+  );
+}
+
+/** The last place on the wall: adds a committee without leaving it (Peter, 29 Dec 2026). */
+export function AddCommitteeCard({ onAdd }: { onAdd: () => void }) {
+  return (
+    <button type="button" onClick={onAdd} className="gv-live-add" style={{ minHeight: CARD_MIN_HEIGHT, borderRadius: CARD_RADIUS, fontFamily: OUTFIT }}>
+      <span className="gv-live-add-plus" aria-hidden><Plus size={30} strokeWidth={2.4} /></span>
+      <b>Add a committee</b>
+    </button>
   );
 }

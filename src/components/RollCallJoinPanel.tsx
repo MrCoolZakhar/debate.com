@@ -171,7 +171,7 @@ export default function RollCallJoinPanel({ code, onPresent, compact = false }: 
   }
   return (
     <section aria-label={t('rc_phones_join_title')} className="w-full p-5 flex flex-col items-center text-center" style={card}>
-      <p className="text-xs font-black uppercase" style={{ letterSpacing: '0.12em', color: '#6A5A4A' }}>{t('rc_phones_join_title')}</p>
+      <p className="text-xs font-bold" style={{ color: '#6A5A4A' }}>{t('rc_phones_join_title')}</p>
       <p className="mt-1 text-sm font-bold" style={{ color: '#1C1410' }}>{JOIN_HOST}/join</p>
       <FitCode code={code} max={46} className="mt-1"
         style={{ fontWeight: 900, letterSpacing: '0.06em', color: '#1B3828', lineHeight: 1.05 }} />

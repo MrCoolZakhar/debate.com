@@ -65,6 +65,7 @@ export interface GameStats {
   hours: GameHour[];
   scores: { lo: number; hi: number; n: number }[];
   questions: GameQuestion[];
+  /** Every game so far. Empty when one past day was asked for. */
   games: GameRow[];
 }
 

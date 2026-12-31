@@ -101,7 +101,7 @@ function NotChargedLine({ it, label, cents }: { it: PayItem; label?: string; cen
   const nc = it.not_charged!;
   const [open, setOpen] = useState(false);
   const tipId = useId();
-  const word = nc.by === 'delegation' ? 'COVERED' : 'WAIVED';
+  const word = nc.by === 'delegation' ? 'Covered' : 'Waived';
   const note = nc.by === 'delegation' ? 'This ticket is covered by your delegation' : 'This ticket was waived by the organizers';
   return (
     <div className="gv-pay-item" role="listitem" style={{ position: 'relative' }}>
@@ -120,7 +120,7 @@ function NotChargedLine({ it, label, cents }: { it: PayItem; label?: string; cen
         <span aria-hidden style={{
           position: 'absolute', left: '50%', top: '50%', transform: 'translate(-50%, -50%) rotate(-4deg)',
           padding: '2px 12px', borderRadius: 6, border: `1.5px solid ${GREEN}`, background: 'rgba(255,255,255,0.85)',
-          color: GREEN, fontSize: 11.5, fontWeight: 800, letterSpacing: '0.16em',
+          color: GREEN, fontSize: 12, fontWeight: 700,
         }}>{word}</span>
       </button>
       <span id={tipId} role="tooltip" style={{

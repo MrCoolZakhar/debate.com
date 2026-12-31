@@ -19,6 +19,7 @@ import Link from 'next/link';
 import { ArrowLeft, ArrowUp, Search, Trash2, Repeat, Check, X, MessageCircleQuestion, CheckCheck } from 'lucide-react';
 import ProfileLink from '@/components/ProfileLink';
 import PersonFace from '@/components/PersonFace';
+import { GavelIcon } from '@/components/GavelIcon';
 import CrispButton from '@/components/CrispButton';
 import { waitAgeLabel } from './waitingOnReply';
 import { FONT, INK, SOFT_INK, FOREST, DANGER, EASE_OUT } from './commsKit';
@@ -149,6 +150,7 @@ export default function InboxSplit({
   if (threads.length === 0) {
     return (
       <div className="flex flex-col items-center text-center px-6 py-14" style={{ backgroundColor: '#FFFFFF', borderRadius: 22, boxShadow: '0 0 0 1px rgba(27,56,40,0.06), 0 10px 30px rgba(27,56,40,0.10)' }}>
+        <GavelIcon name="envelope" size={96} style={{ marginBottom: 14 }} />
         <p style={{ fontFamily: FONT, fontSize: 16, color: INK, marginBottom: 16, textWrap: 'balance' }}>
           No questions yet. When a participant asks something, it shows up here.
         </p>

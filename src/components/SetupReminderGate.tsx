@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { usePathname } from 'next/navigation';
 import { X, ArrowRight, ChevronRight } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
@@ -48,6 +48,8 @@ const REMIND_AFTER_MS = 24 * 60 * 60 * 1000;
 function isExcludedPath(pathname: string | null): boolean {
   if (!pathname) return false;
   if (EXCLUDED_PREFIXES.some((p) => pathname === p || pathname.startsWith(p + '/'))) return true;
+  // Inside a crisis (/crisis/<conference>/<crisis>) a room is being run; the public /crisis page still reminds.
+  if (/^\/crisis\/[^/]+\/[^/]+/.test(pathname)) return true;
   return EXCLUDED_SEGMENTS.some((s) => pathname.includes(s));
 }
 
@@ -205,7 +207,7 @@ function SetupReminderModal({
 
           <p
             className="text-center"
-            style={{ margin: '0 0 6px', fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase', color: NEU.deepGold }}
+            style={{ margin: '0 0 6px', fontSize: 13, fontWeight: 700, color: NEU.deepGold }}
           >
             Your checkmark
           </p>

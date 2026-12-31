@@ -31,18 +31,19 @@ import { FOCUS, FOREST, INK, INK_SOFT, HAIR, OUTFIT, TextButton } from './authMo
 const DISC = 76;
 
 const CSS = `
-.gv-cp-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:#F2F2F0}
+.gv-cp-top{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);gap:12px}
+.gv-cp-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:#F3ECDD}
 .gv-cp-tab{display:flex;align-items:center;justify-content:center;gap:8px;height:44px;border:none;border-radius:11px;background:transparent;font-family:${OUTFIT};font-size:15px;font-weight:600;color:${INK_SOFT};cursor:pointer;transition:background-color 160ms ease,color 160ms ease,box-shadow 160ms ease}
 .gv-cp-tab[aria-selected="true"]{background:#FFFFFF;color:${INK};box-shadow:0 1px 3px rgba(0,0,0,0.12)}
 .gv-cp-count{min-width:22px;height:22px;padding:0 7px;border-radius:999px;background:${FOREST};color:#FFFFFF;font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-variant-numeric:tabular-nums}
 .gv-cp-search{position:relative}
-.gv-cp-search input{display:block;width:100%;box-sizing:border-box;height:52px;padding:0 16px;border:1px solid ${HAIR};border-radius:12px;background:#FFFFFF;font-family:${OUTFIT};font-size:16px;color:${INK};outline:none;transition:border-color 140ms ease,box-shadow 140ms ease}
+.gv-cp-search input{display:block;width:100%;box-sizing:border-box;height:52px;padding:0 16px;border:1.5px solid #CFC4B0;border-radius:14px;background:#FFFFFF;font-family:${OUTFIT};font-size:16px;color:${INK};outline:none;transition:border-color 140ms ease,box-shadow 140ms ease}
 .gv-cp-search input:focus{border-color:${INK};box-shadow:inset 0 0 0 1px ${INK}}
 .gv-cp-search input::placeholder{color:${INK_SOFT}}
 .gv-cp-chosen{display:flex;flex-wrap:wrap;gap:8px}
 .gv-cp-chip{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:3px 11px 3px 4px;border:1px solid ${INK};border-radius:999px;background:#FFFFFF;font-family:${OUTFIT};font-size:13.5px;font-weight:600;color:${INK};cursor:pointer;text-align:left;overflow-wrap:anywhere}
 .gv-cp-chip:hover{background:#F6F6F4}
-.gv-cp-scroll{max-height:min(54svh,520px);overflow-y:auto;margin:0 -8px;padding:6px 8px 4px;overscroll-behavior:contain}
+.gv-cp-scroll{max-height:clamp(240px,calc(100dvh - 400px),560px);overflow-y:auto;margin:0 -8px;padding:6px 8px 4px;overscroll-behavior:contain}
 .gv-cp-h{margin:16px 0 12px;font-family:${OUTFIT};font-size:15px;font-weight:700;color:${INK}}
 .gv-cp-h:first-child{margin-top:2px}
 .gv-cp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:22px 10px}
@@ -64,7 +65,7 @@ const CSS = `
 .gv-cp-skel-line{height:11px;border-radius:6px;background:#ECECEA;margin:0 auto 7px;animation:gvCpPulse 1.1s ease-in-out infinite alternate}
 @keyframes gvCpPulse{from{opacity:1}to{opacity:0.55}}
 @media (prefers-reduced-motion:reduce){.gv-cp-cell,.gv-cp-tick,.gv-cp-disc,.gv-cp-tab{transition:none}.gv-cp-skel,.gv-cp-skel-line{animation:none}}
-@media (max-width:743px){.gv-cp-scroll{max-height:none;overflow:visible}.gv-cp-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
+@media (max-width:743px){.gv-cp-top{grid-template-columns:1fr}.gv-cp-scroll{max-height:none;overflow:visible}.gv-cp-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
 `;
 
 /** The one name on a card: acronym + edition year, else the full name + year. */
@@ -155,7 +156,7 @@ export default function ConferencePicker({
   chosen: ChosenPick[];
   onChange: (next: ChosenPick[]) => void;
   /** The offer could not be read at all (the parent then lets the person move on). */
-  onLoadFailed: (failed: boolean) => void;
+  onLoadFailed?: (failed: boolean) => void;
 }) {
   const [tab, setTab] = useState<PickKind>('want');
   const [offers, setOffers] = useState<Partial<Record<PickKind, PickConference[] | 'failed'>>>({});
@@ -174,7 +175,7 @@ export default function ConferencePicker({
     void fetchPickSuggestions(supabaseAuthClient, names, tab).then((rows) => {
       if (cancelled) return;
       setOffers((p) => ({ ...p, [tab]: rows ?? 'failed' }));
-      onLoadFailed(rows === null);
+      onLoadFailed?.(rows === null);
     });
     return () => { cancelled = true; };
   }, [offer, tab, names, attempt, onLoadFailed]);
@@ -194,7 +195,9 @@ export default function ConferencePicker({
   const results = term.length >= 2 && found?.key === searchKey ? found.rows : null;
 
   const byKey = useMemo(() => new Map(chosen.map((c) => [c.key, c])), [chosen]);
-  const mine = chosen.filter((c) => c.kind === tab);
+  // Picks the offer already shows with a tick need no chip; typed and searched ones do.
+  const shownKeys = new Set(Array.isArray(offer) ? offer.map(pickKey) : []);
+  const mine = chosen.filter((c) => c.kind === tab && !shownKeys.has(c.key));
   const count = (k: PickKind) => chosen.filter((c) => c.kind === k).length;
 
   function toggle(c: PickConference) {
@@ -239,6 +242,7 @@ export default function ConferencePicker({
   return (
     <>
       <style>{CSS}</style>
+      <div className="gv-cp-top">
       <div className="gv-cp-tabs" role="tablist" aria-label="Which conferences">
         {TABS.map((t) => (
           <button
@@ -261,11 +265,12 @@ export default function ConferencePicker({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); if (canAdd) addTyped(); } }}
-          placeholder={tab === 'want' ? 'Search, or type a conference and press Enter' : 'Search conferences you have been to'}
+          placeholder={tab === 'want' ? 'Search, or type your own' : 'Search conferences you have been to'}
           aria-label="Search conferences"
           autoComplete="off"
           enterKeyHint="done"
         />
+      </div>
       </div>
 
       {mine.length > 0 && (

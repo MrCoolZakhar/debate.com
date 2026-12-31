@@ -9,7 +9,7 @@
  * On a listing the UI must hide what belongs to the real organisers: Apply (its roles are closed
  * anyway), the contact email (it is our inbox), the Delegates stat unless `delegates_known`, the
  * secretariat, Ask a question. Show the "Added by Gavelling" mark, "Visit their website", the
- * source line from `listing_meta` and "Is this your conference? Claim it free".
+ * source line from `listing_meta` and "Are you the organiser?".
  *
  * Writes never come from the client: `upsert_gavelling_listing`, `transfer_listing_to_organiser`
  * and `set_gavelling_listing_hidden` are staff-only RPCs.

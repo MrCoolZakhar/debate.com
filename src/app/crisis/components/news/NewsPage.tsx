@@ -120,6 +120,7 @@ export default function NewsPage() {
       discard={draft.discard}
       savedAt={draft.savedAt}
       hasContent={draft.hasContent}
+      tall={drafts.length === 0}
       canPublish={canPublish}
       busy={busy}
       onSave={() => { void onSave(); }}
@@ -157,15 +158,17 @@ export default function NewsPage() {
       <h2 className="flex items-center gap-2" style={{ margin: '0 0 8px', fontSize: 15, fontWeight: 800, color: CK.ink }}><Radio size={17} strokeWidth={1.5} aria-hidden style={{ color: CK.red }} />Published News</h2>
       {error && items === null
         ? <Card><p style={{ margin: 0, fontSize: 14, color: CK.danger }}>{error}</p></Card>
-        : <NewsHistory items={items} cabinets={cabinets} columns={!v.staff} />}
+        : <NewsHistory items={items} cabinets={cabinets} columns />}
     </section>
   );
 
   return (
     <div style={{ paddingTop: 8 }}>
       {v.staff ? (
-        <div className="grid gap-4 lg:grid-cols-2 items-start">
-          <div className="grid gap-4">{composer}{draftList}</div>
+        <div className="grid gap-4 lg:grid-cols-[minmax(340px,5fr)_minmax(0,7fr)] items-start">
+          {/* The form stays in view while the stories scroll past it, so the left side is never empty. Taller than the screen, it scrolls inside. */}
+          <style>{'@media (min-width: 1024px) { .nw-write { position: sticky; top: 64px; max-height: calc(100dvh - 72px); overflow-y: auto; scrollbar-width: thin; padding: 4px 6px 14px; margin: -4px -6px 0; } }'}</style>
+          <div className="nw-write grid gap-4">{composer}{draftList}</div>
           {history}
         </div>
       ) : (

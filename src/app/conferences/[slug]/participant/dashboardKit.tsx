@@ -20,7 +20,7 @@
 import type { RoleMoney } from './roleMoney';
 import LockedPayButton from './PaymentsLocked';
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import type { LucideIcon } from 'lucide-react';
 import {
   ArrowDown, ArrowRight, BadgeCheck, CheckCircle2, Clock, DoorOpen, MinusCircle, Hourglass,

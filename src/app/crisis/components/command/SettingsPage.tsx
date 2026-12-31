@@ -81,125 +81,128 @@ function SettingsBody() {
 
   return (
     <div style={{ fontFamily: CK.font, paddingTop: 8 }}>
-      {/* The rule sits OUTSIDE the column box: inside it, `.crisis-settings-cols>*{display:block}` turned the <style> element itself
-          into a visible block and its CSS showed up as text on the page. */}
-      <style>{`.crisis-settings-cols{column-width:340px;column-gap:12px}.crisis-settings-cols>*{break-inside:avoid;margin-bottom:12px;display:block}`}</style>
-      <div className="crisis-settings-cols">
-        <Card>
-          <CardTitle icon={<Siren size={16} strokeWidth={1.5} />}>The Crisis</CardTitle>
-          <CrisisName key={core.crisis.name} name={core.crisis.name} />
-          {priceLines && <div style={{ marginTop: 12 }}><PriceNote was={priceLines.was} now={priceLines.now} /></div>}
-        </Card>
-
-        <Card>
-          <CardTitle icon={<ScrollText size={16} strokeWidth={1.5} />}>Directives</CardTitle>
-          <Line title="Time between directives" hint="How long a delegate waits before sending another directive.">
-            <GSelect value={String(s.cooldownSeconds)} onChange={(x) => save('cooldownSeconds', Number(x))} options={COOLDOWNS} aria-label="Time between directives" style={{ minWidth: 130 }} />
-          </Line>
-          <Line title="Word limit" hint="The longest a directive's action text may be.">
-            <GSelect value={String(s.wordLimit)} onChange={(x) => save('wordLimit', Number(x))} options={WORD_LIMITS} aria-label="Word limit" style={{ minWidth: 130 }} />
-          </Line>
-          <Switch title="Chair approves cabinet directives" checked={s.chairApprovesCabinetDirectives} onChange={(on) => save('chairApprovesCabinetDirectives', on)} hint="The cabinet's chair approves them before the backroom sees them. A cabinet with nobody in its chair seat skips this step." />
-          {s.chairApprovesCabinetDirectives && (
-            <Line title="Who decides" hint="Chair decides: the chair approves, rejects or introduces each one. Committee votes: every delegation votes one by one, and it goes to the backroom when more vote for than against.">
-              <Segmented
-                ariaLabel="How the room decides cabinet directives"
-                value={s.directiveVoting}
-                onChange={(x) => save('directiveVoting', x)}
-                options={[{ value: 'decide', label: 'Chair' }, { value: 'vote', label: 'Vote' }]}
-              />
-            </Line>
-          )}
-          <Switch title="Cabinet directives go to you first" checked={s.cabinetDirectivesToDirector !== false} onChange={(on) => save('cabinetDirectivesToDirector', on)} hint="On: new cabinet directives land with you, to review or hand to a backroomer. Off: they go to the backroomer who owns the writer's character." />
-          <Switch title="Co-authors accept joint directives" checked={s.coauthorsMustAccept} onChange={(on) => save('coauthorsMustAccept', on)} hint="On: everyone named on a joint directive is asked to accept it, and it reaches the backroom once they all have. The writer can send it on without the ones who have not answered." />
-          <Switch title="Public and private directives" checked={s.publicPrivateDirectives} onChange={(on) => save('publicPrivateDirectives', on)} hint="On: delegates mark every directive Public or Private when they send it, and the crisis team sees the mark." />
-          <Line title="Queue order" hint="Fair: the longest wait first, then whoever heard back least recently. Oldest and newest go by when the directive was sent.">
-            <Segmented
-              ariaLabel="Queue order"
-              value={s.queueOrder}
-              onChange={(x) => save('queueOrder', x)}
-              options={[{ value: 'fair', label: 'Fair' }, { value: 'oldest', label: 'Oldest' }, { value: 'newest', label: 'Newest' }]}
-            />
-          </Line>
-        </Card>
-
-        <Card>
-          <CardTitle icon={<ShieldCheck size={16} strokeWidth={1.5} />}>Backroom Powers</CardTitle>
-          <Switch title="Edit the map" checked={s.backroomPowers.map} onChange={(on) => setPower('map', on)} hint="Move borders and draw shapes on the map." />
-          <Switch title="Change resources" checked={s.backroomPowers.resources} onChange={(on) => setPower('resources', on)} hint="Add or take away resources, with a reason." />
-          <Switch title="Units" checked={s.backroomPowers.units} onChange={(on) => setPower('units', on)} hint="Place and move units on the map." />
-          <Switch title="Edit characters" checked={!!powers.characters} onChange={(on) => setPower('characters', on)} hint="Change a character's bio, picture, powers, status and guide. Off means a backroomer can only read them." />
-          <Switch title="See every directive" checked={s.backroomPowers.seeAll} onChange={(on) => setPower('seeAll', on)} hint="Off: a backroomer sees only the directives assigned to them and unassigned ones." />
-          {/* One switch (audit, 30 Oct 2026): it sets both the approval rule and the backroom's publish power. */}
-          <Switch title="News needs your approval" checked={s.newsNeedsApproval} onChange={(on) => { void saveMany({ newsNeedsApproval: on, backroomPowers: { ...s.backroomPowers, news: !on } }); }} hint="On: a backroomer's news waits for the Crisis Director. Off: backroomers publish news at once." />
-        </Card>
-
-        <Card>
-          <CardTitle icon={<MapIcon size={16} strokeWidth={1.5} />}>Map</CardTitle>
-          <Switch
-            title="Map changes wait until you send them" checked={s.mapChangesWait} onChange={(on) => save('mapChangesWait', on)}
-            hint="On: moves, borders and territory stay in one shared draft until someone presses Send to delegates. Delegates keep seeing the sent map. Off: every change reaches delegates at once."
-          />
-          <Line title="Size of units and characters" hint="For everyone on the map. They also grow a little as you zoom in, and units of one side standing close together show as one with a number.">
-            <Segmented
-              ariaLabel="Size of units and characters"
-              value={s.mapMarkerSize}
-              onChange={(x) => save('mapMarkerSize', x)}
-              options={[{ value: 'small', label: 'Small' }, { value: 'normal', label: 'Normal' }, { value: 'large', label: 'Large' }]}
-            />
-          </Line>
-        </Card>
-
-        <Card>
-          <CardTitle icon={<Hexagon size={16} strokeWidth={1.5} />} right={<InfoHint label="About zone types" text="Zones are areas on the map that are not territory, such as a blockade line or a no-fly zone. Each type has a colour, a name and a description. Up to 20." />}>Zone Types</CardTitle>
-          <ZoneTypesEditor types={s.zoneTypes} onSave={(next) => save('zoneTypes', next)} />
-        </Card>
-
-        <Card>
-          <CardTitle icon={<Shield size={16} strokeWidth={1.5} />} right={<InfoHint label="About custom troops" text="Troops of your own, such as partisans or a fleet with its own picture. They appear next to Army and Navy when you add a unit. Up to 30." />}>Custom Troops</CardTitle>
-          <CustomTroopsEditor types={s.customUnitTypes} onSave={(next) => save('customUnitTypes', next)} />
-        </Card>
-
-        <Card>
-          <CardTitle icon={<Award size={16} strokeWidth={1.5} />} right={<InfoHint label="About points" text="What each action is worth outside the room. A character's total adds these to the points from the committee room, set by the chairs in the room's own scoring." />}>Points</CardTitle>
-          <PointsFields points={points} onSave={(next) => save('points', next)} />
-        </Card>
-
-        {joint && (
+      {/* Four columns of about the same height (directives; the crisis and its map; who may do and see what; points and the rest), so a
+          laptop shows every setting without scrolling. Narrower screens stack them in two, then one. */}
+      <div className="grid items-start" style={{ gap: 12, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 270px), 1fr))' }}>
+        <div className="grid" style={{ gap: 12, minWidth: 0 }}>
           <Card>
-            <CardTitle icon={<UsersRound size={16} strokeWidth={1.5} />}>Other Cabinets</CardTitle>
-            <Line title="What delegates see" hint="Nothing: delegates see only their own cabinet. Names and pictures: who the other characters are. Full profiles: their bio and location as well. Delegates never see another character's directives or performance.">
+            <CardTitle icon={<ScrollText size={16} strokeWidth={1.5} />}>Directives</CardTitle>
+            <Line title="Time between directives" hint="How long a delegate waits before sending another directive.">
+              <GSelect value={String(s.cooldownSeconds)} onChange={(x) => save('cooldownSeconds', Number(x))} options={COOLDOWNS} aria-label="Time between directives" style={{ minWidth: 130 }} />
+            </Line>
+            <Line title="Word limit" hint="The longest a directive's action text may be.">
+              <GSelect value={String(s.wordLimit)} onChange={(x) => save('wordLimit', Number(x))} options={WORD_LIMITS} aria-label="Word limit" style={{ minWidth: 130 }} />
+            </Line>
+            <Switch title="Chair approves cabinet directives" checked={s.chairApprovesCabinetDirectives} onChange={(on) => save('chairApprovesCabinetDirectives', on)} hint="The cabinet's chair approves them before the backroom sees them. A cabinet with nobody in its chair seat skips this step." />
+            {s.chairApprovesCabinetDirectives && (
+              <Line title="Who decides" hint="Chair decides: the chair approves, rejects or introduces each one. Committee votes: every delegation votes one by one, and it goes to the backroom when more vote for than against.">
+                <Segmented
+                  ariaLabel="How the room decides cabinet directives"
+                  value={s.directiveVoting}
+                  onChange={(x) => save('directiveVoting', x)}
+                  options={[{ value: 'decide', label: 'Chair' }, { value: 'vote', label: 'Vote' }]}
+                />
+              </Line>
+            )}
+            <Switch title="Cabinet directives go to you first" checked={s.cabinetDirectivesToDirector !== false} onChange={(on) => save('cabinetDirectivesToDirector', on)} hint="On: new cabinet directives land with you, to review or hand to a backroomer. Off: they go to the backroomer who owns the writer's character." />
+            <Switch title="Co-authors accept joint directives" checked={s.coauthorsMustAccept} onChange={(on) => save('coauthorsMustAccept', on)} hint="On: everyone named on a joint directive is asked to accept it, and it reaches the backroom once they all have. The writer can send it on without the ones who have not answered." />
+            <Switch title="Public and private directives" checked={s.publicPrivateDirectives} onChange={(on) => save('publicPrivateDirectives', on)} hint="On: delegates mark every directive Public or Private when they send it, and the crisis team sees the mark." />
+            <Line title="Queue order" hint="Fair: the longest wait first, then whoever heard back least recently. Oldest and newest go by when the directive was sent.">
               <Segmented
-                ariaLabel="What delegates see of the other cabinets"
-                value={s.otherCabinets}
-                onChange={(x) => save('otherCabinets', x)}
-                options={[{ value: 'hidden', label: 'Nothing' }, { value: 'names', label: 'Names' }, { value: 'profiles', label: 'Profiles' }]}
+                ariaLabel="Queue order"
+                value={s.queueOrder}
+                onChange={(x) => save('queueOrder', x)}
+                options={[{ value: 'fair', label: 'Fair' }, { value: 'oldest', label: 'Oldest' }, { value: 'newest', label: 'Newest' }]}
               />
             </Line>
-            <Switch
-              title="Others' characters on the map" checked={s.delegatesSeeOtherCharacters} onChange={(on) => save('delegatesSeeOtherCharacters', on)}
-              hint="Off: delegates see where their own cabinet's characters stand on the map, and no one else's."
-            />
-            <Switch
-              title="Meetings with other cabinets" checked={s.crossCabinetMeetings} onChange={(on) => save('crossCabinetMeetings', on)}
-              hint="On: a delegate can invite characters from any cabinet to a meeting, by name and picture, even when they see nothing else of the other cabinets. Off: only their own cabinet."
-            />
-            <Switch
-              title="Chairs see the other cabinet" checked={s.chairsSeeAllCabinets} onChange={(on) => save('chairsSeeAllCabinets', on)}
-              hint="On (the default): each chair also sees the other cabinet's characters. Never its directives or meetings, so a projected chair screen shows only its own cabinet. Off: chairs see only their own cabinet's characters."
-            />
-            <Switch
-              title="Own cabinet on the map" checked={!s.hideCabinetLocations} onChange={(on) => save('hideCabinetLocations', !on)}
-              hint="On: delegates see the other characters of their own cabinet on the map. Off: they see only their own character. Their own character always shows."
-            />
           </Card>
-        )}
+        </div>
+        <div className="grid" style={{ gap: 12, minWidth: 0 }}>
+          <Card>
+            <CardTitle icon={<Siren size={16} strokeWidth={1.5} />}>The Crisis</CardTitle>
+            <CrisisName key={core.crisis.name} name={core.crisis.name} />
+            {priceLines && <div style={{ marginTop: 12 }}><PriceNote was={priceLines.was} now={priceLines.now} /></div>}
+          </Card>
 
-        <Card>
-          <CardTitle icon={<Presentation size={16} strokeWidth={1.5} />}>Committee Room</CardTitle>
-          <Switch title="Chairs see every cabinet directive" checked={s.chairReadsPersonal} onChange={(on) => save('chairReadsPersonal', on)} hint="On: the chair's Directives page shows every directive of their cabinet, personal and joint ones too, like the backroom. Off: only cabinet directives." />
-        </Card>
+          <Card>
+            <CardTitle icon={<MapIcon size={16} strokeWidth={1.5} />}>Map</CardTitle>
+            <Switch
+              title="Map changes wait until you send them" checked={s.mapChangesWait} onChange={(on) => save('mapChangesWait', on)}
+              hint="On: moves, borders and territory stay in one shared draft until someone presses Send to delegates. Delegates keep seeing the sent map. Off: every change reaches delegates at once."
+            />
+            <Line title="Size of units and characters" hint="For everyone on the map. They also grow a little as you zoom in, and units of one side standing close together show as one with a number.">
+              <Segmented
+                ariaLabel="Size of units and characters"
+                value={s.mapMarkerSize}
+                onChange={(x) => save('mapMarkerSize', x)}
+                options={[{ value: 'small', label: 'Small' }, { value: 'normal', label: 'Normal' }, { value: 'large', label: 'Large' }]}
+              />
+            </Line>
+          </Card>
 
+          <Card>
+            <CardTitle icon={<Hexagon size={16} strokeWidth={1.5} />} right={<InfoHint label="About zone types" text="Zones are areas on the map that are not territory, such as a blockade line or a no-fly zone. Each type has a colour, a name and a description. Up to 20." />}>Zone Types</CardTitle>
+            <ZoneTypesEditor types={s.zoneTypes} onSave={(next) => save('zoneTypes', next)} />
+          </Card>
+        </div>
+        <div className="grid" style={{ gap: 12, minWidth: 0 }}>
+          <Card>
+            <CardTitle icon={<ShieldCheck size={16} strokeWidth={1.5} />}>Backroom Powers</CardTitle>
+            <Switch title="Edit the map" checked={s.backroomPowers.map} onChange={(on) => setPower('map', on)} hint="Move borders and draw shapes on the map." />
+            <Switch title="Change resources" checked={s.backroomPowers.resources} onChange={(on) => setPower('resources', on)} hint="Add or take away resources, with a reason." />
+            <Switch title="Units" checked={s.backroomPowers.units} onChange={(on) => setPower('units', on)} hint="Place and move units on the map." />
+            <Switch title="Edit characters" checked={!!powers.characters} onChange={(on) => setPower('characters', on)} hint="Change a character's bio, picture, powers, status and guide. Off means a backroomer can only read them." />
+            <Switch title="See every directive" checked={s.backroomPowers.seeAll} onChange={(on) => setPower('seeAll', on)} hint="Off: a backroomer sees only the directives assigned to them and unassigned ones." />
+            {/* One switch (audit, 30 Oct 2026): it sets both the approval rule and the backroom's publish power. */}
+            <Switch title="News needs your approval" checked={s.newsNeedsApproval} onChange={(on) => { void saveMany({ newsNeedsApproval: on, backroomPowers: { ...s.backroomPowers, news: !on } }); }} hint="On: a backroomer's news waits for the Crisis Director. Off: backroomers publish news at once." />
+          </Card>
+
+          {joint && (
+            <Card>
+              <CardTitle icon={<UsersRound size={16} strokeWidth={1.5} />}>Other Cabinets</CardTitle>
+              <Line title="What delegates see" hint="Nothing: delegates see only their own cabinet. Names and pictures: who the other characters are. Full profiles: their bio and location as well. Delegates never see another character's directives or performance.">
+                <Segmented
+                  ariaLabel="What delegates see of the other cabinets"
+                  value={s.otherCabinets}
+                  onChange={(x) => save('otherCabinets', x)}
+                  options={[{ value: 'hidden', label: 'Nothing' }, { value: 'names', label: 'Names' }, { value: 'profiles', label: 'Profiles' }]}
+                />
+              </Line>
+              <Switch
+                title="Others' characters on the map" checked={s.delegatesSeeOtherCharacters} onChange={(on) => save('delegatesSeeOtherCharacters', on)}
+                hint="Off: delegates see where their own cabinet's characters stand on the map, and no one else's."
+              />
+              <Switch
+                title="Meetings with other cabinets" checked={s.crossCabinetMeetings} onChange={(on) => save('crossCabinetMeetings', on)}
+                hint="On: a delegate can invite characters from any cabinet to a meeting, by name and picture, even when they see nothing else of the other cabinets. Off: only their own cabinet."
+              />
+              <Switch
+                title="Chairs see the other cabinet" checked={s.chairsSeeAllCabinets} onChange={(on) => save('chairsSeeAllCabinets', on)}
+                hint="On (the default): each chair also sees the other cabinet's characters. Never its directives or meetings, so a projected chair screen shows only its own cabinet. Off: chairs see only their own cabinet's characters."
+              />
+              <Switch
+                title="Own cabinet on the map" checked={!s.hideCabinetLocations} onChange={(on) => save('hideCabinetLocations', !on)}
+                hint="On: delegates see the other characters of their own cabinet on the map. Off: they see only their own character. Their own character always shows."
+              />
+            </Card>
+          )}
+        </div>
+        <div className="grid" style={{ gap: 12, minWidth: 0 }}>
+          <Card>
+            <CardTitle icon={<Award size={16} strokeWidth={1.5} />} right={<InfoHint label="About points" text="What each action is worth outside the room. A character's total adds these to the points from the committee room, set by the chairs in the room's own scoring." />}>Points</CardTitle>
+            <PointsFields points={points} onSave={(next) => save('points', next)} />
+          </Card>
+
+          <Card>
+            <CardTitle icon={<Shield size={16} strokeWidth={1.5} />} right={<InfoHint label="About custom troops" text="Troops of your own, such as partisans or a fleet with its own picture. They appear next to Army and Navy when you add a unit. Up to 30." />}>Custom Troops</CardTitle>
+            <CustomTroopsEditor types={s.customUnitTypes} onSave={(next) => save('customUnitTypes', next)} />
+          </Card>
+
+          <Card>
+            <CardTitle icon={<Presentation size={16} strokeWidth={1.5} />}>Committee Room</CardTitle>
+            <Switch title="Chairs see every cabinet directive" checked={s.chairReadsPersonal} onChange={(on) => save('chairReadsPersonal', on)} hint="On: the chair's Directives page shows every directive of their cabinet, personal and joint ones too, like the backroom. Off: only cabinet directives." />
+          </Card>
+        </div>
       </div>
     </div>
   );
@@ -283,7 +286,7 @@ function PointsFields({ points, onSave }: { points: PointsConfig; onSave: (next:
   return (
     <>
       {POINT_ROWS.map((r) => (
-        <div key={r.key} className="flex items-center justify-between gap-3" style={{ padding: '6px 0', borderTop: `1px solid ${CK.hair}` }}>
+        <div key={r.key} className="flex items-center justify-between gap-3" style={{ padding: '4px 0', borderTop: `1px solid ${CK.hair}` }}>
           <span className="inline-flex items-center gap-2" style={{ fontSize: 14, fontWeight: 600, color: CK.ink, minWidth: 0 }}>
             <span style={{ overflowWrap: 'anywhere' }}>{r.title}</span>
             {r.hint && <InfoHint text={r.hint} label={`About ${r.title}`} />}

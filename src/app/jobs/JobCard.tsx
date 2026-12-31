@@ -15,7 +15,7 @@
 // range never breaks inside itself, and no native title tooltips: the tags
 // carry the site's HoverHint, the role icon only its aria-label.
 //
-// The card is a real <a href="/jobs?listing=<id>"> so the server-rendered list
+// The card is a real <a href="/explore/jobs?listing=<id>"> so the server-rendered list
 // is crawlable; `onSelect` takes the click in place on /jobs.
 
 // Hover, tap or focus prefetch, never on sight (Vercel cost, 3 Dec 2026).
@@ -25,7 +25,7 @@ import { JobRoleGlyph } from '@/lib/jobRoleIcon';
 import { LogoDisc } from '@/components/LogoDisc';
 import VerifiedCheck from '@/components/VerifiedCheck';
 import { HoverHint } from '@/components/HoverHint';
-import { getCountryByName } from '@/lib/countries';
+import { countryShortName } from '@/app/manage/[slug]/allocations/displayNames';
 import { formatConferenceDates, DATES_TO_BE_DECIDED } from '@/lib/conferenceDates';
 import { jobOfferChips, JOB_ROLE_LABEL, type JobCard as JobCardData, type JobConference } from '@/lib/jobBoard';
 
@@ -40,10 +40,9 @@ export const JOB_FORMAT_LABEL: Record<string, string> = {
   hybrid: 'Hybrid',
 };
 
-/** "Madrid, Spain" (the country's canonical name when we know it). */
+/** "Madrid, Spain", "Al Ain, UAE": the country in the short form people use. */
 export function jobPlace(c: JobConference): string {
-  const country = c.country ? (getCountryByName(c.country)?.name ?? c.country) : '';
-  return [c.city?.trim(), country.trim()].filter(Boolean).join(', ');
+  return [c.city?.trim(), countryShortName(c.country)].filter(Boolean).join(', ');
 }
 
 export function jobDates(c: JobConference): string {
@@ -166,7 +165,7 @@ export default function JobCard({
   href?: string;
 }) {
   const conf = card.conference;
-  const target = href ?? `/jobs?listing=${encodeURIComponent(card.id)}`;
+  const target = href ?? `/explore/jobs?listing=${encodeURIComponent(card.id)}`;
   // The last part is the date range, which never breaks inside itself.
   const meta = [
     conf.short || conf.name,

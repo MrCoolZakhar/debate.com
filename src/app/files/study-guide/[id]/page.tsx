@@ -11,7 +11,7 @@
 // rendering has no side effect, so robots leaves it crawlable.
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { useParams } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { openAuth } from '@/lib/authModal';

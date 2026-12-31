@@ -13,7 +13,7 @@ import { conferenceOgImageUrl } from '@/lib/ogVersion';
 import { conferenceAcronymLabel } from '@/lib/conferenceLabels';
 import { supabase } from '@/lib/supabase';
 import { loadPublishedAwards } from '@/lib/awardsService';
-import { getConference } from '../page';
+import { getConference } from '../conferenceReads';
 import HonourRoll, { type HonourRollCommittee, type HonourRollConference } from './HonourRoll';
 
 // Publishing is a single moment the secretariat picks; a minute of staleness

@@ -20,7 +20,7 @@ import { BarChart3, Briefcase, Eye, Layers, Mail, Megaphone, MousePointerClick, 
 import { GoldButton, GoldButtonStyles } from '@/components/GoldButton';
 import ListingPeoplePopup from './ListingPeoplePopup';
 import ListingTrafficPopup from './ListingTrafficPopup';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import { useAuth } from '@/components/AuthProvider';
 import {  OUTFIT } from '@/components/neu';
 import { notifyErr, notifyOk } from '@/lib/appNotify';

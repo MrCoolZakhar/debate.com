@@ -2,16 +2,18 @@
 
 // Hover, tap or focus prefetch instead of viewport prefetch (Vercel cost, owner 30 Nov 2026): every page drew
 // these links, so each view pre-loaded every route they point at. Same props and look as next/link.
+import { MENU_ROW, MENU_SMALL } from '@/components/profile/menuType';
 import Link from '@/app/conferences/IntentLink';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
+import { loadPopup } from '@/lib/loadPopup';
+import { isQuickVisitPage } from '@/lib/quickVisit';
 import { useState, useEffect, useRef, useMemo, type CSSProperties } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { useLanguage, useT } from '@/contexts/LanguageContext';
 import { SESSION_LANGUAGES } from '@/lib/sessionLanguages';
 import { Globe, Languages, Plus } from 'lucide-react';
-import LanguageRequestDialog from '@/components/LanguageRequestDialog';
 import { isSessionsPath } from '@/lib/sessionRoutes';
-import ProfileAvatarMenu from '@/components/ProfileAvatar';
 import BrandLogo from '@/components/BrandLogo';
 import MobileTabBar from '@/components/MobileTabBar';
 import NavBubble, { type NavBubbleTone } from '@/components/NavBubble';
@@ -21,8 +23,6 @@ import AuthLink from '@/components/auth/AuthLink';
 import { useCredits } from '@/hooks/useCredits';
 import { CreditCoin } from '@/components/CreditCoin';
 import { openCreditsPopup } from '@/lib/purchasePopup';
-import AdventNavButton from '@/components/advent/AdventNavButton';
-import ActivityNotices from '@/components/profile/ActivityNotices';
 import { useMyActivity, useOpenSeenState, markActivitySeen, attentionRows, endActivityOpening } from '@/lib/myActivity';
 
 // Six equal items (Peter, 22 Dec 2026): Start Session, List your Conference,
@@ -40,7 +40,7 @@ const NAV_LINKS_CONFIG: ReadonlyArray<{
 }> = [
   { en: 'Session', es: 'Sesión', fr: 'Session', ar: 'جلسة', pt: 'Sessão', kicker: { en: 'Start', es: 'Iniciar', fr: 'Lancer', ar: 'ابدأ', pt: 'Iniciar' }, href: '/sessions' },
   { en: 'Conference', es: 'Conferencia', fr: 'Conférence', ar: 'مؤتمر', pt: 'Conferência', kicker: { en: 'List your', es: 'Publica tu', fr: 'Publiez votre', ar: 'أضف', pt: 'Publique sua' }, href: '/conferences/new' },
-  { en: 'Explore',  es: 'Explorar', fr: 'Explorer', ar: 'استكشف', pt: 'Explorar', href: '/conferences/explore' },
+  { en: 'Explore',  es: 'Explorar', fr: 'Explorer', ar: 'استكشف', pt: 'Explorar', href: '/explore' },
   // MUNillion, the daily MUN game (prompt 91, 27 Nov 2026).
   { en: 'Games',    es: 'Juegos',   fr: 'Jeux',     ar: 'ألعاب', pt: 'Jogos',  href: '/munillion',
     bubble: { tone: 'daily', en: 'Daily', es: 'Diario', fr: 'Du jour', ar: 'يومي', pt: 'Diário' } },
@@ -57,7 +57,7 @@ const NAV_LINKS_CONFIG: ReadonlyArray<{
 const NAV_MORE: Record<string, Partial<Record<string, readonly [string, string?, string?]>>> = {
   '/sessions': { zh: ['会议', '开始'], ru: ['Заседание', 'Начать'], ko: ['회의', '시작'], ja: ['会議', '開始'], de: ['Sitzung', 'Starten'], cs: ['Zasedání', 'Zahájit'], sk: ['Zasadnutie', 'Spustiť'], tr: ['Oturum', 'Başlat'] },
   '/conferences/new': { zh: ['大会', '发布你的'], ru: ['Конференция', 'Добавьте свою'], ko: ['컨퍼런스', '등록하기'], ja: ['大会', '掲載する'], de: ['Konferenz', 'Deine'], cs: ['Konference', 'Přidejte svou'], sk: ['Konferencia', 'Pridajte svoju'], tr: ['Konferans', 'Ekle:'] },
-  '/conferences/explore': { zh: ['探索'], ru: ['Обзор'], ko: ['둘러보기'], ja: ['さがす'], de: ['Entdecken'], cs: ['Procházet'], sk: ['Preskúmať'], tr: ['Keşfet'] },
+  '/explore': { zh: ['探索'], ru: ['Обзор'], ko: ['둘러보기'], ja: ['さがす'], de: ['Entdecken'], cs: ['Procházet'], sk: ['Preskúmať'], tr: ['Keşfet'] },
   '/munillion': { zh: ['游戏', undefined, '每日'], ru: ['Игры', undefined, 'Сегодня'], ko: ['게임', undefined, '매일'], ja: ['ゲーム', undefined, '毎日'], de: ['Spiele', undefined, 'Täglich'], cs: ['Hry', undefined, 'Denně'], sk: ['Hry', undefined, 'Denne'], tr: ['Oyunlar', undefined, 'Günlük'] },
   '/store': { zh: ['商店'], ru: ['Магазин'], ko: ['스토어'], ja: ['ストア'], de: ['Shop'], cs: ['Obchod'], sk: ['Obchod'], tr: ['Mağaza'] },
   '/contact': { zh: ['联系'], ru: ['Контакты'], ko: ['문의'], ja: ['お問い合わせ'], de: ['Kontakt'], cs: ['Kontakt'], sk: ['Kontakt'], tr: ['İletişim'] },
@@ -69,21 +69,21 @@ function navWord(words: { en: string }, language: string, more?: string): string
 }
 
 /** SESSIONS lights on every sessions path (isSessionsPath), CREATE on the
- *  chooser and the creator under it, EXPLORE on /conferences/explore only
+ *  chooser and the creator under it, EXPLORE on /explore and /explore/conferences
  *  (owner, 12 Oct 2026: it stayed lit on a conference's own page; a
  *  conference page, /conferences/all and /conferences/in/* light nothing),
  *  and on the open roles at /jobs, GAMES on /munillion and under it, STORE on /store and /store/credits,
  *  CONTACT on /contact only. */
 function isExplorePath(pathname: string): boolean {
-  return pathname === '/conferences/explore' || pathname.startsWith('/conferences/explore/')
-    || pathname === '/jobs' || pathname.startsWith('/jobs/');
+  return pathname === '/explore' || pathname === '/explore/conferences' || pathname.startsWith('/explore/conferences/')
+    || pathname === '/explore/jobs' || pathname.startsWith('/explore/jobs/');
 }
 
 function isNavLinkActive(pathname: string | null, href: string | null): boolean {
   if (!pathname || !href) return false;
   if (href === '/sessions') return isSessionsPath(pathname) && !pathname.startsWith('/create');
   if (href === '/conferences/new') return pathname.startsWith('/conferences/new');
-  if (href === '/conferences/explore') return isExplorePath(pathname);
+  if (href === '/explore') return isExplorePath(pathname);
   if (href === '/munillion') return pathname === '/munillion' || pathname.startsWith('/munillion/');
   if (href === '/store') return pathname === '/store' || pathname.startsWith('/store/');
   if (href === '/contact') return pathname === '/contact';
@@ -104,6 +104,14 @@ interface SiteNavProps {
   hideLanguage?: boolean;
 }
 
+// Loaded only for someone signed in (or, for the language form, once it is asked for). A signed-out visitor
+// never sees any of these, and the profile menu alone brings in the whole committee-room code: about a third
+// of the JavaScript of every public page (Vercel cost, 29 Dec 2026).
+const ProfileAvatarMenu = dynamic(loadPopup(() => import('@/components/ProfileAvatar'), 'extra'), { ssr: false });
+const AdventNavButton = dynamic(loadPopup(() => import('@/components/advent/AdventNavButton'), 'extra'), { ssr: false });
+const ActivityNotices = dynamic(loadPopup(() => import('@/components/profile/ActivityNotices'), 'extra'), { ssr: false });
+const LanguageRequestDialog = dynamic(loadPopup(() => import('@/components/LanguageRequestDialog'), 'asked'), { ssr: false });
+
 export default function SiteNav(props: SiteNavProps = {}) {
   const { overlay = false, hideLanguage: hideLanguageProp = false } = props;
   const pathname = usePathname();
@@ -111,6 +119,8 @@ export default function SiteNav(props: SiteNavProps = {}) {
   // only and shows no switcher (owner, 18 Sep 2026).
   const hideLanguage = hideLanguageProp || !isSessionsPath(pathname);
   const [requestLangOpen, setRequestLangOpen] = useState(false);
+  // The form's file is fetched on the first press and stays mounted after it.
+  const [requestLangAsked, setRequestLangAsked] = useState(false);
   const [hovered, setHovered] = useState<string | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [showLangMenu, setShowLangMenu] = useState(false);
@@ -153,7 +163,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
   const t = useT();
   // The Store bubble shows only while the Store's sale is running (the same read as the sale bar),
   // Black Friday for every sale but Christmas, which gets the Santa hat (prompt 19).
-  const runningSale = useRunningSale();
+  const runningSale = useRunningSale(isQuickVisitPage(pathname));
   // Christmas draws a pixel Santa hat instead of words (prompt 19).
   const xmasHat = runningSale?.key === CHRISTMAS_SALE_KEY;
   // The person's Christmas discount (advent gift 6) takes the Store's bubble while it is live.
@@ -162,7 +172,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
     label: navWord(l, language, NAV_MORE[l.href]?.[language]?.[0]),
     kicker: l.kicker ? navWord(l.kicker, language, NAV_MORE[l.href]?.[language]?.[1]) : null,
     bubble: discountPct && l.href === '/store'
-      ? { tone: 'discount' as const, text: `${discountPct}% OFF` }
+      ? { tone: 'discount' as const, text: `${discountPct}% off` }
       : l.bubble && (l.bubble.tone !== 'sale' || runningSale)
       ? { tone: l.bubble.tone === 'sale' && xmasHat ? 'xmas' as const : l.bubble.tone, text: navWord(l.bubble, language, NAV_MORE[l.href]?.[language]?.[2]) }
       : null,
@@ -398,7 +408,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
               >
                 <Globe size={14} strokeWidth={2} aria-label={language.toUpperCase()} />
                 {/* The code shows from 1200px; below it the globe alone, so six nav items fit at 1024. */}
-                <span className="hidden min-[1200px]:inline" style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, letterSpacing: '0.06em' }}>{language.toUpperCase()}</span>
+                <span className="hidden min-[1200px]:inline" style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700 }}>{language.toUpperCase()}</span>
               </button>
             </div>
             {showLangMenu && (
@@ -435,7 +445,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
                 <div style={{ height: 1, backgroundColor: '#DDD4C0' }} />
                 <button
                   type="button"
-                  onClick={() => { setShowLangMenu(false); setRequestLangOpen(true); }}
+                  onClick={() => { setShowLangMenu(false); setRequestLangAsked(true); setRequestLangOpen(true); }}
                   className="w-full flex items-center gap-2 text-start px-4 py-2.5 text-sm transition-colors focus:outline-none"
                   style={{ color: '#1B3828', fontWeight: 700, fontFamily: "var(--font-brand), sans-serif", backgroundColor: 'transparent', border: 'none', cursor: 'pointer' }}
                   onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(27,56,40,0.06)'; }}
@@ -513,7 +523,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
           {user ? (
             /* Account button + shared dropdown */
             /* The avatar alone (picture, else initials) opens the shared menu. */
-            <ProfileAvatarMenu size={60} />
+            <span className="inline-flex shrink-0" style={{ minWidth: 60, minHeight: 60 }}><ProfileAvatarMenu size={60} /></span>
           ) : (
             /* Signed out: the crisp gold button (Peter's Round 4 drawings, 22 Dec 2026). */
             <AuthLink
@@ -531,7 +541,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
 
         {/* Mobile: avatar (signed in) + hamburger */}
         <div className="lg:hidden flex items-center gap-2">
-        {user && <ProfileAvatarMenu size={56} />}
+        {user && <span className="inline-flex shrink-0" style={{ minWidth: 56, minHeight: 56 }}><ProfileAvatarMenu size={56} /></span>}
         <button
           // 44x44: the tap-target floor. This button only ever renders on a
           // phone (the wrapper is lg:hidden), so desktop is untouched.
@@ -651,7 +661,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
               </div>
               <button
                 type="button"
-                onClick={() => { setMenuOpen(false); setRequestLangOpen(true); }}
+                onClick={() => { setMenuOpen(false); setRequestLangAsked(true); setRequestLangOpen(true); }}
                 className="mx-2 mt-1 flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold focus:outline-none"
                 style={{ width: 'calc(100% - 16px)', color: '#1B3828', fontFamily: "var(--font-brand), sans-serif", backgroundColor: 'transparent', border: '1px dashed rgba(27,56,40,0.3)', cursor: 'pointer' }}
               >
@@ -666,10 +676,10 @@ export default function SiteNav(props: SiteNavProps = {}) {
           {user ? (
             <>
               <div className="px-4 py-2">
-                <p className="text-sm font-bold" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>
+                <p style={MENU_ROW}>
                   {profile?.display_name ?? user.email?.split('@')[0]}
                 </p>
-                <p className="text-xs mt-0.5" style={{ color: '#9A8A78', fontFamily: "var(--font-brand), sans-serif" }}>
+                <p className="mt-0.5" style={MENU_SMALL}>
                   {profile?.email ?? user.email}
                 </p>
               </div>
@@ -698,7 +708,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
                 }}
               >
                 <CreditCoin size={16} />
-                <span style={{ fontSize: '13px', fontWeight: 800, color: '#1B3828', fontFamily: "var(--font-brand), sans-serif", fontVariantNumeric: 'tabular-nums' }}>
+                <span style={{ ...MENU_ROW, color: '#1B3828', fontVariantNumeric: 'tabular-nums' }}>
                   {creditsLoading || creditBalance === null ? '…' : creditBalance}
                 </span>
                 <span style={{ marginLeft: 'auto', fontSize: '14px', fontWeight: 700, color: '#1B3828', fontFamily: "var(--font-brand), sans-serif" }}>
@@ -729,7 +739,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
                   display: 'block',
                   width: '100%',
                   padding: '13px 16px',
-                  fontSize: '15px',
+                  fontSize: '14px',
                   fontWeight: 700,
                   color: '#8B2020',
                   backgroundColor: 'rgba(139, 32, 32, 0.08)',
@@ -765,7 +775,7 @@ export default function SiteNav(props: SiteNavProps = {}) {
           )}
         </div>
       </div>
-      {!hideLanguage && <LanguageRequestDialog open={requestLangOpen} onClose={() => setRequestLangOpen(false)} />}
+      {!hideLanguage && requestLangAsked && <LanguageRequestDialog open={requestLangOpen} onClose={() => setRequestLangOpen(false)} />}
     </>
   );
 }

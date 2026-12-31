@@ -10,32 +10,39 @@
 //   Left   1. Committee: the emblem in a WHITE DISC with the live acronym / name,
 //          topic and chairs beside it (LiveCommitteeIdentity), then the name,
 //          topic and chairs fields (name | topic side by side, chairs beneath).
-//          2. Delegations: the heading beside the add bar, the quick bundles wrapping to
-//          two rows (owner: "you can have 2 rows, it's ok"), then Paste a list filling the
+//          2. Delegations: the heading beside the add bar, the quick bundles on ONE row
+//          (Peter, 29 Dec 2026), then Paste a list filling the
 //          rest of the column (18 Sep 2026, owner: the box "must be genuinely big": 245px
 //          at 1280x800, 505 at 1920x1080), with Auto-match inside the field's lower corner.
 //   Right  the delegations only: a large count (DelegationCount, plain type, no
 //          pill), ONE column of countries that scrolls inside, and Start session
-//          (StartSessionButton, centred on a forest gradient) pinned at the foot.
+//          (StartSessionButton, gold) pinned at the foot.
 //
 // Design rule (CLAUDE.md §8): no count or status pills. Counts are typography,
 // observer status is the megaphone icon.
 // Below lg the panels stack and the page scrolls normally (phones).
-// Borrows `joinUi` directly so /join and /create stay one family.
 // Presentational only: no data, no routing, no state beyond a failed-image set.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
-import { Loader2, Lock, Megaphone, Plus, X } from 'lucide-react';
+import { Loader2, Megaphone, Plus, X } from 'lucide-react';
 import { DEFAULT_EMBLEM, emblemMonogram } from '@/components/CommitteeIdentityBadge';
-import { C, OUTFIT, SHADOW } from '@/app/join/joinUi';
+import CrispButton from '@/components/CrispButton';
+import { C as JOIN, OUTFIT } from '@/app/join/joinUi';
 
-export { C, OUTFIT, SHADOW };
+// The site's present colours (Peter, 29 Dec 2026: keep this page, only its colours and buttons were old):
+// white cards with a soft brown shadow on sand, ink headings, gold for the one main action.
+export const C = { ...JOIN, page: '#E9E1D1', surface: '#FFFFFF', surfaceAlt: '#FBF7EE' } as const;
+export const SHADOW = {
+  card: '0 1px 2px rgba(60,44,20,.10), 0 8px 22px -10px rgba(60,44,20,.22)',
+  panel: '0 2px 6px rgba(60,44,20,.12), 0 24px 60px -12px rgba(60,44,20,.38)',
+} as const;
+export { OUTFIT };
 
 /** One input look for every field on the page. 16px on phones so iOS never zooms. */
 export const INPUT_CLS =
-  'w-full h-[48px] lg:h-[42px] rounded-[14px] bg-white/80 px-4 text-base sm:text-[15px] text-[#1C1410] placeholder-[#8A7C6B] ' +
-  'shadow-[inset_0_0_0_1px_rgba(27,56,40,0.16)] focus:outline-none ' +
+  'w-full h-[48px] lg:h-[42px] rounded-[14px] bg-white px-4 text-base sm:text-[15px] text-[#1C1410] placeholder-[#8A7C6B] ' +
+  'shadow-[inset_0_0_0_1px_rgba(28,20,16,0.18)] focus:outline-none ' +
   'focus:shadow-[inset_0_0_0_2px_#1B3828,0_0_0_4px_rgba(27,56,40,0.08)] transition-[box-shadow] duration-150';
 
 /** Keyframes for the live preview. Off under reduced motion. */
@@ -48,7 +55,7 @@ export function CreateStyles() {
       .create-count-in { animation: create-count-in 220ms cubic-bezier(0.2,0,0,1) both; }
       .create-start { transition-property: transform, box-shadow, background-color; transition-duration: 180ms; transition-timing-function: cubic-bezier(0.2,0,0,1); }
       @media (hover: hover) {
-        .create-start.is-ready:hover { background-color: #234733 !important; }
+        .create-start.is-ready:hover { background-color: #F3E3A1 !important; }
       }
       .create-start.is-ready:active { transform: scale(0.96); }
       /* One screen needs about 680px of height (18 Sep 2026: the paste field runs to the foot
@@ -73,7 +80,7 @@ export function Panel({ step, title, labelledBy, aside, children, className = ''
     <section
       aria-labelledby={labelledBy}
       className={`relative flex flex-col p-4 sm:p-5 ${className}`}
-      style={{ borderRadius: 26, backgroundColor: C.surface, boxShadow: `${SHADOW.card}, inset 0 0 0 1px rgba(27,56,40,0.07)` }}
+      style={{ borderRadius: 20, backgroundColor: C.surface, boxShadow: SHADOW.card }}
     >
       <StepHeading step={step} title={title} labelledBy={labelledBy} aside={aside} />
       {children}
@@ -81,7 +88,7 @@ export function Panel({ step, title, labelledBy, aside, children, className = ''
   );
 }
 
-/** The numbered step heading: a forest disc with the gold numeral, then the title. */
+/** The numbered step heading: the numeral on gold, then the title. */
 export function StepHeading({ step, title, labelledBy, aside, className = '' }: {
   step: number;
   title: string;
@@ -95,8 +102,8 @@ export function StepHeading({ step, title, labelledBy, aside, className = '' }: 
         aria-hidden
         className="flex flex-shrink-0 items-center justify-center tabular-nums"
         style={{
-          width: 28, height: 28, borderRadius: 999, backgroundColor: C.forest, color: C.gold,
-          fontFamily: OUTFIT, fontSize: 13, fontWeight: 800, boxShadow: '0 2px 6px rgba(27,56,40,0.18)',
+          width: 28, height: 28, borderRadius: 999, backgroundColor: C.gold, color: C.ink,
+          fontFamily: OUTFIT, fontSize: 14, fontWeight: 800,
         }}
       >
         {step}
@@ -104,7 +111,7 @@ export function StepHeading({ step, title, labelledBy, aside, className = '' }: 
       <h2
         id={labelledBy}
         className="me-auto"
-        style={{ fontFamily: OUTFIT, fontSize: 19, fontWeight: 800, letterSpacing: '-0.01em', color: C.forest, lineHeight: 1.2, margin: 0 }}
+        style={{ fontFamily: OUTFIT, fontSize: 20, fontWeight: 800, letterSpacing: '-0.025em', color: C.ink, lineHeight: 1.2, margin: 0 }}
       >
         {title}
       </h2>
@@ -113,12 +120,12 @@ export function StepHeading({ step, title, labelledBy, aside, className = '' }: 
   );
 }
 
-/** Small uppercase label above a field. Compact, so three fields fit under the preview. */
+/** The label above a field, in sentence case. */
 export function SmallLabel({ children, htmlFor, id }: { children: ReactNode; htmlFor?: string; id?: string }) {
-  const style = { fontFamily: OUTFIT, fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', color: C.inkSoft, marginBottom: 6 } as const;
+  const style = { fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 700, lineHeight: '17px', color: C.ink, marginBottom: 4 } as const;
   return htmlFor
-    ? <label id={id} htmlFor={htmlFor} className="block uppercase" style={style}>{children}</label>
-    : <p id={id} className="uppercase" style={style}>{children}</p>;
+    ? <label id={id} htmlFor={htmlFor} className="block" style={style}>{children}</label>
+    : <p id={id} style={style}>{children}</p>;
 }
 
 // ── The live committee identity ─────────────────────────────────────────────
@@ -176,9 +183,9 @@ export function LiveCommitteeIdentity({ src, primary, secondary, placeholder, to
           className="[overflow-wrap:anywhere]"
           title={primary || placeholder}
           style={{
-            fontFamily: OUTFIT, fontWeight: 800, letterSpacing: '-0.015em', lineHeight: 1.12,
+            fontFamily: OUTFIT, fontWeight: 800, letterSpacing: '-0.03em', lineHeight: 1.12,
             fontSize: (primary || placeholder).length > 22 ? 23 : 30,
-            color: hasName ? C.forest : C.muted,
+            color: hasName ? C.ink : C.muted,
           }}
         >
           {primary || placeholder}
@@ -189,7 +196,7 @@ export function LiveCommitteeIdentity({ src, primary, secondary, placeholder, to
           </p>
         )}
         <p className="mt-1 line-clamp-2" title={topic || undefined} style={{ fontFamily: OUTFIT, fontSize: 14, lineHeight: 1.4, color: topic ? C.ink : C.muted, textWrap: 'pretty' }}>
-          <span style={{ fontWeight: 800, color: C.goldDeep }}>{topicLabel}</span>{' '}
+          <span style={{ fontWeight: 700, color: C.ink }}>{topicLabel}</span>{' '}
           <span style={{ fontWeight: 500 }}>{topic || topicEmpty}</span>
         </p>
         {chairsLine && (
@@ -220,12 +227,12 @@ export function DelegationCount({ count, word, observersLine, liveLabel }: {
         aria-hidden
         key={count}
         className="create-count-in flex-shrink-0 tabular-nums"
-        style={{ fontFamily: OUTFIT, fontSize: 52, fontWeight: 800, lineHeight: 0.9, letterSpacing: '-0.04em', color: count > 0 ? C.forest : C.muted }}
+        style={{ fontFamily: OUTFIT, fontSize: 52, fontWeight: 800, lineHeight: 0.9, letterSpacing: '-0.04em', color: count > 0 ? C.ink : C.muted }}
       >
         {count}
       </span>
       <span aria-hidden className="flex min-w-0 flex-col pb-0.5">
-        <span className="truncate" style={{ fontFamily: OUTFIT, fontSize: 17, fontWeight: 800, lineHeight: 1.15, color: C.forest }}>{word}</span>
+        <span className="truncate" style={{ fontFamily: OUTFIT, fontSize: 17, fontWeight: 700, lineHeight: 1.15, color: C.ink }}>{word}</span>
         <span className="flex min-w-0 items-center gap-1.5 truncate" style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 600, lineHeight: 1.3, color: observersLine ? '#8A6414' : 'transparent' }}>
           {observersLine ? <><Megaphone size={13} strokeWidth={2.2} className="flex-shrink-0" />{observersLine}</> : '\u00A0'}
         </span>
@@ -235,13 +242,9 @@ export function DelegationCount({ count, word, observersLine, liveLabel }: {
 }
 
 // ── Start session ────────────────────────────────────────────────────────────
-// The one primary action (18 Sep 2026, owner: "centred, a gradient, no hammer in a
-// circle, and not the delegation count, it is listed above"). The label is centred on
-// a deep forest gradient with a faint gold rim; the sub line only says what is
-// MISSING (or that delegations can come later), never the count. No icon while ready;
-// a spinner leads the label while the room is created, a lock while incomplete.
-// Soft lift on hover, scale on press. When the form is incomplete it stays focusable
-// (aria-disabled) so a press can take the chair to the missing field.
+// The one primary action, gold like every main action on the site (Peter, 29 Dec 2026).
+// The sub line only says what is MISSING, never the count. When the form is incomplete the
+// button is pale but stays focusable (aria-disabled), so a press takes the chair to the missing field.
 export function StartSessionButton({ label, sub, state, onClick }: {
   label: string;
   sub: string | null;
@@ -258,30 +261,21 @@ export function StartSessionButton({ label, sub, state, onClick }: {
       aria-disabled={!ready || undefined}
       aria-busy={creating || undefined}
       disabled={creating}
-      className={`create-start group relative flex w-full flex-col items-center justify-center overflow-hidden px-6 text-center focus:outline-none focus-visible:shadow-[0_0_0_3px_#EDE7D8,0_0_0_5px_#1B3828] ${ready ? 'is-ready active:scale-[0.96]' : ''}`}
+      className={`create-start flex w-full items-center justify-center gap-2.5 px-6 py-2 text-center focus:outline-none focus-visible:shadow-[0_0_0_3px_#FFFFFF,0_0_0_5px_#B6871F] ${ready ? 'is-ready' : ''}`}
       style={{
-        minHeight: 64, borderRadius: 18,
-        backgroundColor: blocked ? 'rgba(27,56,40,0.06)' : C.forest,
+        minHeight: 64, borderRadius: 18, fontFamily: OUTFIT, color: C.ink,
+        backgroundColor: blocked ? '#F8F0D6' : C.gold,
         boxShadow: blocked
-          ? 'inset 0 0 0 1.5px rgba(27,56,40,0.14)'
-          : 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4), 0 14px 28px -10px rgba(16,34,24,0.5)',
-        cursor: blocked ? 'not-allowed' : creating ? 'progress' : 'pointer',
+          ? 'none'
+          : 'inset 0 1px 0 rgba(255,255,255,0.6), 0 1px 2px rgba(90,66,10,0.28), 0 14px 28px -10px rgba(182,135,31,0.55)',
+        cursor: blocked ? 'default' : creating ? 'progress' : 'pointer',
       }}
     >
-      <span className="relative flex max-w-full items-center justify-center gap-2 py-2.5">
-        {creating && <Loader2 size={18} strokeWidth={2.6} className="shrink-0 animate-spin" style={{ color: '#FFFFFF' }} aria-hidden />}
-        {blocked && <Lock size={15} strokeWidth={2.4} className="shrink-0" style={{ color: C.muted }} aria-hidden />}
-        <span className="flex min-w-0 flex-col items-center">
-          <span className="max-w-full [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 18, fontWeight: 700, lineHeight: 1.2, color: blocked ? C.forest : '#FFFFFF' }}>
-            {label}
-          </span>
-          {sub && (
-            // Wraps, never cut: it names what is missing (a chair name or a delegation).
-            <span className="max-w-full text-center [overflow-wrap:anywhere] [text-wrap:balance]" style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 600, lineHeight: 1.3, marginTop: 2, color: blocked ? C.inkSoft : 'rgba(255,255,255,0.78)' }}>
-              {sub}
-            </span>
-          )}
-        </span>
+      {creating && <Loader2 size={18} strokeWidth={2.6} className="shrink-0 animate-spin" aria-hidden />}
+      <span className="flex min-w-0 flex-col items-center">
+        <span className="max-w-full [overflow-wrap:anywhere]" style={{ fontSize: 19, fontWeight: 700, lineHeight: 1.2, opacity: blocked ? 0.55 : 1 }}>{label}</span>
+        {/* Wraps, never cut: it names what is missing. */}
+        {sub && <span className="max-w-full [overflow-wrap:anywhere] [text-wrap:balance]" style={{ fontSize: 14, fontWeight: 600, lineHeight: 1.3, marginTop: 2, color: C.inkSoft }}>{sub}</span>}
       </span>
     </button>
   );
@@ -320,14 +314,14 @@ export function ChairTokenField({ id, chairs, draft, onDraft, onCommit, onRemove
   };
   return (
     <div
-      className="flex h-[48px] items-center gap-1.5 rounded-[14px] bg-white/80 ps-1.5 pe-1.5 shadow-[inset_0_0_0_1px_rgba(27,56,40,0.16)] transition-[box-shadow] duration-150 focus-within:shadow-[inset_0_0_0_2px_#1B3828,0_0_0_4px_rgba(27,56,40,0.08)] lg:h-[42px]"
+      className="flex h-[48px] items-center gap-1.5 rounded-[14px] bg-white ps-1.5 pe-1.5 shadow-[inset_0_0_0_1px_rgba(28,20,16,0.18)] transition-[box-shadow] duration-150 focus-within:shadow-[inset_0_0_0_2px_#1B3828,0_0_0_4px_rgba(27,56,40,0.08)] lg:h-[42px]"
     >
       <div className="flex min-w-0 flex-1 items-center gap-1.5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {chairs.map((name, i) => (
           <span
             key={`${name}-${i}`}
-            className="flex min-h-[32px] flex-shrink-0 items-center gap-1 rounded-full ps-3 pe-1"
-            style={{ backgroundColor: 'rgba(27,56,40,0.08)', boxShadow: 'inset 0 0 0 1px rgba(27,56,40,0.10)', fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 700, color: C.forest }}
+            className="flex min-h-[32px] flex-shrink-0 items-center gap-1 rounded-[10px] ps-3 pe-1"
+            style={{ backgroundColor: '#F8F0D6', fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, color: C.ink }}
           >
             <span className="max-w-[160px] leading-[1.1] [overflow-wrap:anywhere]" title={name}>{name}</span>
             <button
@@ -357,28 +351,20 @@ export function ChairTokenField({ id, chairs, draft, onDraft, onCommit, onRemove
         )}
       </div>
       {!full && (
-        <button
-          type="button"
-          onClick={onCommit}
-          disabled={!draft.trim()}
-          aria-label={addLabel}
-          title={addLabel}
-          className="flex h-[34px] flex-shrink-0 items-center gap-1 rounded-[10px] px-2.5 text-[12.5px] font-extrabold transition-[background-color,color,transform,opacity] duration-150 enabled:hover:bg-[#1B3828] enabled:hover:text-[#EED98A] enabled:active:scale-[0.96] disabled:opacity-40 focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828]"
-          style={{ backgroundColor: 'rgba(27,56,40,0.07)', color: C.forest }}
-        >
-          <Plus size={14} strokeWidth={2.8} />
+        <CrispButton tone="line" size={34} onClick={onCommit} disabled={!draft.trim()} ariaLabel={addLabel}>
+          <Plus size={14} strokeWidth={2.6} aria-hidden />
           <span className="hidden sm:inline">{addLabel}</span>
-        </button>
+        </CrispButton>
       )}
     </div>
   );
 }
 
-const CAPTION_STYLE = { fontFamily: OUTFIT, fontSize: 7.5, fontWeight: 800, letterSpacing: '0.06em', lineHeight: 1 } as const;
+const CAPTION_STYLE = { fontFamily: OUTFIT, fontSize: 9.5, fontWeight: 700, lineHeight: 1 } as const;
 
 /** Square icon button used on roster rows: 36px, tinted on hover, scale on press.
  *  `caption` (18 Sep 2026, owner: "when clicking observer, add little observer text below the
- *  megaphone") draws a tiny uppercase word under the icon. The button then grows sideways
+ *  megaphone") draws the word under the icon. The button then grows sideways
  *  to fit the word (24 Sep 2026: it used to overhang the 36px box, so "OBSERVER" ran out
  *  of the gold fill); the row height never changes. */
 export function RowIconButton({ onClick, label, pressed, tone = 'neutral', caption, sizeTo, children }: {
@@ -411,7 +397,7 @@ export function RowIconButton({ onClick, label, pressed, tone = 'neutral', capti
           {/* In the flow, not absolutely placed: the button grows to fit the word, so
               "OBSERVER" (and the longer es / fr words) stays inside the gold box. */}
           <span className="flex">{children}</span>
-          <span aria-hidden className="pointer-events-none mt-[2px] whitespace-nowrap uppercase" style={{ ...CAPTION_STYLE, color: tone === 'gold' ? '#6E500F' : C.inkSoft }}>
+          <span aria-hidden className="pointer-events-none mt-[2px] whitespace-nowrap" style={{ ...CAPTION_STYLE, color: tone === 'gold' ? '#6E500F' : C.inkSoft }}>
             {caption}
           </span>
         </>
@@ -419,7 +405,7 @@ export function RowIconButton({ onClick, label, pressed, tone = 'neutral', capti
         <>
           {children}
           {/* Zero-height sizer: gives the button the captioned width, draws nothing. */}
-          <span aria-hidden className="pointer-events-none invisible h-0 overflow-hidden whitespace-nowrap uppercase" style={CAPTION_STYLE}>{sizeTo}</span>
+          <span aria-hidden className="pointer-events-none invisible h-0 overflow-hidden whitespace-nowrap" style={CAPTION_STYLE}>{sizeTo}</span>
         </>
       ) : children}
     </button>

@@ -21,7 +21,7 @@
 // the end lands on the copy and jumps back to the start with no transition.
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ChevronLeft, ChevronRight, Clock, Star } from 'lucide-react';
 import { fetchConferenceListings, fetchJobListing, jobOfferChips, jobAppliesOutside, recordJobEvent, JOB_ROLE_LABEL, type JobCard } from '@/lib/jobBoard';
 import { JobRoleGlyph } from '@/lib/jobRoleIcon';
@@ -209,7 +209,7 @@ function TeamCard({ card, link }: { card: JobCard; link: { url: string | null; p
   // it lands, a premium listing reads as a Gavelling one and links to /jobs.
   const outside = jobAppliesOutside({ kind: card.kind, premium_apply: link?.premiumApply ?? null });
   const outsideUrl = outside ? link?.url ?? null : null;
-  const href = `/jobs?listing=${encodeURIComponent(card.id)}`;
+  const href = `/explore/jobs?listing=${encodeURIComponent(card.id)}`;
   const conf = card.conference;
   const dates = conf.start_date ? formatConferenceDates(conf.start_date, conf.end_date, { style: 'dmy-end-year' }) : DATES_TO_BE_DECIDED;
   const roleLabel = JOB_ROLE_LABEL[card.role] ?? 'Role';

@@ -19,13 +19,14 @@
 
 import dynamic from 'next/dynamic';
 import { Suspense, useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useAuth } from '@/components/AuthProvider';
 import { useAuthModal } from '@/lib/authModal';
 import { usePurchasePopup } from '@/lib/purchasePopup';
 import { useGiftPopup } from '@/lib/giftVouchers';
 import { useOutsidePreviewFrame } from '@/lib/usePreviewFrame';
 import { loadPopup } from '@/lib/loadPopup';
+import { isQuickVisitPage } from '@/lib/quickVisit';
 import SiteNotifications from '@/components/notifications/SiteNotifications';
 
 const SignedInGates = dynamic(loadPopup(() => import('./SignedInGates'), 'extra'), { ssr: false });
@@ -33,6 +34,10 @@ const AdventGate = dynamic(loadPopup(() => import('@/components/advent/AdventGat
 const AuthModalHost = dynamic(loadPopup(() => import('@/components/auth/AuthModal'), 'asked'), { ssr: false });
 const PurchasePopupHost = dynamic(loadPopup(() => import('@/components/purchase/PurchasePopupHost'), 'asked'), { ssr: false });
 const GiftHost = dynamic(loadPopup(() => import('@/components/gifts/GiftHost'), 'asked'), { ssr: false });
+
+// From then on the calendar never opens by itself (adventIsOver in src/lib/advent.ts; not imported, it is a big file).
+const ADVENT_DOORS_OVER = Date.now() >= Date.UTC(2026, 11, 25, 6);
+const adventPreview = () => typeof window !== 'undefined' && window.location.search.includes('advent_preview');
 
 /** True from the first moment `now` is true, for the rest of the visit (a host stays mounted once loaded). */
 function useLatch(now: boolean): boolean {
@@ -59,6 +64,7 @@ function Hosts() {
 
 export default function LazyGlobals() {
   const { user, loading } = useAuth();
+  const pathname = usePathname();
   // The launch track's phone shows only the conference page: no pop-up, gate,
   // auth prompt or advent door ever opens inside it (src/lib/previewFrame.ts).
   // Decided after mount, so nothing in it is even downloaded there.
@@ -68,7 +74,7 @@ export default function LazyGlobals() {
     <>
       <SiteNotifications preload={!!user} />
       <Suspense fallback={null}><Hosts /></Suspense>
-      {loading ? null : user ? <SignedInGates /> : <AdventGate />}
+      {loading ? null : user ? <SignedInGates /> : ADVENT_DOORS_OVER && isQuickVisitPage(pathname) && !adventPreview() ? null : <AdventGate />}
     </>
   );
 }

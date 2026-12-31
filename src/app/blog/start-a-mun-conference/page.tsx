@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { pageMetadata, JSONLD_PUBLISHER } from '@/lib/seo';
 import ArticleLayout from '@/components/blog/ArticleLayout';
 import { H2, H3, Callout, FactCard, TableWrap } from '@/components/blog/prose';
@@ -194,7 +194,7 @@ export default function Article() {
           On topics: pick things with a live multilateral process, so delegates have real documents to research, and avoid topics whose entire content is a single ongoing conflict unless your chairs are experienced enough to handle a room that gets heated. Our <Link href="/blog/mun-committee-types">committee types overview</Link> sets out what debate feels like in each format.
         </p>
         <p>
-          Recruit chairs before you finalise topics. A chair who chooses their own topic within your slate writes a much better background guide than one handed a topic in February. The <Link href="/jobs">chair and staff job board</Link> is one place to advertise, alongside your own society and the nearby universities.
+          Recruit chairs before you finalise topics. A chair who chooses their own topic within your slate writes a much better background guide than one handed a topic in February. The <Link href="/explore/jobs">chair and staff job board</Link> is one place to advertise, alongside your own society and the nearby universities.
         </p>
 
         <H2>The eight-month calendar</H2>
@@ -286,7 +286,7 @@ export default function Article() {
           Three things, in this order. Find out who at your institution actually approves an event of this size, and ask them what they would need to see. Write the one-page proposal. Name four other people who will do this with you, and put the five roles above next to their names.
         </p>
         <p>
-          When it is approved, switch to the <Link href="/blog/mun-conference-planning">planning timeline</Link> for the week-by-week execution, and read the <Link href="/blog/mun-conference-budget">budget guide</Link> before you set a fee. It is also worth looking at what other conferences in your region charge and offer: the <Link href="/conferences/explore">conference directory</Link> is a reasonable place to see how the field prices itself.
+          When it is approved, switch to the <Link href="/blog/mun-conference-planning">planning timeline</Link> for the week-by-week execution, and read the <Link href="/blog/mun-conference-budget">budget guide</Link> before you set a fee. It is also worth looking at what other conferences in your region charge and offer: the <Link href="/explore">conference directory</Link> is a reasonable place to see how the field prices itself.
         </p>
       </ArticleLayout>
     </>

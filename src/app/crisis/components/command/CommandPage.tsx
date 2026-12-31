@@ -45,6 +45,7 @@ const GRID_CSS = `
 .cmd-mapbox { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
 .cmd-mapbox .wm-root { flex: 1 1 0; height: auto; min-height: 0; }
 .cmd-mapbox .wm-body { min-height: 0; }
+.cmd-row .qr-lines { display: none; }
 @media (min-width: 768px) and (max-width: 1099px) {
   .cmd-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "map map" "needs side"; }
 }
@@ -56,6 +57,17 @@ const GRID_CSS = `
   .cmd-wait { flex: 1 1 0; display: flex; flex-direction: column; overflow: hidden !important; }
   .cmd-scroll { flex: 1 1 0; min-height: 0; flex-wrap: wrap; align-content: flex-start; column-gap: 24px !important; overflow: clip; padding: 4px 3px; margin: -4px -3px 0; }
   .cmd-scroll > * { width: 100%; flex: none; }
+  /* Whole cards only, and no hole under them: the cards that fit share the height left over, and each fills its share with the first lines
+     of the directive: as many whole lines as the share has room for, none when it has none. */
+  .cmd-scroll > .cmd-row { flex: 1 0 auto; max-height: 190px; display: flex; flex-direction: column; }
+  .cmd-row > .qr-card, .cmd-row .qr-body { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+  .cmd-row .qr-lines { display: block; flex: 1 1 0; min-height: 0; margin-top: 1px; overflow: hidden; container: qr / size; }
+  .cmd-row .qr-lines > span { display: none; -webkit-box-orient: vertical; overflow: hidden; }
+  @container qr (min-height: 17px) { .cmd-row .qr-lines > span { display: -webkit-box; -webkit-line-clamp: 1; } }
+  @container qr (min-height: 34px) { .cmd-row .qr-lines > span { display: -webkit-box; -webkit-line-clamp: 2; } }
+  @container qr (min-height: 51px) { .cmd-row .qr-lines > span { display: -webkit-box; -webkit-line-clamp: 3; } }
+  @container qr (min-height: 68px) { .cmd-row .qr-lines > span { display: -webkit-box; -webkit-line-clamp: 4; } }
+  @container qr (min-height: 85px) { .cmd-row .qr-lines > span { display: -webkit-box; -webkit-line-clamp: 5; } }
   .cmd-scroll > .cmd-spares { max-height: 100%; overflow-y: auto; }
   .cmd-scroll:has(button.w-full[aria-expanded="true"]) { flex-wrap: nowrap; overflow-y: auto; }
   .cmd-approval { flex: 0 1 auto; max-height: 42%; }
@@ -64,6 +76,9 @@ const GRID_CSS = `
   .cmd-col > .cmd-rooms { flex: 1 1 0; overflow: hidden !important; }
   .cmd-side > .cmd-res { flex: 0 1 auto; max-height: 46%; overflow: auto; }
   .cmd-mapcol > .cmd-attn { flex: 0 1 auto; min-height: 84px; max-height: 38%; }
+}
+@media (min-width: 1100px) and (max-height: 760px) {
+  .cmd-side > .cmd-res { max-height: 53%; }
 }
 /* The map's header: no "See the map as" label (the switch says it), a side's name never wraps, no "N changes not sent yet" box here,
    and the title row sits a little higher. */

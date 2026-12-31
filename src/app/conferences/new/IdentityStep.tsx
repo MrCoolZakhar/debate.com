@@ -27,7 +27,8 @@ import {
 } from 'lucide-react';
 import { NEU, OUTFIT, EASE } from '@/components/neu';
 import { DatePicker } from '@/components/DatePicker';
-import { bannerThumb } from './brandMarks';
+import CrispButton from '@/components/CrispButton';
+import { hasOwnPicture } from '@/lib/publishReadiness';
 import { WIZARD_CARD } from './wizardMotion';
 
 export interface IdentityStepProps {
@@ -48,8 +49,6 @@ export interface IdentityStepProps {
   bannerUploading: boolean;
   bannerError: string;
   onPickBanner: (file: File) => void;
-  onBannerPreset: (src: string) => void;
-  bannerPresets: string[];
 
   startDate: string;
   endDate: string;
@@ -134,6 +133,7 @@ export function IdentityStep(p: IdentityStepProps) {
   const bannerInputRef = useRef<HTMLInputElement>(null);
   const [logoHover, setLogoHover] = useState(false);
   const [bannerHover, setBannerHover] = useState(false);
+  const own = hasOwnPicture(p.bannerUrl);
 
   const acronymShown = p.acronym.trim();
   const nameShown = p.fullName.trim();
@@ -185,7 +185,7 @@ export function IdentityStep(p: IdentityStepProps) {
             onClick={() => bannerInputRef.current?.click()}
             onMouseEnter={() => setBannerHover(true)}
             onMouseLeave={() => setBannerHover(false)}
-            aria-label={p.bannerUrl ? 'Replace the banner' : 'Upload a banner'}
+            aria-label={own ? 'Change your picture' : 'Add a picture'}
             className="gv-idstep-banner relative block w-full focus:outline-none focus-visible:shadow-[inset_0_0_0_3px_#EED98A]"
             style={{
               border: 'none', padding: 0, cursor: 'pointer',
@@ -218,7 +218,7 @@ export function IdentityStep(p: IdentityStepProps) {
               }}
             >
               {p.bannerUploading ? <Loader2 size={15} className="animate-spin" /> : <ImagePlus size={15} strokeWidth={2.2} />}
-              {p.bannerUploading ? 'Uploading' : p.bannerUrl ? 'Change banner' : 'Add a banner'}
+              {p.bannerUploading ? 'Uploading' : own ? 'Change picture' : 'Add a picture'}
             </span>
           </button>
 
@@ -302,54 +302,20 @@ export function IdentityStep(p: IdentityStepProps) {
           </div>
         </section>
 
-        {p.logoError && <Problem>{p.logoError}</Problem>}
+        {p.logoError ? <Problem>{p.logoError}</Problem> : !p.logoUrl && (
+          <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 15, lineHeight: 1.45, color: NEU.ink }}>You need a logo to publish. You can add it later.</p>
+        )}
 
-        {/* Banner presets, and an upload of your own as the last tile. */}
+        {/* The picture at the top of the page: optional. Publishing needs the logo (Peter, 29 Dec 2026). */}
         <div style={WIZARD_CARD}>
-          {/* A banner is always set (owner, 22 Nov 2026): it can be changed,
-              never removed. */}
-          <Label>Banner</Label>
-          <div className="grid" style={{ gridTemplateColumns: 'repeat(6, minmax(0, 1fr))', gap: 8 }}>
-            {p.bannerPresets.map((src) => {
-              const on = p.bannerUrl === src;
-              return (
-                <button
-                  key={src}
-                  type="button"
-                  onClick={() => p.onBannerPreset(src)}
-                  aria-label="Use this banner"
-                  aria-pressed={on}
-                  className="relative focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828] transition-transform duration-200 hover:-translate-y-0.5 active:scale-[0.97]"
-                  style={{
-                    height: 42, borderRadius: 12, padding: 0, cursor: 'pointer',
-                    border: on ? `2px solid ${NEU.forest}` : '2px solid transparent',
-                    background: `center / cover no-repeat url(${bannerThumb(src)})`,
-                  }}
-                >
-                  {on && (
-                    <span
-                      className="absolute flex items-center justify-center"
-                      style={{ top: 3, right: 3, width: 17, height: 17, borderRadius: 999, background: 'linear-gradient(135deg, #EED98A, #C9A54A)' }}
-                    >
-                      <Check size={11} strokeWidth={3.2} style={{ color: '#1B3828' }} />
-                    </span>
-                  )}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => bannerInputRef.current?.click()}
-              aria-label="Upload your own banner"
-              title="Upload your own banner"
-              className="flex items-center justify-center focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828] transition-colors duration-200 hover:bg-[#1B3828]/[0.06]"
-              style={{
-                height: 42, borderRadius: 12, cursor: 'pointer', color: NEU.forest,
-                border: '1.5px dashed rgba(27,56,40,0.30)', backgroundColor: 'transparent',
-              }}
-            >
-              {p.bannerUploading ? <Loader2 size={17} className="animate-spin" /> : <Upload size={17} strokeWidth={2.3} />}
-            </button>
+          <Label>Picture</Label>
+          <div className="flex items-center gap-4 flex-wrap">
+            <p style={{ flex: '1 1 200px', margin: 0, fontFamily: OUTFIT, fontSize: 15, lineHeight: 1.45, color: NEU.ink }}>
+              {own ? 'This goes at the top of your page.' : 'Your venue, your team or last year. You can add it later.'}
+            </p>
+            <CrispButton tone="line" disabled={p.bannerUploading} onClick={() => bannerInputRef.current?.click()}>
+              <ImagePlus size={17} strokeWidth={2.2} aria-hidden />{p.bannerUploading ? 'Uploading' : own ? 'Change picture' : 'Add a picture'}
+            </CrispButton>
           </div>
           {p.bannerError && <Problem>{p.bannerError}</Problem>}
         </div>
@@ -382,7 +348,7 @@ export function IdentityStep(p: IdentityStepProps) {
             placeholder="e.g. TEIMUN, or Model NATO Germany"
             aria-invalid={!!p.acronymError}
             aria-describedby="wiz-conf-acronym-note"
-            style={{ ...inputStyle, letterSpacing: '0.06em', fontVariantNumeric: 'tabular-nums' }}
+            style={{ ...inputStyle, letterSpacing: '0.04em', fontVariantNumeric: 'tabular-nums' }}
             onFocus={focus}
             onBlur={blur}
           />

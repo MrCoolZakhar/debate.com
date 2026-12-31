@@ -17,7 +17,7 @@ import Image from 'next/image';
 import { Info } from 'lucide-react';
 
 /** Slug for a heading, so `<H2>Chair's discretion</H2>` gets a stable anchor
- *  and the contents rail (ArticleToc) can find and name it. Deliberately the
+ *  and the section tabs (ArticleToc) can find and name it. Deliberately the
  *  same shape as a URL slug: lowercase, words joined by hyphens. */
 export function headingId(text: string): string {
   return text
@@ -42,7 +42,7 @@ function textOf(node: React.ReactNode): string {
 
 /**
  * A section heading. ALWAYS use this rather than a bare <h2>: it mints the id,
- * hangs the copyable anchor off it, and is what the contents rail counts when
+ * hangs the copyable anchor off it, and is what the section tabs count when
  * it decides whether the post is long enough to need contents at all.
  */
 export function H2({ children, id }: { children: React.ReactNode; id?: string }) {
@@ -73,7 +73,7 @@ export interface Heading {
  * Walk a post's body and collect its <H2> headings, in order.
  *
  * This runs on the SERVER, at render, over the JSX tree the post file already
- * is. That matters: it means the contents rail ships inside the HTML rather
+ * is. That matters: it means the section tabs ship inside the HTML rather
  * than being assembled by a script after hydration, so it costs no layout
  * shift, it is there with JavaScript off, and a crawler sees the in-page links.
  * It also means an author never maintains a contents list: writing <H2> IS
@@ -100,23 +100,24 @@ export function collectHeadings(node: React.ReactNode, out: Heading[] = []): Hea
 }
 
 /**
- * Put `insert` into a post's body just before its middle <H2>, so it lands at a
- * section boundary halfway down the article (the middle product banner,
+ * Put `insert` into a post's body just before its first or its middle <H2>, so
+ * it lands at a section boundary (the top and middle product banners,
  * ArticleLayout). Works on the flat list of children every post passes to
  * ArticleLayout, and on one wrapping fragment. A body with fewer than two
- * top-level <H2>s is returned unchanged: it has no middle worth interrupting.
- * Runs on the server like collectHeadings; the post files are not touched.
+ * top-level <H2>s has no middle worth interrupting, and one with none opens
+ * with the insert. Runs on the server like collectHeadings; the post files are
+ * not touched.
  */
-export function insertBeforeMiddleH2(children: React.ReactNode, insert: React.ReactNode): React.ReactNode {
+export function insertBeforeH2(children: React.ReactNode, which: 'first' | 'middle', insert: React.ReactNode): React.ReactNode {
   let list = Children.toArray(children);
   const only = list[0];
   if (list.length === 1 && isValidElement<{ children?: React.ReactNode }>(only) && only.type === Fragment) {
     list = Children.toArray(only.props.children);
   }
   const h2At = list.flatMap((child, i) => (isValidElement(child) && child.type === H2 ? [i] : []));
-  if (h2At.length < 2) return children;
-  const at = h2At[Math.floor(h2At.length / 2)];
-  return [...list.slice(0, at), <Fragment key="gv-middle-banner">{insert}</Fragment>, ...list.slice(at)];
+  if (which === 'middle' && h2At.length < 2) return children;
+  const at = which === 'middle' ? h2At[Math.floor(h2At.length / 2)] : h2At[0] ?? 0;
+  return [...list.slice(0, at), <Fragment key={`gv-${which}-banner`}>{insert}</Fragment>, ...list.slice(at)];
 }
 
 /**
@@ -133,8 +134,7 @@ export function Callout({ children }: { children: React.ReactNode }) {
 }
 
 /**
- * Words to say out loud from the dais. Forest ground, gold quote mark, set in
- * the one serif the app loads. Use it ONLY for actual spoken script: it is
+ * Words to say out loud from the dais, on a gold panel with a quote mark. Use it ONLY for actual spoken script: it is
  * loud, and it stops meaning "say this" if it becomes a general quote box.
  */
 export function ChairScript({ children }: { children: React.ReactNode }) {
@@ -166,7 +166,7 @@ export function TableWrap({ children }: { children: React.ReactNode }) {
  * from public/, with real alt text and a caption beneath. The file's pixel size
  * is passed so the space is reserved before it loads. Eager on purpose (no
  * lazy loading of images on this site, CLAUDE.md §8). Rounded corners and the
- * soft forest shadow come from `.gv-figure` in blog.css.
+ * soft shadow come from `.gv-figure` in blog.css.
  */
 export function Figure({
   src,
@@ -186,7 +186,7 @@ export function Figure({
 }) {
   return (
     <figure className={narrow ? 'gv-figure gv-figure-narrow' : 'gv-figure'}>
-      <Image src={src} alt={alt} width={width} height={height} sizes="(min-width: 640px) 544px, 100vw" loading="eager" />
+      <Image src={src} alt={alt} width={width} height={height} sizes="(min-width: 960px) 752px, 100vw" loading="eager" />
       {caption ? <figcaption>{caption}</figcaption> : null}
     </figure>
   );

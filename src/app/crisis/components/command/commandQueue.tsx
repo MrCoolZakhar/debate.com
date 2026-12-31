@@ -98,7 +98,7 @@ export function WaitingCard({ directives, base, now, onOpen, onChanged, big = fa
               {meetingRows.map((x) => <MeetingTopRow key={x.id} item={x} now={now} onChanged={() => onChanged?.()} />)}
               {messageRows.map((x) => <MessageTopRow key={x.id} item={x} now={now} />)}
               {waiting.map((d) => (
-                <div key={d.id} style={{ position: 'relative' }}>
+                <div key={d.id} className="cmd-row" style={{ position: 'relative' }}>
                   <QueueRow d={d} names={names} sev={waitSeverity(d.waiting_since, now)} whenLabel={waitLabel(d.waiting_since, now)} onOpen={() => onOpen(d)} compact={!big} tight={big} />
                   {/* Change the backroomer right here. Other directives: hangs on the top edge, opposite the number badge. A cabinet directive: the
                       assignee's avatar hangs over the card's top right border, half outside (the card starts 12px down, the room its seal needs above it,

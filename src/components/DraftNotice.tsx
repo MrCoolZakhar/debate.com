@@ -107,7 +107,7 @@ export function DraftNoticeList({
           ...(!sentDefault && onTurnOn
             ? [{
                 id: 'turn-on',
-                label: 'TURN ON',
+                label: 'Turn on',
                 tone: 'accept' as const,
                 // Returned so the card stays busy until the write settles;
                 // NotificationStack dismisses it either way afterwards.
@@ -116,7 +116,7 @@ export function DraftNoticeList({
             : []),
           {
             id: 'draft',
-            label: sentDefault ? 'DRAFT A REPLACEMENT' : 'DRAFT',
+            label: sentDefault ? 'Draft a replacement' : 'Draft',
             tone: 'neutral' as const,
             run: () => { router.push(draftHref); },
           },

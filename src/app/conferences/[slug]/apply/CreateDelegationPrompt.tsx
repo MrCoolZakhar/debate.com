@@ -41,6 +41,7 @@ import { useEffect, useId, useRef, useState, type ComponentProps, type CSSProper
 import { Check, Info, Plus, X, Loader2 } from 'lucide-react';
 import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT } from '@/components/ModalOverlay';
 import CrispButton from '@/components/CrispButton';
+import { CARD_SHADOW } from './ApplyShell';
 import { NEU, OUTFIT, EASE } from '@/components/neu';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { supabase as anonSupabase } from '@/lib/supabase';
@@ -146,26 +147,22 @@ export function NoDelegationMatch({
 }) {
   return (
     <div
-      className="mt-3 rounded-2xl"
-      style={{
-        padding: '14px 14px 14px 16px',
-        backgroundColor: 'color-mix(in srgb, var(--gv-main) 5%, transparent)',
-        border: '1.5px dashed color-mix(in srgb, var(--gv-main) 22%, transparent)',
-      }}
+      className="mt-3 rounded-[20px] p-5"
+      style={{ backgroundColor: 'var(--gv-surface)', boxShadow: CARD_SHADOW }}
     >
-      <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 13.5, lineHeight: 1.4, color: NEU.ink, overflowWrap: 'anywhere' }}>
+      <p style={{ fontFamily: OUTFIT, fontWeight: 700, fontSize: 18, lineHeight: 1.3, color: NEU.ink, overflowWrap: 'anywhere' }}>
         No delegation called &quot;{name}&quot; yet.
       </p>
-      <p style={{ fontFamily: OUTFIT, fontWeight: 500, fontSize: 12.5, lineHeight: 1.5, color: NEU.inkSoft, marginTop: 3 }}>
+      <p style={{ fontFamily: OUTFIT, fontWeight: 500, fontSize: 16, lineHeight: 1.45, color: NEU.inkSoft, marginTop: 4 }}>
         Check the spelling, or ask your Head Delegate for their invite link.
         If nobody has created it yet, you can create it and apply as its Head Delegate.
       </p>
       {blockedReason ? (
-        <p style={{ fontFamily: OUTFIT, fontWeight: 600, fontSize: 12, lineHeight: 1.45, color: DANGER, marginTop: 8 }}>
+        <p style={{ fontFamily: OUTFIT, fontWeight: 600, fontSize: 15, lineHeight: 1.45, color: DANGER, marginTop: 8 }}>
           {blockedReason}
         </p>
       ) : (
-        <CrispButton tone="forest" size={40} onClick={onCreate} className="mt-3 hover:brightness-110" style={{ background: NEU.forest, color: 'var(--gv-on-main)' }}>
+        <CrispButton tone="forest" size={48} onClick={onCreate} className="mt-4 hover:brightness-110" style={{ background: NEU.forest, color: 'var(--gv-on-main)' }}>
           <Plus size={15} strokeWidth={2.8} aria-hidden />
           Create this delegation
         </CrispButton>
@@ -187,7 +184,7 @@ export function CreateDelegationButton({
 }) {
   if (blockedReason) {
     return (
-      <p className="mt-3" style={{ fontFamily: OUTFIT, fontWeight: 600, fontSize: 12, lineHeight: 1.45, color: DANGER }}>
+      <p className="mt-3" style={{ fontFamily: OUTFIT, fontWeight: 600, fontSize: 15, lineHeight: 1.45, color: DANGER }}>
         {blockedReason}
       </p>
     );
@@ -196,21 +193,14 @@ export function CreateDelegationButton({
     <button
       type="button"
       onClick={onCreate}
-      className={`mt-3 w-full flex items-center gap-2.5 text-left rounded-xl ${FOCUS}`}
+      className={`mt-3 w-full flex items-center gap-2.5 text-left rounded-[14px] ${FOCUS}`}
       style={{
-        minHeight: 44, padding: '8px 14px 8px 10px', cursor: 'pointer',
-        backgroundColor: 'color-mix(in srgb, var(--gv-main) 4%, transparent)',
-        border: '1.5px dashed color-mix(in srgb, var(--gv-main) 24%, transparent)',
-        color: 'var(--gv-main)', fontFamily: OUTFIT, fontWeight: 700, fontSize: 13,
+        minHeight: 52, padding: '10px 18px', cursor: 'pointer', border: 0,
+        backgroundColor: 'var(--gv-surface)', boxShadow: CARD_SHADOW,
+        color: 'var(--gv-main)', fontFamily: OUTFIT, fontWeight: 700, fontSize: 16,
       }}
     >
-      <span
-        aria-hidden
-        className="flex items-center justify-center flex-shrink-0"
-        style={{ width: 24, height: 24, borderRadius: 999, backgroundColor: NEU.forest, color: 'var(--gv-on-main)' }}
-      >
-        <Plus size={14} strokeWidth={2.8} />
-      </span>
+      <Plus size={18} strokeWidth={2.6} aria-hidden style={{ flexShrink: 0 }} />
       <span className="min-w-0" style={{ overflowWrap: 'anywhere' }}>
         Not in the list? Create &quot;{name}&quot;
       </span>
@@ -230,7 +220,7 @@ export function CreateDelegationRow({ name, onCreate }: { name: string; onCreate
     <button
       type="button"
       tabIndex={-1}
-      className="w-full flex items-center gap-2.5 text-left px-4 py-2.5 text-sm focus:outline-none"
+      className="w-full flex items-center gap-2.5 text-left px-4 py-3 text-[16px] focus:outline-none"
       style={{
         position: 'sticky', bottom: 0,
         color: 'var(--gv-main)', fontFamily: OUTFIT, fontWeight: 700,

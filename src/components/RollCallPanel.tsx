@@ -743,7 +743,7 @@ function RollCallPanelInner({
   const showResumeLine = isRollCallPhase && committee.phase === 'pre-session' && heldPriorSession(committee);
 
   // Bulk roll-call buttons: projector and finger sized in the full-screen roll call.
-  const bulkBtnCls = `font-bold uppercase tracking-wide transition-colors gv-lift-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]/70 ${
+  const bulkBtnCls = `font-bold transition-colors gv-lift-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]/70 ${
     isRollCallPhase ? 'text-[13.5px] px-3 py-3.5 min-h-[48px] rounded-xl' : 'text-[11px] px-2 py-2 rounded-lg'
   }`;
 
@@ -1048,7 +1048,7 @@ function RollCallPanelInner({
                     told apart here (no PV tag, no tint): the slider carries that distinction
                     while taking roll. */}
                 {!isRollCallPhase && isAbsent && (
-                  <span className="shrink-0 font-bold uppercase tracking-wider" style={{ fontSize: qr(11), color: 'rgba(237,231,216,0.72)' }}>{t('rollcall_absent')}</span>
+                  <span className="shrink-0 font-bold" style={{ fontSize: qr(11), color: 'rgba(237,231,216,0.72)' }}>{t('rollcall_absent')}</span>
                 )}
                 {/* Reorder grip: drag with a mouse, finger or pen, or ArrowUp / ArrowDown. Faint
                     until the row is hovered; always visible on touch screens (no hover). */}
@@ -1112,8 +1112,8 @@ function RollCallPanelInner({
                           // No truncation: the whole word must read ("OBSER..." does not). It is
                           // centred under the megaphone and sized so the longest locale (fr
                           // OBSERVATEUR) fits the fixed column.
-                          className="whitespace-nowrap uppercase"
-                          style={{ fontSize: 10, fontWeight: 800, letterSpacing: '0.03em', lineHeight: 1.1, color: '#EED98A' }}
+                          className="whitespace-nowrap"
+                          style={{ fontSize: 11, fontWeight: 700, lineHeight: 1.1, color: '#EED98A' }}
                         >
                           {t('rollcall_observer')}
                         </span>
@@ -1146,7 +1146,7 @@ function RollCallPanelInner({
           <button
             onClick={handleBeginSession}
             disabled={present < 1}
-            className={`disabled:opacity-40 disabled:cursor-not-allowed ${isRollCallPhase ? 'flex-1 px-5 py-3.5 text-[15px] leading-tight' : 'w-full py-3 text-sm'} rounded-xl font-black uppercase tracking-widest gv-lift-dark`} style={{ backgroundColor: '#EDE7D8', color: '#1B3828' }} onMouseEnter={(e) => { if ((e.currentTarget as HTMLButtonElement).disabled) return; (e.currentTarget as HTMLElement).style.backgroundColor = '#DDD4C0'; }} onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = '#EDE7D8'; }}
+            className={`disabled:opacity-40 disabled:cursor-not-allowed ${isRollCallPhase ? 'flex-1 px-5 py-3.5 text-[15px] leading-tight' : 'w-full py-3 text-sm'} rounded-xl font-bold gv-lift-dark`} style={{ backgroundColor: '#EDE7D8', color: '#1B3828' }} onMouseEnter={(e) => { if ((e.currentTarget as HTMLButtonElement).disabled) return; (e.currentTarget as HTMLElement).style.backgroundColor = '#DDD4C0'; }} onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = '#EDE7D8'; }}
           >
             {/* With delegates in the room but none marked present, the blocker is the
                 roll call, not the roster — "Add at least 1 delegate" was simply wrong. */}

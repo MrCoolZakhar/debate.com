@@ -86,11 +86,11 @@
   --font-sans: var(--font-brand), system-ui, sans-serif;
 }
 
-/* --font-brand is the Cyrillic face first (fetched only when Cyrillic text is drawn,
-   by its unicode-range), then the Latin face and its metric-matched fallback. Both
-   variables are set on <html> by next/font (layout.tsx). */
+/* --font-brand is Inter in every alphabet it has (each file fetched only when its letters are
+   drawn, by unicode-range), then its metric-matched fallback. next/font sets --font-brand-latin
+   on <html> (layout.tsx). */
 html {
-  --font-brand: var(--font-brand-cyr), var(--font-brand-latin);
+  --font-brand: var(--font-brand-latin);
 }
 
 body {

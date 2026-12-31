@@ -4,8 +4,8 @@
 //
 // Owner, 18 Sep 2026: make it a pop-up so the user never leaves the page, and
 // "literally do EXACTLY as Airbnb, except don't have Apple and make it green".
-// First screen: X top right, the gavel mark, "Log in or sign up", ONE email
-// field, a green Continue, "or", and a square Google tile. Continue asks the
+// The look is Peter's of 29 Dec 2026 (AuthStage.tsx). First screen: Google, then
+// ONE email field and a green Continue. Continue asks the
 // database which way to go (`auth_email_status`) and the same dialog moves on:
 //
 //   email ─┬─ 'password' ── password ── (forgot → forgotSent)
@@ -36,7 +36,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { supabaseAuthClient } from '@/lib/supabase-auth';
 import { CountryField } from '@/components/CountryField';
 import { DatePicker } from '@/components/DatePicker';
-import { GeoGuessNote, useNationalityPrefill } from '@/components/GeoCountryGuess';
+import { useNationalityPrefill } from '@/components/GeoCountryGuess';
 import { useModalEscape } from '@/components/ModalOverlay';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { validateBasics } from '@/lib/pendingBasics';
@@ -44,9 +44,14 @@ import { setBasicsGateStatus } from '@/lib/basicsGateState';
 import { closeAuth, openAuth, useAuthModal, type AuthRequest } from '@/lib/authModal';
 import { CODE_LENGTH, GoogleIcon, isValidEmail, useCooldown } from '@/app/auth/authUi';
 import {
-  AuthSideImage, BORDER, ErrorLine, FOCUS, FloatInput, FloatPassword, GreenButton, Hint, INK, INK_SOFT,
+  BORDER, ErrorLine, FOCUS, FloatInput, FloatPassword, GreenButton, Hint, INK, INK_SOFT,
   KIT_CSS, OUTFIT, TermsLine, TextButton,
 } from './authModalKit';
+import {
+  AuthFloats, AuthStage, ConferenceLine, STAGE_CSS, applySlug, conferenceTitle, useAuthConference, useSceneSet,
+  type BadgeState, type SceneName,
+} from './AuthStage';
+import { MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, shrinkImage } from '@/lib/shrinkImage';
 import AuthQuestionnaire, { QUESTION_COUNT } from './AuthQuestionnaire';
 import { questionnaireDeferred } from '@/lib/deferredQuestionnaire';
 import { isNewAccount } from '@/lib/authFinish';
@@ -66,6 +71,24 @@ type Step =
   | 'questions';
 
 type EmailStatus = 'new' | 'password' | 'google' | 'invalid';
+
+/** Saves the picture put on the badge. A photo that will not save never blocks
+ *  the sign-up: it can be added again on the profile page. */
+async function saveBadgePhoto(file: File): Promise<boolean> {
+  try {
+    const { data: { user } } = await supabaseAuthClient.auth.getUser();
+    if (!user) return false;
+    const shrunk = await shrinkImage(file, { maxSide: MAX_SIDE.avatar, maxBytes: MAX_BYTES.avatar });
+    if (shrunk.tooBig) return false;
+    const path = `avatars/${user.id}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}.${shrunk.ext}`;
+    const up = await supabaseAuthClient.storage.from('conference-assets')
+      .upload(path, shrunk.blob, { contentType: shrunk.contentType, upsert: true, cacheControl: ONE_YEAR_CACHE });
+    if (up.error) return false;
+    const url = supabaseAuthClient.storage.from('conference-assets').getPublicUrl(path).data.publicUrl;
+    const { data, error } = await supabaseAuthClient.from('profiles').update({ avatar_url: url }).eq('id', user.id).select('id');
+    return !error && !!data?.length;
+  } catch { return false; }
+}
 
 const todayIso = () => new Date().toISOString().slice(0, 10);
 
@@ -162,7 +185,7 @@ async function checkProfile(fresh: boolean): Promise<ProfileCheck> {
 
 function AuthModal({ request }: { request: AuthRequest }) {
   const router = useRouter();
-  const { signOut } = useAuth();
+  const { signOut, refreshProfile } = useAuth();
   const supabase = supabaseAuthClient;
   // The Gavelling Crisis look (owner, 19 Nov 2026): same steps, crisis panel and reds (CrisisAuthSide.tsx).
   const crisis = request.variant === 'crisis';
@@ -180,13 +203,42 @@ function AuthModal({ request }: { request: AuthRequest }) {
   // then does it offer "New here? Create an account".
   const [statusUnknown, setStatusUnknown] = useState(false);
   // Questionnaire position and whether the account was just made here.
+  // The badge beside "Make Your Account": it follows the fields, and its photo
+  // waits here until there is an account to save it on.
+  const [badge, setBadge] = useState<BadgeState>({ name: '', country: '', photo: null });
+  const photoRef = useRef<File | null>(null);
+  const [photoError, setPhotoError] = useState('');
+  const onBadge = useCallback((b: Partial<BadgeState>) => setBadge((p) => ({ ...p, ...b })), []);
+  const onPhoto = useCallback((f: File) => {
+    if (!f.type.startsWith('image/')) { setPhotoError('That file is not a picture. Choose a photo.'); return; }
+    setPhotoError('');
+    photoRef.current = f;
+    setBadge((p) => { if (p.photo?.startsWith('blob:')) URL.revokeObjectURL(p.photo); return { ...p, photo: URL.createObjectURL(f) }; });
+  }, []);
+  const flushPhoto = useCallback(async () => {
+    const f = photoRef.current;
+    if (!f) return;
+    photoRef.current = null;
+    if (await saveBadgePhoto(f)) void refreshProfile();
+  }, [refreshProfile]);
+
   const [q, setQ] = useState(0);
   const [fresh, setFresh] = useState(false);
 
   const panelRef = useRef<HTMLDivElement>(null);
   const next = useMemo(() => targetOf(request), [request]);
 
+  const here = typeof window === 'undefined' ? '/' : window.location.pathname;
+  const conf = useAuthConference(crisis ? null : request.conference?.slug ?? applySlug(request.next, here), request.conference);
+  const set = useSceneSet();
   const inQuestions = step === 'questions';
+  const going = request.next ?? here;
+  const organising = going.startsWith('/conferences/new') || here.startsWith('/conferences/new');
+  const scene: SceneName =
+    step === 'signup' || step === 'finish' ? 'badge'
+    : step === 'confirm' || step === 'forgotSent' ? 'envelope'
+    : inQuestions || (organising && !conf) ? 'organiser'
+    : conf ? 'conference' : 'chair';
   // Owner, 23 Sep 2026: the required questions cannot be left either. Same rule
   // as the basics step: no X, no Escape, no backdrop; Sign out (in the header)
   // is the only other way out. Since 19 Dec 2026 all four are required.
@@ -277,7 +329,11 @@ function AuthModal({ request }: { request: AuthRequest }) {
     const panel = panelRef.current;
     if (!panel) return;
     const t = window.setTimeout(() => {
-      const first = panel.querySelector<HTMLElement>('[data-autofocus], .gv-auth-body input:not([type=hidden]):not([disabled]):not([readonly]), .gv-auth-body button');
+      // On a phone these steps start on the pop-up itself: going to a field would scroll the
+      // picture (and the badge) away before it was seen.
+      const still = ['email', 'signup', 'finish'].includes(step) && window.matchMedia('(max-width: 743px)').matches;
+      const first = still ? panel : panel.querySelector<HTMLElement>('[data-autofocus]')
+        ?? panel.querySelector<HTMLElement>('.gv-auth-body input:not([type=hidden]):not([disabled]):not([readonly]), .gv-auth-body button');
       first?.focus({ preventScroll: true });
     }, 40);
     return () => window.clearTimeout(t);
@@ -295,7 +351,7 @@ function AuthModal({ request }: { request: AuthRequest }) {
     if (items.length === 0) return;
     const first = items[0];
     const last = items[items.length - 1];
-    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === panel)) { e.preventDefault(); last.focus(); }
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   };
 
@@ -318,6 +374,7 @@ function AuthModal({ request }: { request: AuthRequest }) {
     if (justCreated) setFresh(true);
     const check = await checkProfile(justCreated || fresh);
     setBusy(false);
+    void flushPhoto();
     if (!check) { land(); return; }
     setHistory([]);
     setError('');
@@ -325,7 +382,7 @@ function AuthModal({ request }: { request: AuthRequest }) {
     // Competitive MUNillion asks the questions after the game (owner, 15 Dec 2026).
     if (check.wantsQuestions && !questionnaireDeferred()) { setQ(0); setStep('questions'); return; }
     land();
-  }, [fresh, land]);
+  }, [fresh, land, flushPhoto]);
 
   async function startGoogle() {
     if (oauthBusy) return;
@@ -371,6 +428,16 @@ function AuthModal({ request }: { request: AuthRequest }) {
     : step === 'forgot' || step === 'forgotSent' ? 'Reset your password'
     : null; // the questionnaire titles itself, large, in the body
 
+  // The new look says it large, in the body (the crisis pop-up keeps the small head).
+  const bigTitle =
+    step === 'password' || step === 'google' ? 'Welcome Back'
+    : step === 'signup' || step === 'finish' ? 'Make Your Account'
+    : step === 'confirm' ? 'Enter Your Code'
+    : step === 'forgot' ? 'Reset Your Password'
+    : step === 'forgotSent' ? 'Check Your Email'
+    : null;
+  const firstTitle = request.title ?? (crisis ? 'Sign In to Try Crisis' : conf ? `Apply to ${conferenceTitle(conf)}` : 'Log In or Sign Up');
+
   const showBack = inQuestions ? q > 0 : !locked && history.length > 0;
 
   // Phone sheet (the CSS at ≤743px reads both): the hero band only on the
@@ -380,7 +447,7 @@ function AuthModal({ request }: { request: AuthRequest }) {
 
   const node = (
     <div
-      className="gv-auth-backdrop"
+      className={`gv-auth-backdrop${crisis ? '' : ' gv-new-back'}`}
       onMouseDown={(e) => {
         // Only a press on the backdrop itself. Clicks inside portaled
         // popovers (country list, calendar) bubble here through React.
@@ -388,21 +455,26 @@ function AuthModal({ request }: { request: AuthRequest }) {
       }}
     >
       <style>{KIT_CSS}</style>
-      {crisis && <style>{CRISIS_AUTH_CSS}</style>}
+      <style>{crisis ? CRISIS_AUTH_CSS : STAGE_CSS}</style>
       <div
         ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="gv-auth-title"
-        className={`gv-auth-panel gv-split${inQuestions ? ' gv-wide' : ''}${inQuestions && q === QUESTION_COUNT - 1 ? ' gv-picks' : ''}${crisis ? ' gv-crisis' : ''}`}
+        tabIndex={-1}
+        className={`gv-auth-panel gv-split${inQuestions ? ' gv-wide' : ''}${inQuestions && q === QUESTION_COUNT - 1 ? ' gv-picks' : ''}${crisis ? ' gv-crisis' : ` gv-new${scene === 'conference' ? ' gv-seamed' : ''}`}`}
         data-step={step}
         data-hero={longStep ? '0' : '1'}
         data-cta={longStep ? 'sticky' : undefined}
         onKeyDown={onKeyDown}
       >
-        {/* Owner, 19 Sep 2026: the "Wall" layout. The designed image on the
-            left on every step, the steps on the right; one column below 860px. */}
-        {crisis ? <CrisisAuthSide /> : <AuthSideImage />}
+        {/* The scene on the left, the steps on the right (Peter, 29 Dec 2026: AuthStage.tsx). */}
+        {crisis ? <CrisisAuthSide /> : (
+          <>
+            <AuthStage scene={scene} set={set} conf={conf} badge={badge} onPhoto={onPhoto} />
+            <AuthFloats scene={scene} set={set} conf={conf} />
+          </>
+        )}
         <div className="gv-auth-main">
         <div className="gv-auth-head">
           <div className="gv-auth-head-l">
@@ -412,7 +484,7 @@ function AuthModal({ request }: { request: AuthRequest }) {
               </button>
             )}
           </div>
-          {headTitle ? <h2 id="gv-auth-title" className="gv-auth-head-title">{headTitle}</h2> : <span />}
+          {crisis && headTitle ? <h2 id="gv-auth-title" className="gv-auth-head-title">{headTitle}</h2> : <span />}
           <div className="gv-auth-head-r">
             {inQuestions ? (
               <button type="button" onClick={() => void signOutFromQuestions()} className={`gv-auth-skip ${FOCUS}`}>
@@ -427,22 +499,52 @@ function AuthModal({ request }: { request: AuthRequest }) {
         </div>
 
         <div className="gv-auth-body">
-          {step === 'email' && (
+          <StepColumn plain={crisis}>
+          {!crisis && bigTitle && <h2 id="gv-auth-title" className="gv-auth-big">{bigTitle}</h2>}
+          {photoError && scene === 'badge' && <ErrorLine>{photoError}</ErrorLine>}
+          {step === 'email' && !crisis && (
+            <form className="gv-auth-screen" style={{ gap: 16 }} onSubmit={submitEmail} noValidate>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              {scene !== 'conference' && <img src="/gavelling-lockup.webp" alt="Gavelling" className="gv-new-logo" />}
+              <div className="gv-new-top">
+                <h2 id="gv-auth-title" className={`gv-auth-big${firstTitle.length > 26 ? ' gv-long' : ''}`}>{firstTitle}</h2>
+                {scene === 'conference' && conf ? <ConferenceLine conf={conf} /> : (
+                  <p className="gv-auth-intro">
+                    One free account to apply, chair and organise.
+                  </p>
+                )}
+              </div>
+              {request.apply && <p className="gv-notice" role="status">Your answers are kept. You come straight back to your application</p>}
+              {request.notice && <p className="gv-notice" role="status">{request.notice}</p>}
+              {/* Google first: more than half of new accounts use it. */}
+              <button type="button" onClick={startGoogle} disabled={oauthBusy} className={`gv-social ${FOCUS}`}>
+                <GoogleIcon />{oauthBusy ? 'Opening Google…' : 'Continue with Google'}
+              </button>
+              <div className="gv-or" aria-hidden><span /><em>or use your email</em><span /></div>
+              <FloatInput
+                id="gv-auth-email" label="Email" type="email" inputMode="email" autoComplete="email" value={email}
+                onChange={(e) => { setEmail(e.target.value); if (error) setError(''); }}
+                invalid={!!error} aria-describedby={error ? 'gv-auth-email-error' : undefined} data-autofocus
+              />
+              {error && <ErrorLine id="gv-auth-email-error">{error}</ErrorLine>}
+              <GreenButton busy={busy} busyText="Checking…">Continue</GreenButton>
+              <p className="gv-auth-terms">
+                By continuing you agree to the{' '}
+                <Link href="/terms" target="_blank" rel="noopener" className={`gv-inline ${FOCUS}`}>Terms</Link> and{' '}
+                <Link href="/privacy" target="_blank" rel="noopener" className={`gv-inline ${FOCUS}`}>Privacy Policy</Link>.
+              </p>
+            </form>
+          )}
+          {step === 'email' && crisis && (
             <form className="gv-auth-screen" onSubmit={submitEmail} noValidate>
               <div className="gv-auth-brand">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/gavelling-mark.webp" alt="" className="gv-auth-mark" />
-                <span className="gv-auth-word">{crisis ? 'Gavelling Crisis' : 'Gavelling'}</span>
+                <span className="gv-auth-word">Gavelling Crisis</span>
               </div>
-              <h2 id="gv-auth-title" className="gv-auth-big">{request.title ?? (crisis ? 'Sign In to Try Crisis' : 'Log in or sign up')}</h2>
-              {crisis ? (
-                <>
-                  <p className="gv-crisis-need" role="note"><LockKeyhole size={17} strokeWidth={1.8} aria-hidden />You need a Gavelling account to try Crisis. Making one is free and takes a minute.</p>
-                  <p className="gv-auth-intro">Then try the demo crisis as a delegate, a chair, a backroomer or the Crisis Director.</p>
-                </>
-              ) : (
-                <p className="gv-auth-intro">One account for applying, chairing and organising. Free to start.</p>
-              )}
+              <h2 id="gv-auth-title" className="gv-auth-big">{firstTitle}</h2>
+              <p className="gv-crisis-need" role="note"><LockKeyhole size={17} strokeWidth={1.8} aria-hidden />You need a Gavelling account to try Crisis. Making one is free and takes a minute.</p>
+              <p className="gv-auth-intro">Then try the demo crisis as a delegate, a chair, a backroomer or the Crisis Director.</p>
               {request.apply && <p className="gv-notice" role="status">Log in or sign up to carry on with your application. We will bring you straight back to it.</p>}
               {request.notice && <p className="gv-notice" role="status">{request.notice}</p>}
               <FloatInput
@@ -513,6 +615,8 @@ function AuthModal({ request }: { request: AuthRequest }) {
             <SignupStep
               email={email}
               next={next}
+              onBadge={onBadge}
+              onChangeEmail={back}
               onDone={() => afterSignedIn(true)}
               onAwaitingCode={() => { setConfirmMode('signup'); go('confirm'); }}
               onExisting={() => go('password')}
@@ -522,7 +626,7 @@ function AuthModal({ request }: { request: AuthRequest }) {
           {step === 'confirm' && (
             <CodeStep
               email={email}
-              intro={confirmMode === 'unconfirmed' ? 'Your email is not confirmed yet. Enter the code we sent to' : 'Enter the code we sent to'}
+              intro={confirmMode === 'unconfirmed' ? 'Your email is not confirmed yet. We sent a code to' : 'Sent to'}
               initialError={error}
               onVerify={async (token) => {
                 const { error: e } = await supabase.auth.verifyOtp({ email, token, type: 'signup' });
@@ -552,10 +656,12 @@ function AuthModal({ request }: { request: AuthRequest }) {
           {step === 'finish' && (
             <FinishStep
               onDone={async (wantsQuestions) => {
+                void flushPhoto();
                 if (wantsQuestions && !questionnaireDeferred()) { setQ(0); setStep('questions'); return; }
                 land();
               }}
               fresh={fresh}
+              onBadge={onBadge}
               onNoSession={() => closeAuth()}
               onSignOut={async () => {
                 await signOut();
@@ -572,6 +678,7 @@ function AuthModal({ request }: { request: AuthRequest }) {
               onDone={land}
             />
           )}
+          </StepColumn>
         </div>
         </div>
       </div>
@@ -586,6 +693,11 @@ function sendResetEmail(email: string) {
     .resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/auth/callback?next=/auth/reset` })
     .then(({ error }) => (error ? error.message : null))
     .catch((e) => (e instanceof Error ? e.message : 'Something went wrong.'));
+}
+
+/** One centred column in the new look; the crisis pop-up keeps its own rhythm. */
+function StepColumn({ plain, children }: { plain: boolean; children: React.ReactNode }) {
+  return plain ? <>{children}</> : <div className="gv-auth-col">{children}</div>;
 }
 
 // ── Steps ───────────────────────────────────────────────────────────────────
@@ -654,9 +766,9 @@ function PasswordStep({
 }
 
 function SignupStep({
-  email, next, onDone, onAwaitingCode, onExisting,
+  email, next, onBadge, onChangeEmail, onDone, onAwaitingCode, onExisting,
 }: {
-  email: string; next: string; onDone: () => Promise<void>; onAwaitingCode: () => void; onExisting: () => void;
+  email: string; next: string; onBadge: (b: Partial<BadgeState>) => void; onChangeEmail: () => void; onDone: () => Promise<void>; onAwaitingCode: () => void; onExisting: () => void;
 }) {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
@@ -670,6 +782,7 @@ function SignupStep({
   const [nameErr, setNameErr] = useState<{ text: string; first: boolean; last: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const fullName = joinName(firstName, lastName);
+  useEffect(() => { onBadge({ name: fullName, country: nationality }); }, [onBadge, fullName, nationality]);
   const caseSuggestion = !nameErr && nameProblem(fullName) === null ? titleCaseSuggestion(fullName) : null;
 
   async function submit(e: React.FormEvent) {
@@ -734,13 +847,17 @@ function SignupStep({
 
   return (
     <form className="gv-auth-screen" onSubmit={submit} noValidate>
+      <p className="gv-auth-lead">For <strong>{email}</strong>. <TextButton onClick={onChangeEmail}>Change</TextButton></p>
+      {/* Pairs side by side, so the whole step fits one screen with no scroll (Christian, 27 Dec 2026). */}
+      <div className="gv-pair">
       <FloatInput id="gv-auth-first" label="First name" value={firstName} onChange={(e) => { setFirstName(e.target.value); setNameErr(null); }} autoComplete="given-name" data-autofocus invalid={!!nameErr?.first} aria-describedby="gv-auth-name-note" />
       <FloatInput id="gv-auth-last" label="Last name" value={lastName} onChange={(e) => { setLastName(e.target.value); setNameErr(null); }} autoComplete="family-name" invalid={!!nameErr?.last} aria-describedby="gv-auth-name-note" />
+      </div>
       {nameErr ? (
         <ErrorLine id="gv-auth-name-note">{nameErr.text}</ErrorLine>
       ) : (
         <Hint id="gv-auth-name-note">
-          Your own name, the way it should read on a certificate. Your MUN society goes in your delegation later.
+          Your own name, as on a certificate, not your society&apos;s
           {caseSuggestion && (
             <>
               {' '}
@@ -757,23 +874,21 @@ function SignupStep({
         </Hint>
       )}
 
-      <div className="gv-static gv-dp" style={{ marginTop: 8 }}>
+      <div className="gv-pair">
+      <div className="gv-static gv-dp">
         <label className="gv-static-label" htmlFor="gv-auth-dob">Date of birth</label>
-        <DatePicker id="gv-auth-dob" value={dob} onChange={setDob} max={todayIso()} pickAll placeholder="Select your date of birth" />
+        <DatePicker id="gv-auth-dob" value={dob} onChange={setDob} max={todayIso()} pickAll placeholder="Pick a date" />
       </div>
-      <Hint>You must be at least 13. Conferences only ever see your age.</Hint>
-
-      <div className="gv-static" style={{ marginTop: 8 }}>
+      <div className="gv-static">
         <label className="gv-static-label" htmlFor="gv-auth-nat">Nationality</label>
-        <CountryField id="gv-auth-nat" value={nationality} onChange={setNationality} placeholder="Start typing a country" inputStyle={COUNTRY_INPUT} />
+        <CountryField id="gv-auth-nat" value={nationality} onChange={setNationality} placeholder="Country" inputStyle={COUNTRY_INPUT} />
       </div>
-      {guessed ? <GeoGuessNote countryName={guessed} /> : <Hint>Conferences allocate countries by nationality</Hint>}
+      </div>
+      {guessed && <Hint>We guessed your nationality from your location. Change it if it is wrong</Hint>}
 
-      <div style={{ marginTop: 8 }} className="gv-auth-screen">
-        <FloatInput id="gv-auth-email-ro" label="Email" value={email} readOnly aria-readonly />
-        <FloatPassword id="gv-auth-new-password" value={password} onChange={setPassword} autoComplete="new-password" />
-        <Hint>At least 8 characters.</Hint>
-      </div>
+      {/* Hidden, so a password manager files the password under the right address. */}
+      <input type="email" autoComplete="username" value={email} readOnly hidden tabIndex={-1} aria-hidden />
+      <FloatPassword id="gv-auth-new-password" label="Password, at least 8 characters" value={password} onChange={setPassword} autoComplete="new-password" />
 
       {error && <ErrorLine>{error}</ErrorLine>}
       <TermsLine />
@@ -806,10 +921,16 @@ function CodeStep({
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
-    if (verifying || code.length !== CODE_LENGTH) { if (code.length !== CODE_LENGTH) setError(`Enter all ${CODE_LENGTH} digits.`); return; }
+    if (code.length !== CODE_LENGTH) { setError(`Enter all ${CODE_LENGTH} digits.`); return; }
+    await check(code);
+  }
+
+  /** Also called by the last digit, so nobody has to look for the button. */
+  async function check(token: string) {
+    if (verifying) return;
     setError('');
     setVerifying(true);
-    const err = await onVerify(code);
+    const err = await onVerify(token);
     setVerifying(false);
     if (err) setError(err);
   }
@@ -827,6 +948,9 @@ function CodeStep({
     setResends((n) => n + 1);
   }
 
+  const inbox = /@(gmail|googlemail)\./i.test(email) ? { name: 'Gmail', href: 'https://mail.google.com/' }
+    : /@(outlook|hotmail|live|msn)\./i.test(email) ? { name: 'Outlook', href: 'https://outlook.live.com/mail/' }
+    : /@yahoo\./i.test(email) ? { name: 'Yahoo Mail', href: 'https://mail.yahoo.com/' } : null;
   const gmail = /@(gmail|googlemail)\.com$/i.test(email.trim());
   const differentEmailLine = (
     <Hint>
@@ -843,30 +967,32 @@ function CodeStep({
 
   return (
     <form className="gv-auth-screen" onSubmit={submit} noValidate>
-      <p className="gv-auth-lead">{intro} <strong>{email}</strong>.</p>
-      <Hint>Wrong email? <TextButton onClick={onChangeEmail}>Change it</TextButton></Hint>
-      <FloatInput
-        id="gv-auth-code"
-        label={`${CODE_LENGTH}-digit code`}
-        value={code}
-        onChange={(e) => { setCode(e.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH)); if (error) setError(''); }}
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        maxLength={CODE_LENGTH}
-        invalid={!!error}
-        style={{ letterSpacing: '0.3em', fontVariantNumeric: 'tabular-nums' }}
-        data-autofocus
-      />
-      {error && <ErrorLine>{error}</ErrorLine>}
-      <div style={{ marginTop: 8 }}>
-        <GreenButton busy={verifying} busyText="Checking…">Continue</GreenButton>
+      <p className="gv-auth-lead">{intro} <strong>{email}</strong>. If you cannot see it, look in Spam and Promotions.</p>
+      <div className={`gv-code${error ? ' gv-code-bad' : ''}`}>
+        <input
+          id="gv-auth-code" aria-label={`${CODE_LENGTH}-digit code`} value={code}
+          onChange={(e) => {
+            const v = e.target.value.replace(/\D/g, '').slice(0, CODE_LENGTH);
+            setCode(v);
+            if (error) setError('');
+            if (v.length === CODE_LENGTH && v !== code) void check(v);
+          }}
+          inputMode="numeric" autoComplete="one-time-code" maxLength={CODE_LENGTH + 2} aria-invalid={!!error || undefined} data-autofocus
+        />
+        {Array.from({ length: CODE_LENGTH }, (_, i) => (
+          <span key={i} aria-hidden className={i === Math.min(code.length, CODE_LENGTH - 1) ? 'now' : undefined}>{code[i] ?? ''}</span>
+        ))}
       </div>
-      <p className="gv-hint" aria-live="polite">
-        {sent ? 'Sent. Check your inbox, Spam and Promotions. ' : 'Did not get it? Check Spam and Promotions. '}
-        {active
-          ? <>You can send another in {remaining}s.</>
-          : <TextButton onClick={() => void resend()}>{resending ? 'Sending…' : 'Send a new code'}</TextButton>}
-      </p>
+      {error && <ErrorLine>{error}</ErrorLine>}
+      <GreenButton busy={verifying} busyText="Checking…">Confirm</GreenButton>
+      <div className="gv-ghosts">
+        {inbox && <a href={inbox.href} target="_blank" rel="noopener noreferrer" className={`gv-ghost ${FOCUS}`}>Open {inbox.name}</a>}
+        <button type="button" className={`gv-ghost ${FOCUS}`} disabled={active || resending} onClick={() => void resend()}>
+          {resending ? 'Sending…' : active ? `Send again in ${remaining}s` : 'Send it again'}
+        </button>
+      </div>
+      <p className="gv-hint" aria-live="polite">{sent ? 'Sent. Give it a minute.' : ''}</p>
+      <Hint>Wrong address? <TextButton onClick={onChangeEmail}>Change your email</TextButton></Hint>
       {resends >= 2 && (
         // After two resends (25 Nov 2026): a Gmail address sees Google first.
         <div>
@@ -927,8 +1053,8 @@ function CheckEmailStep({ email, onResend, onBackToLogin }: { email: string; onR
 }
 
 function FinishStep({
-  onDone, onNoSession, onSignOut, fresh,
-}: { onDone: (wantsQuestions: boolean) => void; onNoSession: () => void; onSignOut: () => Promise<void>; fresh: boolean }) {
+  onDone, onNoSession, onSignOut, fresh, onBadge,
+}: { onBadge: (b: Partial<BadgeState>) => void; onDone: (wantsQuestions: boolean) => void; onNoSession: () => void; onSignOut: () => Promise<void>; fresh: boolean }) {
   const [loaded, setLoaded] = useState<null | { id: string; email: string | null; name: string | null; needNat: boolean; needDob: boolean; wantsQuestions: boolean }>(null);
   const [nationality, setNationality] = useState('');
   const [dob, setDob] = useState('');
@@ -943,10 +1069,10 @@ function FinishStep({
       const { data: { user } } = await supabaseAuthClient.auth.getUser();
       if (cancelled) return;
       if (!user) { onNoSession(); return; }
-      type Row = { nationality: string | null; date_of_birth: string | null; display_name: string | null; education_level: string | null };
+      type Row = { nationality: string | null; date_of_birth: string | null; display_name: string | null; education_level: string | null; avatar_url: string | null };
       let row: Row | null = null;
       for (let attempt = 0; attempt < 4; attempt++) {
-        const res = await supabaseAuthClient.from('profiles').select('nationality, date_of_birth, display_name, education_level').eq('id', user.id).maybeSingle();
+        const res = await supabaseAuthClient.from('profiles').select('nationality, date_of_birth, display_name, education_level, avatar_url').eq('id', user.id).maybeSingle();
         if (cancelled) return;
         if (!res.error && res.data) { row = res.data as Row; break; }
         await new Promise((r) => setTimeout(r, 400 * (attempt + 1)));
@@ -960,11 +1086,14 @@ function FinishStep({
       const needDob = !row.date_of_birth;
       if (!needNat && !needDob) { onDone(wantsQuestions); return; }
       const meta = user.user_metadata as { full_name?: string; name?: string } | undefined;
+      onBadge({ name: row.display_name || meta?.full_name || meta?.name || '', country: row.nationality ?? '', photo: row.avatar_url });
       setLoaded({ id: user.id, email: user.email ?? null, name: row.display_name || meta?.full_name || meta?.name || null, needNat, needDob, wantsQuestions });
     })();
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => { if (nationality) onBadge({ country: nationality }); }, [onBadge, nationality]);
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -999,7 +1128,7 @@ function FinishStep({
     <form className="gv-auth-screen" onSubmit={save} noValidate>
       <p className="gv-auth-lead">
         {loaded.name ? <>Welcome, <strong>{loaded.name.split(' ')[0]}</strong>. </> : null}
-        Conferences use your nationality to allocate, and some set an age range, so we need {loaded.needNat && loaded.needDob ? 'both of these' : 'this'} before you carry on.
+        Conferences ask for {loaded.needNat && loaded.needDob ? 'these two' : 'this'}.
       </p>
       {loaded.needDob && (
         <>
@@ -1007,7 +1136,6 @@ function FinishStep({
             <label className="gv-static-label" htmlFor="gv-auth-finish-dob">Date of birth</label>
             <DatePicker id="gv-auth-finish-dob" value={dob} onChange={(v) => { setDob(v); setError(''); }} max={todayIso()} pickAll placeholder="Select your date of birth" />
           </div>
-          <Hint>You must be at least 13. Conferences only ever see your age.</Hint>
         </>
       )}
       {loaded.needNat && (
@@ -1016,7 +1144,7 @@ function FinishStep({
             <label className="gv-static-label" htmlFor="gv-auth-finish-nat">Nationality</label>
             <CountryField id="gv-auth-finish-nat" value={nationality} onChange={(v) => { setNationality(v); setError(''); }} placeholder="Start typing a country" inputStyle={COUNTRY_INPUT} />
           </div>
-          {guessed ? <GeoGuessNote countryName={guessed} /> : <Hint>Your nationality, not where you study.</Hint>}
+          <Hint>{guessed ? 'We guessed this from your location. Change it if it is wrong' : 'Your nationality, not where you study'}</Hint>
         </>
       )}
       {error && <ErrorLine>{error}</ErrorLine>}

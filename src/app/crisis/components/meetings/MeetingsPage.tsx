@@ -4,7 +4,7 @@
 // chairs only see (to know who leaves the room). Meetings happen in person.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { CalendarCheck, Hourglass, MailOpen, X, type LucideIcon } from 'lucide-react';
+import { MailOpen, X } from 'lucide-react';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { cancelMeeting, crisisError, listMeetings } from '@/lib/crisis/api';
 import { useCrisisLive } from '@/lib/crisis/live';
@@ -13,7 +13,7 @@ import { Btn, Card, CK, Skeleton } from '../../crisisKit';
 import { useCrisis } from '../../[conference]/[crisis]/CrisisContext';
 import AskMeeting from './AskMeeting';
 import MeetingHistory from './MeetingHistory';
-import StaffMeetingCard from './StaffMeetingCard';
+import MeetingBoard from './MeetingBoard';
 import { InTheRoom, MeetingClockReadout } from './MeetingClock';
 import { meetingInProgress } from '@/lib/crisis/meetings';
 import { useClockOverlay } from '@/lib/crisis/meetingClockStore';
@@ -161,40 +161,14 @@ export default function MeetingsPage() {
     );
   }
 
-  // Staff and chairs: the focus is what needs a yes or no, and what is approved or running (with its clock). Held, declined and
-  // cancelled meetings are only a collapsed one-line history underneath.
-  // Staff and chairs have no "Asking the others" stage (owner, 14 Dec 2026): a request the others are still answering waits for a
-  // decision like any other (the database still moves it on by itself, and staff may approve it now).
-  const waiting = mine.filter((m) => m.status === 'pending' || m.status === 'awaiting_delegates').sort((x, y) => new Date(x.created_at).getTime() - new Date(y.created_at).getTime());
-  const approved = mine.filter((m) => m.status === 'approved').sort((x, y) => Number(meetingInProgress(y)) - Number(meetingInProgress(x)) || new Date(y.decided_at ?? y.created_at).getTime() - new Date(x.decided_at ?? x.created_at).getTime());
-  const running = approved.filter(meetingInProgress).length;
-  const lanes: Array<{ key: string; label: string; Icon: LucideIcon; color: string; list: Meeting[]; empty: string; extra?: string }> = [
-    { key: 'pending', label: 'Waiting for a Decision', Icon: Hourglass, color: CK.warn, list: waiting, empty: 'No requests are waiting.' },
-    { key: 'approved', label: 'Approved and Running', Icon: CalendarCheck, color: CK.ok, list: approved, empty: 'No meetings are approved yet.', extra: running > 0 ? `${running} running now` : undefined },
-  ];
-
+  // Staff and chairs share one board: the chair's has no decision buttons.
   return (
-    <div style={{ padding: '8px 0 40px', width: '100%', minWidth: 0 }}>
+    <>
       <ParamDeepLink name="m" onValue={setFocusMeeting} />
-      <div className="grid items-start" style={{ gap: 20, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 420px), 1fr))' }}>
-        {lanes.map((l) => (
-          <section key={l.key} aria-label={l.label} style={{ minWidth: 0 }}>
-            <div className="flex items-baseline gap-2 flex-wrap" style={{ color: l.color }}>
-              <l.Icon size={19} strokeWidth={1.5} aria-hidden style={{ alignSelf: 'center' }} />
-              <h2 style={{ margin: 0, fontSize: 17, fontWeight: 800, color: CK.ink }}>{l.label}</h2>
-              <b style={{ fontSize: 24, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: l.color }}>{l.list.length}</b>
-              {l.extra && <span style={{ fontSize: 13, fontWeight: 700, color: CK.inkSoft }}>{l.extra}</span>}
-            </div>
-            {!l.list.length && <p style={{ margin: '14px 0 0', fontSize: 13.5, color: CK.inkSoft }}>{l.empty}</p>}
-            {l.list.map((m) => (
-              <div key={m.id} data-meeting-id={m.id} style={{ borderRadius: 22 }}>
-                <StaffMeetingCard m={m} refx={ref} people={people} cabinets={core.cabinets} members={core.members} canAct={staff} canClock={staff || role === 'chair'} onChanged={() => void load()} now={now} />
-              </div>
-            ))}
-          </section>
-        ))}
-      </div>
-      <MeetingHistory meetings={mine.filter((m) => !isActive(m))} people={people} now={now} noteRef={staff ? ref : undefined} onChanged={() => void load()} />
-    </div>
+      <MeetingBoard
+        meetings={mine}
+        desk={{ refx: ref, people, cabinets: core.cabinets, members: core.members, now, canAct: staff, canClock: () => staff || role === 'chair', onChanged: () => void load() }}
+      />
+    </>
   );
 }

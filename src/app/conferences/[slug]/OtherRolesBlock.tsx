@@ -9,7 +9,7 @@
 // it also shows after a rejection or a withdrawal: a role never applied to is
 // offered, the person's own turned-down role is resubmitted from its role page.
 
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { RoleApplyCards, type RoleTile } from './RoleApplyCards';
 import { HOLDING_STATUSES, LIVE_STATUSES, roleWithArticle } from '@/lib/roleCombos';
 

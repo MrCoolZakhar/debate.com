@@ -9,6 +9,7 @@
  * opens and the cached answer is more than a minute old.
  */
 
+import { MENU_ROW, MENU_SMALL } from '@/components/profile/menuType';
 import { useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { useT } from '@/contexts/LanguageContext';
@@ -25,9 +26,9 @@ export default function LiveNowMenuSection({ onNavigate }: { onNavigate: () => v
   return (
     <>
       <div className="pt-2.5 pb-1.5" style={{ fontFamily: LR.font, backgroundColor: 'rgba(61,122,82,0.06)' }}>
-        <p className="px-4 pb-1.5 flex items-center gap-1.5 font-bold" style={{ color: '#2A5A3C', fontSize: 10, letterSpacing: '0.08em' }}>
+        <p className="px-4 pb-1.5 flex items-center gap-1.5" style={MENU_SMALL}>
           <span aria-hidden className="inline-block rounded-full" style={{ width: 7, height: 7, backgroundColor: '#2F9A5A', boxShadow: '0 0 0 3px rgba(47,154,90,0.18)' }} />
-          {t('srp_menu_title').toUpperCase()}
+          {t('srp_menu_title')}
         </p>
         {entries.slice(0, 5).map((e) => {
           const { title, sub } = entryLines(e, t);
@@ -35,8 +36,8 @@ export default function LiveNowMenuSection({ onNavigate }: { onNavigate: () => v
             <div key={e.key} className="flex items-center gap-2.5 px-4 py-1.5">
               <EntryMark item={e} size={28} />
               <div className="min-w-0 flex-1">
-                <p className="font-bold [overflow-wrap:anywhere]" style={{ color: LR.ink, fontSize: 12.5, lineHeight: 1.25 }}>{title}</p>
-                <p className="[overflow-wrap:anywhere]" style={{ color: LR.inkSoft, fontSize: 11, lineHeight: 1.3 }}>{sub}</p>
+                <p className="[overflow-wrap:anywhere]" style={MENU_ROW}>{title}</p>
+                <p className="[overflow-wrap:anywhere]" style={MENU_SMALL}>{sub}</p>
               </div>
               <a
                 href={liveEntryHref(e)}
@@ -56,7 +57,7 @@ export default function LiveNowMenuSection({ onNavigate }: { onNavigate: () => v
                 }}
                 aria-label={`${actionLabel(e, t, true)}: ${title}`}
                 className="shrink-0 inline-flex items-center rounded-lg font-bold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] transition-[filter] hover:brightness-110"
-                style={{ backgroundColor: LR.forest, color: LR.gold, fontSize: 11.5, padding: '6px 10px', textDecoration: 'none', whiteSpace: 'nowrap' }}
+                style={{ backgroundColor: LR.forest, color: LR.gold, fontSize: MENU_SMALL.fontSize, padding: '6px 10px', textDecoration: 'none', whiteSpace: 'nowrap' }}
               >
                 {busy === e.key ? t('srp_entering') : actionLabel(e, t, false)}
               </a>

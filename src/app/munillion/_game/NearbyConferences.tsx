@@ -101,7 +101,7 @@ export default function NearbyConferences({ spotlightIds = [] }: { spotlightIds?
           </div>
         ) : null}
         <p className="mn-about-links mn-tx">
-          <Link href="/conferences/explore">See every MUN conference</Link>
+          <Link href="/explore/conferences">See every MUN conference</Link>
         </p>
       </div>
     </section>

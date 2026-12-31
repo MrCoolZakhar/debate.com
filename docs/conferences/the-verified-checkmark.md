@@ -49,9 +49,8 @@ is true, so no two modals stack.
 Since 19 Sep 2026 it is the "Wall" split (owner picked mockup 1): from 860px wide a 400px image panel on
 the LEFT on every step and the form on the right (880 x at least 560, radius 24, left-aligned brand and
 heading, a one-line intro, a Terms line under the Google tile); below 860px the single 480px column, and
-the full-screen sheet on phones. The image is ONE file, `public/auth/side.webp` (`AUTH_SIDE_IMAGE` /
-`AUTH_SIDE_ALT` in `authModalKit.tsx`, `object-fit: cover`, top-anchored, supply 800 x 1120 or larger);
-today it is a render of the mockup's wall, to be replaced by the owner's artwork.
+the full-screen sheet on phones. Since 29 Dec 2026 the picture side is `src/components/auth/AuthStage.tsx`
+(`.claude/rules/identity-and-sign-up.md`).
 
 **On a phone it is a sheet, not a squashed dialog (19 Sep 2026, owner: "the registration / log in
 pop-up is not made for phone").** Below 744px the same artwork is a HERO band across the top

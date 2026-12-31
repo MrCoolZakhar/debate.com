@@ -231,7 +231,7 @@ export default function MotionsTab({ s, upd, t, language, isViewOnly }: TabProps
               <div key={g.tag} className="flex flex-col min-w-0" style={{ borderRadius: 14, background: K.ivory, boxShadow: K.inSm, padding: '10px 12px' }}>
                 {/* A folded-corner document tag beside the two names, not on a row of its own. */}
                 <div className="flex items-start gap-2.5">
-                <span aria-hidden className="stg-num inline-flex items-center justify-center shrink-0" style={{ marginTop: 5, height: 20, padding: '0 7px', borderRadius: '6px 10px 6px 6px', background: K.forest, color: K.gold, fontSize: T.caption, fontWeight: W.section, letterSpacing: '0.06em' }}>{g.tag}</span>
+                <span aria-hidden className="stg-num inline-flex items-center justify-center shrink-0" style={{ marginTop: 5, height: 20, padding: '0 7px', borderRadius: '6px 10px 6px 6px', background: K.forest, color: K.gold, fontSize: T.caption, fontWeight: W.section }}>{g.tag}</span>
                 <div className="flex-1 min-w-0">
                   {/* ONE field: the name. Typing it fills both stored forms (docName reads
                       singular and plural), so "Submit a ..." and "... tab" show the same words.

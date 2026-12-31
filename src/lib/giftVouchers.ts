@@ -356,20 +356,20 @@ export function inkFor(hex: string): '#1C1410' | '#FFF8EE' {
   return 0.299 * r + 0.587 * g + 0.114 * b > 160 ? '#1C1410' : '#FFF8EE';
 }
 
-/** The big amount: credits are the number; Unlimited is "1 YEAR", "N MONTHS" or "N DAYS". */
+/** The big amount: credits are the number; Unlimited is "1 year", "N months" or "N days". */
 export function voucherBig(kind: GiftKind, amount: number): string {
   if (kind === 'credits') return String(amount);
-  if (amount === 365) return '1 YEAR';
+  if (amount === 365) return '1 year';
   if (amount > 0 && amount % 30 === 0) {
     const n = amount / 30;
-    return `${n} ${n === 1 ? 'MONTH' : 'MONTHS'}`;
+    return `${n} ${n === 1 ? 'month' : 'months'}`;
   }
-  return `${amount} ${amount === 1 ? 'DAY' : 'DAYS'}`;
+  return `${amount} ${amount === 1 ? 'day' : 'days'}`;
 }
 
 export function voucherUnit(kind: GiftKind, amount: number): string {
-  if (kind === 'unlimited_days') return 'GAVELLING UNLIMITED';
-  return amount === 1 ? 'GAVELLING CREDIT' : 'GAVELLING CREDITS';
+  if (kind === 'unlimited_days') return 'Gavelling Unlimited';
+  return amount === 1 ? 'Gavelling credit' : 'Gavelling credits';
 }
 
 /** "10 credits", "a year of Unlimited", "2 months of Unlimited". */

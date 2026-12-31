@@ -3,7 +3,7 @@
 // Gifts and Codes: Your Vouchers (Christian, 5 Dec 2026). Conference vouchers a person won (competitive
 // MUNillion, later the advent's $10 and $50). Shown first on the page, and only when there is at least one.
 // Each voucher is drawn like the gift voucher (src/components/gifts/GiftVoucher.tsx, left unchanged): the
-// same ticket, notches, gold foil edge, sheen and sparkles, in gold with ink, reading CONFERENCE VOUCHER.
+// same ticket, notches, gold foil edge, sheen and sparkles, in gold with ink, reading Conference voucher.
 // A requested or used one carries a rubber stamp; a lapsed one is greyed and stamped EXPIRED. "Use it"
 // opens UsePrizeVoucherPopup. Read once when the page loads (my_prize_vouchers), again after a request.
 
@@ -58,7 +58,7 @@ const CSS = `
 @keyframes gvPvTwinkle{0%,100%{opacity:.25;transform:translate(-50%,-50%) scale(.6)}50%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
 .gv-pv-stamp{position:absolute;right:7%;top:50%;z-index:4;pointer-events:none;transform:translateY(-50%)}
 .gv-pv-stamp-in{display:flex;flex-direction:column;align-items:center;gap:2px;transform:rotate(-12deg);border:3px double ${STAMP};border-radius:8px;color:${STAMP};opacity:.85;
-  font-family:var(--font-brand),sans-serif;font-weight:900;letter-spacing:.2em;text-transform:uppercase;line-height:1.1;
+  font-family:var(--font-brand),sans-serif;font-weight:900;line-height:1.1;
   background-image:repeating-radial-gradient(circle at 30% 40%,rgba(139,32,32,.14) 0 1px,transparent 1px 3px)}
 .gv-pv-stamp-in.drop{animation:gvPvDrop 380ms cubic-bezier(0.2,0.9,0.3,1.2) 250ms both}
 @keyframes gvPvDrop{from{transform:rotate(-12deg) scale(2.4);opacity:0}to{transform:rotate(-12deg) scale(1);opacity:.85}}
@@ -126,7 +126,7 @@ export function PrizeVoucherTicket({ v, size = 'lg', notchBg, stamp, dropStamp =
         <div style={{ position: 'relative', zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/gavelling-lockup.webp" alt="Gavelling" style={{ height: Math.round(30 * s), width: 'auto' }} />
-          <span style={{ fontSize: small, fontWeight: 800, letterSpacing: '0.16em', opacity: 0.85 }}>CONFERENCE VOUCHER</span>
+          <span style={{ fontSize: small, fontWeight: 800, opacity: 0.85 }}>Conference voucher</span>
         </div>
         <div style={{ position: 'relative', zIndex: 1, marginTop: Math.round(10 * s), fontSize: Math.max(13, Math.round(17 * s)), fontWeight: 700, lineHeight: 1.2, overflowWrap: 'anywhere' }}>
           {v.title}
@@ -135,7 +135,7 @@ export function PrizeVoucherTicket({ v, size = 'lg', notchBg, stamp, dropStamp =
           <span style={{ fontSize: Math.round(76 * s), fontWeight: 900, lineHeight: 1, letterSpacing: '-0.02em', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
             ${v.amount_usd}
           </span>
-          <span style={{ marginTop: Math.round(6 * s), fontSize: small, fontWeight: 800, letterSpacing: '0.14em', opacity: 0.9 }}>OFF A CONFERENCE FEE</span>
+          <span style={{ marginTop: Math.round(6 * s), fontSize: small, fontWeight: 800, opacity: 0.9 }}>off a conference fee</span>
         </div>
         <div style={{ position: 'relative', zIndex: 1, borderTop: '1.5px dashed rgba(28,20,16,0.35)', paddingTop: Math.round(9 * s), minHeight: Math.round(30 * s), fontSize: Math.max(12, Math.round(13 * s)), opacity: 0.92 }}>
           {until ? `Valid until ${until}` : null}
@@ -144,7 +144,7 @@ export function PrizeVoucherTicket({ v, size = 'lg', notchBg, stamp, dropStamp =
           <span className="gv-pv-stamp" aria-hidden>
             <span className={`gv-pv-stamp-in${dropStamp ? ' drop' : ''}`} style={{ padding: `${Math.round(6 * s)}px ${Math.round(14 * s)}px` }}>
               <span style={{ fontSize: Math.max(14, Math.round(24 * s)) }}>{shown.word}</span>
-              {shown.sub ? <span style={{ fontSize: Math.max(10, Math.round(12 * s)), letterSpacing: '.14em' }}>{shown.sub}</span> : null}
+              {shown.sub ? <span style={{ fontSize: Math.max(10, Math.round(12 * s)) }}>{shown.sub}</span> : null}
             </span>
           </span>
         ) : null}

@@ -7,14 +7,14 @@
 // on screen until the re-read agrees, so the clock never snaps back.
 
 import { useState } from 'react';
-import { Pause, Play, RotateCcw, Square, Timer } from 'lucide-react';
+import { Pause, Timer } from 'lucide-react';
 import { notifyErr, notifyOk } from '@/lib/appNotify';
 import { serverNow } from '@/lib/serverClock';
 import { crisisError, type CrisisRef } from '@/lib/crisis/api';
 import { holdClockAction, useMeetingNow } from '@/lib/crisis/meetingClockStore';
 import { clockText, meetingClock, meetingInProgress, meetingPaused, meetingRunning, meetingSeconds, type MeetingClockAction } from '@/lib/crisis/meetings';
 import type { Cabinet, Meeting } from '@/lib/crisis/types';
-import { Btn, CK } from '../../crisisKit';
+import { CK } from '../../crisisKit';
 import { AvatarStack, NameList, type Person } from './meetingKit';
 
 /** The running clock, or how long a finished meeting lasted. Draws nothing for a meeting that never started. */
@@ -70,31 +70,16 @@ export function InTheRoom({ m, people, cabinets }: { m: Meeting; people: Map<str
   );
 }
 
-/** Start / Pause / Resume / Stop (and a small reset) for staff and chairs, on an approved meeting. */
-export function MeetingClockControls({ m, refx, onChanged }: { m: Meeting; refx: CrisisRef; onChanged?: () => void }) {
+/** Presses Start, Pause, Resume, Stop or Reset on a meeting's clock and keeps the expected clock on screen until the re-read agrees. */
+export function useClockPress(m: Meeting, refx: CrisisRef, onChanged?: () => void) {
   const [busy, setBusy] = useState(false);
-  const inProgress = meetingInProgress(m);
-  const paused = meetingPaused(m);
   const act = async (action: MeetingClockAction, ok: string) => {
+    if (busy) return;
     setBusy(true);
     const pressedAt = serverNow();
     try { await meetingClock(refx, m.id, action); holdClockAction(m, action, pressedAt); notifyOk(ok, 'crisis-meeting-clock'); onChanged?.(); } catch (e) {
       notifyErr(crisisError(e, 'Could not change the meeting clock.'), 'crisis-meeting-clock');
     } finally { setBusy(false); }
   };
-  return (
-    <div className="flex items-center flex-wrap" style={{ gap: 8 }}>
-      {inProgress ? (
-        <>
-          {paused
-            ? <Btn tone="green" size="sm" disabled={busy} icon={<Play size={14} strokeWidth={1.6} aria-hidden />} onClick={() => act('resume', 'Meeting resumed')}>Resume</Btn>
-            : <Btn tone="ghost" size="sm" disabled={busy} icon={<Pause size={14} strokeWidth={1.6} aria-hidden />} onClick={() => act('pause', 'Meeting paused')}>Pause</Btn>}
-          <Btn tone="red" size="sm" disabled={busy} icon={<Square size={14} strokeWidth={1.6} aria-hidden />} onClick={() => act('stop', 'Meeting stopped')}>Stop meeting</Btn>
-        </>
-      ) : <Btn tone="green" size="sm" disabled={busy} icon={<Play size={14} strokeWidth={1.6} aria-hidden />} onClick={() => act('start', 'Meeting started')}>Start meeting</Btn>}
-      {m.started_at && (
-        <Btn tone="ghost" size="sm" disabled={busy} icon={<RotateCcw size={13} strokeWidth={1.6} aria-hidden />} onClick={() => act('reset', 'Clock reset')}>Reset</Btn>
-      )}
-    </div>
-  );
+  return { busy, act };
 }

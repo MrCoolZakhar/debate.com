@@ -32,7 +32,8 @@ const NOTIFICATION_ROWS = [
   { field: 'notify_email_applications' as const, label: 'Applications and status', desc: 'Acceptance, rejection, allocation, and committee assignment emails' },
   { field: 'notify_email_payments'     as const, label: 'Payments', desc: 'Invoices, receipts, fee waivers, and payment reminders' },
   { field: 'notify_email_documents'    as const, label: 'Documents and deadlines', desc: "Study guide releases, position paper feedback, and submission deadlines" },
-  { field: 'notify_email_marketing'    as const, label: 'Conference announcements', desc: 'Broadcast announcements and general updates sent by conferences you applied to' },
+  { field: 'notify_email_conferences'  as const, label: 'Conference announcements', desc: 'Updates sent by the conferences you applied to' },
+  { field: 'notify_email_marketing'    as const, label: 'Gavelling news', desc: 'Our monthly email with conferences you can apply to' },
   // Organizer-side. Harmless for a delegate who never organizes anything —
   // nothing sends against it unless you're on an organizing team.
   { field: 'notify_email_reminders'    as const, label: 'Questions and reminders', desc: "For conferences you organise: a heads-up when a participant asks your team a question, and a reminder every 3 days while questions are still waiting on a reply" },
@@ -42,6 +43,7 @@ type NotifFields = {
   notify_email_applications: boolean;
   notify_email_payments:     boolean;
   notify_email_documents:    boolean;
+  notify_email_conferences:  boolean;
   notify_email_marketing:    boolean;
   notify_email_reminders:    boolean;
 };
@@ -81,6 +83,7 @@ export default function ProfilePage() {
     notify_email_applications: true,
     notify_email_payments:     true,
     notify_email_documents:    true,
+    notify_email_conferences:  true,
     notify_email_marketing:    true,
     notify_email_reminders:    true,
   });
@@ -149,7 +152,7 @@ export default function ProfilePage() {
 
     supabase
       .from('profiles')
-      .select('display_name, nationality, date_of_birth, education_level, mun_experience_level, notify_email_marketing, notify_email_applications, notify_email_documents, notify_email_payments, notify_email_reminders')
+      .select('display_name, nationality, date_of_birth, education_level, mun_experience_level, notify_email_marketing, notify_email_conferences, notify_email_applications, notify_email_documents, notify_email_payments, notify_email_reminders')
       .eq('id', user.id)
       .single()
       .then(({ data }) => {
@@ -163,6 +166,7 @@ export default function ProfilePage() {
             notify_email_applications: data.notify_email_applications ?? true,
             notify_email_payments:     data.notify_email_payments     ?? true,
             notify_email_documents:    data.notify_email_documents    ?? true,
+            notify_email_conferences:  data.notify_email_conferences  ?? true,
             notify_email_marketing:    data.notify_email_marketing    ?? true,
             notify_email_reminders:    data.notify_email_reminders    ?? true,
           });

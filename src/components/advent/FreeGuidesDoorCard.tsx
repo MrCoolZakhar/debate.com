@@ -6,7 +6,7 @@
 // guides (src/lib/premiumGuides, which is server-only, so their short names are written here). Design canvas
 // "Advent Gifts 8 to 20", gift 18 boards (drawn when it was gift 18; the gf18- class names stay). Never odds, limits or counts.
 
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ArrowRight, BookOpen, LockOpen } from 'lucide-react';
 import type { AdventDraw } from '@/lib/advent';
 import { GiftCountdown, GiftFrame, TermsLine } from './giftCardFrame';

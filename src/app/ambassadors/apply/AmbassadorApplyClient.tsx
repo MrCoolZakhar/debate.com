@@ -15,7 +15,6 @@
 // The database is the truth (submit_ambassador_application snapshots the MUN CV and refuses with a field).
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Press_Start_2P } from 'next/font/google';
 import {
   ArrowLeft, ArrowRight, Award, Check, Clock, Gift, Globe2, Pencil, Plus, Send, Upload, X,
 } from 'lucide-react';
@@ -40,8 +39,6 @@ import {
 import PersonFace from '@/components/PersonFace';
 
 const FONT = 'var(--font-brand), Inter, system-ui, sans-serif';
-// The pixel font for APPLICATION SENT (not preloaded: it only draws on the Sent screen).
-const pixel = Press_Start_2P({ subsets: ['latin'], weight: '400', display: 'swap', preload: false });
 const INK = '#1C1410';
 const INK_SOFT = '#5A5046';
 const FOREST = '#1B3828';
@@ -479,7 +476,7 @@ export default function AmbassadorApplyClient() {
             <div style={{ position: 'absolute', inset: 0, borderRadius: '50%', background: 'radial-gradient(circle,#FFF1B8,#EED98A 60%,#C79A2E)', boxShadow: '0 0 0 8px rgba(238,217,138,.18),0 0 50px rgba(238,217,138,.5)' }} />
             <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', color: '#4E1314' }}><Check size={54} strokeWidth={2.4} aria-hidden /></div>
           </div>
-          <p className={pixel.className} style={{ margin: 0, fontSize: 12, letterSpacing: 2, color: GOLD }}>APPLICATION SENT</p>
+          <p style={{ margin: 0, fontSize: 15, fontWeight: 700, color: GOLD }}>Application sent</p>
           <h1 style={{ margin: '10px 0 0', fontSize: 'clamp(32px,5vw,46px)', fontWeight: 800, lineHeight: 1.08, letterSpacing: '-1px' }}>
             Congratulations, <GoldWord tone="dark">{firstName}</GoldWord>
           </h1>

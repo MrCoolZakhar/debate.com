@@ -39,7 +39,7 @@ import { stickerThumb } from '@/lib/adventStickers';
 import { DOOR_WALLPAPER, wallpaperUrls } from '@/lib/adventWallpapers';
 import DoorCountdown from './DoorCountdown';
 
-const pixel = Press_Start_2P({ subsets: ['latin'], weight: '400', variable: '--font-pixel', display: 'swap' });
+const pixel = Press_Start_2P({ subsets: ['latin'], weight: '400', variable: '--font-pixel', display: 'swap', preload: false });
 
 /** The doors in calendar order (prompt 17): the 6-column grid fills 6 full rows, the phone's 4 columns 9. */
 const ORDER = [7, 15, 1, 20, 3, 11, 24, 9, 5, 17, 2, 22, 13, 18, 10, 6, 14, 21, 12, 4, 19, 8, 16, 23];

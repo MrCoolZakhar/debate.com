@@ -23,7 +23,7 @@
 // the Job Board's top-up through the useJobTopUp the caller passes).
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { useRouter } from 'next/navigation';
 import { CalendarDays, ChevronRight, Loader2 } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';

@@ -75,7 +75,7 @@ export const DEFAULT_EVENT_EMAILS: Record<string, DefaultEventEmail> = {
       { type: 'paragraph', variant: 'heading', content: 'Your application is waiting' },
       { type: 'paragraph', content: "Hi {{delegate_name}},\n\nYou started an application to {{conference_name}} as a {{role}} and haven't finished it yet. Your answers are saved, so you can pick up exactly where you left off." },
       { type: 'button', label: 'Finish my application', destination: 'apply_page', role: '{{role}}' },
-      { type: 'paragraph', variant: 'small', content: 'Not applying after all? You can delete the draft at {{draft_link}}. To stop reminders about it, use {{draft_stop_link}}.' },
+      { type: 'paragraph', variant: 'small', content: 'Not applying after all? [Delete my draft]({{draft_link}}) or [stop these reminders]({{draft_stop_link}}).' },
     ],
   },
   application_accepted: {

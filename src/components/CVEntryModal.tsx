@@ -23,7 +23,8 @@ import { useAuth } from '@/components/AuthProvider';
 import { MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, TOO_BIG_MESSAGE, shrinkImage } from '@/lib/shrinkImage';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { supabase as anonClient } from '@/lib/supabase';
-import { UN_COUNTRIES, getCountryByName, getFlagUrl, countryMatchRank } from '@/lib/countries';
+import { UN_COUNTRIES, getCountryByName, countryMatchRank } from '@/lib/countries';
+import { CircleFlag } from '@/components/CircleFlag';
 import { CONFERENCE_COMMITTEE_PRESETS } from '@/components/ConferenceRosterPicker';
 import { LogoDisc } from '@/components/LogoDisc';
 import Portal from '@/components/Portal';
@@ -277,7 +278,6 @@ function AllocationAutocomplete({
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLInputElement>(null);
   const allocCountry = getCountryByName(value);
-  const allocFlag = allocCountry ? getFlagUrl(allocCountry.code) : null;
   // Accent-folded + alias-aware ranking — see THE FOLDING RULE in countries.ts.
   // A raw `.includes()` could not find "Türkiye" from "Tu"; with only 8 rows
   // shown, the rank is what keeps the intended country inside the cut.
@@ -296,14 +296,10 @@ function AllocationAutocomplete({
 
   return (
     <div className="relative">
-      {allocFlag && (
-        /* eslint-disable-next-line @next/next/no-img-element */
-        <img
-          src={allocFlag}
-          alt={value}
-          className="absolute pointer-events-none z-10"
-          style={{ left: '14px', top: '50%', transform: 'translateY(-50%)', width: '22px', height: '15px', objectFit: 'cover', borderRadius: '2.5px', boxShadow: '0 1px 3px rgba(27,56,40,0.25)' }}
-        />
+      {allocCountry && (
+        <span className="pointer-events-none absolute z-10 flex" style={{ left: 13, top: '50%', transform: 'translateY(-50%)' }}>
+          <CircleFlag code={allocCountry.code} size={22} decorative />
+        </span>
       )}
       <input
         ref={anchorRef}
@@ -314,7 +310,7 @@ function AllocationAutocomplete({
         onChange={(e) => { onChange(e.target.value); setOpen(true); }}
         placeholder="e.g. China, EU Observer"
         className="cve-in"
-        style={{ ...inputStyle, paddingLeft: allocFlag ? '46px' : '16px', paddingRight: '16px', opacity: disabled ? 0.55 : 1, cursor: disabled ? 'not-allowed' : 'text' }}
+        style={{ ...inputStyle, paddingLeft: allocCountry ? '46px' : '16px', paddingRight: '16px', opacity: disabled ? 0.55 : 1, cursor: disabled ? 'not-allowed' : 'text' }}
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
       />
@@ -335,8 +331,7 @@ function AllocationAutocomplete({
                 onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(27,56,40,0.06)'; }}
                 onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={getFlagUrl(c.code)} alt="" style={{ width: '20px', height: '14px', objectFit: 'cover', borderRadius: '2px', flexShrink: 0 }} />
+                <CircleFlag code={c.code} size={20} decorative />
                 {c.name}
               </button>
             ))}

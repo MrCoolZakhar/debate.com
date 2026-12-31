@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { packFewFiles } from "./scripts/build/fewFiles";
 
 // ── Indexability: noindex by HEADER, never by robots.txt ─────────────────────
 // Private and per-person routes answer `X-Robots-Tag: noindex, nofollow`. A
@@ -47,7 +48,15 @@ const NOINDEX_ROUTES = [
 const LOCAL_MACHINE = !process.env.VERCEL && !process.env.CI;
 
 const nextConfig: NextConfig = {
+  // Few, larger code files (scripts/build/fewFiles.ts). `npm run build` runs `next build --webpack`; dev stays on Turbopack.
+  webpack(config, { isServer, dev }) {
+    if (!isServer && !dev) packFewFiles(config);
+    return config;
+  },
+  turbopack: {},
   experimental: {
+    webpackBuildWorker: true,
+    webpackMemoryOptimizations: true,
     ...(LOCAL_MACHINE && {
       turbopackMemoryLimit: 2 * 1024 ** 3,
       cpus: 2,
@@ -111,7 +120,11 @@ const nextConfig: NextConfig = {
       { source: '/pricing/credits', destination: '/store/credits', permanent: true },
       { source: '/pricing/subscription', destination: '/store/credits?plan=unlimited', permanent: true },
       // The conference map was archived on 25 Sep 2026 and deleted on 23 Dec 2026.
-      { source: '/conferences/map', destination: '/conferences/explore', permanent: false },
+      // Explore's addresses (Christian, 27 Dec 2026): /explore, /explore/conferences and /explore/jobs.
+      // Emails, shared links and Google hold the old two; every query (?listing=, ?country=) carries over.
+      { source: '/conferences/explore', destination: '/explore/conferences', permanent: true },
+      { source: '/jobs', destination: '/explore/jobs', permanent: true },
+      { source: '/conferences/map', destination: '/explore', permanent: false },
       // Financial aid moved inside Financials (9 Oct 2026). The query is kept;
       // the old page file still redirects too, as a fallback.
       { source: '/manage/:slug/financial-aid', destination: '/manage/:slug/financials/aid', permanent: true },

@@ -455,3 +455,28 @@ Part 40 (14 Nov 2026, SQL docs/crisis/sql/040_staff_invites.sql): backroomers jo
 - A page's own buttons (Add person, Add a cabinet) go in the bar through `PageActions` (`components/PageBar.tsx`) from 1200px wide. Narrower, or in a test view, they are a row at the top of the page. Filters and tabs stay on the page.
 - **Conference press releases are not in crisis at all**: not on News, not as pop-up cards for the directors, not as cards or in the Updates tab of a crisis committee's room. They are approved on the conference's Press Desk. Crisis news drafts still pop up for the directors. This replaces what earlier parts say about press releases in crisis; the "Press release" directive is crisis's own and stays.
 - **Front Rooms on Command reads only what changed** (`useRoomStates`): one live channel for all the rooms names the table, at most one read every 10 s, everything again every 90 s, and the old 10 s re-read only while the channel is down. It must not use `startSessionSync`: that keeps one channel per room in a tab, and the room pop-up's chat needs it.
+
+## Part 72: the demo on the 1960 map, with pies (Peter, 28 Dec 2026)
+
+- The country sizes are loaded, so Land held counts whole countries in every crisis. A crisis recounts at its next map change.
+- The demo uses the 1960 map: the Presidium holds the Soviet Union, not today's Russia. World opinion (46, 31, 23 for nobody) and Land held are its two pies, and both cabinets have an amount for every resource. The numbers follow the picture on /crisis: change both together.
+- "Missiles in Cuba" is now "Missiles", because ExComm has them too.
+- Record and the way back: `docs/crisis/sql/084_demo_1960_map_and_pies.sql`.
+
+## Part 73: no holes, no cut cards, and the demo every 3 hours (Peter, 28 Dec 2026)
+
+- **The demo resets every 3 hours** (`docs/crisis/sql/085_demo_reset_every_3_hours.sql`), so waiting times stay believable all day. This replaces "daily" in Part 63.
+- **Waiting for a Reply on Command leaves no hole.** Still whole cards only: the ones that fit share the height left over and fill it with the first lines of the directive.
+- **A room card says its status in a word and the coloured rail, never a dot.** On a big screen it draws the floor as a centred stage from 300px, so it is never half empty.
+- **The small map** keeps its colour key bottom left and its licence line bottom right. The line is required: move it, never remove it.
+- **News for staff**: the form stays in view while the stories pass it in two columns. Stories stack in their own column, so a story without a picture leaves no hole.
+- **Settings** is four columns on a laptop and fits one screen.
+- **The delegate's two pies stand side by side**, and a column with more below it says so ("More resources", "More directives").
+- **The checkmark reminder never opens inside a crisis.** The public /crisis page still shows it.
+
+## Part 74: Meetings, Messages and Characters rebuilt (Peter, 28 Dec 2026)
+
+- **Meetings is one board for the crisis team and the chairs** (`meetings/MeetingBoard.tsx`): waiting for a decision, approved and running, history. The oldest request is the big card. A chair sees the same board, runs the clocks, and reads "A backroomer decides this" where the buttons are. "What was agreed" never reaches a chair. The Front Room's meetings card uses the same cards. Delegates keep their own page.
+- **Messages is a list, divided by cabinet, with whoever waits for a reply on top.** Waiting means the delegate wrote last, and it stays there until somebody answers. Longest waiting first, so opening a conversation never moves it. Every delegate is in the list, so there is no "Write to a delegate" menu. No directives on this page.
+- **Characters: everyone is the same size, in the same format.** Never rank people by activity or importance. The cabinet's bar keeps its crest, the number of characters, the settings wheel and Add character. One portrait size for the whole page, chosen to fit the window (`character/useFigureSize.ts`).
+- **A dead, arrested or missing character that somebody still plays comes first**, the same size, with a soft shine and the skull over the picture. Pressing the skull gives the player a new character. The others stay in the Cemetery.

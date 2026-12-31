@@ -27,15 +27,35 @@ import { NextStepButton } from './launchKit';
 import type { LaunchData } from './launchTypes';
 
 export const APPS_CSS = `
-.lt-apx-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px;padding:4px;border-radius:14px;background:#EDE7D8;box-shadow:var(--lt-inSm);width:max-content;max-width:100%}
-.lt-apx-tab{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 13px;border-radius:10px;border:0;background:transparent;cursor:pointer;font:600 13.5px var(--font-brand),sans-serif;color:#1C1410;white-space:nowrap}
-.lt-apx-tab svg{width:16px;height:16px;flex:none}
-.lt-apx-tab:hover{background:rgba(250,248,243,.7)}
-.lt-apx-tab[aria-selected="true"]{background:#FAF8F3;box-shadow:var(--lt-outSm),0 0 0 1.5px #1B3828;font-weight:800}
+/* Who applies: four white buttons, the chosen one forest. */
+.lt-apx-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.lt-apx-tab{display:flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:6px 10px;border-radius:14px;border:0;background:#fff;box-shadow:inset 0 0 0 1px rgba(28,20,16,.16),0 6px 14px -10px rgba(60,44,20,.5);cursor:pointer;font:700 15.5px/1.2 var(--font-brand),sans-serif;color:#1C1410;transition:background-color .15s}
+.lt-apx-tab svg{width:18px;height:18px;flex:none}
+.lt-apx-tab:hover{background:#FAF8F3}
+.lt-apx-tab[aria-selected="true"]{background:#1B3828;color:#fff;box-shadow:0 8px 18px -10px rgba(16,34,24,.8)}
+.lt-apx-tab[aria-selected="true"] .lt-apx-word{color:#EED98A}
 .lt-apx-tab:focus{outline:none}
 .lt-apx-tab:focus-visible{outline:2px solid #B6871F;outline-offset:2px}
-@media (max-width:699px){.lt-apx-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.lt-apx-tab{justify-content:center;padding:0 8px;font-size:13px}}
-.lt-apx-word{font-weight:500;color:#6B5F52}
+@media (max-width:1399px){.lt-apx-tab{font-size:14px;gap:6px;padding-inline:6px}}
+@media (max-width:899px){.lt-apx-tabs{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}}
+/* Each part has a colour: its button on the left and its card on the right share it. */
+.lt-apx-panel{--t1:#CBE2F5;--t2:#FAE6A6;--t3:#CFE6D2;--t4:#F9D5C0;--t5:#E6D6EC}
+.lt-apx-panel .gvs-inline-head{background:#fff!important;box-shadow:inset 0 0 0 1px rgba(28,20,16,.14),0 10px 20px -14px rgba(60,44,20,.5)!important}
+.lt-apx-panel .gvs-part{background:#fff;box-shadow:inset 0 0 0 1px rgba(28,20,16,.12)}
+.lt-apx-panel :is(#step-when,#step-price) button.rounded-xl.px-4{background:#fff!important}
+.lt-apx-panel .gvs-part:hover{background:#FAF8F3}
+.lt-apx-panel .gvs-part[data-part="step-when"][aria-current],.lt-apx-panel #step-when{background:var(--t1)}
+.lt-apx-panel .gvs-part[data-part="step-price"][aria-current],.lt-apx-panel #step-price{background:var(--t2)}
+.lt-apx-panel .gvs-part[data-part="step-prefs"][aria-current],.lt-apx-panel #step-prefs{background:var(--t3)}
+.lt-apx-panel .gvs-part[data-part="step-form"][aria-current],.lt-apx-panel #step-form{background:var(--t4)}
+.lt-apx-panel .gvs-part[data-part="step-after"][aria-current],.lt-apx-panel #step-after{background:var(--t5)}
+.lt-apx-panel .gvs-part[aria-current="true"],.lt-apx-panel .gv-st-card.gvk-group{box-shadow:0 1px 2px rgba(60,44,20,.12),0 14px 26px -16px rgba(60,44,20,.42)}
+.lt-apx-panel .gvk-group>h3{font-size:21px!important}
+@media (min-width:1101px) and (min-height:840px) and (max-height:960px){.lt-apx-panel .gvs-inline-head{padding-block:10px!important}.lt-apx-panel .gvs-partnav{gap:5px}.lt-apx-panel .gvs-part{min-height:50px;padding-block:3px}.lt-apx-panel .gvs-part img{width:38px!important;height:38px!important}.lt-apx-panel .gvs-part small{margin-top:0}}
+.lt-apx-panel{min-width:0}
+@media (min-width:1101px){.lt-body>.lt-apx-panel{flex:1 1 0;min-height:340px;display:flex;flex-direction:column}}
+@media (min-width:1101px) and (max-height:839px){.lt-body>.lt-apx-panel{min-height:290px}}
+.lt-apx-word{font-weight:500;color:#5C5248}
 .lt-apx-empty{font-size:14px;line-height:1.5;margin:8px 0 0}
 `;
 
@@ -115,7 +135,7 @@ export function ApplicationsStep({ data, onDone, renderFooter }: {
         })}
       </div>
 
-      <div id="lt-apx-panel" role="tabpanel" aria-labelledby={`lt-apx-tab-${role}`}>
+      <div id="lt-apx-panel" className="lt-apx-panel" role="tabpanel" aria-labelledby={`lt-apx-tab-${role}`}>
         {missing && setupFailed === role ? (
           <p className="lt-apx-empty lt-soft">
             We could not set up {tabLabel(role).toLowerCase()} just now.{' '}

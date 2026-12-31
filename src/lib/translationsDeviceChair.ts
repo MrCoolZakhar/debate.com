@@ -6,6 +6,7 @@
 // exist in all five locales.
 //
 // Copy rules (CLAUDE.md §8): buttons in sentence case, no em dashes, no full stop on a button.
+// English only: every page of the site loads this file. es, fr, ar and pt are in translationsDeviceChairOther.ts (Vercel cost, 29 Dec 2026).
 export const deviceChairTranslations = {
   en: {
     // A delegation with no phone: the Moderator votes for it on this screen.
@@ -20,50 +21,5 @@ export const deviceChairTranslations = {
     // Under a chair-voted flag in the ballot grid.
     device_chair_needs: 'Needs your vote',
     device_chair_by_chair: 'Votes from the chair device',
-  },
-  es: {
-    device_chair_vote_btn: 'Votar desde este dispositivo',
-    device_chair_undo: 'Usar su teléfono',
-    device_chair_heading: 'Votan desde este dispositivo ({n})',
-    device_chair_all: 'Todos los demás se han unido. Usted vota por {names} desde este dispositivo.',
-    device_chair_section: 'Usted vota por estas delegaciones',
-    device_chair_pick: 'Elija el voto de {name}',
-    device_chair_change: 'Cambiar',
-    device_chair_needs: 'Falta su voto',
-    device_chair_by_chair: 'Vota desde el dispositivo de la mesa',
-  },
-  fr: {
-    device_chair_vote_btn: 'Voter depuis cet appareil',
-    device_chair_undo: 'Utiliser son téléphone',
-    device_chair_heading: 'Votent depuis cet appareil ({n})',
-    device_chair_all: 'Tous les autres ont rejoint. Vous votez pour {names} depuis cet appareil.',
-    device_chair_section: 'Vous votez pour ces délégations',
-    device_chair_pick: 'Choisissez le vote de {name}',
-    device_chair_change: 'Modifier',
-    device_chair_needs: 'Votre vote est attendu',
-    device_chair_by_chair: 'Vote depuis l’appareil de la présidence',
-  },
-  ar: {
-    device_chair_vote_btn: 'التصويت من هذا الجهاز',
-    device_chair_undo: 'استخدام هاتفهم',
-    device_chair_heading: 'تصويت من هذا الجهاز ({n})',
-    device_chair_all: 'انضم الجميع الآخرون. أنت تصوّت عن {names} من هذا الجهاز.',
-    device_chair_section: 'أنت تصوّت عن هذه الوفود',
-    device_chair_pick: 'اختر صوت {name}',
-    device_chair_change: 'تغيير',
-    device_chair_needs: 'بانتظار صوتك',
-    device_chair_by_chair: 'يصوّت من جهاز الرئاسة',
-  },
-  // pt-BR: see .claude/pt-glossary.md.
-  pt: {
-    device_chair_vote_btn: 'Votar deste dispositivo',
-    device_chair_undo: 'Usar o celular dela',
-    device_chair_heading: 'Votam deste dispositivo ({n})',
-    device_chair_all: 'Todos os outros entraram. Você vota por {names} deste dispositivo.',
-    device_chair_section: 'Você vota por estas delegações',
-    device_chair_pick: 'Escolha o voto de {name}',
-    device_chair_change: 'Alterar',
-    device_chair_needs: 'Falta o seu voto',
-    device_chair_by_chair: 'Vota do dispositivo da mesa',
   },
 };

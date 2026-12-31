@@ -35,7 +35,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ArrowRight, ChevronLeft, ExternalLink } from 'lucide-react';
 import Portal from '@/components/Portal';
 import { LogoDisc } from '@/components/LogoDisc';
@@ -91,13 +91,13 @@ const POP_W = 288;
 // ── One partner ─────────────────────────────────────────────────────────────
 
 function PartnerDetail({ entry, onClose }: { entry: PartnerEntry; onClose: () => void }) {
-  const meta = entry.kind === 'company' ? 'PARTNER' : 'PARTNER CONFERENCE';
+  const meta = entry.kind === 'company' ? 'Partner' : 'Partner conference';
   return (
     <>
       <div className="flex items-center gap-3">
         <LogoDisc src={entry.logoUrl} alt={entry.name} size={52} fallbackText={entry.name.slice(0, 3)} />
         <div className="min-w-0">
-          <p style={{ fontFamily: FONT, fontWeight: 700, fontSize: 9, letterSpacing: '0.14em', color: 'var(--gv-accent)', margin: 0 }}>
+          <p style={{ fontFamily: FONT, fontWeight: 700, fontSize: 12, color: 'var(--gv-accent)', margin: 0 }}>
             {meta}
           </p>
           <p

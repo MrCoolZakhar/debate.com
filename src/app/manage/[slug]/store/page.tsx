@@ -16,7 +16,7 @@ import PageTitle from '@/app/manage/[slug]/PageTitle';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { Check, Mail, Megaphone } from 'lucide-react';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import { NEU,  OUTFIT } from '@/components/neu';
 import { InfoHint } from '../settings/applicationsUi';
 import { PURCHASE_CSS } from '@/components/purchase/purchaseKit';
@@ -384,7 +384,7 @@ export default function StorePage() {
               <p className="gv-st-sec-line">Tell thousands of MUNers about your conference</p>
               <div className="gv-st-wide">
                 {([
-                  { key: 'email', name: 'Email packs', icon: Mail, src: '/store/email-packs.jpg', line: 'A newsletter about your conference to thousands of MUNers, in your city, your country or the whole world.', hint: 'Gavelling sends a newsletter about your conference to MUNers who chose to hear about conferences. Our team checks every email before it goes out.', offers: catalog.email },
+                  { key: 'email', name: 'Email packs', icon: Mail, src: '/store/email-packs.jpg', line: 'A newsletter about your conference to thousands of MUNers, in your city, your country or the whole world.', hint: 'Gavelling sends a newsletter about your conference to MUNers who get our news. Our team checks every email before it goes out.', offers: catalog.email },
                   { key: 'instagram', name: 'Instagram packs', icon: Megaphone, src: '/store/instagram-packs.jpg', line: 'A story, post or reel about your conference on our Instagram, designed with you.', hint: 'A story, a post or a reel about your conference on Gavelling\u2019s Instagram. We design every piece with you and agree the date it goes up.', offers: catalog.social },
                 ] as const).map((t) => {
                   const lowest = [...t.offers].sort((a, b) => a.price - b.price)[0];

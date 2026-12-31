@@ -26,7 +26,14 @@
   box-shadow: 0 0 0 1px rgba(27, 56, 40, 0.07), 0 14px 32px rgba(27, 56, 40, 0.09);
 }
 
-/* ── The forest button (the homepage's "Start a committee" look) ──────────── */
+/* On an article's white sheet a banner is a cream panel (Peter, 29 Dec 2026). */
+:global(.gv-sheet) .card {
+  background: #f7f1e4;
+  border-radius: 20px;
+  box-shadow: none;
+}
+
+/* ── The forest button (CrispButton's look, as a counted link) ────────────── */
 
 .banner .btn {
   display: inline-flex;
@@ -35,8 +42,8 @@
   gap: 8px;
   min-height: 48px;
   padding: 0 22px;
-  border-radius: 14px;
-  background: linear-gradient(90deg, #1b3828 0%, #2a5a3c 55%, #1e4a31 100%);
+  border-radius: 13px;
+  background: #1b3828;
   color: #ffffff;
   font-family: var(--font-brand), sans-serif;
   font-size: 15.5px;
@@ -44,14 +51,13 @@
   line-height: 1;
   text-decoration: none;
   white-space: nowrap;
-  box-shadow: 0 12px 26px rgba(27, 56, 40, 0.22);
-  transition: transform 180ms ease, box-shadow 180ms ease;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 1px 2px rgba(16, 34, 24, 0.4);
+  transition: background-color 150ms ease, transform 150ms ease;
 }
 
 .banner .btn:hover {
   color: #ffffff;
-  transform: translateY(-2px);
-  box-shadow: 0 16px 32px rgba(27, 56, 40, 0.28);
+  background: #234733;
 }
 
 .banner .btn:active {
@@ -175,7 +181,6 @@
   font-size: 14px;
   white-space: normal;
   text-align: center;
-  box-shadow: 0 8px 18px rgba(27, 56, 40, 0.2);
 }
 
 @media (min-width: 640px) {
@@ -214,6 +219,10 @@
 }
 
 /* ── 2. MIDDLE: inside the prose column, after the middle section ─────────── */
+
+:global(.gv-prose) > .top {
+  margin: 2rem 0 2.5rem;
+}
 
 :global(.gv-prose) > .mid {
   margin: 2.5rem 0 2.75rem;

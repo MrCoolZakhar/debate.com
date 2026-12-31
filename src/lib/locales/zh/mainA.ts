@@ -211,6 +211,7 @@ export const zhMainA: LocaleStrings = {
   join_room_present: '出席 / 共 {total}',
   join_room_dais: '主席团',
   join_code_label: '会议代码',
+  join_code_title: '输入会议代码',
   join_code_hint: '六位字符，由主席提供。',
   join_checking: '正在查找该会议…',
   join_retry: '重试',

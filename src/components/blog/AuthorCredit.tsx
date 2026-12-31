@@ -15,8 +15,7 @@ const C = {
   forest: '#1B3828',
   ink: '#1C1410',
   inkSoft: '#55483C',
-  surface: '#FAF8F3',
-  rule: '#D8CDB6',
+  surface: '#F7F1E4',
   amber: '#7A5812',
 };
 
@@ -61,8 +60,8 @@ export function AuthorBox({ author }: { author: BlogAuthorKey }) {
   return (
     <aside
       aria-label={`About the author, ${a.name}`}
-      className="mt-12 flex flex-col gap-5 rounded-2xl p-6 sm:flex-row sm:items-start sm:p-7"
-      style={{ background: C.surface, border: `1.5px solid ${C.rule}` }}
+      className="mt-12 flex flex-col gap-5 rounded-[20px] p-6 sm:flex-row sm:items-start sm:p-7"
+      style={{ background: C.surface }}
     >
       <Portrait author={author} size={76} />
       <div className="min-w-0">

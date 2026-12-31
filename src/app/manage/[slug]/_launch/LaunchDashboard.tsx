@@ -46,12 +46,12 @@ import {
   Check, Wallet,
 } from 'lucide-react';
 import type { Conference } from '@/app/manage/[slug]/layout';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import PaymentFlow from '@/app/manage/[slug]/financials/onboarding/PaymentFlow';
 import { useConferencePublicUrl } from '@/components/conferences/ShareConferenceLink';
 import { hasVisitedOrganiserPage, markOrganiserVisit } from '@/lib/organiserVisits';
 import UntoldSeatsRow from '../UntoldSeatsRow';
-import { LAUNCH_CSS, GoButton, NextStepButton } from './launchKit';
+import { LAUNCH_CSS, GoButton, NextStepButton, type Tone } from './launchKit';
 import type { LaunchStepKey } from './launchTypes';
 import { useLaunchData, type LaunchAppRow } from './useLaunchData';
 import { PageStep, PAGE_CSS } from './PageStep';
@@ -69,16 +69,23 @@ import { useHomeData } from '../_home/useHomeData';
 import { committeeEmblemSrc } from '@/app/conferences/[slug]/participant/delegation/leaderKit';
 import { committeeShort } from '@/app/manage/[slug]/applications/delegations/kit';
 import { activePhaseFee } from '@/lib/finance';
+import { GavelIcon, type GavelIconName } from '@/components/GavelIcon';
 
-const STEPS: { k: LaunchStepKey; short: string; title: string; line: string }[] = [
-  { k: 'page', short: 'Page', title: 'Set Up Your Conference Page', line: 'This is what delegates see first. It saves as you go.' },
-  { k: 'committees', short: 'Committees', title: 'Add Your Committees', line: 'Press one below, or make your own. You can add more any time.' },
-  { k: 'applications', short: 'Applications', title: 'Set Up Applications', line: 'Delegates first. Set the dates, the price and the questions right here.' },
-  { k: 'financials', short: 'Payments', title: 'Choose How You Get Paid', line: 'Your bank, your currency and how people pay you.' },
-  { k: 'share', short: 'Share', title: 'Share Your Conference Link', line: 'One link for your bio and group chats, plus a delegate badge, a WhatsApp message and a QR poster.' },
-  { k: 'chairs', short: 'Chairs', title: 'Your Chairs and Team', line: 'Invite the chairs you already have, or post the positions on the Job Board.' },
+const STEPS: { k: LaunchStepKey; short: string; title: string; line: string; art: GavelIconName }[] = [
+  { k: 'page', short: 'Page', title: 'Set Up Your Conference Page', line: 'This is what delegates see first. It saves as you go.', art: 'frame' },
+  { k: 'committees', short: 'Committees', title: 'Add Your Committees', line: 'Press one below, or make your own. You can add more any time.', art: 'gavel' },
+  { k: 'applications', short: 'Applications', title: 'Set Up Applications', line: 'Delegates first. Set the dates, the price and the questions right here.', art: 'clipboard' },
+  { k: 'financials', short: 'Payments', title: 'Choose How You Get Paid', line: 'Your bank, your currency and how people pay you.', art: 'coins' },
+  { k: 'share', short: 'Share', title: 'Share Your Conference Link', line: 'One link for your bio and group chats, plus a delegate badge, a WhatsApp message and a QR poster.', art: 'megaphone' },
+  { k: 'chairs', short: 'Chairs', title: 'Your Chairs and Team', line: 'Invite the chairs you already have, or post the positions on the Job Board.', art: 'badges' },
 ];
 const STEP_KEYS = STEPS.map(s => s.k);
+/** The ways money reaches a conference, one coloured card each. */
+const PAY_FACTS: { art: GavelIconName; t: string; s: string; tone: Tone }[] = [
+  { art: 'card', t: 'By card', s: 'Straight to your bank, through Stripe', tone: 'sky' },
+  { art: 'receipt', t: 'Their own way', s: 'People pay you directly and send proof', tone: 'clay' },
+  { art: 'chart', t: 'All in one place', s: 'Every payment shows up in Financials', tone: 'sage' },
+];
 const isStepKey = (v: string | null): v is LaunchStepKey => !!v && (STEP_KEYS as string[]).includes(v);
 
 const SHELL_CSS = `
@@ -99,8 +106,31 @@ const SHELL_CSS = `
 .lt-cst.lt-v{cursor:default}
 .lt-cst.lt-v .lt-dsc{background:#fff}
 .lt-grid{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 314px;grid-template-rows:minmax(0,1fr) auto;gap:12px;min-height:0}
-.lt-hero{grid-column:1;grid-row:1;padding:28px 36px 26px;display:flex;flex-direction:column;min-height:0}
-.lt-hd{margin-bottom:22px;flex:none}
+/* The step stands on white; every section on it has a colour of its own (Peter, 29 Dec 2026: "still
+   have the white background on there but make the different sections pop more"). */
+.lt-card.lt-right{background:#F1E2B4}
+.lt-hero{grid-column:1;grid-row:1;padding:26px 32px 22px;display:flex;flex-direction:column;min-height:0}
+.lt-hd{margin-bottom:18px;flex:none;position:relative;padding-inline-end:140px}
+.lt-hd .lt-art{position:absolute;inset-inline-end:6px;top:-44px}
+.lt-box{background:#fff;border-radius:20px;padding:18px 22px 20px;box-shadow:0 1px 2px rgba(60,44,20,.12),0 14px 26px -16px rgba(60,44,20,.42);min-width:0}
+.lt-box[data-tone=gold]{background:#FAE6A6}.lt-box[data-tone=sage]{background:#CFE6D2}.lt-box[data-tone=sky]{background:#CBE2F5}.lt-box[data-tone=clay]{background:#F9D5C0}.lt-box[data-tone=plum]{background:#E6D6EC}
+.lt-box[data-tone] .lt-input{background:#fff}
+.lt-box .lt-lab{font-size:14px;font-weight:700}
+.lt-sech{display:flex;align-items:center;gap:12px;margin:0 0 14px}
+.lt-sech h3{margin:0;flex:1;min-width:0;font-size:21px;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:#1C1410}
+.lt-sech img{margin:-4px 0 -4px -4px;flex:none}
+.lt-duo{display:grid;grid-template-columns:minmax(0,1fr) minmax(250px,320px);gap:14px;align-items:start}
+.lt-aside{display:grid;gap:14px}
+.lt-fact{display:flex;gap:14px;align-items:center;font-size:15px;line-height:1.45;color:#3A2E24;padding:14px 16px}
+.lt-payhead{display:flex;align-items:center;gap:22px;flex-wrap:wrap;padding:24px 28px}
+.lt-payhead>span{flex:1 1 260px;font-size:17px;line-height:1.45;color:#3A2E24}
+.lt-payhead>span b{display:block;margin-bottom:2px;font-size:26px;font-weight:800;letter-spacing:-.025em;line-height:1.15;color:#1C1410}
+.lt-three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.lt-big{display:flex;flex-direction:column;align-items:flex-start;padding:22px 22px 24px;font-size:16px;line-height:1.45;color:#3A2E24}
+.lt-big b{display:block;margin:14px 0 2px;font-size:20px;font-weight:800;letter-spacing:-.02em;color:#1C1410}
+@media (max-width:899px){.lt-three{grid-template-columns:minmax(0,1fr)}.lt-big{flex-direction:row;align-items:center;gap:16px;padding:16px}.lt-big b{margin-top:0}.lt-big img{width:64px!important;height:64px!important}.lt-payhead{padding:18px 16px;gap:14px}}
+.lt-fact b{display:block;font-size:16px;font-weight:800;color:#1C1410}
+@media (max-width:1240px){.lt-duo{grid-template-columns:minmax(0,1fr)}.lt-aside{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}}
 .lt-stp{font-size:15px;font-weight:700;color:#8A6614;display:flex;align-items:center;gap:8px}
 .lt-stp i{font-style:normal;color:#1d6b3c}
 .lt-hero h2{margin:4px 0 0;font-size:clamp(28px,3vw,42px);font-weight:800;letter-spacing:-.035em;line-height:1.1}
@@ -128,6 +158,7 @@ const SHELL_CSS = `
   .lt-track{overflow-x:auto}
   .lt-cst{min-width:88px}
   .lt-hero{padding:22px 20px 20px}
+  .lt-hd{padding-inline-end:104px}.lt-hd .lt-art{width:92px!important;height:92px!important;top:-30px;inset-inline-end:-4px}
 }
 /* Phones: all seven circles fit, only the step you are on keeps its word. */
 @media (max-width:699px){
@@ -138,9 +169,12 @@ const SHELL_CSS = `
   .lt-cl{white-space:nowrap}
   .lt-cst:not(.lt-c) .lt-cl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   .lt-cst.lt-v svg{width:34px;height:34px}
+  .lt-hero{padding:20px 14px 16px}.lt-box{padding:16px 14px}
+  .lt-hd .lt-sb{margin-inline-end:-96px}
+  .lt-sech{flex-wrap:wrap}.lt-sech h3{flex:1 1 0}.lt-sech .lt-tbd{flex:1 1 100%}
 }
 @media (max-height:839px) and (min-width:1101px){
-  .lt-track{padding:14px 22px 11px}.lt-hero{padding:20px 28px 18px}.lt-hero h2{font-size:32px}.lt-hd{margin-bottom:16px}.lt-foot{padding-top:12px}.lt-go.big{height:48px;font-size:16.5px}
+  .lt-track{padding:14px 22px 11px}.lt-hero{padding:18px 26px 14px}.lt-hero h2{font-size:30px}.lt-hd{margin-bottom:14px}.lt-hd .lt-art{width:108px!important;height:108px!important;top:-36px}.lt-box{padding:14px 18px 16px}.lt-sech{margin-bottom:10px}.lt-sech h3{font-size:19px}.lt-foot{padding-top:12px}.lt-go.big{height:48px;font-size:16.5px}
 }
 `;
 
@@ -359,6 +393,8 @@ export default function LaunchDashboard({
   const goNext = useCallback((k: LaunchStepKey) => {
     if (k === 'share' && conference.is_public) markShared(); else markPassed(k);
     const i = STEP_KEYS.indexOf(k);
+    // The next step starts at its top, not where the last one's button was (Christian's test run, 26 Dec 2026).
+    window.scrollTo({ top: 0 });
     if (i < STEPS.length - 1) { go(STEPS[i + 1].k); return; }
     const open = STEPS.find(s => s.k !== k && !done[s.k] && !passedAll.has(s.k));
     if (open) go(open.k);
@@ -471,6 +507,12 @@ export default function LaunchDashboard({
   );
   const nextBtn = (k: LaunchStepKey) => <NextStepButton onClick={() => goNext(k)} />;
 
+  const payFacts = (
+    <div className="lt-aside">
+      {PAY_FACTS.map(f => <div key={f.t} className="lt-box lt-fact" data-tone={f.tone}><GavelIcon name={f.art} size={58} /><span><b>{f.t}</b>{f.s}</span></div>)}
+    </div>
+  );
+
   let body: ReactNode = null;
   if (step) {
     const onNext = () => goNext(step.k);
@@ -495,6 +537,7 @@ export default function LaunchDashboard({
       case 'financials':
         body = payRunning ? (
           <>
+            <div className="lt-duo"><div className="lt-box" data-tone="gold">
             <PaymentFlow
               key={payFlow}
               inline
@@ -504,6 +547,7 @@ export default function LaunchDashboard({
               onClose={() => { setPayFlow('closed'); void refreshConferenceQuiet(); void refreshVerification(); }}
               onChanged={() => { void refreshConferenceQuiet(); }}
             />
+            </div>{payFacts}</div>
             <div className="lt-foot">
               <button type="button" className="lt-link" onClick={onNext}>{done.financials ? 'Finish later' : 'Set up payments later'}</button>
               <span className="lt-rk">
@@ -513,16 +557,16 @@ export default function LaunchDashboard({
           </>
         ) : (
           <>
-            <div className="lt-stat" style={{ maxWidth: 640, marginBottom: 16 }}>
-              <Wallet size={16} strokeWidth={1.5} color="#B6871F" />
-              <span>{done.financials
-                ? <>Payments are set up. People can pay you <b>by the ways you chose</b>, and every payment shows up here.</>
-                : <>Card payments go <b>straight to your bank</b> through Stripe, or people pay you their own way and send proof.</>}
-              </span>
-            </div>
-            <GoButton onClick={() => setPayFlow(done.financials ? 'payment' : 'welcome')} disabled={financialsReadOnly} aria-disabled={financialsReadOnly}>
+            <div className="lt-box lt-payhead" data-tone="gold">
+            <GavelIcon name={done.financials ? 'seal' : 'key'} size={88} />
+            <span><b>{done.financials ? 'Payments Are Set Up' : 'Choose How People Pay'}</b>{done.financials ? 'People can pay you by the ways you chose.' : 'It takes a few short questions.'}</span>
+            <GoButton className="big" onClick={() => setPayFlow(done.financials ? 'payment' : 'welcome')} disabled={financialsReadOnly} aria-disabled={financialsReadOnly}>
               <Wallet strokeWidth={1.8} />{done.financials ? 'Change payment method' : 'Get started'}
             </GoButton>
+            </div>
+            <div className="lt-three">
+              {PAY_FACTS.map(f => <div key={f.t} className="lt-box lt-big" data-tone={f.tone}><GavelIcon name={f.art} size={104} /><span><b>{f.t}</b>{f.s}</span></div>)}
+            </div>
             {renderFooter(nextBtn('financials'))}
           </>
         );
@@ -578,6 +622,7 @@ export default function LaunchDashboard({
                 <div className="lt-stp">Step {idx + 1} of {STEPS.length}{done[step.k] && <i>Done</i>}</div>
                 <h2 id="lt-step-title">{step.title}</h2>
                 <p className="lt-sb">{step.line}</p>
+                <GavelIcon name={step.art} size={124} className="lt-art" />
               </div>
               <div className="lt-body">{body}</div>
             </>

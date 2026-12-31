@@ -11,7 +11,7 @@ import { useMemo, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import {
   ArrowUpRight, CircleCheck, CircleDashed, Clock, CreditCard, FileImage, HandCoins, HeartHandshake, Landmark,
-  RefreshCw, Receipt, Undo2, Users, XCircle,
+  RefreshCw, Receipt, Undo2, XCircle,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { centsToFee, invoiceLabel } from '@/lib/invoices';
@@ -21,6 +21,7 @@ import { notifyErr } from '@/lib/appNotify';
 import { aidLeftLabel, useAidPool } from '@/lib/aidPool';
 import type { ApplicantApp, Ledger, LedgerInvoice, LedgerPayment, LedgerTotals } from './data';
 import { proofUrl } from './data';
+import { GavelIcon } from '@/components/GavelIcon';
 import { MoneyStrip } from './tabs';
 import { C, OUTFIT, NUM, SectionTitle, Empty, Spinner, ErrorLine, fmtDay, fmtDateTime } from './kit';
 
@@ -90,7 +91,7 @@ function ProofButton({ path, accessToken }: { path: string; accessToken: string 
       className="inline-flex items-center gap-1 focus:outline-none"
       style={{
         padding: '4px 10px', borderRadius: 999, border: `1.5px solid ${C.parchment}`, background: C.cream,
-        color: C.forest, fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 800, cursor: busy ? 'wait' : 'pointer',
+        color: C.forest, fontFamily: OUTFIT, fontSize: 13, fontWeight: 800, cursor: busy ? 'wait' : 'pointer',
       }}
     >
       <FileImage size={13} aria-hidden /> {busy ? 'Opening' : 'View proof'}
@@ -102,18 +103,18 @@ function PaymentLine({ p, accessToken }: { p: LedgerPayment; accessToken: string
   const pv = provenance(p);
   const Icon = pv.icon;
   return (
-    <li className="flex items-center gap-3 flex-wrap" style={{ padding: '8px 0', borderTop: `1px dashed ${C.parchment}`, opacity: pv.muted ? 0.75 : 1 }}>
+    <li className="flex items-center gap-3 flex-wrap" style={{ padding: '8px 0', borderTop: '1px solid #EFE8DA', opacity: pv.muted ? 0.75 : 1 }}>
       <span className="inline-flex items-center justify-center flex-shrink-0" style={{ width: 26, height: 26, borderRadius: 999, background: `${pv.tint}1A`, border: `1.5px solid ${pv.tint}55` }}>
         <Icon size={13} strokeWidth={2.4} style={{ color: pv.tint }} aria-hidden />
       </span>
       <div className="min-w-0" style={{ flex: '1 1 200px' }}>
         <p style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: C.ink }}>{pv.label}</p>
-        <p style={{ fontFamily: OUTFIT, fontSize: 11.5, color: C.inkSoft, ...NUM }}>
+        <p style={{ fontFamily: OUTFIT, fontSize: 13, color: C.inkSoft, ...NUM }}>
           {fmtDateTime(p.batch?.paid_at && p.status === 'succeeded' ? p.batch.paid_at : p.created_at)}
           {p.note ? ` · ${p.note}` : ''}
         </p>
         {p.batch?.status === 'awaiting_proof' && p.batch.expires_at && (
-          <p style={{ fontFamily: OUTFIT, fontSize: 11.5, color: C.inkSoft, lineHeight: 1.4, marginTop: 2 }}>
+          <p style={{ fontFamily: OUTFIT, fontSize: 13, color: C.inkSoft, lineHeight: 1.4, marginTop: 2 }}>
             Their payment is held until {fmtDateTime(p.batch.expires_at)}. Proofs they upload appear in Things to Do in Financials
           </p>
         )}
@@ -136,16 +137,14 @@ function InvoiceCard({ inv, appId, accessToken }: { inv: LedgerInvoice; appId: s
   const real = inv.payments.filter(p => !(p.method === 'stripe' && p.status !== 'succeeded'));
   const abandoned = inv.payments.length - real.length;
   return (
-    <li style={{ borderRadius: 18, border: `1.5px solid ${C.parchment}`, background: '#FFFFFF', padding: '14px 16px' }}>
+    <li style={{ borderRadius: 20, background: '#FFFFFF', padding: '18px 20px', boxShadow: '0 1px 2px rgba(60,44,20,0.06), 0 12px 26px -18px rgba(60,44,20,0.4)' }}>
       <div className="flex items-start gap-3 flex-wrap">
-        <span className="inline-flex items-center justify-center flex-shrink-0" style={{ width: 36, height: 36, borderRadius: 999, background: C.ivory }}>
-          {coveredByDelegation ? <Users size={17} style={{ color: C.forest }} aria-hidden /> : <Receipt size={17} style={{ color: C.forest }} aria-hidden />}
-        </span>
+        <GavelIcon name={coveredByDelegation ? 'badges' : 'receipt'} size={42} />
         <div className="min-w-0" style={{ flex: '1 1 180px' }}>
-          <p style={{ fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 800, color: C.ink, overflowWrap: 'anywhere' }}>
+          <p style={{ fontFamily: OUTFIT, fontSize: 16, fontWeight: 800, color: C.ink, overflowWrap: 'anywhere' }}>
             {invoiceLabel(inv)}{(inv.quantity ?? 1) > 1 ? ` x ${inv.quantity}` : ''}
           </p>
-          <p style={{ fontFamily: OUTFIT, fontSize: 11.5, color: C.inkSoft }}>
+          <p style={{ fontFamily: OUTFIT, fontSize: 13, color: C.inkSoft }}>
             {[KIND_NAME[inv.kind] && KIND_NAME[inv.kind] !== invoiceLabel(inv) ? KIND_NAME[inv.kind] : null,
               coveredByDelegation ? 'Billed to their delegation' : null,
               `Issued ${fmtDay(inv.created_at)}`].filter(Boolean).join(' · ')}
@@ -153,7 +152,7 @@ function InvoiceCard({ inv, appId, accessToken }: { inv: LedgerInvoice; appId: s
         </div>
         <div className="text-end">
           <p style={{ fontFamily: OUTFIT, fontSize: 18, fontWeight: 900, color: C.ink, lineHeight: 1.1, ...NUM }}>{centsToFee(inv.amount_cents, inv.currency)}</p>
-          <p className="inline-flex items-center gap-1 mt-0.5" style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 800, color: st.tint }}>
+          <p className="inline-flex items-center gap-1 mt-0.5" style={{ fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 800, color: st.tint }}>
             <StIcon size={13} strokeWidth={2.5} aria-hidden /> {st.label}
           </p>
         </div>
@@ -165,10 +164,10 @@ function InvoiceCard({ inv, appId, accessToken }: { inv: LedgerInvoice; appId: s
             <div style={{
               height: '100%', borderRadius: 999,
               width: `${inv.amount_cents > 0 ? Math.min(100, (inv.amount_paid_cents / inv.amount_cents) * 100) : 100}%`,
-              background: `linear-gradient(90deg, ${C.forestLight}, ${C.forestMid})`,
+              background: '#2E7B4A',
             }} />
           </div>
-          <p className="mt-1.5 flex flex-wrap gap-x-3" style={{ fontFamily: OUTFIT, fontSize: 12, color: C.inkSoft, ...NUM }}>
+          <p className="mt-1.5 flex flex-wrap gap-x-3" style={{ fontFamily: OUTFIT, fontSize: 13.5, color: C.inkSoft, ...NUM }}>
             <span><strong style={{ color: C.ink }}>{centsToFee(inv.amount_paid_cents, inv.currency)}</strong> paid</span>
             {due > 0 && <span><strong style={{ color: C.red }}>{centsToFee(due, inv.currency)}</strong> due</span>}
             {(inv.aid_applied_cents ?? 0) > 0 && <span><strong style={{ color: C.ink }}>{centsToFee(inv.aid_applied_cents, inv.currency)}</strong> aid applied</span>}
@@ -180,7 +179,7 @@ function InvoiceCard({ inv, appId, accessToken }: { inv: LedgerInvoice; appId: s
         <ul className="mt-2">
           {real.map(p => <PaymentLine key={p.id} p={p} accessToken={accessToken} />)}
           {abandoned > 0 && (
-            <li className="flex items-center gap-2" style={{ padding: '8px 0', borderTop: `1px dashed ${C.parchment}`, fontFamily: OUTFIT, fontSize: 12, color: C.inkSoft }}>
+            <li className="flex items-center gap-2" style={{ padding: '8px 0', borderTop: '1px solid #EFE8DA', fontFamily: OUTFIT, fontSize: 13.5, color: C.inkSoft }}>
               <CircleDashed size={14} aria-hidden />
               {abandoned} card {abandoned === 1 ? 'checkout was' : 'checkouts were'} started and not finished. No money moved.
             </li>
@@ -225,16 +224,16 @@ export default function PaymentTab({
           aria-label="Refresh payments"
           title="Refresh payments"
           className="inline-flex items-center justify-center focus:outline-none"
-          style={{ width: 34, height: 34, borderRadius: 999, border: `1.5px solid ${C.parchment}`, background: C.cream, color: C.forest, cursor: 'pointer' }}
+          style={{ width: 44, height: 44, borderRadius: 12, border: 'none', boxShadow: 'inset 0 0 0 1px rgba(28,20,16,0.18)', background: '#FFFFFF', color: C.ink, cursor: 'pointer' }}
         >
           <RefreshCw size={15} className={refreshing ? 'animate-spin' : undefined} aria-hidden />
         </button>
         <Link
           href={`/manage/${conferenceSlug}/financials/invoices`}
           className="inline-flex items-center gap-1 focus:outline-none"
-          style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 800, color: C.forest, textDecoration: 'none' }}
+          style={{ fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, color: C.ink, textDecoration: 'underline', textUnderlineOffset: 3 }}
         >
-          Financials <ArrowUpRight size={14} aria-hidden />
+          Open in Financials <ArrowUpRight size={16} aria-hidden />
         </Link>
       </div>
 
@@ -252,7 +251,7 @@ export default function PaymentTab({
         <>
           {totals && <MoneyStrip totals={totals} />}
           {totals && totals.pendingProofs > 0 && (
-            <p className="inline-flex items-center gap-1.5" style={{ fontFamily: OUTFIT, fontSize: 12.5, color: C.inkSoft }}>
+            <p className="inline-flex items-center gap-1.5" style={{ fontFamily: OUTFIT, fontSize: 14, color: C.inkSoft }}>
               <Clock size={14} style={{ color: C.amber }} aria-hidden />
               Proofs are approved or rejected in
               <Link href={`/manage/${conferenceSlug}/financials/invoices`} style={{ color: C.forest, fontWeight: 800, textDecoration: 'underline', textUnderlineOffset: 2 }}>Financials</Link>.
@@ -270,7 +269,7 @@ export default function PaymentTab({
       )}
 
       {aid && (
-        <section aria-labelledby="apd-aid" style={{ padding: '14px 16px', borderRadius: 18, border: `1.5px solid ${aidTint}55`, background: `${aidTint}0F` }}>
+        <section aria-labelledby="apd-aid" style={{ padding: '18px 20px', borderRadius: 20, background: '#FFFFFF', boxShadow: '0 1px 2px rgba(60,44,20,0.06), 0 12px 26px -18px rgba(60,44,20,0.4)' }}>
           <SectionTitle
             icon={HeartHandshake}
             tint={aidTint}
@@ -287,13 +286,13 @@ export default function PaymentTab({
           {aidLeft && (
             <div className="mt-2.5" style={{ padding: '10px 12px', borderRadius: 14, background: C.cream, boxShadow: `inset 0 0 0 1.5px ${aidTint}40` }}>
               <p style={{ fontFamily: OUTFIT, fontSize: 18, fontWeight: 800, lineHeight: 1.2, color: C.ink, ...NUM }}>{aidLeft}</p>
-              <p className="mt-0.5" style={{ fontFamily: OUTFIT, fontSize: 12.5, color: C.inkSoft }}>Used by itself on anything they add</p>
+              <p className="mt-0.5" style={{ fontFamily: OUTFIT, fontSize: 14, color: C.inkSoft }}>Used by itself on anything they add</p>
             </div>
           )}
           <p className="mt-1.5 whitespace-pre-wrap" style={{ fontFamily: OUTFIT, fontSize: 13.5, lineHeight: 1.6, color: aid.statement ? C.ink : C.inkSoft, fontStyle: aid.statement ? 'normal' : 'italic', overflowWrap: 'anywhere', maxWidth: '68ch' }}>
             {aid.statement || 'No statement given.'}
           </p>
-          <p className="mt-2" style={{ fontFamily: OUTFIT, fontSize: 12, color: C.inkSoft }}>
+          <p className="mt-2" style={{ fontFamily: OUTFIT, fontSize: 13.5, color: C.inkSoft }}>
             Decide on it in <Link href={`/manage/${conferenceSlug}/financials/aid`} style={{ color: C.forest, fontWeight: 800, textDecoration: 'underline', textUnderlineOffset: 2 }}>Financial aid</Link>.
           </p>
         </section>

@@ -17,7 +17,7 @@ import { ALL_ROOMS, type NewsForm } from './useNewsDraft';
 import { ZoomableImage } from './ImageLightbox';
 import AttachmentView from './AttachmentView';
 
-export default function NewsComposer({ form, setForm, discard, savedAt, hasContent, canPublish, busy, onSave, onPublish }: {
+export default function NewsComposer({ form, setForm, discard, savedAt, hasContent, canPublish, busy, onSave, onPublish, tall }: {
   form: NewsForm;
   setForm: (patch: Partial<NewsForm>) => void;
   discard: () => void;
@@ -27,6 +27,8 @@ export default function NewsComposer({ form, setForm, discard, savedAt, hasConte
   busy: null | 'save' | 'publish';
   onSave: () => void;
   onPublish: () => void;
+  /** Nothing sits under the form: on a wide screen the story box takes the height that is left. */
+  tall?: boolean;
 }) {
   const v = useCrisis();
   const cabinets = v.core.cabinets;
@@ -109,6 +111,7 @@ export default function NewsComposer({ form, setForm, discard, savedAt, hasConte
           </div>
           <div>
             <FieldLabel htmlFor="news-body">Story</FieldLabel>
+            {tall && <style>{'@media (min-width: 1024px) { #news-body { min-height: max(150px, calc(100dvh - 452px)) !important; } }'}</style>}
             <textarea id="news-body" ref={bodyRef} value={form.body} onChange={(e) => setForm({ body: e.target.value })} rows={6} style={{ ...fieldStyle, resize: 'none', overflow: 'hidden', minHeight: 150, whiteSpace: 'pre-wrap' }} placeholder="Tell it like a reporter would." />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">

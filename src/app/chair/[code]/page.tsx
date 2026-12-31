@@ -93,7 +93,6 @@ import { VotingInProgressCard } from '@/components/VotingInProgressCard';
 import { useGavelCue, type GavelCue } from '@/lib/useGavelCue';
 import NotificationStack, { type NotificationExtra } from '@/components/notifications/NotificationStack';
 import GlassToast from '@/components/notifications/GlassToast';
-import GavelDeviceBanner from '@/components/GavelDeviceBanner';
 import ChairDeviceKickModal from '@/components/ChairDeviceKickModal';
 import { useChairDeviceLock } from '@/lib/useChairDeviceLock';
 import { gslNudgeTopic, GSL_NUDGE_EVENT } from '@/lib/gslRequestNudge';
@@ -1698,7 +1697,7 @@ function SessionEndedContent({ committee, hoursRemaining, canRestart, onRestart,
             code={committee.code}
             label={t('chair_ended_awards_cta')}
             className="inline-flex items-center px-5 py-2.5 rounded-xl text-sm font-black transition-colors focus:outline-none gv-lift-dark"
-            style={{ backgroundColor: '#1B3828', color: '#EED98A', fontFamily: "var(--font-brand), sans-serif", letterSpacing: '0.04em' }}
+            style={{ backgroundColor: '#1B3828', color: '#EED98A', fontFamily: "var(--font-brand), sans-serif" }}
           />
         </div>
       )}
@@ -1933,7 +1932,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
   const [isViewOnly, setIsViewOnly] = useState(false);
   const [headChairName, setHeadChairName] = useState<string | null>(null);
   // One device per name holds the gavel (src/lib/gavelDevice.ts). `gavelElsewhere` = this
-  // chair's name holds it but another device is the Moderator: the take-back banner shows.
+  // chair's name holds it but another device is the Moderator: the top bar's switch says so.
   const [gavelElsewhere, setGavelElsewhere] = useState(false);
   const gavelDeviceId = useMemo(() => getGavelDeviceId(code), [code]);
   // A device that just claimed pins its own id for 4s, so a refetch that was already in
@@ -5859,7 +5858,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
             code={committee.code}
             label={t('chair_ended_awards_cta')}
             className="text-[11px] font-bold px-2.5 py-1 rounded-lg shrink-0 gv-lift transition-colors"
-            style={{ backgroundColor: 'rgba(182,135,31,0.12)', color: '#8B5A20', border: '1px solid rgba(182,135,31,0.35)', fontFamily: "var(--font-brand), sans-serif", letterSpacing: '0.03em' }}
+            style={{ backgroundColor: 'rgba(182,135,31,0.12)', color: '#8B5A20', border: '1px solid rgba(182,135,31,0.35)', fontFamily: "var(--font-brand), sans-serif" }}
           />
         )}
         <TopBarIconButton tutorial="tab-settings" onClick={() => setShowSettings(true)} label={t('chair_hdr_settings')}>
@@ -5867,9 +5866,6 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
         </TopBarIconButton>
         </div>
       </header>
-      {!sessionEnded && gavelElsewhere && (
-        <GavelDeviceBanner onUseThisDevice={() => committee && claimGavelForThisDevice(committee, headChairName || myChairName)} />
-      )}
       {/* R-5: one deduplicated "Not saved" notice for every session write on this device.
           T-1: a hint when this device's clock is more than 5 s off the database. */}
       <SaveStatusToast />
@@ -6013,7 +6009,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
                         onClick={handleTakeOverResume}
                         disabled={resumeBusy}
                         className="mt-5 px-6 py-3 rounded-xl font-black text-sm transition-colors focus:outline-none disabled:opacity-60 gv-lift-dark"
-                        style={{ backgroundColor: '#8B5A20', color: '#EDE7D8', fontFamily: "var(--font-brand), sans-serif", letterSpacing: '0.04em' }}>
+                        style={{ backgroundColor: '#8B5A20', color: '#EDE7D8', fontFamily: "var(--font-brand), sans-serif" }}>
                         {resumeBusy ? '…' : t('session_resume_takeover')}
                       </button>
                     )}
@@ -6022,7 +6018,7 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
                   <button
                     onClick={handleResumeClick}
                     disabled={resumeBusy}
-                    className="px-12 py-5 text-white text-xl font-black rounded-2xl transition-colors focus:outline-none disabled:opacity-70 disabled:cursor-wait gv-lift-dark" style={{ backgroundColor: '#1B3828', fontFamily: "var(--font-brand), sans-serif", letterSpacing: '0.05em' }}
+                    className="px-12 py-5 text-white text-xl font-black rounded-2xl transition-colors focus:outline-none disabled:opacity-70 disabled:cursor-wait gv-lift-dark" style={{ backgroundColor: '#1B3828', fontFamily: "var(--font-brand), sans-serif" }}
                     onMouseEnter={(e) => { if (!resumeBusy) (e.currentTarget as HTMLElement).style.backgroundColor = '#2A5A3C'; }}
                     onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = '#1B3828'; }}>
                     {t('session_resume_btn')}
@@ -6363,8 +6359,9 @@ function ChairSessionInner({ params }: { params: Promise<{ code: string }> }) {
                       control runs the width of the floor, the speaking-time presets sit
                       beside it instead of on their own line above. */}
                   {!isViewOnly && (
-                  <div className="flex items-center gap-3" data-tutorial="speakers-bottom-bar">
-                    <div className="flex-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-2" data-tutorial="speakers-bottom-bar">
+                    {/* On a tablet the presets take a second line instead of covering the field. */}
+                    <div className="flex-1 min-w-[11.5rem]">
                       <AddSpeakerInput committee={committee} onAdd={belowQuorum ? () => {} : handleAddToSpeakersList} showAbsent={!belowQuorum} />
                     </div>
                     <div className="shrink-0 flex items-center gap-1.5">

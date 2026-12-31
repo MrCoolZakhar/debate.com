@@ -27,7 +27,7 @@
 // for a leader the same read scoped to the delegation (useOverviewPay). Grey skeletons on the first read only.
 
 import { useCallback, useEffect, useMemo, useRef } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { DoorOpen } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { SkeletonBlock } from '@/components/Skeleton';

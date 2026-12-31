@@ -33,12 +33,12 @@ function splitResolvedText(resolved) {
 }
 
 // event-emails/lib/emailBlocks.ts
-var TRIPLE_RE = /\*\*\*(?![\s*])((?:(?!\*\*\*)[\s\S])*?[^\s*])\*\*\*(?!\*)/g, BOLD_RE = /\*\*(?![\s*])((?:(?!\*\*)[\s\S])*?[^\s*])\*\*(?!\*)/g, ITALIC_RE = /\*(?![\s*])([^*]*?[^\s*])\*(?!\*)/g;
+var TRIPLE_RE = /\*\*\*(?![\s*])((?:(?!\*\*\*)[\s\S])*?[^\s*])\*\*\*(?!\*)/g, BOLD_RE = /\*\*(?![\s*])((?:(?!\*\*)[\s\S])*?[^\s*])([ \t]*)\*\*(?!\*)/g, ITALIC_RE = /\*(?![\s*])([^*]*?[^\s*])\*(?!\*)/g;
 function splitByRegex(text, re, onPlain, onMatch) {
   re.lastIndex = 0;
   let last = 0, m;
   for (; m = re.exec(text); )
-    m.index > last && onPlain(text.slice(last, m.index)), onMatch(m[1]), last = m.index + m[0].length;
+    m.index > last && onPlain(text.slice(last, m.index)), onMatch(m[1]), m[2] && onPlain(m[2]), last = m.index + m[0].length;
   last < text.length && onPlain(text.slice(last));
 }
 function parseInlineMarks(text) {
@@ -170,19 +170,19 @@ var UNSUBSCRIBE_MARK = "https://gavelling.com/account/profile?unsubscribe=1", SA
   chairConsole: {
     url: `${SNAP}chair-console-v1.jpg`,
     width: 528,
-    alt: "The Gavelling chair console: the speakers list across the top, France speaking with 1:05 left, and the room roster down the side.",
+    alt: "The Gavelling chair console: the speakers list across the top, the delegation on the floor with its clock, and the room down the side.",
     caption: "Your chair console: speakers list, clock, motions and voting on one screen."
   },
   delegatePhone: {
     url: `${SNAP}delegate-phone-v1.jpg`,
     width: 300,
-    alt: "A delegate view on a phone: Kenya is first in the queue, with the speakers list and a Submit document button.",
+    alt: "A delegate view on a phone: your place in the queue, the speakers list and a Submit document button.",
     caption: "What you see on your phone during the session."
   },
   organiserDashboard: {
     url: `${SNAP}organiser-dashboard-v1.jpg`,
     width: 528,
-    alt: "The organiser dashboard: set-up priorities, and applicants against target with payments collected.",
+    alt: "The organiser dashboard: who is coming, the committees, the latest news and the applications.",
     caption: "The organiser dashboard you are being invited to."
   },
   conferencePage: null,
@@ -997,7 +997,7 @@ var NOTIFICATION_CATEGORY = {
   applications: "notify_email_applications",
   payments: "notify_email_payments",
   documents: "notify_email_documents",
-  marketing: "notify_email_marketing",
+  marketing: "notify_email_conferences",
   requests: "notify_email_reminders"
 }, UNRESOLVED_HOLD_EXEMPT = new Set([
   "payment_available",
@@ -1105,7 +1105,7 @@ async function queueEventEmail(supabase, conferenceId, eventKey, applicationIds,
         assigned_committee_id,
         assigned_country_name,
         assigned_country_code,
-        profiles (display_name, email, notify_email_applications, notify_email_payments, notify_email_documents, notify_email_marketing),
+        profiles (display_name, email, notify_email_applications, notify_email_payments, notify_email_documents, notify_email_conferences),
         invited_email, invited_name
       `).in("id", ids),
     supabase.from("application_role_configs").select("role, fee_amount, fee_currency, fee_phases").eq("conference_id", conferenceId)

@@ -174,7 +174,10 @@ export function resolveTheme(theme: ConferenceTheme | null | undefined): Resolve
   // A darker step of the main colour, for the monogram fallback gradient.
   const mainDark = mix(main, '#000000', 0.18);
   // Light stop of the accent gradient/disc pairing, derived the same way.
-  const accentLight = mix(accent, '#FFFFFF', 0.55);
+  // A near-black accent, or one that is just the main colour again, lightens to a greyish tint that
+  // reads as a switched-off button (MUNIK, 27 Dec 2026): Gavelling's gold stands in for it.
+  const accentLight = accent.toLowerCase() === main.toLowerCase() || relativeLuminance(accent) < 0.04
+    ? GAVELLING_THEME.accentLight : mix(accent, '#FFFFFF', 0.55);
 
   return {
     background: GAVELLING_THEME.background,

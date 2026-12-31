@@ -150,7 +150,7 @@ export default function JobPromoteCarousel({ listings, canPromote, promoteOpen, 
 
   const slot = (l: OrgListing) => (
     <div className={`gv-jpc-slot${l.promotion ? ' gv-jpc-slot-promoted' : ''}`}>
-      <Link href={`/jobs?listing=${l.id}`} className="gv-jpc-link focus:outline-none">
+      <Link href={`/explore/jobs?listing=${l.id}`} className="gv-jpc-link focus:outline-none">
         <JobLogo conf={l.conference} size={34} standalone={l.standalone} />
         <span className="gv-jpc-titlerow">
           <span role="img" aria-label={JOB_ROLE_LABEL[l.role]} className="gv-jpc-glyph"><JobRoleGlyph role={l.role} size={15} /></span>

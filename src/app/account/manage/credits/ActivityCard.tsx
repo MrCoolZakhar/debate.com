@@ -1,9 +1,9 @@
 'use client';
 
-// Plan and Credits: Activity (prompt 16). The my_credit_activity history in one
-// table (the server writes each "What happened" sentence, gift lines included),
-// filtered by Everything / Added / Spent / Gifts, 50 rows at a time with Show
-// more. The 30-day chart is gone. A purchase, a code or a gift moves the
+// Plan and Credits: Activity. The my_credit_activity history (the server writes
+// each sentence, gift lines included), filtered by Everything / Added / Spent /
+// Gifts, 50 rows at a time with Show more. A picture says what kind of thing
+// happened (Peter, 29 Dec 2026). A purchase, a code or a gift moves the
 // balance; the history is read again with it.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -11,8 +11,10 @@ import { useAuth } from '@/components/AuthProvider';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { useCredits } from '@/hooks/useCredits';
 import { friendlyError } from '@/lib/friendlyError';
-import { OUTFIT, T, W } from '../../accountUi';
-import { CardHead, RaisedCard, FOREST_MID, INK, INK_SOFT, IVORY, RULE } from '../../accountShell';
+import CrispButton from '@/components/CrispButton';
+import { GavelIcon, type GavelIconName } from '@/components/GavelIcon';
+import { OUTFIT, T } from '../../accountUi';
+import { RaisedCard, FOREST_MID, INK, INK_SOFT } from '../../accountShell';
 import { ManageTabs } from '../manageTabs';
 
 interface ActivityRow { at: string; action: string; delta: number; kind: string }
@@ -32,6 +34,10 @@ function signed(delta: number): string {
   if (delta > 0) return `+${delta}`;
   return '0';
 }
+
+const KIND_ICON: Record<string, GavelIconName> = { gift: 'gift', pool: 'badges', refund: 'receipt', purchase: 'coins', promo: 'coins', grant: 'coins' };
+/** What a line was about: a guide and an application share the kind "use". */
+const iconOf = (r: ActivityRow): GavelIconName => KIND_ICON[r.kind] ?? (r.action.startsWith('Unlocked a guide') ? 'books' : 'ticket');
 
 const deltaColor = (d: number) => (d > 0 ? FOREST_MID : d < 0 ? INK : INK_SOFT);
 
@@ -96,12 +102,10 @@ export default function ActivityCard() {
     setLimit((l) => l + FETCH);
   }
 
-  const th: React.CSSProperties = { padding: '12px 16px', fontWeight: W.section, fontSize: T.caption, color: INK_SOFT, whiteSpace: 'nowrap' };
-
   return (
     <RaisedCard aria-labelledby="gv-activity-title">
-      <CardHead title={<span id="gv-activity-title">Activity</span>} />
-      <div className="mb-4">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-5 gap-y-3">
+        <h2 id="gv-activity-title" className="gv-pc-h">Activity</h2>
         <ManageTabs
           label="Show"
           value={filter}
@@ -118,51 +122,28 @@ export default function ActivityCard() {
       {loadError && <p role="alert" style={{ margin: '0 0 12px', fontFamily: OUTFIT, fontSize: T.body, color: '#C13515' }}>{loadError}</p>}
 
       {!loading && filtered.length === 0 && !loadError ? (
-        <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: T.body, color: INK_SOFT }}>Nothing here yet</p>
+        <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 16, color: INK_SOFT }}>Nothing here yet</p>
       ) : (
-        <>
-          {/* Phones: two lines per entry, nothing off screen. */}
-          <ul className="sm:hidden rounded-[16px]" style={{ listStyle: 'none', margin: 0, padding: 0, border: `1px solid ${RULE}`, backgroundColor: '#FFFFFF', fontFamily: OUTFIT, fontSize: T.body, color: INK }}>
-            {visible.map((r, i) => (
-              <li key={`${r.at}-${i}`} style={{ padding: '12px 16px', borderTop: i === 0 ? 'none' : '1px solid rgba(221,212,192,0.6)' }}>
-                <p style={{ margin: 0, lineHeight: 1.45, overflowWrap: 'anywhere' }}>{r.action}</p>
-                <div className="flex items-baseline justify-between gap-3" style={{ marginTop: 4 }}>
-                  <span style={{ color: INK_SOFT, fontVariantNumeric: 'tabular-nums', fontSize: T.caption }}>{formatDay(r.at)}</span>
-                  <span style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', fontWeight: W.section, color: deltaColor(r.delta) }}>{signed(r.delta)}</span>
-                </div>
-              </li>
-            ))}
-            {loading && rows.length > 0 && <li style={{ padding: '12px 16px', color: INK_SOFT, borderTop: '1px solid rgba(221,212,192,0.6)' }}>Loading more</li>}
-          </ul>
-          <div className="hidden sm:block overflow-x-auto rounded-[16px]" style={{ border: `1px solid ${RULE}`, backgroundColor: '#FFFFFF' }}>
-            <table className="w-full" style={{ borderCollapse: 'collapse', fontFamily: OUTFIT, fontSize: T.body, color: INK, minWidth: 420 }}>
-              <thead>
-                <tr style={{ backgroundColor: IVORY, borderBottom: `1px solid ${RULE}` }}>
-                  <th scope="col" className="text-left" style={th}>Date</th>
-                  <th scope="col" className="text-left" style={{ ...th, whiteSpace: 'normal' }}>What happened</th>
-                  <th scope="col" className="text-right" style={th}>Credits</th>
-                </tr>
-              </thead>
-              <tbody>
-                {visible.map((r, i) => (
-                  <tr key={`${r.at}-${i}`} style={{ borderTop: i === 0 ? 'none' : '1px solid rgba(221,212,192,0.6)' }}>
-                    <td style={{ padding: '12px 16px', whiteSpace: 'nowrap', color: INK_SOFT, verticalAlign: 'top', fontVariantNumeric: 'tabular-nums' }}>{formatDay(r.at)}</td>
-                    <td style={{ padding: '12px 16px', lineHeight: 1.45 }}>{r.action}</td>
-                    <td className="text-right" style={{ padding: '12px 16px', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', fontWeight: W.section, color: deltaColor(r.delta), verticalAlign: 'top' }}>
-                      {signed(r.delta)}
-                    </td>
-                  </tr>
-                ))}
-                {loading && rows.length > 0 && <tr><td colSpan={3} style={{ padding: '12px 16px', color: INK_SOFT }}>Loading more</td></tr>}
-              </tbody>
-            </table>
-          </div>
-        </>
+        <ul style={{ listStyle: 'none', margin: 0, padding: 0, fontFamily: OUTFIT, color: INK }}>
+          {visible.map((r, i) => (
+            <li key={`${r.at}-${i}`} className="flex items-center gap-3.5 sm:gap-4 py-2.5">
+              <GavelIcon name={iconOf(r)} size={46} />
+              <span className="min-w-0 flex-1">
+                <span style={{ display: 'block', fontSize: 16, fontWeight: 700, lineHeight: 1.35, overflowWrap: 'anywhere' }}>{r.action}</span>
+                <span style={{ display: 'block', marginTop: 2, fontSize: 14, color: INK_SOFT, fontVariantNumeric: 'tabular-nums' }}>{formatDay(r.at)}</span>
+              </span>
+              <span style={{ fontSize: 23, fontWeight: 800, letterSpacing: '-0.03em', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums', color: deltaColor(r.delta) }}>
+                {signed(r.delta)}<span className="sr-only">{Math.abs(r.delta) === 1 ? ' credit' : ' credits'}</span>
+              </span>
+            </li>
+          ))}
+          {loading && rows.length > 0 && <li style={{ padding: '10px 0', fontSize: T.body, color: INK_SOFT }}>Loading more</li>}
+        </ul>
       )}
 
       {canLoadMore && filtered.length >= PAGE && (
         <div className="mt-4">
-          <button type="button" className="gv-acct-btn2" onClick={loadMore} disabled={loading}>Show more</button>
+          <CrispButton tone="line" onClick={loadMore} disabled={loading}>Show more</CrispButton>
         </div>
       )}
     </RaisedCard>

@@ -30,11 +30,11 @@ import {
   US_SENATE_MEMBERS, PRESS_ROLES, EUROPEAN_PARLIAMENT_MEMBERS,
 } from '@/lib/presets';
 import { useScrollLock } from '@/hooks/useScrollLock';
-import { type SlotGroup, type ParliamentPreset, newGroupId, GROUP_COLORS, effectiveSlotArt, PARLIAMENT_PRESETS, groupShort, groupInk } from '@/lib/slotGroups';
+import { type SlotGroup, type ParliamentPreset, newGroupId, GROUP_COLORS, effectiveSlotArt, PARLIAMENT_PRESETS, parliamentForName, groupShort, groupInk } from '@/lib/slotGroups';
 // The groups bar, the parliament presets and the group menu's colour and
 // add-seats controls (12 Oct 2026). Presentation only; every mutation below
 // stays here.
-import { SeatGroupsBar, PresetIcon } from '@/components/parliamentSetup';
+import { SeatGroupsBar, PresetIcon, PARLIAMENT_CSS } from '@/components/parliamentSetup';
 import { ParliamentGroupPopup, type GroupPopupSeat } from '@/components/parliamentGroupPopup';
 
 // ── Importance tiers ──────────────────────────────────────────────────────────
@@ -258,12 +258,12 @@ export const CONFERENCE_COMMITTEE_PRESETS: CommitteePreset[] = (() => {
 
 // ── Country bundles (kept in sync with /create) ───────────────────────────────
 // Exported for the launch track's one-page Add a Committee pop-up (_launch/AddCommitteePopup.tsx).
-export const BUNDLES: Record<string, { label: string; logoPath?: string; members: string[] }> = {
+export const BUNDLES: Record<string, { label: string; logoPath?: string; /** Drawn round, in place of the logo. */ flag?: string; members: string[] }> = {
   P5:         { label: 'P5',          logoPath: '/logos/un.svg',           members: ['China', 'France', 'Russia', 'United Kingdom', 'United States'] },
   G7:         { label: 'G7',                    members: ['Canada', 'France', 'Germany', 'Italy', 'Japan', 'United Kingdom', 'United States'] },
   BRICS:      { label: 'BRICS+',             members: ['Brazil', 'Russia', 'India', 'China', 'South Africa', 'Egypt', 'Ethiopia', 'Iran', 'Saudi Arabia', 'United Arab Emirates'] },
   G20:        { label: 'G20',         logoPath: '/logos/g20.svg',          members: ['Argentina', 'Australia', 'Brazil', 'Canada', 'China', 'France', 'Germany', 'India', 'Indonesia', 'Italy', 'Japan', 'Mexico', 'South Korea', 'Russia', 'Saudi Arabia', 'South Africa', 'Türkiye', 'United Kingdom', 'United States'] },
-  EU:         { label: 'EU',          logoPath: '/logos/eu.png',           members: ['Austria', 'Belgium', 'Bulgaria', 'Croatia', 'Cyprus', 'Czech Republic', 'Denmark', 'Estonia', 'Finland', 'France', 'Germany', 'Greece', 'Hungary', 'Ireland', 'Italy', 'Latvia', 'Lithuania', 'Luxembourg', 'Malta', 'Netherlands', 'Poland', 'Portugal', 'Romania', 'Slovakia', 'Slovenia', 'Spain', 'Sweden'] },
+  EU:         { label: 'EU',          flag: 'eu', logoPath: '/logos/eu.png',           members: ['Austria', 'Belgium', 'Bulgaria', 'Croatia', 'Cyprus', 'Czech Republic', 'Denmark', 'Estonia', 'Finland', 'France', 'Germany', 'Greece', 'Hungary', 'Ireland', 'Italy', 'Latvia', 'Lithuania', 'Luxembourg', 'Malta', 'Netherlands', 'Poland', 'Portugal', 'Romania', 'Slovakia', 'Slovenia', 'Spain', 'Sweden'] },
   NATO:       { label: 'NATO',        logoPath: '/logos/nato.png',         members: ['Albania', 'Belgium', 'Bulgaria', 'Canada', 'Croatia', 'Czech Republic', 'Denmark', 'Estonia', 'Finland', 'France', 'Germany', 'Greece', 'Hungary', 'Iceland', 'Italy', 'Latvia', 'Lithuania', 'Luxembourg', 'Montenegro', 'Netherlands', 'North Macedonia', 'Norway', 'Poland', 'Portugal', 'Romania', 'Slovakia', 'Slovenia', 'Spain', 'Sweden', 'Türkiye', 'United Kingdom', 'United States'] },
   ASEAN:      { label: 'ASEAN',       logoPath: '/logos/asean.png',        members: ['Brunei', 'Cambodia', 'Indonesia', 'Laos', 'Malaysia', 'Myanmar', 'Philippines', 'Singapore', 'Thailand', 'Timor-Leste', 'Vietnam'] },
   ArabLeague: { label: 'Arab League', logoPath: '/logos/arab-league.png',  members: ['Algeria', 'Bahrain', 'Comoros', 'Djibouti', 'Egypt', 'Iraq', 'Jordan', 'Kuwait', 'Lebanon', 'Libya', 'Mauritania', 'Morocco', 'Oman', 'Palestine', 'Qatar', 'Saudi Arabia', 'Somalia', 'Sudan', 'Syria', 'Tunisia', 'United Arab Emirates', 'Yemen'] },
@@ -279,9 +279,9 @@ function fuzzyMatchCountry(raw: string): string | null {
 
 // ── Shared styles ─────────────────────────────────────────────────────────────
 const labelStyle: React.CSSProperties = {
-  display: 'block', fontSize: 10.5, fontWeight: 700, color: '#6E5F4E',
-  fontFamily: "var(--font-brand), sans-serif", textTransform: 'uppercase',
-  letterSpacing: '0.12em', marginBottom: 4,
+  display: 'block', fontSize: 12, fontWeight: 700, color: '#6E5F4E',
+  fontFamily: "var(--font-brand), sans-serif",
+  marginBottom: 4,
 };
 
 const inputStyle: React.CSSProperties = {
@@ -377,9 +377,9 @@ export function ConferenceCommitteeNameInput({ value, onChange, onPresetSelect, 
     : [];
   const pMatches = v && parliament
     ? PARLIAMENT_PRESETS.filter((p) => {
-        const words = `${p.label} ${p.key} ${p.hint} ${p.groups.map((g) => g.short).join(' ')}`.toLowerCase();
+        const words = `${p.label} ${p.key} ${p.hint} ${(p.aliases ?? []).join(' ')} ${p.groups.map((g) => g.short).join(' ')}`.toLowerCase();
         return words.includes(v) || (p.key === 'mep' && 'mep'.startsWith(v));
-      }).filter((p) => p.label.toLowerCase() !== v)
+      }).filter((p) => p !== parliamentForName(value))
     : [];
   const topMatch = matches[0] ?? null;
   const topParliament = pMatches[0] ?? null;
@@ -541,7 +541,7 @@ const floatingPanelStyle: React.CSSProperties = {
 };
 
 const chipStyle: React.CSSProperties = { outline: 'none',
-  fontFamily: "var(--font-brand), sans-serif", fontSize: 10.5, fontWeight: 700, letterSpacing: '0.03em',
+  fontFamily: "var(--font-brand), sans-serif", fontSize: 10.5, fontWeight: 700,
   padding: '3px 9px', borderRadius: 999, border: '1px solid #DDD4C0', backgroundColor: '#FFFDF8',
   color: '#1B3828', cursor: 'pointer', whiteSpace: 'nowrap', lineHeight: 1.3,
 };
@@ -595,20 +595,21 @@ div:last-child > .gv-rs-row { border-bottom-color:transparent; }
    44px targets (the WCAG 2.1 AA floor), a row tall enough to hold them, the
    cross always drawn, and full contrast with no hover to wait for. */
 @media (hover: none) {
-  .gv-rs-row { height:auto; min-height:52px; gap:2px; padding:5px 2px; flex-wrap:wrap; }
-  /* A floor on the name, so a wide control cluster (a custom committee shows
-     five) wraps onto its own line instead of squeezing the seat's name to
-     nothing. Without it min-w-0 lets the name collapse and the row never
-     wraps. */
-  .gv-rs-name { min-width:45%; }
-  .gv-rs-ctls { margin-left:auto; }
-  .gv-rs-ctl { width:44px; height:44px; border-radius:10px; color:#6E5F4E; }
-  .gv-rs-ctl.gv-rs-danger { color:#8B2020; }
-  .gv-rs-ctl.gv-rs-lit { color:#B6871F; }
+  .gv-rs-row, .gv-rs-panel .gv-rs-row { height:auto; min-height:48px; gap:8px; padding:3px 2px 3px 8px; }
+  .gv-rs-ctl, .gv-rs-panel .gv-rs-ctl { width:40px; height:42px; border-radius:10px; color:#6E5F4E; }
+  .gv-rs-ctl.gv-rs-danger, .gv-rs-panel .gv-rs-ctl.gv-rs-danger { color:#8B2020; }
+  .gv-rs-ctl.gv-rs-lit, .gv-rs-panel .gv-rs-ctl.gv-rs-lit { color:#B6871F; }
   .gv-rs-art-x { opacity:1; top:-8px; right:-10px; width:18px; height:18px; }
   .gv-rs-pill { padding:8px 12px; font-size:12px; }
-  .gv-rs-grip { width:36px; height:44px; color:#8A7C6B; margin-right:0; }
+  .gv-rs-grip { width:28px; height:42px; color:#8A7C6B; margin-inline:-8px -6px; }
   .gv-rs-menu-btn { padding:12px 12px; font-size:13px; }
+}
+/* On a phone the name keeps the line: a tap on it renames, a tap on the picture changes it, and
+   Move to group does the drag's job (Peter, 30 Dec 2026). */
+.gv-rs-taphint { display:none; }
+@media (hover: none), (max-width: 639px) {
+  .gv-rs-img, .gv-rs-pen, .gv-rs-grip { display:none; }
+  .gv-rs-taphint { display:block; }
 }
 `;
 
@@ -816,29 +817,6 @@ export function ConferenceRosterSelected({
     ));
   };
 
-  // Presets APPEND. Names already on the bar are skipped, existing groups keep
-  // their id and their seats, and nothing is ever cleared. Picking two presets
-  // in a row leaves both sets on the bar. Each preset group brings its party
-  // colour and short name.
-  const applyPreset = (key: string) => {
-    const preset = PARLIAMENT_PRESETS.find((p) => p.key === key);
-    if (!preset) return;
-    mutateGroups((prev) => {
-      const have = new Set(prev.map((g) => g.name.toLowerCase()));
-      const additions: SlotGroup[] = [];
-      for (const pg of preset.groups) {
-        if (have.has(pg.name.toLowerCase())) continue;
-        have.add(pg.name.toLowerCase());
-        additions.push({
-          id: newGroupId(), name: pg.name, logo_url: null,
-          color: pg.color || nextColor(prev, additions.length),
-          short_name: pg.short && pg.short !== pg.name ? pg.short : null,
-        });
-      }
-      return additions.length > 0 ? [...prev, ...additions] : prev;
-    });
-  };
-
   // Rename in place. The id is deliberately untouched: it is what the seats
   // point at. False when another group already has the name.
   const renameGroup = (id: string, raw: string): boolean => {
@@ -1001,16 +979,19 @@ export function ConferenceRosterSelected({
     return rows;
   }, [value, orderMode]);
 
-  // The list. Without groups: every seat. With groups: only the Unassigned
-  // seats (the groups themselves are listed once, as the cards above, and a
-  // group's members are in its pop-up). A seat whose group_id points at no
-  // group on the bar counts as unassigned.
+  // The list is EVERY seat (Peter, 30 Dec 2026: "you could not see the people"; it used to hide
+  // everybody who was in a group). With groups it is ordered by group, each under a small
+  // caption, whoever is in none first. A seat whose group_id points at no group on the bar
+  // counts as unassigned.
   const groupIds = useMemo(() => new Set(groups.map((g) => g.id)), [groups]);
   const isAssigned = useCallback((r: RosterEntry) => !!r.groupId && groupIds.has(r.groupId), [groupIds]);
-  const listRows = useMemo(
-    () => (hasGroups ? displayRows.filter((x) => !isAssigned(x.r)) : displayRows),
-    [hasGroups, displayRows, isAssigned],
-  );
+  const listSections = useMemo(() => {
+    if (!hasGroups) return [{ key: 'all', caption: null as string | null, rows: displayRows }];
+    return [
+      { key: 'none', caption: 'No group yet' as string | null, rows: displayRows.filter((x) => !isAssigned(x.r)) },
+      ...groups.map((g) => ({ key: g.id, caption: g.name as string | null, rows: displayRows.filter((x) => x.r.groupId === g.id) })),
+    ].filter((x) => x.rows.length > 0);
+  }, [hasGroups, displayRows, isAssigned, groups]);
 
   const groupCounts = useMemo(() => {
     const m = new Map<string, number>();
@@ -1039,7 +1020,6 @@ export function ConferenceRosterSelected({
     () => (openGroup ? displayRows.filter((x) => !isAssigned(x.r)).map((x) => toSeat(x.r, x.i)) : []),
     [openGroup, displayRows, isAssigned],
   );
-  const unassignedCount = hasGroups ? value.filter((r) => !isAssigned(r)).length : value.length;
 
   return (
     <div className={`flex flex-col min-h-0 ${panel ? 'gv-rs-panel ' : ''}${className ?? ''}`} style={style}>
@@ -1050,12 +1030,12 @@ export function ConferenceRosterSelected({
 
       {/* Header. `flex-wrap` so the label, the count badge and CLEAR ALL never
           squash each other in the narrow rail. */}
-      <div className="flex items-center justify-between flex-wrap gap-x-3 gap-y-1 mb-2">
+      <div className="flex items-center justify-between flex-wrap gap-x-3 gap-y-1 mb-2 flex-shrink-0">
         <div className={`flex min-w-0 gap-1.5 ${panel ? 'items-baseline' : 'items-center'}`}>
           {panel ? (
             /* /create's DelegationCount: the number big, the word beside it. */
             <>
-              <span aria-live="polite" style={{ fontSize: 34, fontWeight: 800, lineHeight: 1, letterSpacing: '-0.03em', color: '#1B3828', fontFamily: "var(--font-brand), sans-serif", fontVariantNumeric: 'tabular-nums' }}>
+              <span aria-live="polite" style={{ fontSize: 28, fontWeight: 800, lineHeight: 1, letterSpacing: '-0.03em', color: '#1B3828', fontFamily: "var(--font-brand), sans-serif", fontVariantNumeric: 'tabular-nums' }}>
                 {value.length}
               </span>
               <span style={{ fontSize: 15, fontWeight: 800, color: '#1B3828', fontFamily: "var(--font-brand), sans-serif", whiteSpace: 'nowrap' }}>
@@ -1072,7 +1052,7 @@ export function ConferenceRosterSelected({
             </>
           )}
           <HoverInfo>
-            <p style={{ margin: 0, fontSize: 11, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#B6871F' }}>Reading this list</p>
+            <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: '#B6871F' }}>Reading this list</p>
             <div className="mt-2.5 flex gap-2.5">
               <span className="shrink-0 mt-0.5"><Megaphone size={14} strokeWidth={1.75} style={{ color: '#B6871F' }} /></span>
               <p style={{ margin: 0, fontSize: 11.5, color: '#4A3F33', lineHeight: 1.5 }}>
@@ -1087,6 +1067,11 @@ export function ConferenceRosterSelected({
                 </p>
               </div>
             )}
+            {(isCharacter || canLogo) && (
+              <p className="gv-rs-taphint" style={{ margin: '10px 0 0', fontSize: 11.5, color: '#4A3F33', lineHeight: 1.5 }}>
+                Tap a name to rename it{canLogo ? ', and its picture to change it' : ''}.
+              </p>
+            )}
             {canLogo && (
               <div className="mt-2.5 flex gap-2.5">
                 <span className="shrink-0 mt-0.5"><ImagePlus size={14} strokeWidth={1.75} style={{ color: '#B6871F' }} /></span>
@@ -1099,7 +1084,7 @@ export function ConferenceRosterSelected({
               <div className="mt-2.5 flex gap-2.5">
                 <span className="shrink-0 mt-0.5"><FolderInput size={14} strokeWidth={1.75} style={{ color: '#B6871F' }} /></span>
                 <p style={{ margin: 0, fontSize: 11.5, color: '#4A3F33', lineHeight: 1.5 }}>
-                  <b style={{ color: '#1C1410' }}>Groups</b> are parties or benches. Drag an unassigned place onto a group, or use Move to group on the row. Open a group to see and fill it.
+                  <b style={{ color: '#1C1410' }}>Groups</b> are parties or benches. Drag a place onto a group, or use Move to group on the row. Open a group to rename it and fill it.
                 </p>
               </div>
             )}
@@ -1115,57 +1100,30 @@ export function ConferenceRosterSelected({
             )}
           </HoverInfo>
         </div>
-        <div className="flex items-center gap-2">
-          {headerAside}
-          {value.length > 0 && (
-            <button
-              onClick={() => { onChange([]); setApplyFor(null); setChooser(null); }}
-              className="text-xs font-bold transition-colors focus:outline-none"
-              style={panel
-                ? { color: '#544B3E', fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: 13, whiteSpace: 'nowrap', padding: '6px 8px', borderRadius: 8 }
-                : { color: '#9A8A78', fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: 11.5, whiteSpace: 'nowrap' }}
-              onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.color = '#8B2020'; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.color = panel ? '#544B3E' : '#9A8A78'; }}
-            >
-              Clear all
-            </button>
-          )}
-        </div>
+        {headerAside}
       </div>
 
-      {/* Groups bar (custom committees only): group cards, add group, and the
-          parliaments to start from (src/components/parliamentSetup.tsx). */}
-      {showGroups && (
+      {/* One line: the groups (custom committees) or the sort choice on the left, Clear all on the
+          right. A list with no importance has only A-Z to switch, so it is a small icon. */}
+      {(showGroups || value.length > 0) && (
+        <div className="mb-2 flex flex-shrink-0 items-start justify-between gap-2">
+        {showGroups ? (
+          <div className="min-w-0 flex-1">
         <SeatGroupsBar
           groups={groups}
           counts={groupCounts}
-          seatTotal={value.length}
           openId={groupOpenId}
           dragging={dragIdx !== null}
           dropTargetId={dropGroupId}
           onOpenGroup={(id) => { if (Date.now() - justDraggedRef.current > 350) setGroupOpenId(id); }}
           onAddGroup={addGroup}
-          onApplyPreset={applyPreset}
         />
-      )}
-
-      {/* With groups, the list below is the Unassigned seats only. */}
-      {hasGroups && (
-        <div className="flex items-baseline gap-2 mb-1.5" style={{ fontFamily: "var(--font-brand), sans-serif" }}>
-          <span style={{ fontSize: 14, fontWeight: 700, color: '#1C1410' }}>Unassigned</span>
-          <span style={{ fontSize: 14, fontWeight: 800, color: '#1B3828', fontVariantNumeric: 'tabular-nums' }}>{unassignedCount}</span>
-          {unassignedCount > 0 && (
-            <span style={{ fontSize: 12, color: '#5A5046' }}>Drag a place onto a group</span>
-          )}
-        </div>
-      )}
-
-      {/* Order toggle. Display-only. */}
-      {listRows.length > 1 && (
-        <div className="flex items-center gap-1 mb-2 rounded-lg p-0.5 self-start" style={{ backgroundColor: '#EFE9DB', border: '1px solid #E1D9C6' }}>
+          </div>
+        ) : isCharacter ? <span /> : (
+        <div className="flex items-center gap-1 rounded-lg p-0.5" style={{ backgroundColor: '#EFE9DB', border: '1px solid #E1D9C6' }}>
           {([
             { key: 'az' as const, label: 'A-Z', icon: <ArrowDownAZ size={11} strokeWidth={2} /> },
-            ...(!isCharacter ? [{ key: 'importance' as const, label: 'Importance', icon: <DashLegend tier="high" /> }] : []),
+            { key: 'importance' as const, label: 'Importance', icon: <DashLegend tier="high" /> },
           ]).map((opt) => {
             const active = orderMode === opt.key;
             return (
@@ -1189,6 +1147,33 @@ export function ConferenceRosterSelected({
             );
           })}
         </div>
+        )}
+        {value.length > 0 && (
+        <span className="flex flex-shrink-0 items-center gap-1">
+        {isCharacter && value.length > 1 && (
+          <button
+            type="button"
+            onClick={() => setOrderMode((cur) => (cur === 'az' ? 'entered' : 'az'))}
+            aria-pressed={orderMode === 'az'}
+            aria-label="Sort by name"
+            title={orderMode === 'az' ? 'Sorted by name. Press for the order you added them' : 'Sort by name'}
+            className="flex h-8 w-8 items-center justify-center rounded-lg transition-colors hover:bg-[#1B3828]/[0.07] focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828]"
+            style={{ color: orderMode === 'az' ? '#1B3828' : '#8A7C6B' }}
+          >
+            <ArrowDownAZ size={17} strokeWidth={2} />
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => { onChange([]); setApplyFor(null); setChooser(null); }}
+          className="rounded-lg text-[#544B3E] transition-colors hover:text-[#8B2020] focus:outline-none focus-visible:shadow-[0_0_0_2px_#1B3828]"
+          style={{ fontFamily: "var(--font-brand), sans-serif", fontWeight: 700, fontSize: 13, whiteSpace: 'nowrap', padding: '6px 4px' }}
+        >
+          Clear all
+        </button>
+        </span>
+        )}
+        </div>
       )}
 
       {/* The list: a single column of one-line rows, hairline-separated. */}
@@ -1199,29 +1184,30 @@ export function ConferenceRosterSelected({
           : { border: '1px solid #DDD4C0', backgroundColor: '#FAF8F3', overflowY: 'auto', padding: value.length === 0 ? 0 : '4px 6px' }}
       >
         {value.length === 0 && panel ? (
-          <div className="flex h-full flex-col items-center justify-center gap-2 px-8 py-8 text-center">
+          <div className="flex h-full flex-col items-center justify-center gap-1.5 px-6 py-5 text-center">
             <span className="flex items-center justify-center rounded-full" style={{ width: 48, height: 48, backgroundColor: 'rgba(27,56,40,0.07)', color: '#1B3828' }}>
               {isCharacter ? <Users size={22} strokeWidth={1.75} /> : <Globe size={22} strokeWidth={1.75} />}
             </span>
             <p style={{ margin: 0, fontSize: 15.5, fontWeight: 800, color: '#1B3828', fontFamily: "var(--font-brand), sans-serif", textWrap: 'balance' }}>{`No ${noun} yet`}</p>
             <p style={{ margin: 0, fontSize: 13, color: '#544B3E', maxWidth: 280, lineHeight: 1.5, fontFamily: "var(--font-brand), sans-serif", textWrap: 'pretty' }}>
-              {isCharacter ? 'Type or paste names on the left to add them.' : 'Search, pick a bundle, or paste a list on the left.'}
+              {isCharacter ? 'Type a name, or paste your whole list.' : 'Search, pick a bundle, or paste your whole list.'}
             </p>
           </div>
         ) : value.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full px-3 py-8">
-            <p className="text-xs font-bold uppercase text-center" style={{ color: '#1B3828', fontFamily: "var(--font-brand), sans-serif" }}>{`NO ${noun.toUpperCase()}`}</p>
+            <p className="text-xs font-bold text-center" style={{ color: '#1B3828', fontFamily: "var(--font-brand), sans-serif" }}>{`No ${noun.toLowerCase()}`}</p>
             <p className="text-xs text-center mt-1" style={{ color: '#9A8A78', fontFamily: "var(--font-brand), sans-serif" }}>{isCharacter ? 'Type or paste names to add' : 'Search, use bundles, or paste'}</p>
           </div>
         ) : (
               <div>
-                {hasGroups && listRows.length === 0 && (
-                  <div className="flex items-center gap-2.5" style={{ padding: '14px 10px', fontFamily: "var(--font-brand), sans-serif" }}>
-                    <Check size={16} strokeWidth={2.6} style={{ color: '#1B3828', flexShrink: 0 }} aria-hidden />
-                    <span style={{ fontSize: 13, color: '#544B3E' }}>Every place is in a group. Open a group to see its members.</span>
-                  </div>
+                {listSections.map((section) => (
+                <div key={section.key}>
+                {section.caption && (
+                  <p style={{ margin: 0, padding: '7px 10px 4px', fontFamily: "var(--font-brand), sans-serif", fontSize: 12.5, fontWeight: 700, color: '#544B3E' }}>
+                    {section.caption}{' '}<span style={{ fontWeight: 800, color: '#1B3828', fontVariantNumeric: 'tabular-nums' }}>{section.rows.length}</span>
+                  </p>
                 )}
-                {listRows.map(({ r: row, i: idx }) => {
+                {section.rows.map(({ r: row, i: idx }) => {
                   const found = isCharacter ? undefined : getCountryByName(row.name);
                   const isCustomName = !found;
                   const isEditing = editingIdx === idx;
@@ -1250,7 +1236,11 @@ export function ConferenceRosterSelected({
                           </span>
                         )}
                         {/* Art: the seat's own image, its group's, the national flag, or the mode glyph. */}
-                        <span className="gv-rs-art">
+                        <span
+                          className="gv-rs-art"
+                          onClick={rowCanArt && !isUploading ? (e) => { if (!(e.target as HTMLElement).closest('button')) pickFile({ kind: 'seat', idx }); } : undefined}
+                          style={rowCanArt ? { cursor: 'pointer' } : undefined}
+                        >
                           {art.kind === 'logo' || art.kind === 'flag' ? (
                             <CircleFlag art={art} label={row.name} size={panel ? 30 : 24} logoFit="contain" decorative />
                           ) : hasGroups && row.groupId && groups.some((x) => x.id === row.groupId) ? (
@@ -1279,26 +1269,19 @@ export function ConferenceRosterSelected({
                             style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", borderBottom: '1px solid #1B3828' }}
                           />
                         ) : (
-                          <span className="gv-rs-name flex-1 min-w-0 text-[13px] font-semibold [overflow-wrap:anywhere]" title={row.name} style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>
+                          <span
+                            className="gv-rs-name flex-1 min-w-0 text-[13px] font-semibold [overflow-wrap:anywhere]"
+                            title={row.name}
+                            onClick={isCustomName || isCharacter ? () => { if (Date.now() - justDraggedRef.current > 350) { setEditingIdx(idx); setEditDraft(row.name); } } : undefined}
+                            style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", cursor: isCustomName || isCharacter ? 'text' : undefined }}
+                          >
                             {row.name}
                           </span>
                         )}
                         {!isEditing && (
                           <span className="gv-rs-ctls flex items-center gap-0.5 shrink-0">
-                            {/* Importance: country mode only. Vertical dashes: count + colour encode the tier. */}
-                            {!isCharacter && (
-                              <ImportanceDashes tier={row.importance} onClick={() => cycleTier(idx)} />
-                            )}
-                            {/* Observer toggle: countries AND characters, mirrors /create's megaphone */}
-                            <button
-                              type="button"
-                              onClick={() => toggleObserver(idx)}
-                              title={isObserver ? 'Observer. Click to make a voting delegate' : 'Mark as observer'}
-                              aria-pressed={isObserver}
-                              className={`gv-rs-ctl${isObserver ? ' gv-rs-lit' : ''}`}
-                            >
-                              <Megaphone size={13} strokeWidth={1.75} />
-                            </button>
+                            {/* The controls only some rows have come first, so the dashes and the megaphone stand
+                                exactly under each other in every row (Peter, 29 Dec 2026). */}
                             {/* Flag upload / replace */}
                             {rowCanArt && (
                               <button
@@ -1307,7 +1290,7 @@ export function ConferenceRosterSelected({
                                 disabled={isUploading}
                                 title={ownLogo ? 'Replace flag' : 'Set a flag'}
                                 aria-label={`${ownLogo ? 'Replace' : 'Set'} flag for ${row.name}`}
-                                className={`gv-rs-ctl${ownLogo ? ' gv-rs-lit' : ''}`}
+                                className={`gv-rs-ctl gv-rs-img${ownLogo ? ' gv-rs-lit' : ''}`}
                                 style={isUploading ? { opacity: 0.5, cursor: 'wait' } : undefined}
                               >
                                 {ownLogo ? <Replace size={13} strokeWidth={1.75} /> : <ImagePlus size={13} strokeWidth={1.75} />}
@@ -1329,8 +1312,22 @@ export function ConferenceRosterSelected({
                             )}
                             {/* Rename: custom entries and all characters */}
                             {(isCustomName || isCharacter) && (
-                              <button type="button" onClick={() => { setEditingIdx(idx); setEditDraft(row.name); }} className="gv-rs-ctl" title="Rename" aria-label={`Rename ${row.name}`}><PenLine size={13} /></button>
+                              <button type="button" onClick={() => { setEditingIdx(idx); setEditDraft(row.name); }} className="gv-rs-ctl gv-rs-pen" title="Rename" aria-label={`Rename ${row.name}`}><PenLine size={13} /></button>
                             )}
+                            {/* Importance: country mode only. Vertical dashes: count + colour encode the tier. */}
+                            {!isCharacter && (
+                              <ImportanceDashes tier={row.importance} onClick={() => cycleTier(idx)} />
+                            )}
+                            {/* Observer toggle: countries AND characters, mirrors /create's megaphone */}
+                            <button
+                              type="button"
+                              onClick={() => toggleObserver(idx)}
+                              title={isObserver ? 'Observer. Click to make a voting delegate' : 'Mark as observer'}
+                              aria-pressed={isObserver}
+                              className={`gv-rs-ctl${isObserver ? ' gv-rs-lit' : ''}`}
+                            >
+                              <Megaphone size={13} strokeWidth={1.75} />
+                            </button>
                             <button
                               type="button"
                               onClick={() => removeIdx(idx)}
@@ -1370,6 +1367,8 @@ export function ConferenceRosterSelected({
                     </div>
                   );
                 })}
+                </div>
+                ))}
               </div>
         )}
       </div>
@@ -1391,7 +1390,7 @@ export function ConferenceRosterSelected({
             ref={chooserPanelRef}
             style={{ ...floatingPanelStyle, top: chooserPos.top, left: chooserPos.left, width: 240, transform: chooserPos.up ? 'translateY(-100%)' : undefined, display: 'flex', flexDirection: 'column', maxHeight: 300 }}
           >
-            <p style={{ margin: 0, padding: '9px 12px 6px', fontSize: 10, fontWeight: 800, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#B6871F' }}>Copy flag to</p>
+            <p style={{ margin: 0, padding: '9px 12px 6px', fontSize: 12, fontWeight: 700, color: '#B6871F' }}>Copy flag to</p>
             <div style={{ overflowY: 'auto', padding: '0 6px', flex: 1, minHeight: 0 }}>
               {applyTargets.map(({ r, i }) => {
                 const on = chooser.has(i);
@@ -1452,24 +1451,19 @@ export function ConferenceRosterSelected({
   );
 }
 
-export function ConferenceRosterPicker({ mode, value, onChange, showSelected = true, compact = false, parliament = false }: {
+export function ConferenceRosterPicker({ mode, value, onChange, parliament = false, bundles }: {
   mode: 'country' | 'character';
   /** A custom (parliamentary) committee: the free-text seats are members, not
    *  characters, so the labels say so. Wording only. */
   parliament?: boolean;
   value: RosterEntry[];
   onChange: (roster: RosterEntry[]) => void;
-  /** The committee editor's layout: the paste box is three rows and the
-   *  gaps tighten. The paste box is always shown, never folded. */
-  compact?: boolean;
-  /** False when the caller renders `ConferenceRosterSelected` itself somewhere
-   *  else — the committee editor docks it outside its main panel. */
-  showSelected?: boolean;
+  /** The chips under the box, in place of the country bundles (a parliament's parties). */
+  bundles?: React.ReactNode;
 }) {
   const isCharacter = mode === 'character';
   const [search, setSearch] = useState('');
-  const [pasteText, setPasteText] = useState('');
-  const [pasteError, setPasteError] = useState('');
+  const [note, setNote] = useState('');
   const [review, setReview] = useState<ReviewRow[] | null>(null);
   // The paste-review overlay is a modal. Ref-counted, so when it opens on top
   // of the committee editor modal the editor's own lock survives its close.
@@ -1492,14 +1486,26 @@ export function ConferenceRosterPicker({ mode, value, onChange, showSelected = t
         .sort((a, b) => a.rank - b.rank || a.c.name.localeCompare(b.c.name))
         .map((x) => x.c);
 
+  // A whole list. Character mode splits on line breaks ONLY: a portfolio label legitimately
+  // contains commas and middle initials ("Chairperson, Standing Committee" is one seat, "John F.
+  // Kennedy" is one name). Country names never do, so countries split on all of them.
+  const listOf = (text: string): string[] => text
+    .split(isCharacter ? /\r?\n/ : /\r?\n|[,;\t]|\s{2,}|[·•]|\.(?=\s|$)/)
+    .map((t) => t.trim())
+    .filter(Boolean);
+
+  const typed = search.trim();
   const searchAnchorRef = useRef<HTMLDivElement>(null);
-  const searchMenuOpen = !!(search.trim() && (available.length > 0 || !nameSet.has(search.trim().toLowerCase())));
+  const isList = listOf(search).length > 1;
+  const canAddTyped = !isList && !nameSet.has(typed.toLowerCase());
+  const searchMenuOpen = !isCharacter && !!typed && (available.length > 0 || canAddTyped);
   const searchPos = useAnchoredDropdown(searchMenuOpen, searchAnchorRef, 300);
 
   const add = (name: string) => {
     const trimmed = name.trim();
-    if (!trimmed || nameSet.has(trimmed.toLowerCase())) return;
+    if (!trimmed || nameSet.has(trimmed.toLowerCase())) { if (trimmed) setNote(`${trimmed} is already on the list.`); return; }
     onChange([...value, entry(trimmed)]);
+    setNote('');
   };
 
   const addBundle = (key: string) => {
@@ -1509,53 +1515,31 @@ export function ConferenceRosterPicker({ mode, value, onChange, showSelected = t
     onChange([...value, ...additions]);
   };
 
-  // Paste. Countries → fuzzy-match + review/rename step. Characters → add all
-  // pasted lines verbatim (no country matching), deduped case-insensitively.
-  const handlePaste = () => {
-    // Character mode splits on line breaks ONLY. A portfolio label
-    // legitimately contains commas, semicolons and middle initials —
-    // "Chairperson, Standing Committee" is one seat, "John F. Kennedy" is
-    // one name — so one portfolio per line is the only rule that cannot
-    // corrupt real input. The country branch keeps its richer splitting:
-    // country names never contain those characters.
-    const splitter = isCharacter ? /\r?\n/ : /\r?\n|[,;\t]|\s{2,}|[·•]|\.(?=\s|$)/;
-    const tokens = pasteText
-      .split(splitter)
-      .map((s) => s.trim())
-      .filter(Boolean);
+  // Names go straight in. Countries we do not recognise are shown first, to correct or keep.
+  const addList = (tokens: string[]) => {
     const seen = new Set(nameSet);
-    if (isCharacter) {
-      const additions: RosterEntry[] = [];
-      let skipped = 0;
-      for (const tok of tokens) {
-        const k = tok.toLowerCase();
-        if (seen.has(k)) { skipped++; continue; }
-        seen.add(k);
-        additions.push(entry(tok));
-      }
-      if (additions.length === 0) { setPasteError('Nothing new to add'); return; }
-      onChange([...value, ...additions]);
-      // The dedupe is correct to skip a repeated line; it must not do so
-      // silently. Report both counts rather than leaving the organizer to
-      // notice a fragment is missing on their own.
-      setPasteError(skipped > 0
-        ? `Added ${additions.length}. Skipped ${skipped} already on the list.`
-        : '');
-      setPasteText('');
-      return;
-    }
+    let skipped = 0;
     const rows: ReviewRow[] = [];
     for (const tok of tokens) {
-      const found = fuzzyMatchCountry(tok);
+      const found = isCharacter ? null : fuzzyMatchCountry(tok);
       const name = found ?? tok;
-      const k = name.toLowerCase();
-      if (seen.has(k)) continue;
-      seen.add(k);
+      if (seen.has(name.toLowerCase())) { skipped++; continue; }
+      seen.add(name.toLowerCase());
       rows.push({ name, isCountry: !!found });
     }
-    if (rows.length === 0) { setPasteError('Nothing new to add'); return; }
-    setPasteError('');
-    setReview(rows);
+    setSearch('');
+    if (rows.length === 0) { setNote('Everyone in that list is already here.'); return; }
+    if (!isCharacter && rows.some((x) => !x.isCountry)) { setNote(''); setReview(rows); return; }
+    onChange([...value, ...rows.map((x) => entry(x.name))]);
+    // Skipping a repeated line is right, but never silently: say both numbers.
+    setNote(`Added ${rows.length}.${skipped > 0 ? ` ${skipped} already on the list.` : ''}`);
+  };
+
+  const submit = () => {
+    if (!typed) return;
+    if (isList) { addList(listOf(search)); return; }
+    add(!isCharacter && available[0] ? available[0].name : typed);
+    setSearch('');
   };
 
   const commitReview = () => {
@@ -1572,150 +1556,87 @@ export function ConferenceRosterPicker({ mode, value, onChange, showSelected = t
     }
     onChange([...value, ...additions]);
     setReview(null);
-    setPasteText('');
   };
 
   return (
-    // The old `minHeight: 340` existed only to stop the add column from being
-    // shorter than the selected list beside it. With the list docked elsewhere
-    // there is nothing to match, and the floor was forcing the editor to
-    // scroll for no reason.
-    <div className="flex gap-5">
-      {/* Left: add controls */}
-      <div className={`flex flex-col ${compact ? 'gap-2' : 'gap-3'} flex-1 min-w-0`}>
-        {/* Search & Add */}
-        <div>
-          <label style={labelStyle}>{parliament ? 'Add a Member' : isCharacter ? 'Add Character' : 'Search & Add'}</label>
-          <div className="relative">
-            <div ref={searchAnchorRef} className="flex items-center rounded-xl" style={{ border: '1px solid #DDD4C0', backgroundColor: '#FAF8F3' }}>
-              <input
-                type="text"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') {
-                    e.preventDefault();
-                    if (!isCharacter && available[0]) { add(available[0].name); setSearch(''); }
-                    else if (search.trim()) { add(search.trim()); setSearch(''); }
-                  }
-                  if (e.key === 'Escape') setSearch('');
-                }}
-                placeholder={parliament ? 'Type a member or place name, press Enter…' : isCharacter ? 'Type a character or role name, press Enter…' : 'Search countries or type a name…'}
-                className="flex-1 min-w-0 bg-transparent px-3 py-2 text-base sm:text-sm focus:outline-none"
-                style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}
-              />
-              {search.trim() && (isCharacter || available[0]) && (
-                <span className="text-xs px-2 shrink-0" style={{ color: '#9A8A78' }}>↵ {isCharacter ? search.trim() : available[0]?.name ?? search.trim()}</span>
-              )}
-            </div>
-            {searchMenuOpen && searchPos && (
-              <Portal>
-              <div className="rounded-xl overflow-hidden" style={{ position: 'fixed', top: searchPos.top, left: searchPos.left, width: searchPos.width, transform: searchPos.up ? 'translateY(-100%)' : undefined, zIndex: 9999, backgroundColor: '#FAF8F3', border: '1px solid #DDD4C0', boxShadow: '0 8px 24px rgba(27,56,40,0.12)', maxHeight: searchPos.maxHeight, overflowY: 'auto', overscrollBehavior: 'contain' }}>
-                {available.slice(0, 5).map((c, i) => (
-                  <button
-                    key={c.code}
-                    onMouseDown={(e) => { e.preventDefault(); add(c.name); setSearch(''); }}
-                    className="w-full flex items-center gap-3 px-3 py-2 text-left transition-colors"
-                    style={{ backgroundColor: i === 0 ? 'rgba(27,56,40,0.07)' : 'transparent', borderBottom: '1px solid #F0EDE6' }}
-                    onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = '#EDE7D8'; }}
-                    onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = i === 0 ? 'rgba(27,56,40,0.07)' : 'transparent'; }}
-                  >
-                    <CircleFlag code={c.code} size={22} decorative />
-                    <span className="text-sm flex-1" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>{c.name}</span>
-                    {i === 0 && <span className="text-xs" style={{ color: '#9A8A78' }}>↵</span>}
-                  </button>
-                ))}
-                {search.trim() && !nameSet.has(search.trim().toLowerCase()) && (
-                  <button
-                    onMouseDown={(e) => { e.preventDefault(); add(search.trim()); setSearch(''); }}
-                    className="w-full flex items-center gap-3 px-3 py-2 text-left transition-colors"
-                    style={{ borderTop: available.length > 0 ? '1px solid #EDE7D8' : undefined, backgroundColor: 'transparent' }}
-                    onMouseEnter={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = '#EDE7D8'; }}
-                    onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent'; }}
-                  >
-                    <span className="flex flex-shrink-0 items-center justify-center" style={{ width: 22, height: 22, color: '#1B3828' }}><Plus size={14} strokeWidth={2.6} /></span>
-                    <span className="text-sm flex-1" style={{ color: '#1B3828', fontFamily: "var(--font-brand), sans-serif" }}>{`Add "${search.trim()}"`}</span>
-                  </button>
-                )}
-              </div>
-              </Portal>
-            )}
-          </div>
-        </div>
-
-        {/* Quick Bundles — country mode only */}
-        {!isCharacter && (
-          <div>
-            <label style={labelStyle}>Quick Bundles</label>
-            <div className="flex flex-wrap gap-1.5">
-              {Object.entries(BUNDLES).map(([key, bundle]) => (
-                <button
-                  key={key}
-                  onClick={() => addBundle(key)}
-                  className="flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold transition-all"
-                  style={{ backgroundColor: '#FAF8F3', color: '#1B3828', border: '1px solid #DDD4C0', fontFamily: "var(--font-brand), sans-serif" }}
-                  onMouseEnter={(e) => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = '#1B3828'; el.style.color = '#EED98A'; el.style.borderColor = '#1B3828'; }}
-                  onMouseLeave={(e) => { const el = e.currentTarget as HTMLElement; el.style.backgroundColor = '#FAF8F3'; el.style.color = '#1B3828'; el.style.borderColor = '#DDD4C0'; }}
-                >
-                  {bundle.logoPath && (
-                    <img src={bundle.logoPath} alt={bundle.label} width={12} height={12} className="rounded-sm shrink-0 object-contain" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />
-                  )}
-                  <span>{bundle.label}</span>
-                  <span style={{ fontSize: 9, color: 'inherit', opacity: 0.6, fontVariantNumeric: 'tabular-nums' }}>+{bundle.members.length}</span>
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Paste list. Always open, compact included (owner, 23 Sep 2026:
-            "the copy-a-list-of-countries should be there all the time, not a
-            drop-down"). Compact only makes it three rows. */}
-        <div className="flex flex-col flex-1">
-          <label style={labelStyle}>{parliament ? 'Paste Member List' : isCharacter ? 'Paste Character List' : 'Paste Country List'}</label>
-          {isCharacter && (
-            <p style={{ margin: '0 0 4px', fontSize: 10.5, color: '#9A8A78', fontFamily: "var(--font-brand), sans-serif" }}>
-              One per line. Commas are kept, so &quot;Chairperson, Standing Committee&quot; stays one place.
-            </p>
-          )}
-          <textarea
-            value={pasteText}
-            onChange={(e) => { setPasteText(e.target.value); setPasteError(''); }}
-            placeholder={parliament ? 'Roberta Metsola\nManfred Weber\nIratxe García…' : isCharacter ? 'Fidel Castro\nNikita Khrushchev\nJohn F. Kennedy…' : 'France\nGermany\nBrazil, India…'}
-            /* 8 rows → 4. This is a paste TARGET, not a place anyone reads a
-               list back: it scrolls, it is resize-y, and the 8-row default was
-               ~90px of the committee editor's height — the single biggest
-               reason the main step did not fit a 900px-tall viewport. */
-            rows={compact ? 3 : 4}
-            className="flex-1 rounded-xl px-3 py-2.5 text-sm resize-y focus:outline-none"
-            style={{ border: '1px solid #DDD4C0', backgroundColor: '#FAF8F3', color: '#1C1410', fontFamily: "var(--font-brand), sans-serif", minHeight: compact ? 70 : 92, lineHeight: 1.55 }}
-          />
-          <div className="flex items-center gap-2 mt-2">
-            <button
-              onClick={handlePaste}
-              disabled={!pasteText.trim()}
-              className="px-4 py-1.5 rounded-[9px] text-[13px] font-bold transition-all disabled:opacity-30 disabled:cursor-not-allowed focus:outline-none"
-              style={{ backgroundColor: '#1B3828', color: '#FFFFFF', fontFamily: "var(--font-brand), sans-serif" }}
-              onMouseEnter={(e) => { if (pasteText.trim()) (e.currentTarget as HTMLElement).style.backgroundColor = '#234733'; }}
-              onMouseLeave={(e) => { (e.currentTarget as HTMLElement).style.backgroundColor = '#1B3828'; }}
-            >
-              {isCharacter ? 'Add All' : 'Auto-Match'}
-            </button>
-            {pasteError && <p className="text-xs" style={{ color: '#7A5A10', fontFamily: "var(--font-brand), sans-serif" }}>{pasteError}</p>}
-          </div>
-        </div>
-      </div>
-
-      {/* Right: selected list, unless the caller is placing it itself. */}
-      {showSelected && (
-        <ConferenceRosterSelected
-          mode={mode}
-          value={value}
-          onChange={onChange}
-          style={{ width: 280, flexShrink: 0, maxHeight: 320 }}
+    <div className="flex min-w-0 flex-col gap-2">
+      {/* ONE box for one name or a whole pasted list (Peter, 30 Dec 2026: two boxes and their
+          instructions were too much; pasting must still always be there, never behind a button). */}
+      <div ref={searchAnchorRef} className="flex h-11 items-center rounded-[14px] bg-white ps-3.5 pe-1.5 shadow-[inset_0_0_0_1px_rgba(27,56,40,0.16)] transition-[box-shadow] duration-150 focus-within:shadow-[inset_0_0_0_2px_#1B3828]">
+        <input
+          type="text"
+          value={search}
+          enterKeyHint="done"
+          autoComplete="off"
+          spellCheck={false}
+          aria-label={parliament ? 'Add members' : isCharacter ? 'Add characters' : 'Add countries'}
+          onChange={(e) => { setSearch(e.target.value); if (note) setNote(''); }}
+          onPaste={(e) => {
+            // An input flattens line breaks, so a pasted list is read off the clipboard itself.
+            const many = listOf(e.clipboardData.getData('text'));
+            if (many.length < 2) return;
+            e.preventDefault();
+            addList(many);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') { e.preventDefault(); submit(); }
+            if (e.key === 'Escape' && search) { e.stopPropagation(); setSearch(''); }
+          }}
+          placeholder={parliament ? 'Type a member, or paste a list' : isCharacter ? 'Type a name, or paste a list' : 'Type a country, or paste a list'}
+          className="min-w-0 flex-1 bg-transparent text-base text-[#1C1410] placeholder-[#8A7C6B] focus:outline-none sm:text-[15px]"
+          style={{ fontFamily: "var(--font-brand), sans-serif" }}
         />
+        {typed && <CrispButton tone="forest" size={34} onClick={submit}>Add</CrispButton>}
+      </div>
+      {searchMenuOpen && searchPos && (
+        <Portal>
+        <div className="rounded-xl overflow-hidden" style={{ position: 'fixed', top: searchPos.top, left: searchPos.left, width: searchPos.width, transform: searchPos.up ? 'translateY(-100%)' : undefined, zIndex: 9999, backgroundColor: '#FAF8F3', border: '1px solid #DDD4C0', boxShadow: '0 8px 24px rgba(27,56,40,0.12)', maxHeight: searchPos.maxHeight, overflowY: 'auto', overscrollBehavior: 'contain' }}>
+          {available.slice(0, 5).map((c, i) => (
+            <button
+              key={c.code}
+              type="button"
+              onMouseDown={(e) => { e.preventDefault(); add(c.name); setSearch(''); }}
+              className="w-full flex items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-[#EDE7D8]!"
+              style={{ backgroundColor: i === 0 ? 'rgba(27,56,40,0.07)' : 'transparent', borderBottom: '1px solid #F0EDE6' }}
+            >
+              <CircleFlag code={c.code} size={22} decorative />
+              <span className="text-sm flex-1" style={{ color: '#1C1410', fontFamily: "var(--font-brand), sans-serif" }}>{c.name}</span>
+              {i === 0 && <span className="text-xs" style={{ color: '#6E5F4E' }}>↵</span>}
+            </button>
+          ))}
+          {canAddTyped && (
+            <button
+              type="button"
+              onMouseDown={(e) => { e.preventDefault(); add(typed); setSearch(''); }}
+              className="w-full flex items-center gap-3 px-3 py-2 text-left transition-colors hover:bg-[#EDE7D8]"
+              style={{ borderTop: available.length > 0 ? '1px solid #EDE7D8' : undefined }}
+            >
+              <span className="flex flex-shrink-0 items-center justify-center" style={{ width: 22, height: 22, color: '#1B3828' }}><Plus size={14} strokeWidth={2.6} /></span>
+              <span className="text-sm flex-1" style={{ color: '#1B3828', fontFamily: "var(--font-brand), sans-serif" }}>{`Add "${typed}"`}</span>
+            </button>
+          )}
+        </div>
+        </Portal>
       )}
+      {note && <p role="status" style={{ margin: 0, fontSize: 13, fontWeight: 600, color: '#544B3E', fontFamily: "var(--font-brand), sans-serif" }}>{note}</p>}
 
+      {bundles}
+      {!isCharacter && !bundles && (
+        <div className="gv-pk-chips" role="group" aria-label="Add a bundle of countries">
+          <style>{PARLIAMENT_CSS}</style>
+          {Object.entries(BUNDLES).map(([key, bundle]) => {
+            const on = bundle.members.every((m) => nameSet.has(m.toLowerCase()));
+            return (
+              <button key={key} type="button" className="gv-pk-chip" data-on={on ? '' : undefined} disabled={on} title={`${bundle.members.length} countries`} onClick={() => addBundle(key)} style={bundle.logoPath || bundle.flag ? undefined : { paddingInlineStart: 11 }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                {bundle.logoPath && !bundle.flag && <img src={bundle.logoPath} alt="" width={18} height={18} className="object-contain" style={{ width: 18, height: 18 }} />}
+                {bundle.flag && <CircleFlag code={bundle.flag} size={20} decorative />}
+                {bundle.label}
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Paste review overlay (country mode) — sits above the editor modal */}
       {review && (

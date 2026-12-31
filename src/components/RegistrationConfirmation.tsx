@@ -31,7 +31,7 @@
 // schema, so the pass promises no date it cannot keep.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { Check, CalendarDays, CreditCard, Clock } from 'lucide-react';
 import { LogoDisc } from '@/components/LogoDisc';
 import { NEU } from '@/components/neu';
@@ -406,8 +406,7 @@ export default function RegistrationConfirmation({
                 <p
                   style={{
                     position: 'relative', zIndex: 1, margin: '7px 0 0',
-                    fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 600,
-                    letterSpacing: '0.15em', textTransform: 'uppercase',
+                    fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 600,
                     color: 'rgba(250,248,243,0.82)',
                     textShadow: '0 1px 8px rgba(0,0,0,0.5)',
                     paddingLeft: 72,
@@ -495,8 +494,8 @@ export default function RegistrationConfirmation({
             <p
               className="rc-eyebrow"
               style={{
-                fontFamily: OUTFIT, fontSize: 11, fontWeight: 700, letterSpacing: '0.16em',
-                textTransform: 'uppercase', color: NEU.amber, margin: '0 0 16px',
+                fontFamily: OUTFIT, fontSize: 13, fontWeight: 700,
+                color: NEU.amber, margin: '0 0 16px',
               }}
             >
               {acronym}

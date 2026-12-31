@@ -13,7 +13,7 @@
 
 import { useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import { connectStatus, sessionGet, welcomeMarkerKey } from '../onboarding/paymentApi';
 
 export default function FinancialsStripeReturnPage() {

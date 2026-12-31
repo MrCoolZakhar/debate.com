@@ -15,13 +15,14 @@
 // written on scroll in one rAF, never React state; the pill reads it as its top.
 
 import { useEffect, useSyncExternalStore } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { usePathname } from 'next/navigation';
 import { X } from 'lucide-react';
 import { CHRISTMAS_SALE_KEY, useRunningSale, useSaleCountdown } from '@/lib/storeSale';
 import { unlimitedPricing } from '@/lib/payments';
 import { formatUsd } from '@/lib/creditPricing';
 import { useOutsidePreviewFrame } from '@/lib/usePreviewFrame';
+import { isQuickVisitPage } from '@/lib/quickVisit';
 
 const BAR_H = 40;
 const OFFSET_VAR = '--gv-sale-bar-offset';
@@ -90,7 +91,7 @@ export default function SaleBar() {
 function SaleBarBody() {
   const pathname = usePathname();
   // Black Friday's bar and pop-up: nothing while Motion to Gift runs (prompt 15).
-  const running = useRunningSale();
+  const running = useRunningSale(isQuickVisitPage(pathname));
   const sale = running?.key === CHRISTMAS_SALE_KEY ? null : running;
   const cd = useSaleCountdown(sale?.ends_at ?? null);
   const key = sale?.key ?? '';

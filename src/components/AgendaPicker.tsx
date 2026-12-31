@@ -257,7 +257,7 @@ export default function AgendaPicker({
       )}
 
       <div className="relative z-[1] w-full max-w-[1120px] flex flex-col items-center text-center">
-        <p className="gv-agenda-in text-xs font-bold tracking-[0.28em] mb-4" style={{ color: '#8B5A20' }}>
+        <p className="gv-agenda-in text-sm font-bold mb-4" style={{ color: '#8B5A20' }}>
           {t('agenda_eyebrow')}
         </p>
         <h1
@@ -292,7 +292,7 @@ export default function AgendaPicker({
               >
                 {isCurrent && (
                   <span
-                    className="absolute top-5 end-6 text-[10px] font-black tracking-[0.18em] px-2.5 py-1 rounded-full"
+                    className="absolute top-5 end-6 text-[12px] font-bold px-2.5 py-1 rounded-full"
                     style={{ backgroundColor: '#1B3828', color: '#EED98A' }}
                   >
                     {t('agenda_current')}

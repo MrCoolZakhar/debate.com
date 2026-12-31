@@ -25,7 +25,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Check, Eye } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { useConfirmModal } from '@/components/ConfirmModal';
 import { friendlyError } from '@/lib/friendlyError';
@@ -415,14 +415,14 @@ export default function CustomizationCard({
             Apply now
           </button>
           <span
-            className="rounded-full font-bold text-[10px] inline-flex items-center"
+            className="rounded-full font-bold text-[11px] inline-flex items-center"
             style={{
-              padding: '5px 12px', letterSpacing: '0.06em',
+              padding: '5px 12px',
               backgroundColor: 'var(--gv-accent)', color: 'var(--gv-on-accent)',
               fontFamily: OUTFIT,
             }}
           >
-            FEATURED
+            Featured
           </span>
         </div>
         <div

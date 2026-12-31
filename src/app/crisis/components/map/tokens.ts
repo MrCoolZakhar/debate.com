@@ -237,7 +237,7 @@ export const MAP_CSS = `
 .wm-panel{width:292px;max-width:100%;overflow:auto;background:rgba(255,255,255,0.97);border-radius:16px;padding:12px 13px;box-shadow:inset 0 1px 0 rgba(255,255,255,0.75),0 0 0 1px rgba(27,56,40,0.07),6px 7px 18px rgba(27,56,40,0.16)}
 .wm-legend{position:absolute;left:12px;right:12px;bottom:12px;z-index:4;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;pointer-events:none}
 .wm-legend>div{pointer-events:auto;background:rgba(255,255,255,0.93);border-radius:12px;padding:7px 11px;font-size:12px;color:#4E463C;box-shadow:inset 0 1px 0 rgba(255,255,255,0.5),0 1px 2px rgba(27,56,40,0.1),0 3px 7px -2px rgba(27,56,40,0.15);display:flex;gap:6px 14px;flex-wrap:wrap;align-items:center}
-.wm-legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.wm-legend i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
 .wm-legend i.wm-zsw{border-radius:3px;border:1.5px dashed;box-sizing:border-box}
 .wm-topleft{position:absolute;left:12px;top:12px;z-index:4;display:flex;flex-direction:column;align-items:flex-start;gap:8px;max-width:min(380px,calc(100% - 340px));pointer-events:none}
 .wm-topleft>*{pointer-events:auto}

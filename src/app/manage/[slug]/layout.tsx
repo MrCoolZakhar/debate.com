@@ -1,6 +1,7 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { ManageContext } from './manageContext';
 import { useRouter, usePathname, useParams, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import BrandLogo from '@/components/BrandLogo';
@@ -156,7 +157,7 @@ interface MenuCounts {
   roles: Parameters<typeof listedProblemCount>[0];
 }
 
-interface ManageContextType {
+export interface ManageContextType {
   conference: Conference | null;
   /** True when this organizer's bundle marks financials read-only (the ADMIN
    *  bundle). Financial pages render, the numbers are all visible, and every
@@ -179,21 +180,6 @@ interface ManageContextType {
   money: ConferenceMoney | null;
   /** May this organiser open a section (a key of ORGANIZER_SECTIONS, or `team`)? The menu and the wall use the same answer. */
   canOpen: (key: string) => boolean;
-}
-
-const ManageContext = createContext<ManageContextType>({
-  conference: null,
-  financialsReadOnly: false,
-  refreshConference: async () => {},
-  refreshConferenceQuiet: async () => {},
-  verification: null,
-  refreshVerification: async () => {},
-  money: null,
-  canOpen: () => false,
-});
-
-export function useManage() {
-  return useContext(ManageContext);
 }
 
 const CONFERENCE_COLUMNS = [

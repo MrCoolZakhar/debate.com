@@ -78,10 +78,10 @@ export const TIER_RANK: Record<ImportanceTier, number> = { high: 0, medium: 1, l
 // editor (ConferenceRosterPicker): standard = 1 dash grey, low = 2 green,
 // medium = 3 yellow, high = 4 red. `label` feeds title/aria text only.
 export const TIER_META: Record<ImportanceTier, { label: string; color: string; bg: string; dashes: number }> = {
-  high:     { label: 'HIGH', color: '#8B2020', bg: 'rgba(139,32,32,0.10)', dashes: 4 },
-  medium:   { label: 'MED',  color: '#D4A72C', bg: 'rgba(212,167,44,0.14)', dashes: 3 },
-  low:      { label: 'LOW',  color: '#3D7A52', bg: 'rgba(61,122,82,0.12)', dashes: 2 },
-  standard: { label: 'STD',  color: '#9A8A78', bg: 'rgba(154,138,120,0.12)', dashes: 1 },
+  high:     { label: 'High', color: '#8B2020', bg: 'rgba(139,32,32,0.10)', dashes: 4 },
+  medium:   { label: 'Medium',  color: '#D4A72C', bg: 'rgba(212,167,44,0.14)', dashes: 3 },
+  low:      { label: 'Low',  color: '#3D7A52', bg: 'rgba(61,122,82,0.12)', dashes: 2 },
+  standard: { label: 'Standard',  color: '#9A8A78', bg: 'rgba(154,138,120,0.12)', dashes: 1 },
 };
 
 

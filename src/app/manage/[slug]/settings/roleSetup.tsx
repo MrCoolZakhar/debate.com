@@ -57,6 +57,8 @@ import { DatePicker } from '@/components/DatePicker';
 import { CurrencyChip, ConferenceCurrencyLine } from '@/components/ConferenceCurrency';
 import { useScrollLock } from '@/hooks/useScrollLock';
 import { activeFeePhase, type FeePhase } from '@/lib/finance';
+import { formatFee } from '@/lib/utils';
+import { GavelIcon, type GavelIconName } from '@/components/GavelIcon';
 import { conferencePaymentsReady } from '@/lib/payments';
 import type { TimelineContext, TimelineInput } from '@/lib/roleTimeline';
 import type { Conference } from '@/app/manage/[slug]/layout';
@@ -73,7 +75,7 @@ import { roleSetupProblems, OPEN_DATE_MESSAGE, STAGE_PRICE_MESSAGE } from '@/lib
 import {
   F, INK, INK_SOFT, FOREST, AMBER, DANGER, HAIRLINE, TEXT_LINK, INPUT, ROW_CSS, TYPE,
   Switch, FieldLabel, Notice, SwitchRow, TINT_GOLD_BG, TINT_GREEN_BG, EmojiDisc, RoleDisc,
-  roleHasPrice, rolePlural, roleTitle, windowState, dateAndTime, PREF_MODE_OPTIONS, FixBadge,
+  roleHasPrice, roleIsFree, rolePlural, roleTitle, windowState, dateAndTime, PREF_MODE_OPTIONS, FixBadge,
   toDatetimeLocal, fromDatetimeLocal, localZoneLabel, type RoleSetupConfig, type WindowState, TYPE_PX
 } from './panelKit';
 
@@ -171,19 +173,61 @@ const CSS = `
 .gvs-head-word { display: none; }
 @media (min-width: 560px) { .gvs-head-word { display: inline; } }
 /* Inline mode (the dashboard's launch step, 17 Dec 2026): the same sections as
-   a part of the page, with no backdrop, no rail, no X and no URL of its own. */
+   a part of the page, with no backdrop, no X and no URL of its own. */
 .gvs-inline { position: relative; container-type: inline-size; }
 .gvs-inline .gv-st-btn { min-height: 38px; padding: 0 14px; font-size: 14px; border-radius: 11px; }
-.gvs-inline .gvs-col { max-width: none; padding: 12px 0 4px; }
-.gvs-inline .gvs-inline-head { border-radius: 18px; box-shadow: 0 0 0 1px ${HAIRLINE}; }
+.gvs-inline .gvs-col { max-width: none; padding: 0; }
+.gvs-inline .gvs-inline-head { border-radius: 18px; box-shadow: 0 1px 2px rgba(60,44,20,.10), 0 8px 22px -10px rgba(60,44,20,.22); }
+/* Its parts side by side (Peter, 29 Dec 2026: "instead of having a long scroll"): what each
+   part is set to at the left, the chosen one open at the right. Every part stays mounted, so
+   nothing typed is lost by looking at another. */
+/* The list beside it already carries the picture. */
+.gvs-parts .gvs-sec-disc { display: none; }
+.gvs-parts { display: grid; grid-template-columns: minmax(212px, 268px) minmax(0, 1fr); gap: 14px; margin-top: 12px; align-items: start; }
+.gvs-partnav { display: flex; flex-direction: column; gap: 6px; }
+.gvs-part { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 62px; padding: 8px 12px; border: 0; border-radius: 16px; background: transparent;
+  text-align: start; cursor: pointer; font-family: ${F}; color: ${INK}; transition: background-color 160ms ease, box-shadow 160ms ease; }
+.gvs-part:hover { background: rgba(255,255,255,0.55); }
+.gvs-part[aria-current="true"] { background: #EED98A; box-shadow: 0 1px 2px rgba(120,86,10,.2), 0 8px 18px -10px rgba(120,86,10,.55); }
+.gvs-part:focus { outline: none; }
+.gvs-part:focus-visible { box-shadow: 0 0 0 2px #FFFFFF, 0 0 0 4px ${FOREST}; }
+.gvs-part b { display: block; font-size: 16px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; }
+.gvs-part small { display: block; margin-top: 2px; font-size: 13.5px; font-weight: 500; line-height: 1.3; color: #5C5248; overflow-wrap: anywhere; }
+.gvs-part[aria-current="true"] small { color: #3A2E24; }
+@container (max-width: 640px) {
+  .gvs-parts { grid-template-columns: minmax(0, 1fr); }
+  .gvs-partnav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .gvs-part { grid-column: span 2; flex-direction: column; justify-content: center; gap: 4px; min-height: 84px; padding: 8px 4px; text-align: center; background: rgba(255,255,255,0.6); }
+  .gvs-partnav[data-n="5"] .gvs-part:nth-child(n+4), .gvs-partnav[data-n="4"] .gvs-part { grid-column: span 3; }
+  .gvs-part b { font-size: 14px; }
+  .gvs-part small { display: none; }
+}
+@media (min-width: 1101px) {
+  /* On a computer the step fits the screen: only a long part (the questions) scrolls, inside itself. */
+  .gvs-inline { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; }
+  .gvs-inline > .gvs-fill { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; }
+  .gvs-parts { flex: 1 1 0; min-height: 0; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+  .gvs-parts > .gvs-col { overflow-y: auto; scrollbar-width: thin; padding: 1px 6px 12px 1px; }
+  .gvs-parts > .gvs-partnav { overflow-y: auto; scrollbar-width: none; }
+}
+@media (min-width: 1101px) and (max-height: 839px) {
+  .gvs-inline .gvs-inline-head { padding-block: 7px !important; }
+  .gvs-parts { margin-top: 10px; }
+  .gvs-partnav { gap: 3px; }
+  .gvs-part { min-height: 44px; padding-block: 2px; border-radius: 13px; line-height: 1.15; }
+  .gvs-part b { font-size: 15px; } .gvs-part small { font-size: 13px; margin-top: 0; }
+  .gvs-part img { width: 36px !important; height: 36px !important; }
+}
 `;
 
 // ── Pieces ───────────────────────────────────────────────────────────────────
 
 /** One card of the form: the Store's white card, a 3D emoji in a tinted disc,
  *  a Title Case heading with its last word gold. */
-function Section({ id, emoji, icon, tint = TINT_GREEN_BG, title, hint, aside, fixes = 0, children }: {
+function Section({ id, emoji, icon, tint = TINT_GREEN_BG, title, hint, aside, fixes = 0, off = false, children }: {
   id: string;
+  /** Another part is open (inline only): kept mounted, not drawn. */
+  off?: boolean;
   /** Things to fix in this section (roleSetupProblems), as a badge by the title. */
   fixes?: number;
   /** Right under the title: "Copy from another role" (13 Oct 2026). */
@@ -201,10 +245,10 @@ function Section({ id, emoji, icon, tint = TINT_GREEN_BG, title, hint, aside, fi
       id={id}
       aria-labelledby={`${id}-h`}
       className="gv-st-card gvk-group"
-      style={{ padding: 'clamp(14px, 3vw, 20px)', scrollMarginTop: 16 }}
+      style={{ padding: 'clamp(14px, 3vw, 20px)', scrollMarginTop: 16, display: off ? 'none' : undefined }}
     >
       <h3 id={`${id}-h`} tabIndex={-1} data-rail-heading={id} className="flex items-center gap-2.5 mb-3 focus:outline-none" style={TYPE.card}>
-        <EmojiDisc emoji={emoji} icon={icon} tint={tint} size={36} />
+        <span className="gvs-sec-disc inline-flex"><EmojiDisc emoji={emoji} icon={icon} tint={tint} size={36} /></span>
         <span style={{ overflowWrap: 'anywhere' }}>{title}</span>
         {hint}
         <FixBadge n={fixes} size={22} />
@@ -306,6 +350,13 @@ export function RoleSheet(props: RoleSheetProps) {
   const railKey = railSections.map(r => r.id).join('|');
   const [activeSection, setActiveSection] = useState(railSections[0].id);
   const loaded = !!config;
+  // Inline, one part is open at a time; a date the server refused brings its part back.
+  const off = (id: string) => inline && activeSection !== id;
+  const [seenNotice, setSeenNotice] = useState(props.closedNotice ?? null);
+  if (inline && (props.closedNotice ?? null) !== seenNotice) {
+    setSeenNotice(props.closedNotice ?? null);
+    if (props.closedNotice) setActiveSection('step-when');
+  }
 
   const rootRef = useRef<HTMLDivElement | null>(null);
   const panelRef = useRef<HTMLDivElement | null>(null);
@@ -496,6 +547,18 @@ export function RoleSheet(props: RoleSheetProps) {
     else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
   }
 
+  /** What each part is set to now, for the list beside the open one (inline). */
+  const questions = config?.custom_questions?.length ?? 0;
+  const PART: Record<string, { art: GavelIconName; now: string }> = {
+    'step-when': { art: 'calendar', now: st === 'scheduled' ? `Opens ${dateAndTime(config?.applications_open_at, now)}`
+      : config?.applications_close_at ? `${st === 'closed' ? 'Closed' : 'Until'} ${dateAndTime(config.applications_close_at, now)}` : 'No closing date' },
+    'step-price': { art: 'coins', now: !config || roleIsFree(config) ? 'Free'
+      : `${formatFee(Number(active?.amount ?? config.fee_amount) || 0, currency)}${phases.length > 0 ? `, ${phases.length} ${phases.length === 1 ? 'stage' : 'stages'}` : ''}` },
+    'step-prefs': { art: 'globe', now: PREF_MODE_OPTIONS.find(o => o.value === (config?.preference_mode ?? 'none'))?.label ?? 'Nothing' },
+    'step-form': { art: 'clipboard', now: questions === 0 ? 'None yet' : `${questions} ${questions === 1 ? 'question' : 'questions'}` },
+    'step-after': { art: 'envelope', now: config?.submission_message?.trim() ? 'Written' : 'Optional' },
+  };
+
   const saveWord = props.saveState === 'saving' ? 'Saving' : props.saveState === 'saved' ? 'Saved' : 'Saves by itself';
 
   const statusLine = st === 'open'
@@ -574,6 +637,7 @@ export function RoleSheet(props: RoleSheetProps) {
                 {props.appliedCount !== null && (
                   <><b style={{ fontSize: 22, fontWeight: 900, color: FOREST, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em' }}>{props.appliedCount}</b> applied · </>
                 )}
+                {inline && <span id="role-switch-line" style={{ fontSize: TYPE_PX.body, color: INK, overflowWrap: 'anywhere' }}>{statusLine} </span>}
                 <span role="status" aria-live="polite">{saveWord}</span>
               </p>
             </div>
@@ -606,8 +670,19 @@ export function RoleSheet(props: RoleSheetProps) {
             )}
           </header>
 
-          <div ref={setBody} className={inline ? undefined : 'gvs-body'} inert={askOpen}>
-            <div className={inline ? undefined : 'gvs-layout'}>
+          <div ref={setBody} className={inline ? 'gvs-fill' : 'gvs-body'} inert={askOpen}>
+            <div className={inline ? 'gvs-parts' : 'gvs-layout'}>
+            {inline && (
+            <nav className="gvs-partnav" data-n={railSections.length} aria-label={`${roleTitle(role)} applications`}>
+              {railSections.map(r => (
+                <button key={r.id} type="button" className="gvs-part" data-part={r.id} aria-current={activeSection === r.id ? 'true' : undefined} onClick={() => setActiveSection(r.id)}>
+                  <GavelIcon name={PART[r.id].art} size={42} />
+                  <span className="min-w-0 flex-1"><b>{r.label}</b><small>{loaded ? PART[r.id].now : ''}</small></span>
+                  <FixBadge n={r.fixes ?? 0} size={20} />
+                </button>
+              ))}
+            </nav>
+            )}
             {!inline && (
             <nav ref={railRef} className="gvs-rail" aria-label="Sections">
               {railSections.map(r => (
@@ -626,7 +701,7 @@ export function RoleSheet(props: RoleSheetProps) {
             )}
             <div className="gvs-col">
               {/* ── What the switch means now, the link and the preview ── */}
-              <section id="step-review" className="gv-st-card" style={{ padding: 'clamp(14px, 3vw, 18px)' }}>
+              {!inline && <section id="step-review" className="gv-st-card" style={{ padding: 'clamp(14px, 3vw, 18px)' }}>
                 <p id="role-switch-line" style={{ fontFamily: F, fontSize: TYPE_PX.body, color: INK, lineHeight: 1.5, overflowWrap: 'anywhere' }}>
                   {statusLine}
                 </p>
@@ -635,13 +710,11 @@ export function RoleSheet(props: RoleSheetProps) {
                   <div className="mt-3">
                     <Notice>
                       People can apply now and pay once you set up how you get paid.{' '}
-                      {inline
-                        ? 'You set up payments in the next step.'
-                        : <Link href={`/manage/${c.slug}/financials?open=payment`} style={{ ...TEXT_LINK, color: '#6B4F12' }}>Set up payments</Link>}
+                      <Link href={`/manage/${c.slug}/financials?open=payment`} style={{ ...TEXT_LINK, color: '#6B4F12' }}>Set up payments</Link>
                     </Notice>
                   </div>
                 )}
-              </section>
+              </section>}
 
               {!config ? (
                 <div aria-busy="true" className="flex flex-col gap-3">
@@ -651,7 +724,7 @@ export function RoleSheet(props: RoleSheetProps) {
                 <>
                   {/* ── When: one row ── */}
                   <Section
-                    id="step-when" emoji="Spiral calendar" icon={CalendarDays} tint={TINT_GOLD_BG} title="Dates" fixes={dateFixes}
+                    id="step-when" emoji="Spiral calendar" icon={CalendarDays} tint={TINT_GOLD_BG} title="Dates" fixes={dateFixes} off={off('step-when')}
                     aside={<CopyFromMenu what="dates" emptyText="No other role has dates yet" sources={props.copySources.window} onPick={(r) => props.onCopyFrom('window', r)} />}
                   >
                     {props.closedNotice && (
@@ -713,9 +786,12 @@ export function RoleSheet(props: RoleSheetProps) {
                   {/* ── Price: one row, then the stages as a small table ── */}
                   {priced && (
                     <Section
-                      id="step-price" emoji="Money bag" icon={Wallet} tint={TINT_GOLD_BG} title="Prices" fixes={priceFixes}
+                      id="step-price" emoji="Money bag" icon={Wallet} tint={TINT_GOLD_BG} title="Prices" fixes={priceFixes} off={off('step-price')}
                       aside={<CopyFromMenu what="prices" emptyText="No other role has a price yet" sources={props.copySources.price} onPick={(r) => props.onCopyFrom('price', r)} />}
                     >
+                      {inline && !conferencePaymentsReady(c) && (
+                        <div className="mb-4"><Notice>People can apply now and pay once you set up how you get paid. That is the next step.</Notice></div>
+                      )}
                       <div key={configVersion}>
                         <div className="flex items-center gap-2 flex-wrap">
                           <CurrencyChip code={c.fee_currency} width={112} />
@@ -767,7 +843,7 @@ export function RoleSheet(props: RoleSheetProps) {
 
                   {/* ── Preferences: delegates and head delegates, THIS role only ── */}
                   {prefs && (
-                    <Section id="step-prefs" emoji="Bar chart" icon={ListOrdered} title="Preferences">
+                    <Section id="step-prefs" emoji="Bar chart" icon={ListOrdered} title="Preferences" off={off('step-prefs')}>
                       <PreferencePicker
                         value={config.preference_mode ?? 'none'}
                         onPick={(v) => { if (v !== (config.preference_mode ?? 'none')) props.onSave({ preference_mode: v }); }}
@@ -788,7 +864,7 @@ export function RoleSheet(props: RoleSheetProps) {
 
                   {/* ── Questions ── */}
                   <Section
-                    id="step-form" emoji="Memo" icon={ListChecks} title="Questions"
+                    id="step-form" emoji="Memo" icon={ListChecks} title="Questions" off={off('step-form')}
                     aside={<CopyFromMenu what="questions" emptyText="No other role has questions yet" sources={props.copySources.questions} onPick={(r) => props.onCopyFrom('questions', r)} />}
                   >
                     <div key={configVersion}>
@@ -817,7 +893,7 @@ export function RoleSheet(props: RoleSheetProps) {
                   </Section>
 
                   {/* ── After they apply ── */}
-                  <Section id="step-after" emoji="Party popper" icon={PartyPopper} tint={TINT_GOLD_BG} title="Final Message">
+                  <Section id="step-after" emoji="Party popper" icon={PartyPopper} tint={TINT_GOLD_BG} title="Final Message" off={off('step-after')}>
                     <p className="mb-3" style={{ fontFamily: F, fontSize: TYPE_PX.hint, color: INK_SOFT, lineHeight: 1.5 }}>
                       A short note on the confirmation screen, like a group chat to join. Optional.
                     </p>

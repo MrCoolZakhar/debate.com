@@ -8,7 +8,7 @@
  *
  * "Public and not already finished" is the same rule the browse surfaces apply
  * (`hasConcluded`), so a card can never advertise a bigger catalogue than
- * `/conferences/explore` shows. Counting happens in JS because supabase-js has
+ * `/explore` shows. Counting happens in JS because supabase-js has
  * no `count(distinct ...)`; the table is low hundreds of rows and two short
  * columns, cheaper than an RPC round trip.
  *

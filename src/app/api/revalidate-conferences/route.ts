@@ -1,13 +1,18 @@
 // ── On-demand refresh of public conference pages (29 Nov 2026, Vercel cost) ──
 //
-// POST { slugs: string[] } with the header x-revalidate-secret. Called once a
-// minute by the database (send_public_page_refreshes(), cron
+// POST { slugs: string[] } with the header x-revalidate-secret. Called every
+// ten seconds by the database (send_public_page_refreshes(), cron
 // public-page-refresh) with the slugs its triggers queued in
 // public_page_refresh_queue when a conference, a committee or a role config
-// changed. Each slug's /conferences/<slug> is revalidated as a LAYOUT, so the
-// page, its layout (the conference icon) and every page under it are rebuilt on
-// their next visit, and every fetch made while rendering them (cachedSupabase's
-// data-cache entries) is read fresh then.
+// changed. Each slug's /conferences/<slug> is rebuilt on its next visit, and
+// every fetch made while rendering it (cachedSupabase's data-cache entries) is
+// read fresh then. The pages under it need nothing of their own: they render per
+// request (awards keeps a copy for a minute) and share those same reads.
+//
+// NEVER pass a second argument to revalidatePath here. 'layout' and 'page' only
+// match a route PATTERN ('/conferences/[slug]'); with a real slug they make a tag
+// no page carries, so the call answers ok and rebuilds nothing. That was the case
+// until 28 Dec 2026: an organiser's save took up to a day to show.
 //
 // Fails closed: the header must be the database's own key, checked by the
 // function page_refresh_key_ok (23 Dec 2026: REVALIDATE_SECRET was never set on
@@ -64,7 +69,7 @@ export async function POST(request: Request): Promise<Response> {
     }
 
     const slugs = [...new Set((raw as string[]).filter((s) => SLUG.test(s)))];
-    for (const slug of slugs) revalidatePath(`/conferences/${slug}`, 'layout');
+    for (const slug of slugs) revalidatePath(`/conferences/${slug}`);
 
     return Response.json({ ok: true, refreshed: slugs.length });
   } catch {

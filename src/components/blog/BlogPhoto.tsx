@@ -16,7 +16,7 @@
  */
 
 import Image from 'next/image';
-import { PHOTOS, PHOTO_WIDTH, PHOTO_HEIGHT, type PhotoId, type BlogPhoto } from './photos';
+import { HERO_FOCUS, PHOTOS, PHOTO_WIDTH, PHOTO_HEIGHT, type PhotoId, type BlogPhoto } from './photos';
 
 function licenceLabel(p: BlogPhoto): string {
   return p.license === 'Public domain' ? 'public domain' : p.license;
@@ -42,7 +42,8 @@ export function PhotoCredit({ id, tone = 'light' }: { id: PhotoId; tone?: 'light
   );
 }
 
-/** The article hero: eager, high priority, fills its 16:10 frame. */
+/** The wide photo behind an article's sheet: the page's largest element, so
+ *  eager and high priority (Peter, 29 Dec 2026). `.gv-hero` sets its height. */
 export function HeroPhoto({ id }: { id: PhotoId }) {
   const p = PHOTOS[id];
   return (
@@ -51,10 +52,10 @@ export function HeroPhoto({ id }: { id: PhotoId }) {
       alt={p.alt}
       width={PHOTO_WIDTH}
       height={PHOTO_HEIGHT}
-      sizes="(min-width: 1024px) 400px, (min-width: 640px) 856px, 100vw"
+      sizes="(min-width: 1440px) 1440px, 100vw"
       loading="eager"
       fetchPriority="high"
-      className="block h-full w-full object-cover"
+      style={{ objectPosition: `50% ${HERO_FOCUS[id]}%` }}
     />
   );
 }
@@ -93,7 +94,7 @@ export function PhotoFigure({ id, caption }: { id: PhotoId; caption?: string }) 
         alt={p.alt}
         width={PHOTO_WIDTH}
         height={PHOTO_HEIGHT}
-        sizes="(min-width: 640px) 544px, 100vw"
+        sizes="(min-width: 960px) 752px, 100vw"
         loading="lazy"
       />
       <figcaption>

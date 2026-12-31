@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 
 // Source file is 800x200 (4:1). Every consumer derives its width from this
 // ratio and a target height, so the mark never looks squished or oversized

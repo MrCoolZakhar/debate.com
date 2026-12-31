@@ -44,13 +44,13 @@ export default function ConferencePickStep({
 
   const change = useCallback((next: ChosenPick[]) => { setSaveFailed(false); setChosen(next); }, []);
 
-  /** `skip` is only reachable when the conferences could not be loaded or saved. */
+  /** `skip` is only reachable when the conferences could not be loaded or saved. One or two picked are still kept, if they save. */
   async function finish(skip = false) {
     setSaving(true);
     try {
-      if (!skip && !preview) {
+      if (!preview && (!skip || chosen.length > 0)) {
         const ok = await saveMyPicks(supabaseAuthClient, chosen);
-        if (!ok) { setSaveFailed(true); return; }
+        if (!ok && !skip) { setSaveFailed(true); return; }
       }
       await onDone(skip ? [] : chosen);
     } finally {
@@ -65,10 +65,12 @@ export default function ConferencePickStep({
       {ownStyles && <style>{KIT_CSS}</style>}
       <ConferencePicker countryNames={countryNames} chosen={chosen} onChange={change} onLoadFailed={setUnavailable} />
       {saveFailed && <ErrorLine>We could not save your picks. Check your connection and try again.</ErrorLine>}
-      <GreenButton type="button" busy={saving} busyText="Saving…" disabled={missing > 0} onClick={() => void finish()}>
-        {missing > 0 ? `Pick ${missing} more` : 'Finish'}
-      </GreenButton>
-      {(unavailable || saveFailed) && <TextButton quiet onClick={() => void finish(true)}>Skip for now</TextButton>}
+      <div className="gv-end" style={{ gridTemplateColumns: 'minmax(0,1fr)' }}>
+        <GreenButton type="button" busy={saving} busyText="Saving…" disabled={missing > 0} onClick={() => void finish()}>
+          {missing > 0 ? `Pick ${missing} more` : 'Finish'}
+        </GreenButton>
+        {(unavailable || saveFailed) && <TextButton quiet onClick={() => void finish(true)}>Skip for now</TextButton>}
+      </div>
     </>
   );
 }

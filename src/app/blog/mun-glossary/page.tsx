@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { pageMetadata, JSONLD_PUBLISHER } from '@/lib/seo';
 import ArticleLayout from '@/components/blog/ArticleLayout';
 import { H2, H3, Callout, TableWrap } from '@/components/blog/prose';
@@ -166,7 +166,7 @@ export default function Article() {
           ]}
         />
         <p>
-          If you want to write rather than debate, read the <Link href="/blog/mun-press-corps-guide">press corps guide</Link>. If any of these appeal as a next step, the <Link href="/jobs">chair and staff job board</Link> lists open positions across conferences.
+          If you want to write rather than debate, read the <Link href="/blog/mun-press-corps-guide">press corps guide</Link>. If any of these appeal as a next step, the <Link href="/explore/jobs">chair and staff job board</Link> lists open positions across conferences.
         </p>
 
         <H2>Voting</H2>

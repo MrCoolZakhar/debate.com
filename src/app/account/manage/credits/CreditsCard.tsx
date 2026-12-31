@@ -1,70 +1,67 @@
 'use client';
 
-// Plan and Credits: Your Credits (prompt 16). The balance (the same shared read
-// the header counter uses), Top up through the credits pop-up, Gift credits
-// through the gift pop-up, then the ways to use them (the owner wants these in
-// place of the old year figures).
+// Plan and Credits: the balance as one big number beside the coins (Peter, 29 Dec 2026), Top up through the
+// credits pop-up and Gift credits through the gift pop-up. `CreditUses` is the row of ways to use them.
 
-import Link from 'next/link';
-import { BookOpen, Gift, Megaphone, Search, type LucideIcon } from 'lucide-react';
+import Link from '@/app/conferences/IntentLink';
+import CrispButton from '@/components/CrispButton';
+import { GavelIcon, type GavelIconName } from '@/components/GavelIcon';
 import { useCredits } from '@/hooks/useCredits';
 import { openCreditsPopup } from '@/lib/purchasePopup';
 import { openGiftPopup } from '@/lib/giftVouchers';
-import { OUTFIT, T } from '../../accountUi';
-import { CardHead, RaisedCard, FOREST, INK, INK_SOFT } from '../../accountShell';
-
-const SMALL_BTN: React.CSSProperties = { minHeight: 44, padding: '0 14px', fontSize: T.body };
-
-const WAYS: { Icon: LucideIcon; title: string; line: string; label: string; href?: string; onClick?: () => void }[] = [
-  { Icon: Search, title: 'Apply to conferences', line: '1 credit each, back if turned down', label: 'Explore', href: '/conferences/explore' },
-  { Icon: BookOpen, title: 'Unlock premium guides', line: 'Position papers, speeches and more', label: 'Guides', href: '/guides' },
-  { Icon: Megaphone, title: 'Spotlight a conference', line: 'Promotions and extra emails, in the Store', label: 'Store', href: '/store' },
-  { Icon: Gift, title: 'Send them as a gift', line: 'To a friend or your delegation', label: 'Gift', onClick: () => openGiftPopup({ kind: 'credits' }) },
-];
+import { useUnlimitedDetail } from '@/lib/subscriptionManage';
+import { OUTFIT } from '../../accountUi';
+import { RaisedCard, INK, INK_SOFT } from '../../accountShell';
 
 export default function CreditsCard() {
   const { balance, loading } = useCredits();
+  const { detail } = useUnlimitedDetail();
   const text = balance === null ? (loading ? '…' : '0') : balance.toLocaleString('en-US');
+  const many = (balance ?? 0) > 1;
+  const line = detail && detail.status !== 'none'
+    ? 'They stay here while you are on Unlimited'
+    : (balance ?? 0) > 0
+      ? `Enough for ${text} ${balance === 1 ? 'application' : 'applications'}`
+      : '1 credit per application, back if you are turned down';
   return (
-    <RaisedCard aria-labelledby="gv-credits-title">
-      <CardHead title={<span id="gv-credits-title">Your Credits</span>} />
-      <div className="flex items-center gap-3" aria-live="polite">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src="/credit-token.webp" alt="" aria-hidden width={44} height={44} style={{ flexShrink: 0 }} />
-        <p className="flex items-baseline flex-wrap gap-x-2" style={{ margin: 0 }}>
-          <span style={{ fontFamily: OUTFIT, fontWeight: 800, fontSize: 'clamp(40px, 6vw, 52px)', lineHeight: 1, letterSpacing: '-0.03em', color: FOREST, fontVariantNumeric: 'tabular-nums' }}>
-            {text}
-          </span>
-          <span style={{ fontFamily: OUTFIT, fontWeight: 600, fontSize: T.body + 1, color: INK }}>{balance === 1 ? 'credit' : 'credits'}</span>
-        </p>
+    <RaisedCard className="gv-pc-card" aria-labelledby="gv-credits-title">
+      <h2 id="gv-credits-title" className="gv-pc-h flex items-center" style={{ minHeight: 46 }}>Your credits</h2>
+      <div className="my-auto">
+        <div className="gv-pc-pile">
+          <p className="gv-pc-count" aria-live="polite" style={{ fontSize: text.length > 4 ? 'clamp(46px,16cqi,76px)' : text.length > 2 ? 'clamp(66px,21cqi,96px)' : 'clamp(88px,26cqi,120px)' }}>
+            {text}<span className="sr-only">{balance === 1 ? ' credit' : ' credits'}</span>
+          </p>
+          {/* A pile when there are several, one coin otherwise. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img className={many ? 'gv-pc-heap' : 'gv-pc-coin'} src={many ? '/credit-token-heap.webp' : '/credit-token.webp'} alt="" aria-hidden />
+        </div>
+        <p style={{ margin: 0, fontFamily: OUTFIT, fontSize: 18, lineHeight: 1.4, color: INK }}>{line}</p>
+        <p style={{ margin: '4px 0 22px', fontFamily: OUTFIT, fontSize: 15, lineHeight: 1.4, color: INK_SOFT }}>Credits never expire</p>
       </div>
-      <p style={{ margin: '8px 0 0', fontFamily: OUTFIT, fontSize: T.body, color: INK_SOFT }}>Credits never expire</p>
-      <div className="mt-5 flex flex-wrap gap-3">
-        <button type="button" className="gv-acct-btn" onClick={() => openCreditsPopup({ context: 'manage' })}>Top up</button>
-        <button type="button" className="gv-acct-btn2" onClick={() => openGiftPopup({ kind: 'credits' })}>Gift credits</button>
+      <div className="flex gap-2.5">
+        <CrispButton size={56} className="flex-1" onClick={() => openCreditsPopup({ context: 'manage' })}>Top up</CrispButton>
+        <CrispButton size={56} tone="line" onClick={() => openGiftPopup({ kind: 'credits' })}>Gift credits</CrispButton>
       </div>
-
-      <p style={{ margin: '28px 0 0', fontFamily: OUTFIT, fontSize: T.body + 1, fontWeight: 800, color: INK }}>Ways to use them</p>
-      <ul style={{ margin: '10px 0 0', padding: 0, listStyle: 'none' }}>
-        {WAYS.map((w, i) => (
-          <li
-            key={w.title}
-            className="flex items-center gap-3 py-3"
-            style={{ borderTop: i === 0 ? 'none' : '1px solid rgba(221,212,192,0.7)' }}
-          >
-            <w.Icon size={22} strokeWidth={1.5} aria-hidden style={{ color: INK, flexShrink: 0 }} />
-            <span className="min-w-0 flex-1" style={{ fontFamily: OUTFIT }}>
-              <span style={{ display: 'block', fontSize: T.body, fontWeight: 700, color: INK, lineHeight: 1.35 }}>{w.title}</span>
-              <span style={{ display: 'block', fontSize: T.caption + 1, color: INK_SOFT, lineHeight: 1.4 }}>{w.line}</span>
-            </span>
-            {w.href ? (
-              <Link href={w.href} className="gv-acct-btn2" style={SMALL_BTN}>{w.label}</Link>
-            ) : (
-              <button type="button" className="gv-acct-btn2" style={SMALL_BTN} onClick={w.onClick}>{w.label}</button>
-            )}
-          </li>
-        ))}
-      </ul>
     </RaisedCard>
+  );
+}
+
+const WAYS: { icon: GavelIconName; title: string; href?: string; onClick?: () => void }[] = [
+  { icon: 'ticket', title: 'Apply to conferences', href: '/explore' },
+  { icon: 'books', title: 'Unlock premium guides', href: '/guides' },
+  { icon: 'megaphone', title: 'Spotlight a conference', href: '/store' },
+  { icon: 'gift', title: 'Send them as a gift', onClick: () => openGiftPopup({ kind: 'credits' }) },
+];
+
+export function CreditUses() {
+  return (
+    <nav className="gv-pc-uses" aria-label="Ways to use them">
+      {WAYS.map((w) => {
+        const inner = <><GavelIcon name={w.icon} size={60} /><span>{w.title}</span></>;
+        return w.href
+          ? <Link key={w.title} href={w.href} className="gv-pc-use gv-acct-card-link">{inner}</Link>
+          : <button key={w.title} type="button" className="gv-pc-use gv-acct-card-link" onClick={w.onClick}>{inner}</button>;
+      })}
+    </nav>
   );
 }

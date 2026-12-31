@@ -36,7 +36,7 @@ const STATIC_PAGES: { path: string; lastModified: string; changeFrequency: 'dail
   { path: '/create',            lastModified: '2026-09-25', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/create/sessions',   lastModified: '2026-09-26', changeFrequency: 'monthly', priority: 0.8 },
   { path: '/join',              lastModified: '2026-10-06', changeFrequency: 'monthly', priority: 0.7 },
-  { path: '/jobs',              lastModified: '2026-10-19', changeFrequency: 'daily',   priority: 0.8 },
+  { path: '/explore/jobs',              lastModified: '2026-10-19', changeFrequency: 'daily',   priority: 0.8 },
   { path: '/store',             lastModified: '2026-11-27', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/store/credits',     lastModified: '2026-11-27', changeFrequency: 'monthly', priority: 0.7 },
   { path: '/help',              lastModified: '2026-10-18', changeFrequency: 'weekly',  priority: 0.6 },
@@ -127,7 +127,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     { url: url('/'), lastModified: hubDate, changeFrequency: 'daily', priority: 1 },
-    { url: url('/conferences/explore'), lastModified: hubDate, changeFrequency: 'daily', priority: 0.9 },
+    { url: url('/explore'), lastModified: hubDate, changeFrequency: 'daily', priority: 0.9 },
+    { url: url('/explore/conferences'), lastModified: hubDate, changeFrequency: 'daily', priority: 0.8 },
     // The server-rendered A to Z directory: the crawl path to every conference
     // page and country hub (linked from every footer). Lists conferences, so
     // its lastmod is the newest conference update.

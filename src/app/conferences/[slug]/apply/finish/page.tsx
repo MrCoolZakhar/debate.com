@@ -10,7 +10,7 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import { useParams } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import SiteNav from '@/components/SiteNav';
 import Loader from '@/components/Loader';
 import { supabase as anonClient } from '@/lib/supabase';

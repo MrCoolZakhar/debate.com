@@ -2,10 +2,11 @@
 
 // Visual kit for the "Log in or sign up" pop-up. Airbnb's language, in green:
 // white surfaces, 1px grey borders, 12px radii, floating-label fields, one
-// full-width green gradient button. Every step of AuthModal and its
+// full-width green button. The ordinary pop-up adds AuthStage's STAGE_CSS on
+// top; the crisis pop-up, NameGate and the picks page use this alone. Every step of AuthModal and its
 // questionnaire is built from these, so the whole flow reads as one dialog.
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from '@/app/conferences/IntentLink';
 import { EyeIcon, EyeOffIcon } from '@/app/auth/authUi';
 
@@ -18,14 +19,6 @@ export const FOREST = '#1B3828';
 export const DANGER = '#C13515';
 export const FOCUS = 'focus:outline-none focus-visible:ring-2 focus-visible:ring-[#222222] focus-visible:ring-offset-2 focus-visible:ring-offset-white';
 
-/** The designed picture on the LEFT of the pop-up (owner, 19 Sep 2026: the
- *  "Wall" layout, Canva-style). One file: replace `public/auth/side.webp` with
- *  the owner's artwork and nothing else changes. Portrait, drawn with
- *  `object-fit: cover` into a 400 x 560 (and taller) panel, so supply it at
- *  800 x 1120 or larger and keep the important part away from the bottom edge.
- *  Hidden below 860px wide, where the pop-up is a single column. */
-export const AUTH_SIDE_IMAGE = '/auth/side.webp';
-export const AUTH_SIDE_ALT = 'Gavelling: apply to conferences, chair a committee, build your MUN CV, organise a conference for free.';
 export const AUTH_SPLIT_MIN_WIDTH = 860;
 
 /** Airbnb floating label: the label sits inside the field and moves up once
@@ -97,7 +90,10 @@ export function GreenButton({
 }
 
 export function ErrorLine({ children, id }: { children: React.ReactNode; id?: string }) {
-  return <p id={id} role="alert" className="gv-err">{children}</p>;
+  // On a phone the main button sticks to the foot of the form and covered the message under it.
+  const ref = useRef<HTMLParagraphElement>(null);
+  useEffect(() => { ref.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [children]);
+  return <p ref={ref} id={id} role="alert" className="gv-err">{children}</p>;
 }
 
 export function Hint({ children, id }: { children: React.ReactNode; id?: string }) {
@@ -112,6 +108,7 @@ export function TextButton({ children, onClick, quiet }: { children: React.React
   );
 }
 
+/** The newsletter sentence (Peter, 28 Dec 2026) and section 12 of /privacy say the same thing: change both. */
 export function TermsLine() {
   return (
     <p className="gv-hint" style={{ margin: '4px 0 0' }}>
@@ -119,20 +116,8 @@ export function TermsLine() {
       <Link href="/terms" target="_blank" rel="noopener" className={`gv-inline ${FOCUS}`}>Terms of Service</Link>{' '}
       and acknowledge the{' '}
       <Link href="/privacy" target="_blank" rel="noopener" className={`gv-inline ${FOCUS}`}>Privacy Policy</Link>.
+      Your account includes our newsletter. You can stop it any time.
     </p>
-  );
-}
-
-/** The picture. The left half of the split pop-up from 860px, and the HERO
- *  band at the top of the phone sheet (same file, a landscape crop of it
- *  through `object-position`). Hidden in between, and on the long steps of the
- *  sheet, where every pixel of height belongs to the form. */
-export function AuthSideImage() {
-  return (
-    <div className="gv-auth-side">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={AUTH_SIDE_IMAGE} alt={AUTH_SIDE_ALT} decoding="async" />
-    </div>
   );
 }
 
@@ -154,6 +139,18 @@ export function OptionRow({
 }
 
 export const KIT_CSS = `
+.gv-ghosts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.gv-ghost{height:48px;display:inline-flex;align-items:center;justify-content:center;border:1.5px solid #CFC4B0;border-radius:14px;background:#FFFFFF;color:#1C1410;font-family:var(--font-brand),sans-serif;font-size:15px;font-weight:700;cursor:pointer;text-decoration:none}
+.gv-ghost:hover:not(:disabled){background:#FAF6EC}
+.gv-ghost:disabled{color:#5F5449;cursor:default}
+/* The code: one real field (so phones can fill it in) under six boxes. */
+.gv-code{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.gv-code input{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;color:transparent;caret-color:transparent;font-size:16px;outline:none;letter-spacing:1em}
+.gv-code input::selection{background:transparent}
+.gv-code span{height:66px;display:grid;place-items:center;border:1.5px solid #CFC4B0;border-radius:14px;background:#FFFFFF;font-size:28px;font-weight:800;font-variant-numeric:tabular-nums;color:#1C1410}
+.gv-code input:focus~span.now{border-color:#1C1410;box-shadow:inset 0 0 0 1px #1C1410}
+.gv-code-bad span{border-color:#C13515}
+@media (max-width:743px){.gv-code{gap:7px}.gv-code span{height:58px;font-size:25px}}
 .gv-auth-backdrop{position:fixed;inset:0;z-index:9100;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:rgba(0,0,0,0.5);animation:gvAuthFade 200ms ease;font-family:${OUTFIT};color:${INK}}
 .gv-auth-panel{position:relative;width:100%;max-width:480px;max-height:calc(100dvh - 48px);display:flex;flex-direction:column;background:#FFFFFF;border-radius:32px;box-shadow:0 8px 28px rgba(0,0,0,0.28);overflow:hidden;animation:gvAuthRise 360ms cubic-bezier(0.2,0.8,0.2,1)}
 .gv-auth-panel.gv-wide{max-width:568px}
@@ -173,6 +170,7 @@ export const KIT_CSS = `
 .gv-auth-lead{margin:4px 0 8px;font-size:15px;line-height:1.5;color:${INK_SOFT};text-wrap:pretty}
 .gv-auth-lead strong{color:${INK};font-weight:600}
 .gv-auth-qtitle{margin:0;text-align:center;font-size:24px;font-weight:700;letter-spacing:-0.02em;line-height:1.2;color:${INK};text-wrap:balance}
+.gv-steps{display:grid;grid-template-columns:repeat(4,38px);gap:6px}.gv-steps span{height:6px;border-radius:3px;background:#EBE1CC}.gv-steps span.on{background:#C79A2E}
 .gv-auth-count{margin:0;text-align:center;font-size:13px;font-weight:600;color:${INK_SOFT}}
 .gv-notice{margin:0 0 4px;padding:12px 14px;border-radius:12px;background:#F1F6F2;color:${FOREST};font-size:14px;line-height:1.45}
 .gv-fl{position:relative}
@@ -184,6 +182,7 @@ export const KIT_CSS = `
 .gv-fl input[readonly]{background:#F7F7F7;color:${INK_SOFT}}
 .gv-fl-bad input{border-color:${DANGER};box-shadow:inset 0 0 0 1px ${DANGER};background:#FFF8F6}
 .gv-fl-eye{position:absolute;right:10px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border:none;background:none;color:${INK_SOFT};border-radius:8px;cursor:pointer}
+.gv-pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
 .gv-static{position:relative}
 .gv-static-label{display:block;margin:0 0 6px 2px;font-size:13px;font-weight:600;color:${INK}}
 .gv-dp>div>button{height:56px!important;background:#FFFFFF!important;border:1px solid ${BORDER}!important;border-radius:12px!important;font-size:16px!important;padding:0 14px!important}
@@ -223,12 +222,9 @@ export const KIT_CSS = `
 .gv-opt-on{border-color:${INK};box-shadow:inset 0 0 0 1px ${INK};background:#F7FAF8}
 .gv-opt-title{display:block;font-size:16px;font-weight:600}
 .gv-opt-sub{display:block;margin-top:2px;font-size:13.5px;color:${INK_SOFT}}
-.gv-list{max-height:280px;overflow-y:auto;border:1px solid ${HAIR};border-radius:12px}
-.gv-list-row{display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;border:none;border-bottom:1px solid #F0F0F0;background:#FFFFFF;font-family:${OUTFIT};font-size:15px;color:${INK};text-align:left;cursor:pointer}
-.gv-list-row:last-child{border-bottom:none}
-.gv-list-row:hover{background:#F7F7F7}
-.gv-check{margin-left:auto;width:22px;height:22px;border-radius:6px;border:1px solid ${BORDER};display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:#FFFFFF}
-.gv-check-on{background:${FOREST};border-color:${FOREST}}
+.gv-end{position:sticky;bottom:0;z-index:4;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;padding:12px 0 4px;background:#FFFFFF;box-shadow:0 -14px 18px #FFFFFF}
+.gv-end .gv-green{position:relative!important;bottom:auto!important;margin:0!important;box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 1px 2px rgba(16,34,24,0.4)!important}
+.gv-end::after{content:'';position:absolute;left:0;right:0;top:100%;height:48px;background:#FFFFFF}
 .gv-pills{display:flex;flex-wrap:wrap;gap:8px}
 .gv-pill{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 10px 0 8px;border:1px solid ${HAIR};border-radius:999px;background:#FFFFFF;font-family:${OUTFIT};font-size:13.5px;color:${INK};cursor:pointer}
 .gv-add{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:56px;border:1px dashed ${BORDER};border-radius:12px;background:#FFFFFF;font-family:${OUTFIT};font-size:15px;font-weight:600;color:${INK};cursor:pointer}
@@ -257,6 +253,7 @@ export const KIT_CSS = `
   .gv-split .gv-auth-terms{text-align:left}
 }
 .gv-auth-main{display:flex;flex-direction:column;min-height:0}
+.gv-auth-panel:focus{outline:none}
 .gv-auth-intro{display:none;margin:0 0 14px;font-size:15px;line-height:1.5;color:${INK_SOFT};text-wrap:pretty}
 .gv-auth-terms{margin:14px 0 0;font-size:12px;line-height:1.5;color:${INK_SOFT};text-align:center}
 @keyframes gvAuthFade{from{opacity:0}to{opacity:1}}
@@ -324,7 +321,6 @@ export const KIT_CSS = `
   .gv-social{width:100%;height:56px;gap:12px;border:1px solid ${INK};border-radius:12px;font-family:${OUTFIT};font-size:16px;font-weight:600;color:${INK}}
   .gv-social-label{display:inline}
   .gv-opt{padding:16px}
-  .gv-list{max-height:min(46svh,340px)}
   /* The long steps: the action stays on screen above the safe area. */
   /* margin-top:auto so a SHORT long-step (a questionnaire question with two
      answers) puts its action at the foot of the sheet instead of leaving the

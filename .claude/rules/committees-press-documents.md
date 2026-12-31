@@ -9,6 +9,11 @@ paths:
 # Custom Committees, Press and Documents
 
 - **Custom and press committees.** `src/lib/slotGroups.ts` is the contract for groups and crests.
+- **The committee pop-up** (`CommitteeEditorModal`, Peter, 30 Dec 2026, after The Horizon MUN could not see their people on a phone or a laptop). The list of people is ALWAYS in view when somebody is added: check 390x844, 375x667, 1366x650 and 1280x600 after any change.
+  - From 900px: set-up card on the left, the people on the right, Chairs as a third card slightly attached under them. Below 900px: tabs Details / Members / Chairs, and the main button leads to the next one.
+  - Name and short name share a line; topics are one-line rows, never shown twice; no big preview, no step numbers; instructions sit behind an "i".
+  - ONE add box takes a typed name or a pasted list. Bundles and parliaments are small chips (30px), never cards.
+  - A custom committee named after a parliament picks it by itself (`parliamentForName`: whole names only, small typing slips forgiven, so "Log Sabah" is Lok Sabha). A new parliament needs its `aliases`.
 - Press committees are live: seat holders, chairs and accepted observers get the Press Desk (`/conferences/[slug]/press`, noindex, read only; never chat, feedback, scores, notes, votes or settings).
 - Press seats and chairs send releases through `send_press_release`: 600 characters, an optional image, 3 per person per conference in any 24 hours, only during the conference's days (owner, 23 Oct 2026; the Press Desk hides the form outside them; the database check, scratch-conference-rooms.sql C6, is applied), one `session_broadcasts` row per open room with `source = 'press'`, shown in Everyone and never as a chair card.
 - No chat or DMs with the press.

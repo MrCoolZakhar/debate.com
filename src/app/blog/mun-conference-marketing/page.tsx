@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { pageMetadata, JSONLD_PUBLISHER } from '@/lib/seo';
 import ArticleLayout from '@/components/blog/ArticleLayout';
 import { H2, H3, Callout, FactCard, TableWrap } from '@/components/blog/prose';
@@ -100,7 +100,7 @@ export default function Article() {
         <H2>Directories and listings</H2>
         <p>Advisors and head delegates looking for a conference start with a directory or a map far more often than with a search engine, because they are searching by geography and date rather than by name. A listing is not a substitute for outreach, but it is the cheapest distribution you will find, and the cost of a bad listing is that you appear and are skipped.</p>
         <p>A good listing has: the exact dates, the city, the fee, the committee count, the experience level, an accurate delegate capacity, and a working link. A bad listing has a logo, a slogan and &quot;TBC&quot;.</p>
-        <p>Gavelling&apos;s directory at <Link href="/conferences/explore">/conferences/explore</Link> and its map are free to list on, and a conference page published there is a real page with its own URL rather than a row in a table. That is the honest reason to use a directory at all: it should give you a page you can send people to, not just a place you appear.</p>
+        <p>Gavelling&apos;s directory at <Link href="/explore">/explore</Link> and its map are free to list on, and a conference page published there is a real page with its own URL rather than a row in a table. That is the honest reason to use a directory at all: it should give you a page you can send people to, not just a place you appear.</p>
 
         <H2>Social media, and the trap inside it</H2>
         <p>The trap is that social media feels like marketing while producing very little registration, because the people it reaches are mostly delegates who are already going to conferences and mostly not the advisor who decides. Budget it as enthusiasm work, not as acquisition, and cap the hours.</p>
@@ -122,7 +122,7 @@ export default function Article() {
 
         <H2>Chairs and staff are a distribution channel</H2>
         <p>Every chair you appoint comes from a school or a university, knows a MUN circle, and has a reason to tell them. A conference that recruits chairs from eight different institutions has eight introductions it did not have before, and chairs who bring a delegation from their own school are extremely common.</p>
-        <p>Open chair applications early and publicly, advertise them where MUN people look, and say in the posting that chairs are welcome to encourage their own school to attend. Gavelling runs a cross-conference job board at <Link href="/jobs">/jobs</Link> for exactly this, and chair applications there do not cost the applicant anything.</p>
+        <p>Open chair applications early and publicly, advertise them where MUN people look, and say in the posting that chairs are welcome to encourage their own school to attend. Gavelling runs a cross-conference job board at <Link href="/explore/jobs">gavelling.com/explore/jobs</Link> for exactly this, and chair applications there do not cost the applicant anything.</p>
         <p>The same applies to your own delegates. If your school runs the conference, your students telling their circuit friends is your highest-trust channel and costs nothing but a nudge.</p>
 
         <H2>Social proof, and how to build it in year one</H2>

@@ -154,7 +154,7 @@ export default function CommenterFloor({
                  edge has more. The fade is written straight to the node on scroll and resize,
                  never through state (RULES 3 and 4). ── */}
           <div className="flex-1 min-w-0 flex flex-col justify-center">
-            <p className="shrink-0 text-[10px] font-black uppercase tracking-widest pb-2" style={{ color: '#9A8A78' }}>
+            <p className="shrink-0 text-[12px] font-bold pb-2" style={{ color: '#9A8A78' }}>
               {t('gsl_up_next')}
             </p>
             {queue.length === 0 ? (

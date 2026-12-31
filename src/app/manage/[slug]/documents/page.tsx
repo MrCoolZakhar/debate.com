@@ -19,7 +19,7 @@ import DocumentsTodo from './DocumentsTodo';
 import AdditionalDocuments from './AdditionalDocuments';
 import { fetchDocsOverview, type DocsOverview } from '@/lib/conferenceDocuments';
 import CommitteeDocsPopup, { CommitteeLogo, formatDate, shortName, type CommitteeDoc, type DocsPane } from './CommitteeDocsPopup';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import { useAuth } from '@/components/AuthProvider';
 import { getAuthedClient } from '@/lib/supabase-auth';
 import { useNow } from '@/lib/useNow';

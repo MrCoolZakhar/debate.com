@@ -20,7 +20,7 @@
 
 import ChristmasDiscountStrip from '@/components/store/ChristmasDiscountStrip';
 import { Suspense, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ArrowRight, Check } from 'lucide-react';
 import { MotionPlacard } from '@/components/store/MotionPlacards';
 import { ChristmasPresents } from '@/components/store/ChristmasPresents';
@@ -38,11 +38,11 @@ import { isUnlimited, useUnlimitedStatus } from '@/lib/unlimitedStatus';
 import { useMySubscription } from '@/lib/mySubscription';
 import { useLifetimeOffer } from '@/lib/lifetimeOffer';
 
-const JOBS_ROUTE = '/jobs';
+const JOBS_ROUTE = '/explore/jobs';
 
 // The lists from the old subscription page, kept in step with BENEFITS in the Unlimited pop-up.
 const INCLUDED: { label: string; href?: string; soon?: boolean }[] = [
-  { label: 'Apply to as many conferences as you like', href: '/conferences/explore' },
+  { label: 'Apply to as many conferences as you like', href: '/explore' },
   { label: 'Premium MUN guides', href: '/guides' },
   { label: 'Your MUN archive', soon: true },
   { label: 'Your applications show first to organizers' },

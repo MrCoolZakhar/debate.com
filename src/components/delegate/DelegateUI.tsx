@@ -444,8 +444,7 @@ export function FlagOrdinalDisc({
             /* Bigger when it is carrying the message alone, but still clearly
                subordinate to an ordinal when one is present. */
             fontSize: Math.max(8, size * (primary === '' ? 0.095 : 0.075)),
-            letterSpacing: '0.08em',
-            textTransform: 'uppercase', textAlign: 'center', lineHeight: 1.15,
+            textAlign: 'center', lineHeight: 1.15,
             textShadow: '0 1px 4px rgba(0,0,0,0.6)', maxInlineSize: '86%',
           }}
         >
@@ -518,11 +517,11 @@ export function StatRow({
             /* The rail width — and therefore how big the crest can be — is set
                by the longest word here. Every 1px shaved off this gives ~3px
                back to the disc across both rails. */
-            fontSize: '9px', letterSpacing: '0.03em',
+            fontSize: '9.5px', letterSpacing: '-0.01em',
             /* Words break at hyphenation points in the page's language (French
                "INTERVENTIONS", Portuguese "DISCURSOS" used to split mid-word);
                break-word is only the last resort for a word with none. */
-            textTransform: 'uppercase', lineHeight: 1.18, marginTop: 2,
+            lineHeight: 1.18, marginTop: 2,
             overflowWrap: 'break-word', hyphens: 'auto', WebkitHyphens: 'auto',
           }}
         >
@@ -837,7 +836,6 @@ export function RollCallSwitch({
               padding: compact ? '0 12px' : '0 20px',
               cursor: disabled ? 'not-allowed' : 'pointer',
               fontFamily: OUTFIT, fontSize: compact ? 14 : 13, fontWeight: 900,
-              letterSpacing: compact ? '0.02em' : '0.06em',
               color: on ? DG.gold : DG.body,
               transition: `color 200ms cubic-bezier(0.22,1,0.36,1)`,
             }}
@@ -918,7 +916,6 @@ export function ChunkyButton({
         /* Normalised here, not at the call site: the labels come from four
            locales whose casing conventions differ, and `tab_chat` in
            particular is title case. A no-op for Arabic, which has no case. */
-        textTransform: 'uppercase',
         cursor: disabled ? 'not-allowed' : 'pointer',
         transform: pressed ? 'translateY(5px)' : 'translateY(0)',
         boxShadow: disabled
@@ -1081,7 +1078,7 @@ export function QueueRow({
           style={{
             padding: '2px 5px', borderRadius: 5, flexShrink: 0,
             background: DG.forest, color: DG.ivory,
-            fontFamily: OUTFIT, fontSize: 8.5, fontWeight: 900, letterSpacing: '0.04em',
+            fontFamily: OUTFIT, fontSize: 10, fontWeight: 700,
           }}
         >
           {youLabel}
@@ -1094,8 +1091,8 @@ export function QueueRow({
              already say "speaking" on their own. */
           className="dgv-speaking-tag"
           style={{
-            flexShrink: 0, fontFamily: OUTFIT, fontSize: 9, fontWeight: 800,
-            letterSpacing: '0.08em', color: DG.forest, textTransform: 'uppercase',
+            flexShrink: 0, fontFamily: OUTFIT, fontSize: 10.5, fontWeight: 700,
+            color: DG.forest,
           }}
         >
           {speakingLabel}
@@ -1132,8 +1129,8 @@ export function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
     <h2
       style={{
-        margin: 0, fontFamily: OUTFIT, fontSize: 11, fontWeight: 800,
-        letterSpacing: '0.14em', textTransform: 'uppercase', color: DG.deepGold,
+        margin: 0, fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700,
+        color: DG.deepGold,
       }}
     >
       {children}

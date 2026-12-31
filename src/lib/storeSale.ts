@@ -155,12 +155,16 @@ export function StoreSaleSeedProvider({ initialSale, children }: { initialSale: 
   return createElement(StoreSaleSeed.Provider, { value: preview ? NO_SEED : seed }, children);
 }
 
-/** The sale running right now (or the previewed one), null when none. */
-export function useStoreSale(): StoreSale | null {
+/** The sale running right now (or the previewed one), null when none. With `wait` (a quick-visit page) nothing is
+ *  asked over the network: only an answer this browser already has, or a preview, counts until `wait` ends. */
+export function useStoreSale(wait = false): StoreSale | null {
   const seed = useContext(StoreSaleSeed);
   const sale = useSyncExternalStore(subscribe, () => current, () => null);
   const k = useSyncExternalStore(subscribe, () => known, () => false);
-  useEffect(() => { load(); }, []);
+  useEffect(() => {
+    if (wait && readCachedSale() === undefined && !window.location.search.includes('sale_preview')) return;
+    load();
+  }, [wait]);
   return seed.seeded && !k ? seed.sale : sale;
 }
 
@@ -175,8 +179,8 @@ export function useStoreSaleKnown(): boolean {
 }
 
 /** The running sale, dropped to null the moment its ends_at passes (one timer, no tick). */
-export function useRunningSale(): StoreSale | null {
-  const sale = useStoreSale();
+export function useRunningSale(wait = false): StoreSale | null {
+  const sale = useStoreSale(wait);
   const [endedKey, setEndedKey] = useState<string | null>(null);
   useEffect(() => {
     if (!sale) return;

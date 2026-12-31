@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { pageMetadata, JSONLD_PUBLISHER } from '@/lib/seo';
 import ArticleLayout from '@/components/blog/ArticleLayout';
 import { H2, H3, Callout, FactCard, TableWrap } from '@/components/blog/prose';
@@ -162,7 +162,7 @@ export default function Article() {
             <li><strong>Topic specifics:</strong> last vote, domestic constraint, donor or recipient, named ally</li>
           </ul>
         </FactCard>
-        <p>Fill one in for your own delegation and one for the two delegations you expect to be hardest to convince. Then test it: run a practice committee with your club, argue the position out loud, and see which of your red lines survive contact with a room. Our <Link href="/blog/mun-negotiation-tactics">negotiation guide</Link> covers trading them. You can open a <Link href="/create/sessions">free practice session</Link> and run it in a browser, and if you are choosing where to use the preparation, the <Link href="/conferences/explore">conference directory</Link> lists what is open. For a Security Council allocation, read our <Link href="/blog/mun-security-council-guide">P5 and veto guide</Link> alongside the brief, since the procedure changes what a position is worth.</p>
+        <p>Fill one in for your own delegation and one for the two delegations you expect to be hardest to convince. Then test it: run a practice committee with your club, argue the position out loud, and see which of your red lines survive contact with a room. Our <Link href="/blog/mun-negotiation-tactics">negotiation guide</Link> covers trading them. You can open a <Link href="/create/sessions">free practice session</Link> and run it in a browser, and if you are choosing where to use the preparation, the <Link href="/explore">conference directory</Link> lists what is open. For a Security Council allocation, read our <Link href="/blog/mun-security-council-guide">P5 and veto guide</Link> alongside the brief, since the procedure changes what a position is worth.</p>
       </ArticleLayout>
     </>
   );

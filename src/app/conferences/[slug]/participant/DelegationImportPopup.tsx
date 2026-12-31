@@ -113,7 +113,7 @@ const CSS = `
 .gv-dimp-tab:focus-visible{outline:2px solid ${FOREST};outline-offset:-2px;border-radius:8px}
 .gv-dimp-credits{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:-6px}
 .gv-dimp-credits-label{font-size:12.5px;font-weight:700;color:${INK_SOFT}}
-.gv-dimp-coin{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:7px 16px 7px 14px;border:none;border-radius:999px;background:${FOREST};color:var(--gv-on-main);font-family:${OUTFIT};font-size:13px;font-weight:700;letter-spacing:0.04em;cursor:pointer;transition:background-color 150ms ease}
+.gv-dimp-coin{position:relative;display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:7px 16px 7px 14px;border:none;border-radius:999px;background:${FOREST};color:var(--gv-on-main);font-family:${OUTFIT};font-size:13px;font-weight:700;cursor:pointer;transition:background-color 150ms ease}
 .gv-dimp-coin:hover{background:var(--gv-main-mid)}
 .gv-dimp-coin:focus{outline:none}
 .gv-dimp-coin:focus-visible{outline:2px solid ${FOREST};outline-offset:2px}

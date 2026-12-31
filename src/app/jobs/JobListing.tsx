@@ -246,7 +246,7 @@ export default function JobListing({
           <p style={{ margin: 0, fontSize: 16, lineHeight: 1.55, color: INK }}>{failed}</p>
           {gone ? (
             <Link
-              href="/jobs"
+              href="/explore/jobs"
               className="gv-jl-link"
               onClick={onSeeAll ? (e) => { e.preventDefault(); onSeeAll(); } : undefined}
             >

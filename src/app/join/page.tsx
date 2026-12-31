@@ -6,35 +6,22 @@ import BrandLogo from '@/components/BrandLogo';
 // ─────────────────────────────────────────────────────────────────────────────
 // /join — enter a session code, pick a role, take a seat.
 //
-// Redesigned 16 Sep 2026. The LOGIC below is the page as it was (lookup and its
-// retry, conference detection, per-seat gating, chair code, open dais, advisor,
-// ended / suspended, the idle notice). What changed is the shell:
-//   • no FitToScreen. It scaled the WHOLE page to the window height and re-scaled
-//     whenever content appeared, which is the "it always changes sizes" the owner
-//     reported. /join is now an ordinary scrolling page, phone layout first;
-//   • one card with fixed slots (code, message rail, a reserved stage, the action),
-//     so moving from the code step to the role step to the seat step never moves
-//     the code field or the button;
-//   • a flag-led seat list (JoinSeatPicker) instead of a native <select>;
-//   • a visible Sign in, through the auth pop-up (openAuth), with the
-//     code and the role carried back;
-//   • a chair code typed or linked as CODE-1234 (the homepage routes those here
-//     with &mode=chair) looks up CODE and fills the chair code in. It used to look
-//     up "CODE-1234" and find nothing;
-//   • ONE SCREEN on desktop (25 Sep 2026): from 1024px wide and 700px tall the
-//     stage is sized to the viewport and scrolls inside itself, so the page never
-//     scrolls and the Join button is always on screen (JOIN_FIT_CSS below).
-// Visual kit: ./joinUi.tsx. Seat list: ./JoinSeatPicker.tsx.
+// The LOGIC (lookup and its retry, conference detection, per-seat gating, chair code,
+// open dais, advisor, ended / suspended, the idle notice) is unchanged since Sep 2026.
+// The look is one white card (Peter, 29 Dec 2026): before a code the title, one big field,
+// the button and the delegate phone; once a room is found the same card shows the room, the
+// roles and the countries. A chair code typed or linked as CODE-1234 looks up CODE and
+// fills the chair password in. Visual kit: ./joinUi.tsx. Seat list: ./JoinSeatPicker.tsx.
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { openAuth } from '@/lib/authModal';
 import MobileTabBar from '@/components/MobileTabBar';
-import { useState, useEffect, useRef, Suspense, type ReactNode } from 'react';
+import { useState, useEffect, useRef, Suspense, type CSSProperties, type ReactNode } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import {
-  AlertCircle, ArrowRight, BadgeCheck, CheckCircle2, Eye, Gavel, Globe2, KeyRound,
-  Loader2, Lock, LogIn, Mail, Plus, RotateCw, UserRound, Users,
+  AlertCircle, ArrowRight, BadgeCheck, CheckCircle2, KeyRound,
+  Loader2, Lock, LogIn, Mail, Plus, Radio, RotateCw, UserRound, Users,
 } from 'lucide-react';
 import { chairNameProblem, safeChairName } from '@/lib/chairNameRules';
 import { chairIdentity } from '@/lib/liveRooms';
@@ -57,9 +44,11 @@ import { PRESET_LOGOS, deriveCommitteeAcronym, matchPresetEmblem } from '@/lib/p
 import { CircleFlag } from '@/components/CircleFlag';
 import { DEFAULT_EMBLEM } from '@/components/CommitteeIdentityBadge';
 import {
-  BrandPanel, type BrandRoom, C, Chip, FieldLabel, GhostAction, JoinCard, MessageRail, OUTFIT,
-  PageBackdrop, PrimaryAction, RoleTile,
+  type BrandRoom, C, CHOSEN, FieldLabel, GhostAction, CodeBoxes, INK_LINE, JoinCard, MessageRail, OUTFIT,
+  PAGE_BG, RoomPreview, PrimaryAction, RoleTile, RoomHead,
 } from './joinUi';
+import CrispButton from '@/components/CrispButton';
+import { GavelIcon, type GavelIconName } from '@/components/GavelIcon';
 import JoinSeatPicker, { type JoinSeatRow } from './JoinSeatPicker';
 import {
   ChairRoleCards, ChairRoleSummary, ModeratorTakeoverDialog, liveModeratorName, type ChairRoleKey,
@@ -180,10 +169,10 @@ function JoinPageInner() {
   const returnSeat = (searchParams.get('seat') ?? '').trim().slice(0, 120);
   // The phone's sticky Join bar sits above the on-screen keyboard (visual viewport).
   const joinBarRef = useRef<HTMLDivElement>(null);
-  // The stage (role tiles, seats, chair steps). On a phone it starts near the bottom of
-  // the screen, behind the sticky Join bar and the tab bar, so when a code resolves the
-  // page brings it to the top (once per code). Below lg only: the desktop is one fixed
-  // screen. It only scrolls: focus stays in the code field, so typing goes on.
+  // The room, with the roles and the seats under it. On a phone it starts low on the screen,
+  // behind the sticky Join bar and the tab bar, so when a code resolves the page brings it to
+  // the top (once per code). Below lg only: the desktop is one fixed screen. It only
+  // scrolls: focus stays in the code field, so typing goes on.
   const stageRef = useRef<HTMLDivElement>(null);
   const stageScrolledForRef = useRef<string | null>(null);
 
@@ -728,9 +717,9 @@ function JoinPageInner() {
   const showRoleFlow = !!foundCommittee && (!isConferenceSession || openPath || chairChoicePath) && !checkingConference;
   const signedInName = (profile?.display_name || user?.email || '').trim();
 
-  // ── The room, for the brand panel ──────────────────────────────────────────
+  // ── The room, at the top of the card ───────────────────────────────────────
   // Everything here comes from the lookup that already ran (the roster read and the
-  // conference_committees row); the panel costs no extra request. A snapshot, taken
+  // conference_committees row), so it costs no extra request. A snapshot, taken
   // when the code resolved.
   const conf = conferenceCommittee?.conferences ?? null;
   const brandRoom: BrandRoom | null = (() => {
@@ -785,95 +774,75 @@ function JoinPageInner() {
   const codeStatus: 'idle' | 'busy' | 'found' | 'error' =
     lookingUp ? 'busy' : error && !foundCommittee ? 'error' : foundCommittee ? 'found' : 'idle';
 
-  const signInFooter = user ? (
-    <div className="flex items-center gap-2.5">
-      <PersonFace name={profile?.display_name || user.email?.split('@')[0]} url={profile?.avatar_url} size={24} />
-      <span className="min-w-0 [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 13, color: C.inkSoft }}>
+  const found = !!brandRoom;
+  // Up to 20 characters fit the field: a longer code is drawn smaller.
+  const codeSize = found ? (code.length > 11 ? 17 : code.length > 7 ? 23 : 28)
+    : code.length > 11 ? 'clamp(17px, 4.6vw, 24px)' : code.length > 7 ? 'clamp(23px, 6.4vw, 34px)' : 'clamp(32px, 9vw, 46px)';
+  // Six boxes while a plain code is being typed. A longer code, or one with the chair password
+  // (ABC123-4821), goes back to one line: it is the same input either way.
+  const boxed = !found && /^[A-Z0-9]{0,6}$/.test(code);
+  // Rooms are looked up from four characters (custom codes can be short), so somebody still
+  // typing their six would be told "not found" on the way. Say nothing until the boxes are full;
+  // a lost connection still speaks up.
+  const stillTyping = boxed && code.length < 6 && !lookupFailed;
+  const linkClass = 'rounded-sm font-bold underline decoration-[1.5px] underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2';
+
+  const signedInLine = user && (
+    <div className="hidden items-center gap-2.5 lg:flex">
+      <PersonFace name={profile?.display_name || user.email?.split('@')[0]} url={profile?.avatar_url} size={28} />
+      <span className="min-w-0 [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 14, color: C.inkSoft }}>
         {t('join_signed_in_as', { name: signedInName })}
       </span>
-    </div>
-  ) : (
-    <div className="pt-5" style={{ borderTop: '1px solid rgba(27,56,40,0.10)' }}>
-      <p style={{ fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, color: C.ink }}>{t('join_signin_prompt')}</p>
-      {/* Narrow on purpose: the phone mockup takes the panel's bottom inline-end corner. */}
-      <p className="mt-1 max-w-[230px]" style={{ fontFamily: OUTFIT, fontSize: 13, lineHeight: 1.5, color: C.inkSoft, textWrap: 'pretty' }}>{t('join_signin_why')}</p>
-      <div className="mt-3">
-        <GhostAction onClick={goSignIn} icon={<LogIn size={15} strokeWidth={2.4} />}>{t('join_signin_cta')}</GhostAction>
-      </div>
     </div>
   );
 
   return (
-    <div className="relative min-h-screen w-full" style={{ backgroundColor: C.page, WebkitFontSmoothing: 'antialiased' }}>
-      <PageBackdrop />
-
+    <div className="relative min-h-screen w-full" style={{ backgroundColor: PAGE_BG, WebkitFontSmoothing: 'antialiased' }}>
       {/* ── Nav ─────────────────────────────────────────────────────────────── */}
-      <nav className="relative z-20 mx-auto flex h-16 w-full max-w-[1120px] items-center justify-between gap-3 px-4 sm:px-6">
+      <nav className="relative z-20 mx-auto flex h-16 w-full max-w-[1168px] items-center justify-between gap-3 px-4 sm:px-6">
         {/* The one wordmark (src/components/BrandLogo.tsx); on the set-up
             screens it leads back to /sessions, not home. */}
         <BrandLogo href="/sessions" height={26} tone="ink" priority />
 
         <div className="flex min-w-0 items-center gap-2">
           <SessionLanguageMenu />
-          <Link
-            href="/create/sessions"
-            aria-label={t('join_nav_create')}
-            className="inline-flex h-11 items-center gap-1.5 rounded-xl px-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2 active:scale-[0.96]"
-            style={{ fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, color: C.forest, transitionProperty: 'transform, background-color', transitionDuration: '150ms' }}
-          >
-            <Plus size={16} strokeWidth={2.6} />
+          <CrispButton tone="line" href="/create/sessions" ariaLabel={t('join_nav_create')} className="max-sm:w-11" style={{ paddingInline: 'clamp(0px, calc((100vw - 639px) * 100), 18px)' }}>
+            <Plus size={17} strokeWidth={2.6} className="sm:hidden" />
             <span className="hidden sm:inline">{t('join_nav_create')}</span>
-          </Link>
+          </CrispButton>
           {user ? (
             <ProfileAvatarMenu size={52} />
           ) : (
-            <button
-              type="button"
-              onClick={goSignIn}
-              disabled={authLoading}
-              aria-label={t('join_signin_cta')}
-              className="inline-flex h-11 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 hover:brightness-125 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2 active:scale-[0.96]"
-              style={{ backgroundColor: C.forest, color: '#FFFFFF', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)', fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, cursor: 'pointer', opacity: authLoading ? 0 : 1, transitionProperty: 'opacity, transform' }}
-            >
-              <LogIn size={15} strokeWidth={2.6} />
+            <CrispButton tone="gold" onClick={goSignIn} disabled={authLoading} ariaLabel={t('join_signin_cta')} style={{ paddingInline: 14, opacity: authLoading ? 0 : 1 }}>
               {/* Icon only under 400px: "Se connecter" / "Iniciar sesión" pushed the bar off a 360px phone. */}
+              <LogIn size={17} strokeWidth={2.6} className="min-[400px]:hidden" />
               <span className="max-[399px]:hidden">{t('join_signin_cta')}</span>
-            </button>
+            </CrispButton>
           )}
         </div>
       </nav>
 
-      <main className="relative z-10 mx-auto w-full max-w-[1120px] px-4 pb-16 pt-1 sm:px-6 sm:pt-3 lg:pb-4 lg:pt-2">
+      <main
+        className="gv-join-main relative z-10 mx-auto w-full max-w-[1168px] px-4 pb-12 pt-2 sm:px-6 lg:pb-5 lg:pt-1"
+        style={{ '--join-note': idleCountry ? '76px' : '0px' } as CSSProperties}
+      >
         {/* Idle logout notice: /delegate/[code] sends a delegate here with ?idle=<country>
             after an hour without activity (src/lib/delegateIdle.ts). */}
         {idleCountry && (
-          <div
-            role="status"
-            className="mb-4 flex items-center gap-3 rounded-2xl px-4 py-3"
-            style={{ backgroundColor: 'rgba(238,217,138,0.50)', boxShadow: 'inset 0 0 0 1px rgba(182,135,31,0.32)' }}
-          >
-            <CircleFlag country={idleCountry} size={28} decorative />
-            <p style={{ fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 600, color: C.forest, textWrap: 'pretty' }}>
+          <div role="status" className={`mb-4 flex w-full items-center gap-3 rounded-[16px] bg-white px-4 py-3 ${found ? '' : 'lg:mb-12'}`} style={{ boxShadow: 'inset 0 0 0 2px #EED98A, 0 10px 24px -14px rgba(90,67,32,0.4)' }}>
+            <CircleFlag country={idleCountry} size={32} decorative />
+            <p style={{ fontFamily: OUTFIT, fontSize: 15, fontWeight: 600, color: C.ink, textWrap: 'pretty' }}>
               {t('join_idle_signed_out', { country: getCountryDisplayName(idleCountry, language) })}
             </p>
           </div>
         )}
 
-        <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,400px)_minmax(0,1fr)] lg:gap-8">
-          <div className="lg:sticky lg:top-6">
-            <BrandPanel
-              title={t('join_hero_title')}
-              accent={t('join_hero_accent')}
-              sub={t('join_hero_sub')}
-              room={brandRoom}
-              footer={signInFooter}
-            />
-          </div>
+        <JoinCard found={found}>
+          {!found && <h1 className="gv-join-title">{t('join_code_title')}</h1>}
 
-          <JoinCard>
-            <style>{JOIN_BAR_CSS + JOIN_FIT_CSS}</style>
-            {/* ── 1. The code ─────────────────────────────────────────────── */}
-            <FieldLabel htmlFor="join-code">{t('join_code_label')}</FieldLabel>
+          {/* ── 1. The code: one real input, so paste, suffixes and screen readers work ── */}
+          <div className="gv-join-codebox">
+            <div className={found ? '' : 'sr-only'}><FieldLabel htmlFor="join-code">{t('join_code_label')}</FieldLabel></div>
             <div className="relative">
               <input
                 id="join-code"
@@ -885,455 +854,438 @@ function JoinPageInner() {
                 value={code}
                 onChange={(e) => handleCodeChange(e.target.value)}
                 onKeyDown={(e) => { if (e.key === 'Enter' && foundCommittee && !joinDisabled) handleJoin(); }}
-                placeholder={t('join_code_placeholder')}
+                placeholder={boxed ? '' : t('join_code_placeholder')}
                 maxLength={20}
                 autoFocus={!searchParams.get('code')}
-                className="w-full text-center uppercase focus:outline-none placeholder:text-[0.62em] placeholder:font-semibold placeholder:tracking-[0.08em] sm:placeholder:text-[0.74em] placeholder:text-[#B3A791]"
+                data-status={codeStatus}
+                data-boxed={boxed}
+                aria-invalid={codeStatus === 'error' && !stillTyping}
+                className={`gv-join-code w-full text-center uppercase focus:outline-none placeholder:normal-case placeholder:font-medium placeholder:tracking-normal placeholder:text-[#A3967F] ${code ? '' : '!text-[17px] sm:!text-[20px]'}`}
                 style={{
-                  height: 66, borderRadius: 20, paddingInline: 44,
-                  backgroundColor: '#FFFDF8',
-                  boxShadow: codeStatus === 'error'
-                    ? `inset 0 0 0 2px rgba(139,32,32,0.55)`
-                    : codeStatus === 'found' ? `inset 0 0 0 2px ${C.moss}` : 'inset 0 0 0 1.5px rgba(27,56,40,0.16), inset 0 2px 4px rgba(27,56,40,0.05)',
-                  fontFamily: OUTFIT, fontSize: 'clamp(20px, 6vw, 26px)', fontWeight: 800,
-                  letterSpacing: '0.2em', color: C.ink, fontVariantNumeric: 'tabular-nums',
-                  transitionProperty: 'box-shadow', transitionDuration: '160ms',
+                  paddingInline: codeStatus === 'idle' ? 16 : 44,
+                  fontFamily: OUTFIT, fontSize: codeSize, fontWeight: 800, color: C.ink,
+                  letterSpacing: code.length > 11 ? '0.06em' : '0.16em', fontVariantNumeric: 'tabular-nums',
                 }}
               />
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-y-0 flex items-center"
-                style={{ insetInlineEnd: 18 }}
-              >
-                {codeStatus === 'busy' && <Loader2 size={22} className="animate-spin" color={C.forest} />}
-                {codeStatus === 'found' && <CheckCircle2 size={22} strokeWidth={2.4} color={C.moss} />}
-                {codeStatus === 'error' && <AlertCircle size={22} strokeWidth={2.4} color={C.danger} />}
+              {boxed && <CodeBoxes code={code} status={stillTyping ? 'idle' : codeStatus} />}
+              <span aria-hidden className="pointer-events-none absolute inset-y-0 flex items-center" style={{ insetInlineEnd: 16, display: boxed ? 'none' : undefined }}>
+                {codeStatus === 'busy' && <Loader2 size={24} className="animate-spin" color={C.forest} />}
+                {codeStatus === 'found' && <CheckCircle2 size={24} strokeWidth={2.4} color={C.moss} />}
+                {codeStatus === 'error' && <AlertCircle size={24} strokeWidth={2.4} color={C.danger} />}
               </span>
             </div>
+          </div>
 
-            {/* ── 2. The message rail: always the same height ─────────────── */}
-            <div className="mt-2">
-              {error ? (
-                <MessageRail
-                  tone="error"
-                  icon={<AlertCircle size={15} strokeWidth={2.4} />}
-                  action={lookupFailed && lookupCode.length >= 4 ? (
+          {/* ── 2. The message rail: always the same height ─────────────── */}
+          <div className="gv-join-rail pt-1.5">
+            {stillTyping && !foundCommittee ? (
+              <MessageRail tone="hint">{t('join_code_hint')}</MessageRail>
+            ) : error ? (
+              <MessageRail
+                tone="error"
+                action={lookupFailed && lookupCode.length >= 4 ? (
+                  <GhostAction
+                    onClick={() => doLookup(lookupCode.toUpperCase(), mode, splitChairCode(code.trim()).suffix)}
+                    icon={<RotateCw size={15} strokeWidth={2.6} />}
+                  >
+                    {t('join_retry')}
+                  </GhostAction>
+                ) : undefined}
+              >
+                {error}
+              </MessageRail>
+            ) : lookingUp || checkingConference ? (
+              <MessageRail tone="busy">{t('join_checking')}</MessageRail>
+            ) : foundCommittee ? (
+              <MessageRail tone="good">
+                {foundCommittee.endedAt ? t('join_session_ended') : foundCommittee.suspendedAt && mode === 'delegate' ? t('join_adjourned') : t('join_found')}
+              </MessageRail>
+            ) : (
+              <MessageRail tone="hint">{t('join_code_hint')}</MessageRail>
+            )}
+          </div>
+
+          {brandRoom && <div ref={stageRef} className="gv-join-room pt-3 lg:pt-0"><RoomHead room={brandRoom} /></div>}
+
+          {/* ── 3. The stage: on a desktop it scrolls inside itself (JOIN_CARD_CSS), so
+              the Join button is always on screen; on a phone it grows with its step. ── */}
+          {found && foundCommittee && (
+            <div className="gv-join-stage mt-5 lg:mt-0">
+              <div className="gv-join-steps space-y-5">
+                {/* Conference session, verified path: allocation and account states */}
+                {isConferenceSession && !checkingConference && (
+                  <>
+                    {authLoading ? (
+                      <BusyBlock />
+                    ) : allocationLoading ? (
+                      <MessageRail tone="busy" icon={<Loader2 size={17} className="animate-spin" />}>{t('join_conf_verifying')}</MessageRail>
+                    ) : allocatedCountry ? (
+                      <div className="flex items-center gap-4 rounded-[16px] p-4 lg:gap-6 lg:p-7" style={CHOSEN}>
+                        <span className="lg:hidden"><CircleFlag code={allocatedCountry.code} country={allocatedCountry.name} size={64} decorative /></span>
+                        <span className="hidden lg:block"><CircleFlag code={allocatedCountry.code} country={allocatedCountry.name} size={120} decorative /></span>
+                        <div className="min-w-0">
+                          <p className="flex items-center gap-1.5" style={{ fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, color: '#1F5333' }}>
+                            <BadgeCheck size={17} strokeWidth={2.4} className="flex-shrink-0" />{returnSeat ? t('join_recommended') : t('join_conf_verified')}
+                          </p>
+                          <p className="mt-1 text-[22px] [overflow-wrap:anywhere] lg:my-1.5 lg:text-[34px]" style={{ fontFamily: OUTFIT, fontWeight: 800, color: C.ink, letterSpacing: '-0.01em', lineHeight: 1.2 }}>
+                            <SeatName name={getCountryDisplayName(allocatedCountry.name, language)} max={26} block subScale={0.72} />
+                          </p>
+                          {conferenceCommittee?.name && (
+                            <p className="mt-0.5 [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 700, color: C.ink, lineHeight: 1.3 }}>
+                              {conferenceCommittee.name}
+                            </p>
+                          )}
+                          <p className="mt-0.5" style={{ fontFamily: OUTFIT, fontSize: 14, color: C.inkSoft }}>
+                            {t('join_conf_locked', { country: getCountryDisplayName(allocatedCountry.name, language) })}
+                          </p>
+                        </div>
+                      </div>
+                    ) : null}
+
+                    {/* Signed out on a committee with reserved seats: say so first, then let
+                        the visitor point at their country to see who it is held for. Sign in stays
+                        on it: invited chairs, advisors and organisers need it here too. */}
+                    {canPointReserved && (
+                      <NoticeCard
+                        tone="forest"
+                        icon="padlock"
+                        title={t('join_conf_reserved_title')}
+                        body={t('join_conf_reserved_body')}
+                        action={<GhostAction onClick={goSignIn}>{t('join_signin_cta')}</GhostAction>}
+                      />
+                    )}
+
+                    {allocationError === '__signin__' && (!openPath || openSeatCount === 0) && !canPointReserved && (
+                      <NoticeCard
+                        tone="forest"
+                        icon="badge"
+                        title={t('join_conf_signin_title')}
+                        body={t('join_conf_signin_body')}
+                        action={<GhostAction onClick={goSignIn}>{t('join_signin_cta')}</GhostAction>}
+                      />
+                    )}
+
+                    {/* Not linked: the likeliest cause is the most fixable one, a different
+                        account from the one the seat was given to, so name the account. */}
+                    {!openPath && allocationError === '__not_associated__' && (
+                      <NoticeCard
+                        tone="danger"
+                        icon="key"
+                        title={t('join_conf_not_linked_title')}
+                        body={t('join_conf_not_linked_body')}
+                        meta={user?.email ? t('join_signed_in_as', { name: user.email }) : undefined}
+                        action={<GhostAction onClick={goSignIn}>{user ? t('join_conf_signin_other') : t('join_signin_cta')}</GhostAction>}
+                        foot={t('join_conf_stuck')}
+                      />
+                    )}
+
+                    {mode === 'chair' && !chairViaPassword && hasVerifiedRole && (
+                      <div className="flex items-center gap-3 rounded-[16px] px-4 py-3" style={{ boxShadow: INK_LINE }}>
+                        <GavelIcon name="gavel" size={36} />
+                        <p className="min-w-0 [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 15, fontWeight: 600, color: C.ink }}>
+                          {t('join_chair_joining_as', { name: myChairIdentity })}
+                        </p>
+                      </div>
+                    )}
+                  </>
+                )}
+
+                {/* Role tiles: standalone, or the open path of a conference code */}
+                {showRoleFlow && (() => {
+                  const allCards: { key: JoinMode; label: string; desc: string; icon: GavelIconName }[] = [
+                    { key: 'delegate', label: t('join_role_delegate'), desc: t('join_role_delegate_desc'), icon: 'badge' },
+                    { key: 'chair', label: t('join_role_chair'), desc: t('join_role_chair_desc'), icon: 'gavel' },
+                    { key: 'advisor', label: t('join_role_advisor'), desc: t('join_role_advisor_desc'), icon: 'gradcap' },
+                  ];
+                  // Open path: only what needs no conference role. Delegate when an open seat
+                  // exists, chair when the dais is open. The advisor view is not offered.
+                  // An organiser or advisor on an open dais: exactly Chair and the advisor board.
+                  const roleCards = openPath
+                    ? allCards.filter((c) => (c.key === 'delegate' && (openSeatCount > 0 || canPointReserved)) || (c.key === 'chair' && chairsOpen))
+                    : chairChoicePath
+                      ? allCards.filter((c) => c.key === 'chair' || c.key === 'advisor')
+                      : allCards;
+                  const cols = roleCards.length >= 3 ? 'grid-cols-3' : roleCards.length === 2 ? 'grid-cols-2' : 'grid-cols-1';
+                  return (
+                    <div>
+                      <FieldLabel>{t('join_chair_role_label')}</FieldLabel>
+                      <div className={`grid ${cols} gap-2 sm:gap-2.5`}>
+                        {roleCards.map(({ key, label, desc, icon }) => (
+                          <RoleTile key={key} icon={icon} label={label} desc={desc} active={mode === key} onClick={() => resetMode(key)} />
+                        ))}
+                      </div>
+                      {/* A conference room with no countries at all offers no Delegate tile (there is
+                          no seat to take); say why instead of leaving it missing (13 Oct 2026). Rooms
+                          whose countries are all reserved keep today's behaviour. */}
+                      {openPath && foundCommittee && foundCommittee.delegates.length === 0 && (
+                        <p className="mt-2" style={{ fontFamily: OUTFIT, fontSize: 14, lineHeight: 1.5, color: C.inkSoft, textWrap: 'pretty' }}>
+                          {t('join_no_countries_yet')}
+                        </p>
+                      )}
+                    </div>
+                  );
+                })()}
+
+                {/* Gavelling Crisis room: delegates enter through /crisis with their own password. */}
+                {crisisRoom && mode === 'delegate' && (
+                  <div className="mt-3" style={{ borderRadius: 14, padding: '12px 14px', background: 'linear-gradient(165deg, #9A2A2A 0%, #6A1919 52%, #3A0E0F 100%)', color: '#FFF4E6' }}>
+                    <p style={{ fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, margin: 0 }}>This committee runs on Gavelling Crisis</p>
+                    <p style={{ fontFamily: OUTFIT, fontSize: 12.5, lineHeight: 1.5, margin: '4px 0 10px', color: 'rgba(255,232,214,0.85)' }}>Enter with this room code and the password your Crisis Director gave you.</p>
                     <button
                       type="button"
-                      onClick={() => doLookup(lookupCode.toUpperCase(), mode, splitChairCode(code.trim()).suffix)}
-                      className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-lg px-2.5 py-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B2020] focus-visible:ring-offset-2 active:scale-[0.96]"
-                      style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, cursor: 'pointer', color: C.danger, backgroundColor: 'rgba(139,32,32,0.08)' }}
+                      onClick={() => router.push(`/crisis?code=${encodeURIComponent(lookupCode.toUpperCase())}`)}
+                      className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]"
+                      style={{ fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 700, borderRadius: 11, padding: '8px 14px', background: '#F8EFE5', color: '#6E1A1A', border: 0, cursor: 'pointer' }}
                     >
-                      <RotateCw size={13} strokeWidth={2.6} />
-                      {t('join_retry')}
+                      Enter Gavelling Crisis
                     </button>
-                  ) : undefined}
-                >
-                  {error}
-                </MessageRail>
-              ) : lookingUp || checkingConference ? (
-                <MessageRail tone="busy" icon={<Loader2 size={15} className="animate-spin" />}>{t('join_checking')}</MessageRail>
-              ) : foundCommittee ? (
-                <MessageRail tone="good" icon={<CheckCircle2 size={15} strokeWidth={2.4} />}>
-                  {foundCommittee.endedAt ? t('join_session_ended') : foundCommittee.suspendedAt && mode === 'delegate' ? t('join_adjourned') : t('join_found')}
-                </MessageRail>
-              ) : (
-                <MessageRail tone="hint" icon={<KeyRound size={15} strokeWidth={2.2} />}>{t('join_code_hint')}</MessageRail>
-              )}
-            </div>
+                  </div>
+                )}
 
-            {/* ── 3. The stage: reserved height, so steps swap in place ──────── */}
-            {/* Reserved from lg only: on a phone the stage grows with its step and the
-                Join action is a sticky bar at the bottom of the screen instead (#36).
-                On a desktop of at least 700px tall the reserve is what the viewport
-                leaves (JOIN_FIT_CSS): a step taller than that scrolls INSIDE the stage,
-                the seat list flexing first, so the page itself never scrolls and the
-                Join button is always on screen. */}
-            <div ref={stageRef} className="gv-join-stage mt-4 lg:mt-3">
-              {!foundCommittee ? (
-                <EmptyStage busy={lookingUp} title={t('join_stage_empty_title')} body={t('join_stage_empty_body')} />
-              ) : (
-                <div className="gv-join-steps space-y-4">
-                  {/* The committee itself (emblem, name, topic, who is present) is
-                      the side panel's job; repeating it here pushed the steps
-                      off the screen (owner, 26 Sep 2026). */}
-
-                  {checkingConference && <BusyBlock />}
-
-                  {/* Conference session, verified path: allocation and account states */}
-                  {isConferenceSession && !checkingConference && (
-                    <>
-                      {authLoading ? (
-                        <BusyBlock />
-                      ) : allocationLoading ? (
-                        <MessageRail tone="busy" icon={<Loader2 size={15} className="animate-spin" />}>{t('join_conf_verifying')}</MessageRail>
-                      ) : allocatedCountry ? (
-                        <div className="flex items-center gap-3.5 rounded-2xl p-4" style={{ backgroundColor: 'rgba(61,122,82,0.10)', boxShadow: 'inset 0 0 0 1px rgba(61,122,82,0.28)' }}>
-                          <CircleFlag code={allocatedCountry.code} country={allocatedCountry.name} size={48} decorative />
-                          <div className="min-w-0">
-                            <Chip tone="green" icon={<BadgeCheck size={12} strokeWidth={2.6} />}>{returnSeat ? t('join_recommended') : t('join_conf_verified')}</Chip>
-                            <p className="mt-1.5 [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 18, fontWeight: 800, color: C.ink, letterSpacing: '-0.01em', lineHeight: 1.2 }}>
-                              <SeatName name={getCountryDisplayName(allocatedCountry.name, language)} max={26} block subScale={0.72} />
-                            </p>
-                            {conferenceCommittee?.name && (
-                              <p className="mt-0.5 [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: C.forest, lineHeight: 1.3 }}>
-                                {conferenceCommittee.name}
-                              </p>
-                            )}
-                            <p style={{ fontFamily: OUTFIT, fontSize: 12.5, color: C.inkSoft }}>
-                              {t('join_conf_locked', { country: getCountryDisplayName(allocatedCountry.name, language) })}
-                            </p>
-                          </div>
-                        </div>
-                      ) : null}
-
-                      {/* Signed out on a committee with reserved seats: say so first, then let
-                          the visitor point at their country to see who it is held for. Sign in stays
-                          on it: invited chairs, advisors and organisers need it here too. */}
-                      {canPointReserved && (
-                        <NoticeCard
-                          tone="forest"
-                          icon={<Lock size={18} strokeWidth={2.4} />}
-                          title={t('join_conf_reserved_title')}
-                          body={t('join_conf_reserved_body')}
-                          action={<GhostAction onClick={goSignIn} icon={<LogIn size={15} strokeWidth={2.4} />}>{t('join_signin_cta')}</GhostAction>}
+                {/* Delegate: the flag-led seat list */}
+                {!(crisisRoom && mode === 'delegate') && ((showRoleFlow && mode === 'delegate') || (canPointReserved && !openPath)) && (() => {
+                  const seats: JoinSeatRow[] = foundCommittee.delegates.map((d) => {
+                    const st = seatState(d.country);
+                    const reserved = isReservedSeat(d.country);
+                    const removed = !reserved && seatRemoved(d.country);
+                    const taken = !reserved && !removed && seatsEnforced && !!st && st.full && !st.mine;
+                    return {
+                      country: d.country,
+                      logoUrl: d.logoUrl ?? null,
+                      isObserver: d.isObserver,
+                      state: reserved ? 'reserved' : removed ? 'removed' : taken ? 'taken' : st?.mine ? 'mine' : 'open',
+                    };
+                  });
+                  const openCount = seats.filter((s) => s.state === 'open' || s.state === 'mine').length;
+                  const anyTaken = seats.some((s) => s.state === 'taken');
+                  const removedSeat = seats.find((s) => s.state === 'removed');
+                  const anyReserved = isConferenceSession && reservedSet.size > 0;
+                  const pointing = canPointReserved && !!reservedPick;
+                  const note = (anyTaken || removedSeat || (anyReserved && !user)) ? (
+                    <div className="space-y-2">
+                      {removedSeat && <p>{t('join_seat_removed_note', { n: seatState(removedSeat.country)?.removedMinutes ?? 10 })}</p>}
+                      {anyTaken && <p>{t('join_seat_taken_note')}</p>}
+                      {pointing && (
+                        <ReservedHintPanel
+                          country={getCountryDisplayName(reservedPick, language)}
+                          hint={reservedHint && reservedHint.country === reservedPick ? reservedHint.hints : undefined}
+                          t={t}
+                          onClaim={claimReservedSeat}
                         />
                       )}
-
-                      {allocationError === '__signin__' && (!openPath || openSeatCount === 0) && !canPointReserved && (
-                        <NoticeCard
-                          tone="forest"
-                          icon={<LogIn size={18} strokeWidth={2.4} />}
-                          title={t('join_conf_signin_title')}
-                          body={t('join_conf_signin_body')}
-                          action={<GhostAction onClick={goSignIn} icon={<LogIn size={15} strokeWidth={2.4} />}>{t('join_signin_cta')}</GhostAction>}
-                        />
-                      )}
-
-                      {/* Not linked: the likeliest cause is the most fixable one, a different
-                          account from the one the seat was given to, so name the account. */}
-                      {!openPath && allocationError === '__not_associated__' && (
-                        <NoticeCard
-                          tone="danger"
-                          icon={<AlertCircle size={18} strokeWidth={2.4} />}
-                          title={t('join_conf_not_linked_title')}
-                          body={t('join_conf_not_linked_body')}
-                          meta={user?.email ? t('join_signed_in_as', { name: user.email }) : undefined}
-                          action={<GhostAction onClick={goSignIn} icon={<LogIn size={15} strokeWidth={2.4} />}>{user ? t('join_conf_signin_other') : t('join_signin_cta')}</GhostAction>}
-                          foot={t('join_conf_stuck')}
-                        />
-                      )}
-
-                      {mode === 'chair' && !chairViaPassword && hasVerifiedRole && (
-                        <div className="flex items-center gap-3 rounded-2xl px-4 py-3" style={{ backgroundColor: 'rgba(27,56,40,0.06)', boxShadow: 'inset 0 0 0 1px rgba(27,56,40,0.12)' }}>
-                          <Gavel size={18} strokeWidth={2.2} color={C.forest} />
-                          <p style={{ fontFamily: OUTFIT, fontSize: 13.5, color: C.forest }}>
-                            {t('join_chair_joining_as', { name: myChairIdentity })}
-                          </p>
+                      {anyReserved && !user && !canPointReserved && (
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <p className="min-w-0 flex-1">{t('join_seat_reserved_note')}</p>
+                          <GhostAction onClick={goSignIn}>{t('join_signin_cta')}</GhostAction>
                         </div>
                       )}
-                    </>
-                  )}
-
-                  {/* Role tiles: standalone, or the open path of a conference code */}
-                  {showRoleFlow && (() => {
-                    const allCards: { key: JoinMode; label: string; desc: string; icon: ReactNode }[] = [
-                      { key: 'delegate', label: t('join_role_delegate'), desc: t('join_role_delegate_desc'), icon: <Globe2 size={17} strokeWidth={2.3} /> },
-                      { key: 'chair', label: t('join_role_chair'), desc: t('join_role_chair_desc'), icon: <Gavel size={17} strokeWidth={2.3} /> },
-                      { key: 'advisor', label: t('join_role_advisor'), desc: t('join_role_advisor_desc'), icon: <Eye size={17} strokeWidth={2.3} /> },
-                    ];
-                    // Open path: only what needs no conference role. Delegate when an open seat
-                    // exists, chair when the dais is open. The advisor view is not offered.
-                    // An organiser or advisor on an open dais: exactly Chair and the advisor board.
-                    const roleCards = openPath
-                      ? allCards.filter((c) => (c.key === 'delegate' && (openSeatCount > 0 || canPointReserved)) || (c.key === 'chair' && chairsOpen))
-                      : chairChoicePath
-                        ? allCards.filter((c) => c.key === 'chair' || c.key === 'advisor')
-                        : allCards;
-                    const cols = roleCards.length >= 3 ? 'grid-cols-3' : roleCards.length === 2 ? 'grid-cols-2' : 'grid-cols-1';
-                    return (
-                      <div>
-                        <FieldLabel>{t('join_chair_role_label')}</FieldLabel>
-                        <div className={`grid ${cols} gap-2 sm:gap-2.5`}>
-                          {roleCards.map(({ key, label, desc, icon }) => (
-                            <RoleTile key={key} icon={icon} label={label} desc={desc} active={mode === key} onClick={() => resetMode(key)} />
-                          ))}
-                        </div>
-                        {/* A conference room with no countries at all offers no Delegate tile (there is
-                            no seat to take); say why instead of leaving it missing (13 Oct 2026). Rooms
-                            whose countries are all reserved keep today's behaviour. */}
-                        {openPath && foundCommittee && foundCommittee.delegates.length === 0 && (
-                          <p className="mt-2" style={{ fontFamily: OUTFIT, fontSize: 12.5, lineHeight: 1.5, color: C.inkSoft, textWrap: 'pretty' }}>
-                            {t('join_no_countries_yet')}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })()}
-
-                  {/* Gavelling Crisis room: delegates enter through /crisis with their own password. */}
-                  {crisisRoom && mode === 'delegate' && (
-                    <div className="mt-3" style={{ borderRadius: 14, padding: '12px 14px', background: 'linear-gradient(165deg, #9A2A2A 0%, #6A1919 52%, #3A0E0F 100%)', color: '#FFF4E6' }}>
-                      <p style={{ fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, margin: 0 }}>This committee runs on Gavelling Crisis</p>
-                      <p style={{ fontFamily: OUTFIT, fontSize: 12.5, lineHeight: 1.5, margin: '4px 0 10px', color: 'rgba(255,232,214,0.85)' }}>Enter with this room code and the password your Crisis Director gave you.</p>
-                      <button
-                        type="button"
-                        onClick={() => router.push(`/crisis?code=${encodeURIComponent(lookupCode.toUpperCase())}`)}
-                        className="focus:outline-none focus-visible:ring-2 focus-visible:ring-[#EED98A]"
-                        style={{ fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 700, borderRadius: 11, padding: '8px 14px', background: '#F8EFE5', color: '#6E1A1A', border: 0, cursor: 'pointer' }}
-                      >
-                        Enter Gavelling Crisis
-                      </button>
                     </div>
-                  )}
-
-                  {/* Delegate: the flag-led seat list */}
-                  {!(crisisRoom && mode === 'delegate') && ((showRoleFlow && mode === 'delegate') || (canPointReserved && !openPath)) && (() => {
-                    const seats: JoinSeatRow[] = foundCommittee.delegates.map((d) => {
-                      const st = seatState(d.country);
-                      const reserved = isReservedSeat(d.country);
-                      const removed = !reserved && seatRemoved(d.country);
-                      const taken = !reserved && !removed && seatsEnforced && !!st && st.full && !st.mine;
-                      return {
-                        country: d.country,
-                        logoUrl: d.logoUrl ?? null,
-                        isObserver: d.isObserver,
-                        state: reserved ? 'reserved' : removed ? 'removed' : taken ? 'taken' : st?.mine ? 'mine' : 'open',
-                      };
-                    });
-                    const openCount = seats.filter((s) => s.state === 'open' || s.state === 'mine').length;
-                    const anyTaken = seats.some((s) => s.state === 'taken');
-                    const removedSeat = seats.find((s) => s.state === 'removed');
-                    const anyReserved = isConferenceSession && reservedSet.size > 0;
-                    const pointing = canPointReserved && !!reservedPick;
-                    const note = (anyTaken || removedSeat || (anyReserved && !user)) ? (
-                      <div className="space-y-2">
-                        {removedSeat && <p>{t('join_seat_removed_note', { n: seatState(removedSeat.country)?.removedMinutes ?? 10 })}</p>}
-                        {anyTaken && <p>{t('join_seat_taken_note')}</p>}
-                        {pointing && (
-                          <ReservedHintPanel
-                            country={getCountryDisplayName(reservedPick, language)}
-                            hint={reservedHint && reservedHint.country === reservedPick ? reservedHint.hints : undefined}
-                            t={t}
-                            onClaim={claimReservedSeat}
-                          />
-                        )}
-                        {anyReserved && !user && !canPointReserved && (
-                          <div className="flex flex-wrap items-center gap-2.5">
-                            <p className="min-w-0 flex-1">{t('join_seat_reserved_note')}</p>
-                            <GhostAction onClick={goSignIn} icon={<Lock size={14} strokeWidth={2.4} />}>{t('join_signin_cta')}</GhostAction>
-                          </div>
-                        )}
-                      </div>
-                    ) : undefined;
-                    return (
-                      <div className="gv-join-seatstep">
-                        <FieldLabel>{t('join_country_label')}</FieldLabel>
-                        <JoinSeatPicker
-                          seats={seats}
-                          value={country}
-                          onChange={(c) => { setCountry(c); setError(''); setReservedPick(''); }}
-                          onReservedPick={canPointReserved ? (c) => { setReservedPick(c); setCountry(''); setError(''); } : undefined}
-                          reservedPicked={reservedPick}
-                          language={language}
-                          labels={{
-                            search: t('join_seat_search'),
-                            taken: t('join_seat_taken'),
-                            reserved: t('join_seat_reserved'),
-                            removed: t('join_seat_removed'),
-                            yours: t('join_seat_yours'),
-                            observer: t('join_observer'),
-                            empty: t('join_seat_none'),
-                            clear: t('join_seat_clear'),
-                            rosterEmpty: t('join_roster_empty'),
-                            counter: t('join_seats_open', { open: String(openCount), total: String(seats.length) }),
-                            groupOpen: t('join_seat_group_open'),
-                            groupClosed: t('join_seat_group_closed'),
-                          }}
-                          blockedNote={note}
-                        />
-                      </div>
-                    );
-                  })()}
-
-                  {/* Chair */}
-                  {foundCommittee && mode === 'chair' && chairElsewhere && (
-                    <div role="status" className="flex items-start gap-2.5 rounded-2xl px-4 py-3" style={{ backgroundColor: 'rgba(238,217,138,0.38)', boxShadow: 'inset 0 0 0 1px rgba(182,135,31,0.32)' }}>
-                      <Users size={16} strokeWidth={2.4} color={C.forest} className="mt-0.5 flex-shrink-0" />
-                      <p style={{ fontFamily: OUTFIT, fontSize: 13, color: C.forest, textWrap: 'pretty' }}>{t('join_chair_active_elsewhere')}</p>
-                    </div>
-                  )}
-
-                  {/* Chair: the role comes FIRST (26 Sep 2026, owner). Two big cards, then
-                      the name and the chair code once it is answered. */}
-                  {foundCommittee && mode === 'chair' && chairRoleNeeded && (!isConferenceSession || openPath || hasVerifiedRole) && (
-                    chairRole === null
-                      ? <ChairRoleCards value={null} onPick={pickChairRole} gavelFree={gavelFree} />
-                      : <ChairRoleSummary value={chairRole} onChange={() => setChairRole(null)} />
-                  )}
-
-                  {showRoleFlow && mode === 'chair' && !chairRoleMissing && (
-                    <div>
-                      <FieldLabel>{t('join_chair_label')}</FieldLabel>
-                      {realChairNames(foundCommittee.chairNames).length > 0 && (
-                        <div className="mb-2.5 flex flex-wrap gap-2">
-                          {realChairNames(foundCommittee.chairNames).map((n) => {
-                            const on = chairNameMode === 'select' && chairName === n;
-                            const live = activeChairNames.has(n);
-                            return (
-                              <button
-                                key={n}
-                                type="button"
-                                aria-pressed={on}
-                                onClick={() => { setChairNameMode('select'); setChairName(n); }}
-                                className="inline-flex items-center gap-2 rounded-xl px-3.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2 active:scale-[0.96]"
-                                style={{
-                                  minHeight: 44, cursor: 'pointer',
-                                  backgroundColor: on ? C.forest : 'rgba(27,56,40,0.05)',
-                                  boxShadow: on ? `inset 0 0 0 1.5px ${C.gold}` : 'inset 0 0 0 1px rgba(27,56,40,0.12)',
-                                  color: on ? C.page : C.ink, fontFamily: OUTFIT, fontSize: 14, fontWeight: 700,
-                                  transitionProperty: 'background-color, box-shadow, transform', transitionDuration: '150ms',
-                                }}
-                              >
-                                <UserRound size={15} strokeWidth={2.4} color={on ? C.gold : C.forest} />
-                                {n}
-                                {live && <span aria-hidden className="h-2 w-2 rounded-full" style={{ backgroundColor: '#3FA36B' }} />}
-                              </button>
-                            );
-                          })}
-                          <button
-                            type="button"
-                            aria-pressed={chairNameMode === 'new'}
-                            onClick={() => { setChairNameMode('new'); setChairName(''); }}
-                            className="inline-flex items-center gap-1.5 rounded-xl px-3.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2 active:scale-[0.96]"
-                            style={{
-                              minHeight: 44, cursor: 'pointer',
-                              backgroundColor: chairNameMode === 'new' ? 'rgba(238,217,138,0.45)' : 'transparent',
-                              boxShadow: chairNameMode === 'new' ? 'inset 0 0 0 1.5px rgba(182,135,31,0.5)' : 'inset 0 0 0 1px rgba(27,56,40,0.18)',
-                              color: C.forest, fontFamily: OUTFIT, fontSize: 14, fontWeight: 700,
-                              transitionProperty: 'background-color, box-shadow, transform', transitionDuration: '150ms',
-                            }}
-                          >
-                            <Plus size={15} strokeWidth={2.6} />
-                            {t('join_new_name').replace(/^\+\s*/, '')}
-                          </button>
-                        </div>
-                      )}
-                      {(chairNameMode === 'new' || realChairNames(foundCommittee.chairNames).length === 0) && (
-                        <TextInput
-                          value={newChairName}
-                          onChange={setNewChairName}
-                          placeholder={t('join_name_placeholder')}
-                          autoFocus={chairNameMode === 'new' && realChairNames(foundCommittee.chairNames).length > 0}
-                          icon={<UserRound size={16} strokeWidth={2.3} />}
-                        />
-                      )}
-                    </div>
-                  )}
-
-                  {foundCommittee && mode === 'chair' && chairAlreadyActive && (
-                    <div className="flex items-start gap-2.5 rounded-2xl px-4 py-3" style={{ backgroundColor: 'rgba(139,32,32,0.07)', boxShadow: 'inset 0 0 0 1px rgba(139,32,32,0.2)' }}>
-                      <Lock size={15} strokeWidth={2.4} color={C.danger} className="mt-0.5 flex-shrink-0" />
-                      <p style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 600, color: C.danger }}>{t('join_chair_name_active')}</p>
-                    </div>
-                  )}
-
-                  {showRoleFlow && mode === 'chair' && requiresChairCode && !chairRoleMissing && (
-                    <div>
-                      <FieldLabel htmlFor="join-chair-code">{t('join_chair_code_label')}</FieldLabel>
-                      <TextInput
-                        id="join-chair-code"
-                        type="password"
-                        inputMode="numeric"
-                        value={chairPassword}
-                        onChange={(v) => { setChairPassword(v); setPasswordError(''); setChairCodePrefilled(false); }}
-                        onEnter={() => { if (!joinDisabled) handleJoin(); }}
-                        placeholder={t('join_chair_code_placeholder')}
-                        invalid={!!passwordError}
-                        icon={<KeyRound size={16} strokeWidth={2.3} />}
-                        mono
+                  ) : undefined;
+                  return (
+                    <div className="gv-join-seatstep">
+                      <FieldLabel>{t('join_country_label')}</FieldLabel>
+                      <JoinSeatPicker
+                        seats={seats}
+                        value={country}
+                        onChange={(c) => { setCountry(c); setError(''); setReservedPick(''); }}
+                        onReservedPick={canPointReserved ? (c) => { setReservedPick(c); setCountry(''); setError(''); } : undefined}
+                        reservedPicked={reservedPick}
+                        language={language}
+                        labels={{
+                          search: t('join_seat_search'),
+                          taken: t('join_seat_taken'),
+                          reserved: t('join_seat_reserved'),
+                          removed: t('join_seat_removed'),
+                          yours: t('join_seat_yours'),
+                          observer: t('join_observer'),
+                          empty: t('join_seat_none'),
+                          clear: t('join_seat_clear'),
+                          rosterEmpty: t('join_roster_empty'),
+                          counter: t('join_seats_open', { open: String(openCount), total: String(seats.length) }),
+                          groupOpen: t('join_seat_group_open'),
+                          groupClosed: t('join_seat_group_closed'),
+                        }}
+                        blockedNote={note}
                       />
-                      {passwordError ? (
-                        <p className="mt-1.5" style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 700, color: C.danger }}>{passwordError}</p>
-                      ) : chairCodePrefilled && chairPassword ? (
-                        <p className="mt-1.5" style={{ fontFamily: OUTFIT, fontSize: 12, color: C.moss, fontWeight: 600 }}>{t('join_chair_code_prefilled')}</p>
-                      ) : null}
                     </div>
-                  )}
+                  );
+                })()}
 
-                  {/* Advisor */}
-                  {foundCommittee && mode === 'advisor' && (showRoleFlow || (isConferenceSession && hasVerifiedRole)) && (
-                    <div className="flex items-start gap-3.5 rounded-2xl p-4" style={{ backgroundColor: 'rgba(27,56,40,0.05)', boxShadow: 'inset 0 0 0 1px rgba(27,56,40,0.10)' }}>
-                      <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl" style={{ backgroundColor: C.forest, color: C.gold }}>
-                        <Eye size={20} strokeWidth={2.2} />
-                      </span>
-                      <div>
-                        <p style={{ fontFamily: OUTFIT, fontSize: 15, fontWeight: 800, color: C.ink }}>{t('join_role_advisor_desc')}</p>
-                        <p className="mt-1" style={{ fontFamily: OUTFIT, fontSize: 13, lineHeight: 1.5, color: C.inkSoft, textWrap: 'pretty' }}>{t('join_advisor_note')}</p>
+                {/* Chair */}
+                {foundCommittee && mode === 'chair' && chairElsewhere && (
+                  <div role="status" className="flex items-start gap-2.5 rounded-[16px] px-4 py-3" style={{ boxShadow: 'inset 0 0 0 2px #EED98A' }}>
+                    <Users size={18} strokeWidth={2.4} color={C.ink} className="mt-0.5 flex-shrink-0" />
+                    <p style={{ fontFamily: OUTFIT, fontSize: 14.5, color: C.ink, textWrap: 'pretty' }}>{t('join_chair_active_elsewhere')}</p>
+                  </div>
+                )}
+
+                {/* Chair: the role comes FIRST (26 Sep 2026, owner). Two big cards, then
+                    the name and the chair code once it is answered. */}
+                {foundCommittee && mode === 'chair' && chairRoleNeeded && (!isConferenceSession || openPath || hasVerifiedRole) && (
+                  chairRole === null
+                    ? <ChairRoleCards value={null} onPick={pickChairRole} gavelFree={gavelFree} />
+                    : <ChairRoleSummary value={chairRole} onChange={() => setChairRole(null)} />
+                )}
+
+                {showRoleFlow && mode === 'chair' && !chairRoleMissing && (
+                  <div>
+                    <FieldLabel>{t('join_chair_label')}</FieldLabel>
+                    {realChairNames(foundCommittee.chairNames).length > 0 && (
+                      <div className="mb-2.5 flex flex-wrap gap-2">
+                        {realChairNames(foundCommittee.chairNames).map((n) => {
+                          const on = chairNameMode === 'select' && chairName === n;
+                          const live = activeChairNames.has(n);
+                          return (
+                            <button
+                              key={n}
+                              type="button"
+                              aria-pressed={on}
+                              onClick={() => { setChairNameMode('select'); setChairName(n); }}
+                              className="inline-flex items-center gap-2 rounded-[12px] px-4 text-start [overflow-wrap:anywhere] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2 active:scale-[0.96]"
+                              style={{
+                                minHeight: 44, cursor: 'pointer',
+                                ...(on ? CHOSEN : { backgroundColor: '#FFFFFF', boxShadow: INK_LINE }),
+                                color: C.ink, fontFamily: OUTFIT, fontSize: 15, fontWeight: 700,
+                                transitionProperty: 'background-color, box-shadow, transform', transitionDuration: '150ms',
+                              }}
+                            >
+                              {n}
+                              {live && <Radio aria-hidden size={16} strokeWidth={2.6} color={C.moss} />}
+                            </button>
+                          );
+                        })}
+                        <button
+                          type="button"
+                          aria-pressed={chairNameMode === 'new'}
+                          onClick={() => { setChairNameMode('new'); setChairName(''); }}
+                          className="inline-flex items-center gap-1.5 rounded-[12px] px-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2 active:scale-[0.96]"
+                          style={{
+                            minHeight: 44, cursor: 'pointer',
+                            ...(chairNameMode === 'new' ? CHOSEN : { backgroundColor: '#FFFFFF', boxShadow: INK_LINE }),
+                            color: C.ink, fontFamily: OUTFIT, fontSize: 15, fontWeight: 700,
+                            transitionProperty: 'background-color, box-shadow, transform', transitionDuration: '150ms',
+                          }}
+                        >
+                          <Plus size={15} strokeWidth={2.6} />
+                          {t('join_new_name').replace(/^\+\s*/, '')}
+                        </button>
                       </div>
-                    </div>
-                  )}
+                    )}
+                    {(chairNameMode === 'new' || realChairNames(foundCommittee.chairNames).length === 0) && (
+                      <TextInput
+                        value={newChairName}
+                        onChange={setNewChairName}
+                        placeholder={t('join_name_placeholder')}
+                        autoFocus={chairNameMode === 'new' && realChairNames(foundCommittee.chairNames).length > 0}
+                        icon={<UserRound size={16} strokeWidth={2.3} />}
+                      />
+                    )}
+                  </div>
+                )}
 
-                  {/* Conference code, no conference role here: anyone may still follow the room,
-                      read only, on their advisor board (owner, 24 Sep 2026). Verified advisors and
-                      organisers never see this; their Join button takes them to the board. */}
-                  {foundCommittee && isConferenceSession && !checkingConference && !authLoading && !hasVerifiedRole && (
-                    <Link
-                      href={`/advisor?add=${encodeURIComponent(foundCommittee.code)}`}
-                      className="group flex items-center gap-3 rounded-2xl px-3.5 py-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] active:scale-[0.99]"
-                      style={{ backgroundColor: 'rgba(27,56,40,0.04)', boxShadow: 'inset 0 0 0 1px rgba(27,56,40,0.10)', transitionProperty: 'background-color, transform', transitionDuration: '160ms' }}
-                    >
-                      <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: 'rgba(27,56,40,0.07)', color: C.forest }}>
-                        <Eye size={17} strokeWidth={2.3} />
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="block" style={{ fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 800, color: C.ink }}>{t('join_advisor_follow_title')}</span>
-                        <span className="block" style={{ fontFamily: OUTFIT, fontSize: 12.5, lineHeight: 1.4, color: C.inkSoft, textWrap: 'pretty' }}>{t('join_advisor_follow_body')}</span>
-                      </span>
-                      <ArrowRight size={16} strokeWidth={2.4} color={C.forest} className="shrink-0 rtl:-scale-x-100" aria-hidden />
-                    </Link>
-                  )}
+                {foundCommittee && mode === 'chair' && chairAlreadyActive && (
+                  <div className="flex items-start gap-2.5">
+                    <Lock size={17} strokeWidth={2.4} color={C.danger} className="mt-0.5 flex-shrink-0" />
+                    <p style={{ fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 600, color: C.danger }}>{t('join_chair_name_active')}</p>
+                  </div>
+                )}
+
+                {showRoleFlow && mode === 'chair' && requiresChairCode && !chairRoleMissing && (
+                  <div>
+                    <FieldLabel htmlFor="join-chair-code">{t('join_chair_code_label')}</FieldLabel>
+                    <TextInput
+                      id="join-chair-code"
+                      type="password"
+                      inputMode="numeric"
+                      value={chairPassword}
+                      onChange={(v) => { setChairPassword(v); setPasswordError(''); setChairCodePrefilled(false); }}
+                      onEnter={() => { if (!joinDisabled) handleJoin(); }}
+                      placeholder={t('join_chair_code_placeholder')}
+                      invalid={!!passwordError}
+                      icon={<KeyRound size={16} strokeWidth={2.3} />}
+                      mono
+                    />
+                    {passwordError ? (
+                      <p className="mt-1.5" style={{ fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 700, color: C.danger }}>{passwordError}</p>
+                    ) : chairCodePrefilled && chairPassword ? (
+                      <p className="mt-1.5" style={{ fontFamily: OUTFIT, fontSize: 14, color: '#1F5333', fontWeight: 600 }}>{t('join_chair_code_prefilled')}</p>
+                    ) : null}
+                  </div>
+                )}
+
+                {/* Advisor */}
+                {foundCommittee && mode === 'advisor' && (showRoleFlow || (isConferenceSession && hasVerifiedRole)) && (
+                  <div className="flex items-center gap-4 rounded-[16px] p-4 lg:gap-6 lg:p-7" style={{ boxShadow: INK_LINE }}>
+                    <GavelIcon name="gradcap" size={60} className="lg:scale-[1.6] lg:mx-5 lg:my-5" />
+                    <div>
+                      <p style={{ fontFamily: OUTFIT, fontSize: 18, fontWeight: 800, color: C.ink }}>{t('join_role_advisor_desc')}</p>
+                      <p className="mt-1" style={{ fontFamily: OUTFIT, fontSize: 15, lineHeight: 1.5, color: C.inkSoft, textWrap: 'pretty' }}>{t('join_advisor_note')}</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Conference code, no conference role here: anyone may still follow the room,
+                    read only, on their advisor board (owner, 24 Sep 2026). Verified advisors and
+                    organisers never see this; their Join button takes them to the board. */}
+                {foundCommittee && isConferenceSession && !checkingConference && !authLoading && !hasVerifiedRole && (
+                  <Link
+                    href={`/advisor?add=${encodeURIComponent(foundCommittee.code)}`}
+                    className="flex items-center gap-3 rounded-[16px] px-4 py-3 hover:bg-[#FAF8F3] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] active:scale-[0.99]"
+                    style={{ boxShadow: INK_LINE, transitionProperty: 'background-color, transform', transitionDuration: '160ms' }}
+                  >
+                    <GavelIcon name="gradcap" size={38} />
+                    <span className="min-w-0 flex-1">
+                      <span className="block" style={{ fontFamily: OUTFIT, fontSize: 15.5, fontWeight: 800, color: C.ink }}>{t('join_advisor_follow_title')}</span>
+                      <span className="block" style={{ fontFamily: OUTFIT, fontSize: 14, lineHeight: 1.4, color: C.inkSoft, textWrap: 'pretty' }}>{t('join_advisor_follow_body')}</span>
+                    </span>
+                    <ArrowRight size={18} strokeWidth={2.4} color={C.ink} className="shrink-0 rtl:-scale-x-100" aria-hidden />
+                  </Link>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ── 4. The action: a bar on a phone's screen, over the tab bar or the keyboard.
+              Hidden until there is a room: the code opens it by itself. ── */}
+          <div ref={joinBarRef} className="gv-join-bar join-action-bar" hidden={!found}>
+            <PrimaryAction onClick={handleJoin} disabled={joinDisabled}>
+              <span className="min-w-0 text-center leading-[1.15] [overflow-wrap:anywhere]">{joinLabel}</span>
+            </PrimaryAction>
+          </div>
+
+          {!found && <RoomPreview typed={code.length} />}
+
+          {/* ── 5. Sign in, once the room is known ── */}
+          {found && !authLoading && (
+            <div className="gv-join-foot">
+              {signedInLine || (
+                <div className="mt-4 lg:mt-0">
+                  <p style={{ fontFamily: OUTFIT, fontSize: 15, fontWeight: 700, color: C.ink }}>{t('join_signin_prompt')}</p>
+                  <p className="mb-3 mt-1" style={{ fontFamily: OUTFIT, fontSize: 14, lineHeight: 1.45, color: C.inkSoft, textWrap: 'pretty' }}>{t('join_signin_why')}</p>
+                  <GhostAction onClick={goSignIn}>{t('join_signin_cta')}</GhostAction>
                 </div>
               )}
             </div>
+          )}
+        </JoinCard>
 
-            {/* ── 4. The action ───────────────────────────────────────────── */}
-            {/* A sticky bar at the bottom of the screen, above the safe area and (through
-                --join-kb, the visual viewport) above the on-screen keyboard. */}
-            <div ref={joinBarRef} className="join-action-bar mt-5 lg:mt-3">
-              <PrimaryAction
-                onClick={handleJoin}
-                disabled={joinDisabled}
-                icon={<ArrowRight size={18} strokeWidth={2.6} className="rtl:-scale-x-100" />}
-              >
-                <span className="min-w-0 text-center leading-[1.15] [overflow-wrap:anywhere]">{joinLabel}</span>
-              </PrimaryAction>
-            </div>
-
-            {/* ── 5. Sign in (phone and tablet; the brand panel carries it on desktop) */}
-            {!authLoading && !user && (
-              <div className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-4 py-3 lg:hidden" style={{ backgroundColor: 'rgba(27,56,40,0.05)' }}>
-                <div className="min-w-0 flex-1" style={{ minWidth: 180 }}>
-                  <p style={{ fontFamily: OUTFIT, fontSize: 13, fontWeight: 700, color: C.ink }}>{t('join_signin_prompt')}</p>
-                  <p style={{ fontFamily: OUTFIT, fontSize: 12, lineHeight: 1.45, color: C.inkSoft, textWrap: 'pretty' }}>{t('join_signin_why')}</p>
-                </div>
-                <GhostAction onClick={goSignIn} icon={<LogIn size={15} strokeWidth={2.4} />}>{t('join_signin_cta')}</GhostAction>
-              </div>
-            )}
-
-            {/* Only before a code resolves: once it has, the visitor is joining that room,
-                and "Are you a chair? Create a committee" read to a chair joining it as the
-                way in. */}
-            {!foundCommittee && (
-              <p className="mt-5 text-center lg:mt-3" style={{ fontFamily: OUTFIT, fontSize: 13, color: C.inkSoft }}>
-                {t('join_chair_prompt')}{' '}
-                <Link href="/create/sessions" className="font-bold underline decoration-[1.5px] underline-offset-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] focus-visible:ring-offset-2 rounded-sm" style={{ color: C.forest }}>
-                  {t('join_create_instead')}
-                </Link>
+        {/* Only before a code resolves: once it has, the visitor is joining that room,
+            and "Are you a chair? Create a committee" read to a chair joining it as the
+            way in. */}
+        {!found && (
+          <div className="mt-7 flex flex-col items-center justify-center gap-x-10 gap-y-3 text-center lg:mt-[58px] lg:flex-row" style={{ fontFamily: OUTFIT, fontSize: 15, color: C.ink }}>
+            {signedInLine || (!authLoading && (
+              <p>
+                {t('join_signin_prompt')}{' '}
+                <button type="button" onClick={goSignIn} className={linkClass} style={{ cursor: 'pointer' }}>{t('join_signin_cta')}</button>
               </p>
-            )}
-          </JoinCard>
-        </div>
+            ))}
+            <p>
+              {t('join_chair_prompt')}{' '}
+              <Link href="/create/sessions" className={linkClass}>{t('join_create_instead')}</Link>
+            </p>
+          </div>
+        )}
       </main>
       {/* The phone tab bar (hidden from lg): /join has no SiteNav, which mounts it elsewhere. */}
       <MobileTabBar />
@@ -1356,96 +1308,6 @@ function JoinPageInner() {
 
 // ── Page pieces ──────────────────────────────────────────────────────────────
 
-// The Join action is a sticky bar at the bottom of the screen, above the home indicator
-// (safe area) and above the on-screen keyboard (--join-kb, written from the visual
-// viewport). It sits in place once the card's end scrolls into view, so it never
-// covers the rows under it. At 1280x800 the reserved stage alone already pushed the
-// button below the fold, so desktop gets the same bar.
-const JOIN_BAR_CSS = `
-.join-action-bar {
-  position: sticky;
-  bottom: var(--join-kb, 0px);
-  z-index: 20;
-  margin-inline: -20px;
-  padding: 12px 20px calc(12px + env(safe-area-inset-bottom, 0px));
-  background: linear-gradient(to bottom, rgba(250,248,243,0.88), #FAF8F3 34%);
-  box-shadow: 0 -10px 20px -14px rgba(27,56,40,0.30);
-}
-@media (min-width: 640px) {
-  .join-action-bar { margin-inline: -28px; padding-inline: 28px; }
-}
-/* Below lg the phone tab bar (MobileTabBar, 62px + the safe area, z 40) is fixed at
-   the bottom, so the Join bar rests ON it. With the keyboard up the tab bar is behind
-   the keyboard, so the larger of the two wins. The tab bar already clears the home
-   indicator, so no safe-area padding here. */
-@media (max-width: 1023px) {
-  .join-action-bar {
-    bottom: max(var(--join-kb, 0px), calc(62px + env(safe-area-inset-bottom, 0px)));
-    padding-bottom: 12px;
-  }
-}
-`;
-
-// One screen on desktop (25 Sep 2026). From 1024px wide and 700px tall the page
-// never scrolls: the stage takes exactly what the viewport leaves and the Join
-// button sits under it, on screen. The budget, in CSS px, at lg:
-//   nav 64 + main pt 8 + pb 16 + card pt 20 + pb 16 + code label 25 + code field 66
-//   + rail 8 + 42 + stage mt 12 + action mt 12 + action bar 70 + create line 32 = 391,
-// rounded up to 394. So the stage is 100dvh - 394px, capped at the 656px it always
-// reserved (nothing changes from 1050px tall up) and never under 300px. A step
-// taller than the stage scrolls INSIDE it: the delegate step gives the seat list
-// the flexible space first (down to 160px, three rows and a peek), so at 900px
-// tall the whole delegate step fits, at 800px the stage scrolls about 100px and
-// the chair step (about 650px of controls) scrolls in every height under 1050.
-// dvh, never vh. Below 1024 wide, or under 700 tall, nothing here applies and the
-// page scrolls exactly as before (lg keeps its 656px reserve).
-const JOIN_FIT_CSS = `
-@media (min-width: 1024px) {
-  .gv-join-stage { min-height: 656px; }
-}
-@media (min-width: 1024px) and (min-height: 700px) {
-  .gv-join-stage {
-    display: flex;
-    flex-direction: column;
-    min-height: 300px;
-    height: clamp(300px, calc(100dvh - 394px), 656px);
-    overflow-y: auto;
-    overscroll-behavior: contain;
-    scrollbar-width: thin;
-    /* Room for the card shadows on either side of the scroll box. */
-    margin-inline: -12px;
-    padding-inline: 12px;
-    padding-bottom: 4px;
-  }
-  .gv-join-stage > .gv-join-steps {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-height: 0;
-  }
-  .gv-join-stage > .gv-join-steps > * { flex-shrink: 0; }
-  .gv-join-stage .gv-join-seatstep {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-height: 0;
-  }
-  .gv-join-stage .gv-join-picker {
-    display: flex;
-    flex-direction: column;
-    flex: 1 1 auto;
-    min-height: 0;
-  }
-  .gv-join-stage .gv-join-picker > * { flex-shrink: 0; }
-  .gv-join-stage .gv-join-picker-list {
-    height: auto;
-    flex: 1 1 300px;
-    min-height: 160px;
-  }
-  .join-action-bar { padding-top: 8px; padding-bottom: 8px; }
-}
-`;
-
 /** A reserved seat a signed-out visitor pointed at: who it is held for, masked, and a
  *  way to sign up or sign in with that address. */
 function ReservedHintPanel({ country, hint, t, onClaim }: {
@@ -1460,44 +1322,40 @@ function ReservedHintPanel({ country, hint, t, onClaim }: {
     <div
       role="status"
       aria-live="polite"
-      className="rounded-2xl p-3.5"
-      style={{ backgroundColor: 'rgba(238,217,138,0.30)', boxShadow: 'inset 0 0 0 1px rgba(182,135,31,0.34)' }}
+      className="rounded-[16px] p-4"
+      style={CHOSEN}
     >
       <div className="flex items-start gap-3">
-        <CircleFlag country={country} size={34} decorative />
+        <CircleFlag country={country} size={44} decorative />
         <div className="min-w-0 flex-1">
-          <p className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 800, color: C.ink, lineHeight: 1.25 }}>{country}</p>
+          <p className="[overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 17, fontWeight: 800, color: C.ink, lineHeight: 1.25 }}>{country}</p>
           {hint === undefined ? (
-            <p className="mt-1 inline-flex items-center gap-1.5" style={{ fontFamily: OUTFIT, fontSize: 12.5, color: C.inkSoft }}>
-              <Loader2 size={13} className="animate-spin" /> {t('join_reserved_loading')}
+            <p className="mt-1 inline-flex items-center gap-1.5" style={{ fontFamily: OUTFIT, fontSize: 14.5, color: C.inkSoft }}>
+              <Loader2 size={15} className="animate-spin" /> {t('join_reserved_loading')}
             </p>
           ) : hint === null ? (
-            <p className="mt-1" style={{ fontFamily: OUTFIT, fontSize: 12.5, color: C.danger, textWrap: 'pretty' }}>{t('join_reserved_failed')}</p>
+            <p className="mt-1" style={{ fontFamily: OUTFIT, fontSize: 14.5, color: C.danger, textWrap: 'pretty' }}>{t('join_reserved_failed')}</p>
           ) : (
             <>
               <ul className="mt-1.5 space-y-1">
                 {(hint.length ? hint : [{ seat: null, email: null, initial: null, hasAccount: false }]).map((h, i) => (
                   <li key={i} className="flex min-w-0 items-center gap-2">
-                    <span
-                      aria-hidden
-                      className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full"
-                      style={{ backgroundColor: C.forest, color: C.gold, fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 800 }}
-                    >
-                      {h.initial ?? <Mail size={12} strokeWidth={2.6} />}
-                    </span>
-                    <span className="min-w-0 [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 700, color: C.forest, lineHeight: 1.3 }}>
+                    {h.initial
+                      ? <PersonFace name={h.initial} url={null} size={26} />
+                      : <Mail aria-hidden size={18} strokeWidth={2.4} color={C.forest} className="flex-shrink-0" />}
+                    <span className="min-w-0 [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 15, fontWeight: 700, color: C.ink, lineHeight: 1.3 }}>
                       {h.email ? t('join_reserved_held_for', { email: h.email }) : t('join_reserved_held_unknown')}
                     </span>
                   </li>
                 ))}
               </ul>
-              <p className="mt-2" style={{ fontFamily: OUTFIT, fontSize: 12.5, lineHeight: 1.5, color: C.inkSoft, textWrap: 'pretty' }}>
+              <p className="mt-2" style={{ fontFamily: OUTFIT, fontSize: 14.5, lineHeight: 1.5, color: C.inkSoft, textWrap: 'pretty' }}>
                 {hasAccount ? t('join_reserved_hint_existing') : t('join_reserved_hint_new')}
               </p>
               <div className="mt-2.5">
-                <GhostAction onClick={() => onClaim(hasAccount)} icon={<LogIn size={15} strokeWidth={2.4} />}>{t('join_reserved_this_is_me')}</GhostAction>
+                <GhostAction onClick={() => onClaim(hasAccount)}>{t('join_reserved_this_is_me')}</GhostAction>
               </div>
-              <p className="mt-2" style={{ fontFamily: OUTFIT, fontSize: 11.5, lineHeight: 1.5, color: C.inkSoft }}>{t('join_reserved_not_me')}</p>
+              <p className="mt-2" style={{ fontFamily: OUTFIT, fontSize: 13.5, lineHeight: 1.5, color: C.inkSoft }}>{t('join_reserved_not_me')}</p>
             </>
           )}
         </div>
@@ -1506,46 +1364,9 @@ function ReservedHintPanel({ country, hint, t, onClaim }: {
   );
 }
 
-/** Before a code: a warm placeholder that fills the stage, so the card is already its final size. */
-function EmptyStage({ busy, title, body }: { busy: boolean; title: string; body: string }) {
-  const flags = ['BR', 'FR', 'KE', 'JP', 'IN', 'MX'];
-  return (
-    <div
-      className="flex h-full min-h-[inherit] flex-1 flex-col items-center justify-center rounded-3xl px-6 text-center"
-      style={{
-        minHeight: 'inherit',
-        backgroundColor: 'rgba(240,235,221,0.6)',
-        backgroundImage: 'radial-gradient(circle at 50% 38%, rgba(238,217,138,0.28) 0%, rgba(238,217,138,0) 55%)',
-        boxShadow: 'inset 0 0 0 1.5px rgba(27,56,40,0.08)',
-        opacity: busy ? 0.7 : 1,
-        transitionProperty: 'opacity', transitionDuration: '200ms',
-      }}
-    >
-      <div className="mb-5 flex items-center" aria-hidden>
-        {flags.map((f, i) => (
-          <CircleFlag
-            key={f}
-            code={f}
-            size={i === 2 || i === 3 ? 52 : 40}
-            decorative
-            loading="eager"
-            style={{
-              marginInlineStart: i === 0 ? 0 : -12,
-              boxShadow: '0 0 0 3px #F4EFE3, 0 6px 14px rgba(27,56,40,0.16)',
-              zIndex: i === 2 || i === 3 ? 2 : 1,
-            }}
-          />
-        ))}
-      </div>
-      <p style={{ fontFamily: OUTFIT, fontSize: 19, fontWeight: 800, color: C.forest, letterSpacing: '-0.015em', textWrap: 'balance' }}>{title}</p>
-      <p className="mt-1.5 max-w-[320px]" style={{ fontFamily: OUTFIT, fontSize: 13.5, lineHeight: 1.55, color: C.inkSoft, textWrap: 'pretty' }}>{body}</p>
-    </div>
-  );
-}
-
 function BusyBlock() {
   return (
-    <div className="flex items-center justify-center rounded-2xl" style={{ height: 88, backgroundColor: 'rgba(27,56,40,0.04)' }}>
+    <div className="flex items-center justify-center" style={{ height: 88 }}>
       <Loader2 size={22} className="animate-spin" color={C.forest} />
     </div>
   );
@@ -1554,7 +1375,7 @@ function BusyBlock() {
 
 function NoticeCard({ tone, icon, title, body, meta, action, foot }: {
   tone: 'forest' | 'danger';
-  icon: ReactNode;
+  icon: GavelIconName;
   title: string;
   body: string;
   meta?: string;
@@ -1562,23 +1383,20 @@ function NoticeCard({ tone, icon, title, body, meta, action, foot }: {
   foot?: string;
 }) {
   const danger = tone === 'danger';
+  // A short notice keeps its button on the same row from 640px, so the countries stay in view.
+  const beside = !!action && !meta && !foot;
   return (
-    <div
-      className="rounded-2xl p-4"
-      style={{
-        backgroundColor: danger ? 'rgba(139,32,32,0.05)' : 'rgba(27,56,40,0.05)',
-        boxShadow: `inset 0 0 0 1px ${danger ? 'rgba(139,32,32,0.18)' : 'rgba(27,56,40,0.12)'}`,
-      }}
-    >
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex-shrink-0" style={{ color: danger ? C.danger : C.forest }}>{icon}</span>
+    <div className="rounded-[16px] p-4" style={{ boxShadow: danger ? 'inset 0 0 0 2px rgba(139,32,32,0.35)' : INK_LINE }}>
+      <div className="flex items-start gap-3.5">
+        <GavelIcon name={icon} size={44} />
         <div className="min-w-0 flex-1">
-          <p style={{ fontFamily: OUTFIT, fontSize: 14.5, fontWeight: 800, color: danger ? C.danger : C.ink }}>{title}</p>
-          <p className="mt-1" style={{ fontFamily: OUTFIT, fontSize: 13, lineHeight: 1.55, color: C.inkSoft, textWrap: 'pretty' }}>{body}</p>
-          {meta && <p className="mt-2 [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 12.5, fontWeight: 600, color: C.inkSoft }}>{meta}</p>}
-          {action && <div className="mt-3">{action}</div>}
-          {foot && <p className="mt-3" style={{ fontFamily: OUTFIT, fontSize: 12, lineHeight: 1.5, color: C.muted }}>{foot}</p>}
+          <p style={{ fontFamily: OUTFIT, fontSize: 17, fontWeight: 800, color: danger ? C.danger : C.ink }}>{title}</p>
+          <p className="mt-1" style={{ fontFamily: OUTFIT, fontSize: 15, lineHeight: 1.55, color: C.inkSoft, textWrap: 'pretty' }}>{body}</p>
+          {meta && <p className="mt-2 [overflow-wrap:anywhere]" style={{ fontFamily: OUTFIT, fontSize: 14, fontWeight: 600, color: C.inkSoft }}>{meta}</p>}
+          {action && <div className={`mt-3 ${beside ? 'sm:hidden' : ''}`}>{action}</div>}
+          {foot && <p className="mt-3" style={{ fontFamily: OUTFIT, fontSize: 13.5, lineHeight: 1.5, color: C.inkSoft }}>{foot}</p>}
         </div>
+        {beside && <div className="hidden flex-shrink-0 self-center sm:block">{action}</div>}
       </div>
     </div>
   );
@@ -1597,7 +1415,7 @@ function TextInput({ id, value, onChange, onEnter, placeholder, autoFocus, icon,
   invalid?: boolean;
   mono?: boolean;
 }) {
-  const rest = invalid ? 'inset 0 0 0 2px rgba(139,32,32,0.55)' : 'inset 0 0 0 1.5px rgba(27,56,40,0.14)';
+  const rest = invalid ? 'inset 0 0 0 2px rgba(139,32,32,0.55)' : INK_LINE;
   return (
     <div className="relative">
       {icon && (
@@ -1613,15 +1431,15 @@ function TextInput({ id, value, onChange, onEnter, placeholder, autoFocus, icon,
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={(e) => { if (e.key === 'Enter' && onEnter) onEnter(); }}
         placeholder={placeholder}
-        className="w-full focus:outline-none"
+        className="w-full placeholder:font-medium placeholder:tracking-normal focus:outline-none"
         style={{
-          height: 50, borderRadius: 16, paddingInlineStart: icon ? 42 : 16, paddingInlineEnd: 16,
-          backgroundColor: '#FFFDF8', boxShadow: rest,
-          fontFamily: OUTFIT, fontSize: 16, fontWeight: mono ? 700 : 500, color: C.ink,
+          height: 54, borderRadius: 14, paddingInlineStart: icon ? 42 : 16, paddingInlineEnd: 16,
+          backgroundColor: '#FBF8F1', boxShadow: rest,
+          fontFamily: OUTFIT, fontSize: 17, fontWeight: mono ? 700 : 500, color: C.ink,
           letterSpacing: mono ? '0.18em' : 'normal', fontVariantNumeric: 'tabular-nums',
           transitionProperty: 'box-shadow', transitionDuration: '150ms',
         }}
-        onFocus={(e) => { if (!invalid) e.currentTarget.style.boxShadow = `inset 0 0 0 2px ${C.forest}`; }}
+        onFocus={(e) => { if (!invalid) e.currentTarget.style.boxShadow = `inset 0 0 0 2.5px ${C.forest}`; }}
         onBlur={(e) => { e.currentTarget.style.boxShadow = rest; }}
       />
     </div>
@@ -1634,7 +1452,7 @@ export default function JoinPage() {
     // form client-side), so it carries the page's h1 and a real sentence for
     // crawlers (npm run check:indexability: an h1 and 250+ characters).
     <Suspense fallback={
-      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center" style={{ backgroundColor: C.page }}>
+      <div className="flex min-h-screen flex-col items-center justify-center gap-4 px-6 text-center" style={{ backgroundColor: PAGE_BG }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src="/gavel-mark.png" alt="" className="h-16 w-16 animate-pulse object-contain" />
         <h1 style={{ fontFamily: OUTFIT, fontSize: 22, fontWeight: 800, color: C.ink, margin: 0 }}>Join a MUN session</h1>

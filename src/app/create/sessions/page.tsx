@@ -12,15 +12,15 @@ import { useSettingsStore } from '@/lib/settingsStore';
 import { UN_COUNTRIES, getCountryByName, getCountryDisplayName, countryMatchRank, findCountryFlexible, compareCountryNames } from '@/lib/countries';
 import SeatName from '@/components/SeatName';
 import { UNSC_MEMBERS, WHO_MEMBERS, IMF_MEMBERS, WORLD_BANK_MEMBERS, UNEP_MEMBERS, ICC_ROLES, ICJ_ROLES, CRISIS_MEMBERS, FIFA_MEMBERS, HOUSE_OF_COMMONS_ROLES, US_SENATE_MEMBERS, PRESS_ROLES, EUROPEAN_PARLIAMENT_MEMBERS } from '@/lib/presets';
-import { Check, ChevronLeft, ClipboardList, CornerDownLeft, Globe, Languages, Megaphone, PenLine, Plus, Search, UserRound, Wand2, X } from 'lucide-react';
+import { Check, ChevronLeft, CornerDownLeft, Globe, Languages, Megaphone, PenLine, Plus, Search, UserRound, Wand2, X } from 'lucide-react';
 import { CircleFlag } from '@/components/CircleFlag';
 import Loader from '@/components/Loader';
 import LanguageRequestDialog from '@/components/LanguageRequestDialog';
 import { useT, useLanguage } from '@/contexts/LanguageContext';
 import { getCommitteeDisplayName, committeeDisplayName, deriveCommitteeAcronym, matchPresetEmblem } from '@/lib/presetNames';
 import ProfileAvatarMenu from '@/components/ProfileAvatar';
-import { PageBackdrop } from '@/app/join/joinUi';
 import { ModalOverlay, MODAL_PANEL_MAX_HEIGHT } from '@/components/ModalOverlay';
+import { GavelIcon } from '@/components/GavelIcon';
 import CrispButton from '@/components/CrispButton';
 import { chairNameProblem, safeChairName } from '@/lib/chairNameRules';
 import { friendlyError } from '@/lib/friendlyError';
@@ -135,26 +135,21 @@ function getPresetAcronym(name: string, lang: string): string {
 }
 
 const BUNDLES: Record<string, { label: string; acronym: string; logoPath?: string; name?: string; members: string[] }> = {
+  // One line on every laptop, always (Peter, 29 Dec 2026): what does not fit is not drawn, so the
+  // most used come first. G7, OPEC and UNSC 2026 were taken off the same day.
   P5:         { label: 'P5',          acronym: 'UNSC', logoPath: '/logos/un.svg',            members: ['China', 'France', 'Russia', 'United Kingdom', 'United States'] },
-  G7:         { label: 'G7',          acronym: 'G7',              members: ['Canada', 'France', 'Germany', 'Italy', 'Japan', 'United Kingdom', 'United States'] },
-  BRICS:      { label: 'BRICS+',      acronym: 'BRICS',        members: ['Brazil', 'Russia', 'India', 'China', 'South Africa', 'Egypt', 'Ethiopia', 'Iran', 'Saudi Arabia', 'United Arab Emirates'] },
-  G20:        { label: 'G20',         acronym: 'G20',  logoPath: '/logos/g20.svg',           members: ['Argentina', 'Australia', 'Brazil', 'Canada', 'China', 'France', 'Germany', 'India', 'Indonesia', 'Italy', 'Japan', 'Mexico', 'South Korea', 'Russia', 'Saudi Arabia', 'South Africa', 'Türkiye', 'United Kingdom', 'United States'] },
   EU:         { label: 'EU',          acronym: 'EU',   logoPath: '/logos/eu.png',            members: ['Austria', 'Belgium', 'Bulgaria', 'Croatia', 'Cyprus', 'Czech Republic', 'Denmark', 'Estonia', 'Finland', 'France', 'Germany', 'Greece', 'Hungary', 'Ireland', 'Italy', 'Latvia', 'Lithuania', 'Luxembourg', 'Malta', 'Netherlands', 'Poland', 'Portugal', 'Romania', 'Slovakia', 'Slovenia', 'Spain', 'Sweden'] },
   NATO:       { label: 'NATO',        acronym: 'NATO', logoPath: '/logos/nato.png',          members: ['Albania', 'Belgium', 'Bulgaria', 'Canada', 'Croatia', 'Czech Republic', 'Denmark', 'Estonia', 'Finland', 'France', 'Germany', 'Greece', 'Hungary', 'Iceland', 'Italy', 'Latvia', 'Lithuania', 'Luxembourg', 'Montenegro', 'Netherlands', 'North Macedonia', 'Norway', 'Poland', 'Portugal', 'Romania', 'Slovakia', 'Slovenia', 'Spain', 'Sweden', 'Türkiye', 'United Kingdom', 'United States'] },
-  ASEAN:      { label: 'ASEAN',       acronym: 'ASEAN', logoPath: '/logos/asean.png',        members: ['Brunei', 'Cambodia', 'Indonesia', 'Laos', 'Malaysia', 'Myanmar', 'Philippines', 'Singapore', 'Thailand', 'Timor-Leste', 'Vietnam'] },
-  // Added 18 Sep 2026 (owner: "think of 3 more bundles"). Membership as of Sep 2026:
-  // UNSC26 = the 2026 Council: the P5, the members elected for 2025-26 (Denmark, Greece,
-  //   Pakistan, Panama, Somalia) and for 2026-27 (Bahrain, Colombia, DR Congo, Latvia, Liberia).
+  G20:        { label: 'G20',         acronym: 'G20',  logoPath: '/logos/g20.svg',           members: ['Argentina', 'Australia', 'Brazil', 'Canada', 'China', 'France', 'Germany', 'India', 'Indonesia', 'Italy', 'Japan', 'Mexico', 'South Korea', 'Russia', 'Saudi Arabia', 'South Africa', 'Türkiye', 'United Kingdom', 'United States'] },
   // AU = all 55 member states, INCLUDING any suspended from AU activities after a coup (in
   //   recent years Burkina Faso, Guinea, Madagascar, Mali, Niger, Sudan; Gabon was readmitted
   //   in 2025; the list changes, so none are dropped): suspension is not expulsion,
   //   and a simulation normally seats them (the chair removes a seat in one tap). The Sahrawi
   //   Arab Democratic Republic is a full AU member but not a UN state, so it is added as a
   //   custom seat.
-  // OPEC = the 12 current members (Angola left on 1 Jan 2024); OPEC+ partners are not members.
-  UNSC26:     { label: 'UNSC 2026',   acronym: 'UNSC', logoPath: '/logos/un.svg',            members: ['China', 'France', 'Russia', 'United Kingdom', 'United States', 'Bahrain', 'Colombia', 'DR Congo', 'Denmark', 'Greece', 'Latvia', 'Liberia', 'Pakistan', 'Panama', 'Somalia'] },
   AU:         { label: 'AU',          acronym: 'AU',   logoPath: '/logos/au.svg', name: 'African Union',            members: ['Algeria', 'Angola', 'Benin', 'Botswana', 'Burkina Faso', 'Burundi', 'Cabo Verde', 'Cameroon', 'Central African Republic', 'Chad', 'Comoros', 'Congo', "Côte d'Ivoire", 'DR Congo', 'Djibouti', 'Egypt', 'Equatorial Guinea', 'Eritrea', 'Eswatini', 'Ethiopia', 'Gabon', 'Gambia', 'Ghana', 'Guinea', 'Guinea-Bissau', 'Kenya', 'Lesotho', 'Liberia', 'Libya', 'Madagascar', 'Malawi', 'Mali', 'Mauritania', 'Mauritius', 'Morocco', 'Mozambique', 'Namibia', 'Niger', 'Nigeria', 'Rwanda', 'Sahrawi Arab Democratic Republic', 'São Tomé and Príncipe', 'Senegal', 'Seychelles', 'Sierra Leone', 'Somalia', 'South Africa', 'South Sudan', 'Sudan', 'Tanzania', 'Togo', 'Tunisia', 'Uganda', 'Zambia', 'Zimbabwe'] },
-  OPEC:       { label: 'OPEC',        acronym: 'OPEC',                                        members: ['Algeria', 'Congo', 'Equatorial Guinea', 'Gabon', 'Iran', 'Iraq', 'Kuwait', 'Libya', 'Nigeria', 'Saudi Arabia', 'United Arab Emirates', 'Venezuela'] },
+  ASEAN:      { label: 'ASEAN',       acronym: 'ASEAN', logoPath: '/logos/asean.png',        members: ['Brunei', 'Cambodia', 'Indonesia', 'Laos', 'Malaysia', 'Myanmar', 'Philippines', 'Singapore', 'Thailand', 'Timor-Leste', 'Vietnam'] },
+  BRICS:      { label: 'BRICS+',      acronym: 'BRICS',        members: ['Brazil', 'Russia', 'India', 'China', 'South Africa', 'Egypt', 'Ethiopia', 'Iran', 'Saudi Arabia', 'United Arab Emirates'] },
   ArabLeague: { label: 'Arab League', acronym: 'LAS',  logoPath: '/logos/arab-league.png',  members: ['Algeria', 'Bahrain', 'Comoros', 'Djibouti', 'Egypt', 'Iraq', 'Jordan', 'Kuwait', 'Lebanon', 'Libya', 'Mauritania', 'Morocco', 'Oman', 'Palestine', 'Qatar', 'Saudi Arabia', 'Somalia', 'Sudan', 'Syria', 'Tunisia', 'United Arab Emirates', 'Yemen'] },
 };
 
@@ -227,7 +222,7 @@ function CommitteeNameInput({ id, value, onChange, onPresetSelect }: {
         className={INPUT_CLS}
       />
       {open && matches.length > 0 && (
-        <div className="absolute top-full inset-x-0 mt-2 rounded-2xl overflow-hidden z-40 p-1" style={{ backgroundColor: '#FAF8F3', boxShadow: '0 12px 32px rgba(27,56,40,0.18), 0 2px 8px rgba(27,56,40,0.08), inset 0 0 0 1px rgba(27,56,40,0.10)' }}>
+        <div className="absolute top-full inset-x-0 mt-2 rounded-2xl overflow-hidden z-40 p-1" style={{ backgroundColor: '#FAF8F3', boxShadow: '0 2px 6px rgba(60,44,20,.12), 0 18px 40px -12px rgba(60,44,20,.38)' }}>
           {matches.slice(0, 6).map((p, i) => (
             <button
               key={p.name}
@@ -236,7 +231,7 @@ function CommitteeNameInput({ id, value, onChange, onPresetSelect }: {
               className={`w-full flex items-center gap-3 px-3 min-h-11 py-1.5 rounded-xl text-start transition-colors text-[#1C1410] focus:outline-none ${
                 i === 0 ? '' : 'hover:bg-[#1B3828]/[0.05]'
               }`}
-              style={i === 0 ? { backgroundColor: 'rgba(27,56,40,0.07)' } : {}}
+              style={i === 0 ? { backgroundColor: '#FAF3DC' } : {}}
             >
               {(p as { logoPath?: string }).logoPath ? (
                 <img src={(p as { logoPath?: string }).logoPath} alt="" width={22} height={22} className="shrink-0 object-contain" onError={(e) => { (e.currentTarget as HTMLImageElement).style.display = 'none'; }} />
@@ -453,7 +448,7 @@ function CreatePageInner() {
         style={{ backgroundColor: showLangMenu ? 'rgba(27,56,40,0.08)' : undefined, color: C.forest }}
       >
         <Globe size={15} strokeWidth={2} />
-        <span style={{ fontFamily: OUTFIT, fontSize: 12, fontWeight: 800, letterSpacing: '0.06em', color: C.inkSoft }}>{language.toUpperCase()}</span>
+        <span style={{ fontFamily: OUTFIT, fontSize: 14, fontWeight: 700, color: C.ink }}>{language.toUpperCase()}</span>
       </button>
       {showLangMenu && (
         <>
@@ -467,7 +462,7 @@ function CreatePageInner() {
                 aria-checked={language === code}
                 onClick={() => { setLanguage(code); setShowLangMenu(false); }}
                 className="w-full flex items-center gap-2.5 h-10 px-3 rounded-xl text-start transition-colors hover:bg-[#1B3828]/[0.05] focus:outline-none"
-                style={{ fontFamily: OUTFIT, color: language === code ? C.forest : C.inkSoft, fontWeight: language === code ? 800 : 600, fontSize: '13px', backgroundColor: language === code ? 'rgba(27,56,40,0.07)' : undefined }}
+                style={{ fontFamily: OUTFIT, color: language === code ? C.forest : C.inkSoft, fontWeight: language === code ? 800 : 600, fontSize: '13px', backgroundColor: language === code ? '#FAF3DC' : undefined }}
               >
                 <span style={{ fontSize: '11px', fontWeight: 700, color: C.muted, width: 20 }}>{code.toUpperCase()}</span>
                 <span>{label}</span>
@@ -540,7 +535,6 @@ function CreatePageInner() {
 
   return (
     <div className="create-root relative min-h-screen w-full lg:flex lg:h-dvh lg:min-h-0 lg:flex-col lg:overflow-hidden" style={{ backgroundColor: C.page, WebkitFontSmoothing: 'antialiased', fontFamily: OUTFIT }}>
-      <PageBackdrop />
       <CreateStyles />
 
       <nav className="relative z-20 mx-auto flex h-14 lg:h-12 w-full max-w-[1440px] flex-shrink-0 items-center gap-2 px-4 sm:gap-3 sm:px-6">
@@ -559,7 +553,7 @@ function CreatePageInner() {
         <ProfileAvatarMenu size={44} />
       </nav>
 
-      <main className="relative z-10 mx-auto grid w-full max-w-[1440px] grid-cols-[minmax(0,1fr)] gap-4 px-4 pb-4 sm:px-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,11fr)_minmax(0,10fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-5 lg:pb-5">
+      <main className="relative z-10 mx-auto grid w-full max-w-[1440px] grid-cols-[minmax(0,1fr)] gap-4 px-4 pb-4 sm:px-6 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(0,13fr)_minmax(0,10fr)] lg:grid-rows-[minmax(0,1fr)] lg:gap-5 lg:pb-5">
         {/* ── Left: 1. Committee, then 2. Delegations (the controls) ─────────── */}
         {/* No conference sign-in prompt here (17 Sep 2026, owner: "not needed").
             A chair setting up a room is not looking for the organiser side. */}
@@ -595,7 +589,7 @@ function CreatePageInner() {
             </div>
             <div className="min-w-0 sm:col-span-2">
               <SmallLabel htmlFor="create-chair-name">
-                {t('create_chairs')} <span style={{ fontWeight: 600, color: C.inkSoft, letterSpacing: '0.06em' }}>{t('create_optional')}</span>
+                {t('create_chairs')} <span style={{ fontWeight: 500, color: C.inkSoft }}>{t('create_optional')}</span>
               </SmallLabel>
               <ChairTokenField
                 id="create-chair-name"
@@ -624,7 +618,7 @@ function CreatePageInner() {
             {/* Add a country: the one add path (+ button, Enter, first typeahead row). */}
             <div ref={addWrapRef} className="relative z-30 flex-shrink-0 lg:min-w-0 lg:flex-1">
               <label htmlFor="create-add-country" className="sr-only">{t('create_add_country')}</label>
-              <div className="flex h-[48px] items-center gap-2 rounded-[14px] bg-white/80 ps-3.5 pe-1.5 shadow-[inset_0_0_0_1px_rgba(27,56,40,0.16)] transition-[box-shadow] duration-150 focus-within:shadow-[inset_0_0_0_2px_#1B3828,0_0_0_4px_rgba(27,56,40,0.08)] lg:h-[42px]">
+              <div className="flex h-[48px] items-center gap-2 rounded-[14px] bg-white ps-3.5 pe-1.5 shadow-[inset_0_0_0_1px_rgba(28,20,16,0.18)] transition-[box-shadow] duration-150 focus-within:shadow-[inset_0_0_0_2px_#1B3828,0_0_0_4px_rgba(27,56,40,0.08)] lg:h-[42px]">
                 <Search size={17} strokeWidth={2.2} className="shrink-0" style={{ color: C.inkSoft }} />
                 <input id="create-add-country" type="text" value={search} onChange={(e) => onSearchChange(e.target.value)}
                   autoComplete="off"
@@ -634,19 +628,17 @@ function CreatePageInner() {
                   }}
                   placeholder={t('create_add_country_placeholder')}
                   className="h-full min-w-0 flex-1 bg-transparent text-base text-[#1C1410] placeholder-[#8A7C6B] focus:outline-none sm:text-[15px]" />
-                <button type="button" onClick={addTyped} disabled={!typedIsAddable} aria-label={t('create_add_btn')}
-                  className="relative flex h-[36px] min-w-[36px] shrink-0 items-center justify-center gap-1.5 rounded-[10px] px-2.5 before:absolute before:-inset-1 before:content-[''] text-[13px] font-bold transition-[background-color,transform,opacity] duration-150 enabled:hover:bg-[#2A5A3C] enabled:active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-35 focus:outline-none sm:px-3.5"
-                  style={{ backgroundColor: C.forest, color: '#FFFFFF' }}>
-                  <Plus size={15} strokeWidth={2.8} /> <span className="hidden sm:inline">{t('create_add_btn')}</span>
-                </button>
+                <CrispButton tone="forest" size={36} onClick={addTyped} disabled={!typedIsAddable} ariaLabel={t('create_add_btn')} className="shrink-0">
+                  <Plus size={15} strokeWidth={2.6} aria-hidden /> <span className="hidden sm:inline">{t('create_add_btn')}</span>
+                </CrispButton>
               </div>
               {search && (available.length > 0 || search.trim()) && (
                 <div className={`absolute inset-x-0 z-40 overflow-hidden rounded-2xl p-1 ${addOpenUp ? 'bottom-full mb-2' : 'top-full mt-2'}`}
-                  style={{ backgroundColor: C.surface, boxShadow: '0 12px 32px rgba(27,56,40,0.18), 0 2px 8px rgba(27,56,40,0.08), inset 0 0 0 1px rgba(27,56,40,0.10)' }}>
+                  style={{ backgroundColor: C.surface, boxShadow: '0 2px 6px rgba(60,44,20,.12), 0 18px 40px -12px rgba(60,44,20,.38)' }}>
                   {available.slice(0, 5).map((c, i) => (
                     <button key={c.code} type="button" onMouseDown={(e) => { e.preventDefault(); addDelegate(c.name); setSearch(''); }}
                       className={`flex min-h-11 py-1.5 w-full items-center gap-3 rounded-xl px-3 text-start text-[#1C1410] transition-colors focus:outline-none ${i === 0 ? '' : 'hover:bg-[#1B3828]/[0.05]'}`}
-                      style={i === 0 ? { backgroundColor: 'rgba(27,56,40,0.07)' } : {}}>
+                      style={i === 0 ? { backgroundColor: '#FAF3DC' } : {}}>
                       <CircleFlag code={c.code} size={26} decorative />
                       <span className="flex-1 min-w-0 leading-tight [overflow-wrap:anywhere] text-[15px] font-semibold">{getCountryDisplayName(c.name, language)}</span>
                       {i === 0 && <CornerDownLeft size={14} strokeWidth={2.2} className="shrink-0 rtl:-scale-x-100" style={{ color: C.inkSoft }} />}
@@ -669,41 +661,27 @@ function CreatePageInner() {
 
             </div>
 
-            {/* Quick bundles. One row that scrolls sideways on a phone, wraps from sm (two rows
-                at 1280 wide; 18 Sep 2026, owner: "the bundles are slightly clipped, you can
-                have 2 rows"). 32px chips, and a chip with no logo has no empty disc.
-                The Paste a list toggle used to sit at the end of this row; the paste
-                area is now always on screen (below), so there is nothing to open. */}
+            {/* Quick bundles, ONE thin line of small round chips: the round logo, the name, then how many
+                it adds in smaller type (Peter, 29 Dec 2026). It scrolls sideways where it does not fit.
+                87.5rem, not 1400px: Tailwind only sorts it after lg: when the units match. */}
             <div className="mt-2 flex-shrink-0">
               <p id="create-presets-label" className="sr-only">{t('create_quick_bundles')}</p>
-              <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden">
-                <div role="group" aria-labelledby="create-presets-label" className="contents">
-                  {Object.entries(BUNDLES).map(([key, bundle]) => (
-                    // Below lg the button is a 44px-tall touch target around the same 32px pill
-                    // (the pill is the inner span); from lg the two are the same size again.
-                    <button key={key} type="button" onClick={() => addBundle(key)} title={bundle.name ? `${bundle.name} · ${t('create_quick_bundles')}` : t('create_quick_bundles')}
-                      className="group flex h-11 flex-shrink-0 items-center focus:outline-none lg:h-8">
-                      <span className={`flex h-8 items-center gap-1.5 rounded-full bg-[#1B3828]/[0.055] ${bundle.logoPath ? 'ps-1' : 'ps-3'} pe-2.5 text-[12.5px] font-bold text-[#1B3828] shadow-[inset_0_0_0_1px_rgba(27,56,40,0.10)] transition-[background-color,color,box-shadow,transform] duration-150 group-hover:bg-[#1B3828] group-hover:text-[#EED98A] group-hover:shadow-[0_4px_14px_rgba(27,56,40,0.22)] group-active:scale-[0.96] group-focus-visible:shadow-[0_0_0_2px_#1B3828]`}>
-                      {bundle.logoPath && (
-                      <span className="flex shrink-0 items-center justify-center rounded-full bg-white" style={{ width: 24, height: 24, boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.08)' }}>
-                        {(
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={bundle.logoPath} alt="" width={17} height={17} className="object-contain" onError={(e) => {
-                            // Two bundles (G7, BRICS+) name logos that are not in /public: drop the empty disc.
-                            const disc = e.currentTarget.parentElement;
-                            const chip = disc?.parentElement;
-                            if (disc) disc.style.display = 'none';
-                            if (chip) chip.style.paddingInlineStart = '12px';
-                          }} />
-                        )}
-                      </span>
-                      )}
-                      <span>{bundle.label}</span>
-                      <span className="text-[11px] font-semibold tabular-nums text-[#544B3E] transition-colors group-hover:text-[#EED98A]/80">+{bundle.members.length}</span>
-                      </span>
-                    </button>
-                  ))}
-                </div>
+              <div role="group" aria-labelledby="create-presets-label"
+                className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:m-[-3px] sm:p-[3px] lg:gap-[3px] [&::-webkit-scrollbar]:hidden">
+                {Object.entries(BUNDLES).map(([key, bundle]) => (
+                  <button key={key} type="button" onClick={() => addBundle(key)}
+                    title={`${bundle.name ?? bundle.label}: ${bundle.members.length} ${t('create_count_word')}`}
+                    className={`flex h-10 flex-shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full pe-3 text-[14px] font-bold leading-none text-[#1C1410] shadow-[inset_0_0_0_1px_rgba(28,20,16,0.18)] transition-[background-color,transform] duration-150 active:scale-[0.96] focus:outline-none focus-visible:shadow-[0_0_0_2px_#B6871F] lg:h-[30px] lg:gap-[2px] lg:pe-1 lg:text-[11.5px] min-[87.5rem]:gap-[3px] min-[87.5rem]:pe-[7px] min-[87.5rem]:text-[12px] ${bundle.logoPath ? 'ps-1' : 'ps-3 lg:ps-2'} ${bundle.members.every(m => delegates.includes(m)) ? 'bg-[#F6E7B4]' : 'bg-white hover:bg-[#FAF3DC]'}`}>
+                    {bundle.logoPath && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={bundle.logoPath} alt="" width={26} height={26} className={`h-8 w-8 flex-shrink-0 rounded-full bg-white lg:h-[18px] lg:w-[18px] min-[87.5rem]:h-[21px] min-[87.5rem]:w-[21px] ${key === 'EU' ? 'object-cover' : 'object-contain'}`} />
+                    )}
+                    {bundle.label}
+                      {bundle.members.every(m => delegates.includes(m))
+                        ? <span className="inline-flex items-center text-[11.5px] font-bold tabular-nums text-[#1E5A34] lg:text-[9.5px] min-[87.5rem]:text-[10px]"><Check size={11} strokeWidth={3.2} aria-hidden />{bundle.members.length}</span>
+                        : <span className="text-[11.5px] font-bold tabular-nums text-[#7A5A10] lg:text-[9.5px] min-[87.5rem]:text-[10px]">+{bundle.members.length}</span>}
+                  </button>
+                ))}
               </div>
             </div>
 
@@ -718,8 +696,7 @@ function CreatePageInner() {
                   big"), so it costs no height. The hint stays the field's tooltip and its
                   description for screen readers. */}
               <div className="mb-1.5 flex flex-shrink-0 items-center gap-1.5" style={{ color: C.inkSoft }}>
-                <ClipboardList size={14} strokeWidth={2.1} />
-                <label htmlFor="create-paste" className="uppercase" style={{ fontFamily: OUTFIT, fontSize: 11, fontWeight: 800, letterSpacing: '0.14em', lineHeight: 1.3 }}>
+                <label htmlFor="create-paste" style={{ fontFamily: OUTFIT, fontSize: 13.5, fontWeight: 700, lineHeight: 1.3, color: C.ink }}>
                   {t('create_paste_toggle')}
                 </label>
               </div>
@@ -729,13 +706,11 @@ function CreatePageInner() {
                   title={t('create_paste_hint')}
                   aria-describedby="create-paste-hint"
                   rows={8}
-                  className="block w-full resize-none rounded-[14px] bg-white/80 px-3.5 pt-3 pb-14 lg:h-auto lg:min-h-[120px] lg:flex-1 text-base leading-relaxed text-[#1C1410] placeholder-[#8A7C6B] shadow-[inset_0_0_0_1px_rgba(27,56,40,0.16)] transition-[box-shadow] duration-150 focus:shadow-[inset_0_0_0_2px_#1B3828,0_0_0_4px_rgba(27,56,40,0.08)] focus:outline-none sm:text-[14px]" />
-                <button type="button" onClick={handlePaste} disabled={!pasteText.trim()}
-                  className="absolute bottom-2.5 end-2.5 flex h-9 items-center gap-2 rounded-xl px-3.5 text-[13px] font-extrabold transition-[background-color,color,transform,opacity] duration-150 enabled:hover:bg-[#2A5A3C] enabled:active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-40 focus:outline-none focus-visible:shadow-[0_0_0_2px_#EDE7D8,0_0_0_4px_#1B3828]"
-                  style={{ backgroundColor: C.forest, color: C.gold, boxShadow: '0 2px 8px rgba(27,56,40,0.18)' }}>
-                  <Wand2 size={15} strokeWidth={2.2} />
+                  className="block w-full resize-none rounded-[14px] bg-white px-3.5 pt-3 pb-14 lg:h-auto lg:min-h-[120px] lg:flex-1 text-base leading-relaxed text-[#1C1410] placeholder-[#8A7C6B] shadow-[inset_0_0_0_1px_rgba(28,20,16,0.18)] transition-[box-shadow] duration-150 focus:shadow-[inset_0_0_0_2px_#1B3828,0_0_0_4px_rgba(27,56,40,0.08)] focus:outline-none sm:text-[14px]" />
+                <CrispButton tone="forest" size={40} onClick={handlePaste} disabled={!pasteText.trim()} className="absolute! bottom-2.5 end-2.5">
+                  <Wand2 size={15} strokeWidth={2.2} aria-hidden />
                   {stripArrow(t('create_auto_match'))}
-                </button>
+                </CrispButton>
               </div>
               <p id="create-paste-hint" className="sr-only">{t('create_paste_hint')}</p>
               {pasteError && <p role="alert" className="mt-1.5 flex-shrink-0 text-[13px] font-semibold" style={{ color: '#8A6414' }}>{pasteError}</p>}
@@ -747,7 +722,7 @@ function CreatePageInner() {
         <section
           aria-labelledby="create-roster-title"
           className="relative flex flex-col p-4 sm:p-5 lg:min-h-0"
-          style={{ borderRadius: 26, backgroundColor: C.surface, boxShadow: `${SHADOW.card}, inset 0 0 0 1px rgba(27,56,40,0.07)` }}
+          style={{ borderRadius: 20, backgroundColor: C.surface, boxShadow: SHADOW.card }}
         >
           <h2 id="create-roster-title" className="sr-only">{t('create_selected_delegates')}</h2>
           <div className="flex flex-shrink-0 items-end gap-3">
@@ -769,17 +744,15 @@ function CreatePageInner() {
           </div>
 
           {/* The countries: ONE column, scrolls inside, so the page never scrolls. */}
-          <div className="mt-3.5 h-[380px] overflow-hidden rounded-[18px] lg:h-auto lg:min-h-[140px] lg:flex-1" style={{ backgroundColor: C.surfaceAlt, boxShadow: 'inset 0 1px 2px rgba(27,56,40,0.07), inset 0 0 0 1px rgba(27,56,40,0.08)' }}>
+          <div className="mt-3.5 h-[380px] overflow-hidden rounded-[14px] lg:h-auto lg:min-h-[140px] lg:flex-1" style={{ backgroundColor: delegateCount === 0 ? C.surfaceAlt : '#E3D8C0' }}>
             {delegateCount === 0 ? (
               <div className="flex h-full flex-col items-center justify-center gap-2 px-8 text-center">
-                <span className="flex items-center justify-center rounded-full" style={{ width: 48, height: 48, backgroundColor: 'rgba(27,56,40,0.07)', color: C.forest }}>
-                  <Globe size={22} strokeWidth={1.75} />
-                </span>
-                <p style={{ fontSize: 15.5, fontWeight: 800, color: C.forest, textWrap: 'balance' }}>{t('create_no_delegates')}</p>
-                <p style={{ fontSize: 13, color: C.inkSoft, maxWidth: 300, lineHeight: 1.5, textWrap: 'pretty' }}>{t('create_no_delegates_hint')}</p>
+                <GavelIcon name="flags" size={84} />
+                <p style={{ fontSize: 19, fontWeight: 800, letterSpacing: '-0.02em', color: C.ink, textWrap: 'balance' }}>{t('create_no_delegates')}</p>
+                <p style={{ fontSize: 14.5, color: C.inkSoft, maxWidth: 320, lineHeight: 1.5, textWrap: 'pretty' }}>{t('create_no_delegates_hint')}</p>
               </div>
             ) : (
-              <ul aria-labelledby="create-roster-title" className="flex h-full flex-col gap-1 overflow-y-auto p-1.5 [scrollbar-width:thin]">
+              <ul aria-labelledby="create-roster-title" className="flex h-full flex-col gap-1.5 overflow-y-auto p-2 [scrollbar-width:thin]">
                 {sortedDelegates.map((name) => {
                   const found = getCountryByName(name);
                   const isCustom = !found;
@@ -798,8 +771,8 @@ function CreatePageInner() {
                   const isObserver = observers.has(name);
                   const display = getCountryDisplayName(name, language);
                   return (
-                    <li key={name} className="flex flex-shrink-0 items-center gap-3 rounded-xl bg-white/65 ps-2.5 pe-1 transition-colors hover:bg-white" style={{ minHeight: 48, boxShadow: '0 1px 2px rgba(27,56,40,0.05)', contentVisibility: 'auto', containIntrinsicSize: '48px' }}>
-                      <CircleFlag country={name} label={display} size={30} ring={isObserver ? 'rgba(182,135,31,0.7)' : true} />
+                    <li key={name} className="flex flex-shrink-0 items-center gap-3 rounded-[14px] bg-white ps-2 pe-1" style={{ minHeight: 54, boxShadow: '0 1px 2px rgba(60,44,20,0.14), 0 6px 14px -8px rgba(60,44,20,0.34)', contentVisibility: 'auto', containIntrinsicSize: '54px' }}>
+                      <CircleFlag country={name} label={display} size={40} ring={isObserver ? 'rgba(182,135,31,0.7)' : true} />
                       <div className="flex min-w-0 flex-1 items-center gap-2">
                         {isEditing ? (
                           <input
@@ -816,7 +789,7 @@ function CreatePageInner() {
                             onBlur={() => commitRename(editDraft)}
                           />
                         ) : (
-                          <SeatName name={display} max={26} className="min-w-0 text-[14.5px] font-semibold leading-tight" style={{ color: C.ink }} title={display} />
+                          <SeatName name={display} max={26} className="min-w-0 text-[17px] font-bold leading-tight tracking-[-0.01em]" style={{ color: C.ink }} title={display} />
                         )}
                       </div>
                       {/* Observer status is the megaphone itself (CLAUDE.md §8: never an "Observer" pill). */}
@@ -867,9 +840,9 @@ function CreatePageInner() {
       {pasteReview && (
         <ModalOverlay onClose={() => setPasteReview(null)} closeOnEscape={false} labelledBy="create-review-title">
           <div className="flex flex-col overflow-hidden"
-            style={{ width: 448, maxWidth: 'calc(100vw - 32px)', backgroundColor: C.surface, borderRadius: 28, boxShadow: SHADOW.panel, maxHeight: MODAL_PANEL_MAX_HEIGHT }}>
+            style={{ width: 448, maxWidth: 'calc(100vw - 32px)', backgroundColor: C.surface, borderRadius: 22, boxShadow: SHADOW.panel, maxHeight: MODAL_PANEL_MAX_HEIGHT }}>
             <div className="px-6 pt-5 pb-4 shrink-0" style={{ boxShadow: 'inset 0 -1px 0 rgba(27,56,40,0.08)' }}>
-              <h2 id="create-review-title" style={{ fontSize: 19, fontWeight: 800, color: C.forest, margin: 0 }}>{t('create_review_title')}</h2>
+              <h2 id="create-review-title" style={{ fontSize: 21, fontWeight: 800, letterSpacing: '-0.025em', color: C.ink, margin: 0 }}>{t('create_review_title')}</h2>
               <p className="mt-0.5" style={{ fontSize: 13, color: C.inkSoft }}>{t('create_review_subtitle').replace('{n}', String(pasteReview.length))}</p>
             </div>
             <div className="flex-1 overflow-y-auto min-h-0 p-2">
@@ -906,7 +879,7 @@ function CreatePageInner() {
 
 export default function CreatePage() {
   return (
-    <Suspense fallback={<div className="h-screen bg-[#EDE7D8] flex items-center justify-center"><Loader size={72} label="Loading" /></div>}>
+    <Suspense fallback={<div className="h-screen bg-[#E9E1D1] flex items-center justify-center"><Loader size={72} label="Loading" /></div>}>
       <CreatePageInner />
     </Suspense>
   );

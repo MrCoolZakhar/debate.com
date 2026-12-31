@@ -11,7 +11,7 @@
  * remaining optional fields (previous editions, the finer public-page
  * details) are deferred to Settings after creation.
  *
- * The last step ends in Publish or Save as draft (owner, 22 Nov 2026; see
+ * The last step ends in Publish or List it privately for now (owner, 22 Nov 2026; see
  * handleCreate's "PUBLISH OR SAVE AS DRAFT" block): the conference row is
  * inserted private, then the chosen button makes the final write. Visibility
  * stays editable from Settings → Privacy afterwards.
@@ -45,6 +45,8 @@ import { IdentityStep } from './IdentityStep';
 import IntentStep from './IntentStep';
 import ReviewStep, { type ReviewValues } from './ReviewStep';
 import { LogoCropModal } from '@/components/LogoCropModal';
+import { hasLogo } from '@/lib/publishReadiness';
+import LogoToPublish from '@/components/LogoToPublish';
 import { uploadConferenceAsset } from '@/lib/conferenceAssets';
 import { normalizeSocialUrl } from '@/lib/socialLinks';
 import { acronymProblem } from '@/lib/conferenceLabels';
@@ -96,7 +98,7 @@ const ROLE_DEFAULTS = ['delegate', 'chair', 'head-delegate', 'faculty-advisor', 
 const TOTAL_STEPS = 9;
 const REVIEW_STEP = TOTAL_STEPS;
 // 1 your conference: name + acronym (REQUIRED), logo (optional since 4 Dec
-// 2026), banner (always set: a random bundled one is picked until the organiser
+// 2026), picture (a random bundled one stands in until the organiser
 // chooses another, 22 Nov 2026), dates (optional) · 2 format · 3 level · 4 where
 // · 5 delegates (REQUIRED) · 6 description + socials (skippable) · 7 how
 // delegates pay (REQUIRED) · 8 what they will use Gavelling for (REQUIRED)
@@ -390,7 +392,6 @@ export default function NewConferencePage() {
   // exist, and are sent to sign in exactly as before when they do not.
 
   const [step, setStep] = useState(1);
-  const [returnToReview, setReturnToReview] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   // Which last-step button is running, for its "Publishing" / "Saving" label.
   const [submittingMode, setSubmittingMode] = useState<CreateMode>('publish');
@@ -448,6 +449,12 @@ export default function NewConferencePage() {
   const [bannerUrl, setBannerUrl] = useState('');
   const [bannerUploading, setBannerUploading] = useState(false);
   const [bannerError, setBannerError] = useState('');
+  const pendingLogoRef = useRef<File | null>(null);
+  // Signed out, the picture (and the logo) waits here and is uploaded once there is an account
+  // (Peter, 29 Dec 2026: publishing needs a picture, so everyone must be able to add one).
+  const pendingBannerRef = useRef<File | null>(null);
+  // Publish pressed without a logo: the pop-up asks for one.
+  const [askLogo, setAskLogo] = useState(false);
 
   // Free or paid (step 7). Required, and written as part of the conferences insert.
   const [payChoice, setPayChoice] = useState<PayChoice>('');
@@ -483,14 +490,15 @@ export default function NewConferencePage() {
   // Every answer above, as one JSON object, saved by useConferenceDraft about a
   // second after each change and at once on a step change. `restoreDraft` is
   // its inverse. Upload state, errors and pop-ups are not answers and are not
-  // saved. The conference id minted at mount rides along, because the logo,
+  // saved (nor is a picture still waiting in this tab: its blob address dies with the page).
+  // The conference id minted at mount rides along, because the logo,
   // banner and emblem files were uploaded under it.
   const draftData = useMemo(() => ({
     v: 2,
     conferenceId: conferenceIdRef.current,
     fullName, acronym, contactEmail, format, studentLevel, country, city,
     startDate, endDate, datesTbd, delegateRange, expectedDelegates,
-    committees, logoUrl, bannerUrl, payChoice, intentKeys,
+    committees, logoUrl: logoUrl.startsWith('blob:') ? '' : logoUrl, bannerUrl: bannerUrl.startsWith('blob:') ? '' : bannerUrl, payChoice, intentKeys,
     description, instagram, facebook, tiktok, whatsapp, website,
     feeAmount, feeCurrency,
   }), [
@@ -545,7 +553,6 @@ export default function NewConferencePage() {
     setFeeAmount(/^\d{1,10}(\.\d{0,2})?$/.test(fa) ? fa : '');
     const fc = str('feeCurrency').toUpperCase();
     setFeeCurrency(/^[A-Z]{3}$/.test(fc) ? fc : '');
-    setReturnToReview(false);
     // A draft saved with the old numbering (v 1, ten steps with committees at 6)
     // moves one step back when it was past the committees step.
     let at = Math.round(savedStep) || 1;
@@ -563,11 +570,11 @@ export default function NewConferencePage() {
     restore: restoreDraft,
   });
 
-  // A BANNER IS ALWAYS SET (owner, 22 Nov 2026). With none (a fresh start, or a
+  // A STAND-IN IS ALWAYS SET (owner, 22 Nov 2026), so a private page never looks bare. It does
+  // not count as their own picture. With none (a fresh start, or a
   // restored draft that had none) one of the bundled presets is picked at
   // random, in an effect after mount and after the draft restore, never during
-  // render, so server and client HTML match. The organiser can still pick
-  // another preset or upload their own; nothing offers to leave it empty.
+  // render, so server and client HTML match.
   const draftReady = !draft.booting && draft.status === 'ready';
   useEffect(() => {
     if (!draftReady || bannerUrl) return;
@@ -710,60 +717,67 @@ export default function NewConferencePage() {
   }
 
   function advance(from: number) {
-    if (returnToReview) {
-      setReturnToReview(false);
-      goTo(REVIEW_STEP);
-    } else {
-      goTo(from + 1);
-    }
-  }
-
-  function editFromReview(target: number) {
-    setReturnToReview(true);
-    goTo(target);
+    goTo(from + 1);
   }
 
   function back() {
-    if (returnToReview) {
-      setReturnToReview(false);
-      goTo(REVIEW_STEP);
-    } else if (step > 1) {
-      goTo(step - 1);
-    }
+    if (step > 1) goTo(step - 1);
   }
 
   // ── Logo + banner uploads (same recipe as Settings) ──────────────────────
   async function handleLogoUpload(file: File) {
+    // Signed out, it waits in this tab like the picture below (publishing needs a logo, so
+    // everyone must be able to add one) and goes up once there is an account.
     if (!session) {
-      setLogoError('Sign in to upload your logo. Your answers are saved.');
-      dropPendingCreate();
-      if (draft.available) openAuth();
+      if (!file.type.startsWith('image/')) { setLogoError('Only image files are accepted.'); return; }
+      if (file.size > 5 * 1024 * 1024) { setLogoError('This image is larger than 5 MB. Upload a smaller one.'); return; }
+      if (logoUrl.startsWith('blob:')) URL.revokeObjectURL(logoUrl);
+      pendingLogoRef.current = file;
+      setLogoError('');
+      setLogoUrl(URL.createObjectURL(file));
       return;
     }
+    pendingLogoRef.current = null;
+    await storeLogo(file);
+  }
+
+  /** Uploads the logo and shows it; the stored address, or '' with the reason on screen. */
+  async function storeLogo(file: File): Promise<string> {
     setLogoUploading(true);
     setLogoError('');
     const supabase = getAuthedClient();
     const res = await uploadConferenceAsset(supabase, 'logos', conferenceIdRef.current, file);
     setLogoUploading(false);
-    if (res.error || !res.url) { setLogoError(res.error || 'Upload failed.'); return; }
+    if (res.error || !res.url) { setLogoError(res.error || 'Upload failed.'); return ''; }
     setLogoUrl(res.url);
     setStepError('');
+    return res.url;
   }
 
   async function handleBannerUpload(file: File) {
     if (!session) {
-      setBannerError('Sign in to upload a banner, or pick one of ours. Your answers are saved.');
-      dropPendingCreate();
-      if (draft.available) openAuth();
+      if (!file.type.startsWith('image/')) { setBannerError('Only image files are accepted.'); return; }
+      if (file.size > 5 * 1024 * 1024) { setBannerError('This image is larger than 5 MB. Upload a smaller one.'); return; }
+      if (bannerUrl.startsWith('blob:')) URL.revokeObjectURL(bannerUrl);
+      pendingBannerRef.current = file;
+      setBannerError('');
+      setBannerUrl(URL.createObjectURL(file));
       return;
     }
+    pendingBannerRef.current = null;
+    await storeBanner(file);
+  }
+
+  /** Uploads the picture and shows it; the stored address, or '' with the reason on screen. */
+  async function storeBanner(file: File): Promise<string> {
     setBannerUploading(true);
     setBannerError('');
     const supabase = getAuthedClient();
     const res = await uploadConferenceAsset(supabase, 'banners', conferenceIdRef.current, file);
     setBannerUploading(false);
-    if (res.error || !res.url) { setBannerError(res.error || 'Upload failed.'); return; }
+    if (res.error || !res.url) { setBannerError(res.error || 'Upload failed.'); return ''; }
     setBannerUrl(res.url);
+    return res.url;
   }
 
   // ── Submit, preserved exactly from the old form ─────────────────────────
@@ -772,9 +786,11 @@ export default function NewConferencePage() {
     // before the sign-in pop-up comes back from the ref (or sessionStorage).
     const mode: CreateMode = modeArg ?? createModeRef.current ?? recallCreateMode();
 
-    // What a conference needs to be created: a banner (always set, see step 1).
-    // The logo and committees are optional since 4 Dec 2026 (Peter).
-    if (!bannerUrl) { editFromReview(1); setStepError('Pick a banner to continue.'); return; }
+    // Publishing needs a logo (Peter, 29 Dec 2026; the database refuses it without). Without one
+    // the pop-up asks for it and recommends listing the conference privately for now. Also after
+    // a sign-in that reloaded the page, which loses a logo still waiting in the tab.
+    if (mode === 'publish' && !hasLogo(logoUrl)) { setAskLogo(true); return; }
+    setAskLogo(false);
 
     if (!user || !session) {
       // Signed out: save the answers (in this browser, or to their server
@@ -786,13 +802,13 @@ export default function NewConferencePage() {
         rememberCreateMode(mode);
         await draft.flush();
         draft.markPendingCreate();
-        // The buttons read Publish / Save as draft signed out too (owner,
+        // The buttons read Publish / List it privately for now signed out too (owner,
         // 23 Nov 2026); the account is asked for only here, in the pop-up.
         openAuth({
           step: 'signup',
-          title: mode === 'draft' ? 'Create an Account to Save Your Draft' : 'Create an Account to Publish',
+          title: mode === 'draft' ? 'Create an Account to List It Privately' : 'Create an Account to Publish',
           notice: mode === 'draft'
-            ? 'Your answers are saved. Make a free account, or log in, and we save your conference as a private draft straight away.'
+            ? 'Your answers are saved. Make a free account, or log in, and we list your conference privately straight away.'
             : 'Your answers are saved. Make a free account, or log in, and we publish your conference straight away.',
         });
         return;
@@ -821,6 +837,31 @@ export default function NewConferencePage() {
       // wizard, the role-config seeding insert below, and this row all share one
       // id without reading it back (see the RETURNING/RLS note just below).
       const conferenceId = conferenceIdRef.current;
+
+      // The logo and the picture chosen while signed out go up now, before the row that points at them.
+      let logo = logoUrl;
+      if (logo.startsWith('blob:')) {
+        logo = pendingLogoRef.current ? await storeLogo(pendingLogoRef.current) : '';
+        pendingLogoRef.current = null;
+        if (!logo) {
+          setLogoUrl('');
+          setSubmitting(false);
+          setError("Your logo couldn't be uploaded. Try another one, or list your conference privately for now.");
+          return;
+        }
+      }
+      let banner = bannerUrl;
+      if (banner.startsWith('blob:')) {
+        banner = pendingBannerRef.current ? await storeBanner(pendingBannerRef.current) : '';
+        if (!banner) {
+          setSubmitting(false);
+          setError("Your picture couldn't be uploaded. Try another one, or list your conference privately for now.");
+          setBannerUrl('');
+          pendingBannerRef.current = null;
+          return;
+        }
+        pendingBannerRef.current = null;
+      }
 
       // Non-empty only on a retry after a committee insert failed AND could not
       // be rolled back: that conferences row is real and already ours, so we
@@ -888,8 +929,8 @@ export default function NewConferencePage() {
             tiktok_url: normalizeSocialUrl(tiktok, 'tiktok'),
             whatsapp_url: normalizeSocialUrl(whatsapp, 'whatsapp'),
             website_url: normalizeSocialUrl(website),
-            logo_url: logoUrl || null,
-            banner_url: bannerUrl || null,
+            logo_url: logo || null,
+            banner_url: banner || null,
             is_public: false,
             status: 'private',
             predecessor_conference_id: null,
@@ -1004,7 +1045,7 @@ export default function NewConferencePage() {
           createdSlugRef.current = slug;
           setError(
             friendlyError(committeesError, "Your conference was saved, but its committees were not.") +
-            ' Press Publish or Save as draft again to add them.'
+            ' Press the same button again to add them.'
           );
           return;
         }
@@ -1101,7 +1142,7 @@ export default function NewConferencePage() {
       //   example by the CHECK conferences_no_test_public on a test-style name,
       //   the conference is NOT lost: it stays private and the dashboard is
       //   told through `publish_failed`.
-      //   Save as draft: auto_publish_at is cleared so the old 3 day automatic
+      //   List it privately for now: auto_publish_at is cleared so the old 3 day automatic
       //   go-live (stamped by the insert trigger) never fires. The conference
       //   stays private until it is published from the dashboard. A failure
       //   here is non-fatal.
@@ -1198,9 +1239,7 @@ export default function NewConferencePage() {
     if (problem) { setStepError(problem); return; }
     if (!datesTbd && startDate && endDate && endDate < startDate) { setStepError('The end date cannot be before the start date.'); return; }
     if (logoUploading || bannerUploading) { setStepError('Wait for the upload to finish.'); return; }
-    // A banner is always set (a random bundled one is picked until they choose);
-    // the logo is optional since 4 Dec 2026 (Peter).
-    if (!bannerUrl) { setStepError('Pick a banner to continue.'); return; }
+    // The logo and the picture are both optional here; only Publish asks for the logo.
     advance(1);
   }
 
@@ -1268,7 +1307,7 @@ export default function NewConferencePage() {
     : headCount > MAX_EXPECTED_DELEGATES ? 'Lower your expected delegates'
     : 'Finish the rows marked Not answered';
 
-  // Signed in after Publish / Save as draft opened the account pop-up: create it now, once the pop-up has
+  // Signed in after Publish / List it privately for now opened the account pop-up: create it now, once the pop-up has
   // closed (a new account first answers its questions there) and the contact
   // email has been filled from the profile.
   const authBlocking = useBasicsGateBlocking();
@@ -1336,7 +1375,6 @@ export default function NewConferencePage() {
                 step={1} total={TOTAL_STEPS}
                 maxWidth={1080}
                 title="Your Conference"
-                onBack={returnToReview ? back : undefined}
               >
                 <IdentityStep
                   fullName={fullName}
@@ -1360,8 +1398,6 @@ export default function NewConferencePage() {
                   bannerUploading={bannerUploading}
                   bannerError={bannerError}
                   onPickBanner={(f) => handleBannerUpload(f)}
-                  onBannerPreset={(src) => { setBannerUrl(src); setBannerError(''); }}
-                  bannerPresets={BANNER_PRESETS}
                   startDate={startDate}
                   endDate={endDate}
                   datesTbd={datesTbd}
@@ -1668,7 +1704,6 @@ export default function NewConferencePage() {
                   year={datesTbd ? '' : String(conferenceYear(startDate, endDate) ?? '')}
                   slug={conferenceSlugLadder({ acronym, fullName, year: datesTbd ? null : conferenceYear(startDate, endDate) })[0] ?? acronym.trim().toLowerCase()}
                   todayISO={todayISO}
-                  bannerPresets={BANNER_PRESETS}
                   logoUploading={logoUploading}
                   bannerUploading={bannerUploading}
                   logoError={logoError}
@@ -1687,7 +1722,7 @@ export default function NewConferencePage() {
                     onPublish: () => { void handleCreate('publish'); },
                     onDraft: () => { void handleCreate('draft'); },
                     publishLabel: 'Publish',
-                    draftLabel: 'Save as draft',
+                    draftLabel: 'List it privately for now',
                     disabled: submitting || (user ? !readyToCreate : !answersComplete),
                     need: submitting ? '' : !answersComplete ? missingAnswer : user && !contactEmail.trim() ? 'Add your contact email to publish' : '',
                     busy: submitting ? submittingMode : null,
@@ -1718,7 +1753,7 @@ export default function NewConferencePage() {
 
                 {/* What each button does (owner, 22 Nov 2026). Publish goes live
                     at once, a conference with dates to be decided is listed
-                    under Dates to be decided; Save as draft stays private
+                    under Dates to be decided; listed privately it stays private
                     until it is published from the dashboard. */}
                 <div
                   style={{
@@ -1731,7 +1766,7 @@ export default function NewConferencePage() {
                     {datesTbd || !startDate.trim()
                       ? 'Publish puts your conference on gavelling.com straight away, listed under Dates to be decided until you add them.'
                       : 'Publish puts your conference on gavelling.com straight away.'}
-                    {' '}Save as draft keeps it private until you publish it from your dashboard.
+                    {' '}If you list it privately, only you see it until you press Publish in your organiser tools.
                   </p>
                 </div>
 
@@ -1757,6 +1792,21 @@ export default function NewConferencePage() {
 
           </div>
         </main>
+        {askLogo && (
+          <LogoToPublish
+            logoUrl={logoUrl}
+            uploading={logoUploading}
+            error={logoError}
+            onPick={(f) => { void handleLogoUpload(f); }}
+            onPrivate={() => { setAskLogo(false); void handleCreate('draft'); }}
+            privateLabel="List it privately for now"
+            onPublish={() => { setAskLogo(false); void handleCreate('publish'); }}
+            publishing={submitting}
+            onClose={() => setAskLogo(false)}
+          >
+            It goes on gavelling.com straight away.
+          </LogoToPublish>
+        )}
       </div>
 
       {draft.available && (

@@ -40,10 +40,14 @@ export function setCustomMap(map: MLMap, b: BaseMap, beforeId?: string): void {
   }
 }
 
-/** Bottom-left, so it never sits on the old-map line in the bottom-right corner. */
+/** Bottom-left, so it never sits on the old-map line in the bottom-right corner. The small map keeps its colour key bottom-left, so there it
+ *  goes bottom-right (above the old-map line when both show) and the key wraps before it; on a narrow screen it goes to the top corner. */
 export const BASEMAP_CSS = `
 .wm-attrib-l{position:absolute;left:12px;bottom:52px;z-index:3;max-width:calc(100% - 24px);padding:3px 8px;border-radius:8px;background:rgba(255,255,255,0.82);font:600 10.5px/1.3 var(--font-brand),Inter,system-ui,sans-serif;color:#6B6256;pointer-events:none}
-.wm-root[data-compact] .wm-attrib-l{left:8px;bottom:8px}
+.wm-root[data-compact] .wm-attrib-l{left:auto;right:8px;bottom:8px;max-width:220px}
+.wm-root[data-compact]:has(.wm-attrib-l) .wm-legend{max-width:calc(100% - 236px)}
+.wm-root[data-compact]:has(.wm-attrib) .wm-attrib-l{bottom:34px}
+@media (max-width:1240px){.wm-root[data-compact] .wm-attrib-l.wm-attrib-l{top:8px;bottom:auto}.wm-root[data-compact]:has(.wm-attrib-l) .wm-legend{max-width:none}}
 .wm-root[data-stage] .wm-attrib-l{bottom:8px}
 @media (max-width:767px){.wm-root:not([data-compact]) .wm-attrib-l{bottom:8px}}
 `;

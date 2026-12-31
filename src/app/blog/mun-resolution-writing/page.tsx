@@ -3,7 +3,7 @@ import { pageMetadata, JSONLD_PUBLISHER } from '@/lib/seo';
 import ArticleLayout from '@/components/blog/ArticleLayout';
 import { PhotoFigure } from '@/components/blog/BlogPhoto';
 import { H2, H3, Callout } from '@/components/blog/prose';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 
 export const metadata: Metadata = pageMetadata({
   title: 'How to Write a MUN Resolution: Clauses, Format & Examples',

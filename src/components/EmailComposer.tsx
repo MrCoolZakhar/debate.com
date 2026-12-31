@@ -54,7 +54,7 @@ import {
 } from '@/lib/emailBlocks';
 import { renderEmailHtml, resolveEmailTheme, socialLinks, type EmailRenderConference } from '@/lib/emailHtml';
 import {
-  emailBannerUrl, emailDatesLabel, emailCardFor, secretariatSignature, EMAIL_ASSET_BASE,
+  emailBannerUrl, emailDatesLabel, secretariatSignature, EMAIL_ASSET_BASE,
   emailCardSubject,
 } from '@/lib/emailCard';
 import type { EmailAudience } from '@/lib/defaultEmails';
@@ -809,7 +809,6 @@ export default function EmailComposer({
     emailDatesLabel(conference.start_date, conference.end_date, conference.dates_tbd),
     [conference.city, conference.country].map(x => (x ?? '').trim()).filter(Boolean).join(', ') || null,
   ].filter(Boolean).join(' · ') || null;
-  const heroIcon = eventKey ? emailCardFor(eventKey, false).icon : null;
   const signers = secretariatSignature(conference.display_secretariat);
   const showSignoff = !!eventKey || signers.length > 0;
   const socials = socialLinks(conference);
@@ -1859,15 +1858,9 @@ export default function EmailComposer({
             </div>
           )}
         </div>
-        {heroIcon && (
-          <div style={{ paddingTop: 30, display: 'flex', justifyContent: 'center' }}>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`${EMAIL_ASSET_BASE}icons/${heroIcon}.png`} alt="" width={64} height={64} style={{ display: 'block', width: 64, height: 64 }} />
-          </div>
-        )}
         {/* No headline at all: the card uses the conference's name as one. */}
         {!leadId && blocks.length > 0 && (
-          <div title="With no headline of your own, the conference's name is used. Add a Headline block to write your own." style={{ padding: `${heroIcon ? 22 : 28}px ${MAIL_PAD}px 0`, cursor: 'help' }}>
+          <div title="With no headline of your own, the conference's name is used. Add a Headline block to write your own." style={{ padding: `28px ${MAIL_PAD}px 0`, cursor: 'help' }}>
             <div style={{ fontFamily: MAIL_SANS, fontSize: 29, fontWeight: 300, lineHeight: 1.25, letterSpacing: '-0.01em', color: FOREST, opacity: 0.55 }}>
               {confShortName}
             </div>
@@ -1895,7 +1888,7 @@ export default function EmailComposer({
       <div
         onDragOver={handleCanvasDragOver}
         onDrop={handleCanvasDrop}
-        style={{ padding: `${leadId && blocks[0]?._id === leadId ? (heroIcon ? 22 : 28) : 24}px ${MAIL_PAD}px 0 ${MAIL_PAD}px`, minHeight: 160 }}
+        style={{ padding: `${leadId && blocks[0]?._id === leadId ? 28 : 24}px ${MAIL_PAD}px 0 ${MAIL_PAD}px`, minHeight: 160 }}
       >
         {blocks.length === 0 ? (
           <div

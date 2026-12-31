@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { Clock, Lock } from 'lucide-react';

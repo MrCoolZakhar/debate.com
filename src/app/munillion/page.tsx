@@ -114,7 +114,7 @@ export default async function GamesPage() {
           <style>{EXPLORE_CARD_CSS}</style>
           <div className="mn-real-h">
             <h2 id="mn-real-title">Now Debate for Real</h2>
-            <Link href="/conferences/explore">See all</Link>
+            <Link href="/explore/conferences">See all</Link>
           </div>
           <div className="mn-real-l">
             {real.map((c) => (

@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/seo';
 import { LegalShell, LegalSection, Disclosure } from '@/components/LegalPage';
@@ -11,7 +11,7 @@ export const metadata: Metadata = pageMetadata({
   path: '/privacy',
 });
 
-const EFFECTIVE_DATE = '23 December 2026';
+const EFFECTIVE_DATE = '28 December 2026';
 const CONTACT_EMAIL = 'info@gavelling.com';
 
 const OUTFIT = "var(--font-brand), sans-serif";
@@ -31,9 +31,8 @@ function SpecRow({ label, tag, note }: { label: string; tag: string; note?: Reac
           {label}
         </span>
         <span
-          className="uppercase"
           style={{
-            fontFamily: 'ui-monospace, monospace', fontSize: 10, letterSpacing: '0.14em',
+            fontFamily: 'var(--font-brand), sans-serif', fontSize: 12,
             color: '#B6871F', fontWeight: 700,
           }}
         >
@@ -176,7 +175,7 @@ export default function PrivacyPage() {
               <li><strong>Delegations and societies</strong>: which delegation or MUN society you belong to, and your role in it.</li>
               <li><strong>Awards and MUN CV</strong>: the conferences, committees, allocations and awards on your record. <strong>Read section 16 before you add to it: your CV is a public page.</strong></li>
               <li><strong>Payments</strong>: what you bought, when, how much, and whether it succeeded. <strong>We do not store your full card details.</strong> Stripe handles the card and we keep only the record.</li>
-              <li><strong>Email preferences</strong>: which kinds of email you have opted into or out of.</li>
+              <li><strong>Email preferences</strong>: which kinds of email you have left on or turned off.</li>
             </ul>
           </Disclosure>
 
@@ -265,9 +264,9 @@ export default function PrivacyPage() {
             note="Our interest: replying to a person who has contacted us for help."
           />
           <SpecRow
-            label="Marketing and announcement emails"
-            tag="Consent, Art 6(1)(a)"
-            note="Opt in, and opt out whenever you like. See section 12."
+            label="Newsletter and announcement emails"
+            tag="Legitimate interests, Art 6(1)(f)"
+            note="Our interest: telling account holders about conferences and what is new on Gavelling. Having an account includes these, and you can stop them at any time. See section 12."
           />
           {/* NOT consent. This row used to read "Consent — Art 6(1)(a) …
               Nothing is public unless you choose to share the link", which the
@@ -585,13 +584,13 @@ export default function PrivacyPage() {
       <LegalSection n={12} title="Emails you get from us">
         <ul className="list-disc ps-5 mt-2 space-y-1">
           <li><strong>Service emails</strong>: password resets, payment receipts, application updates, and messages from a conference you applied to about that conference. These are part of the service, so you cannot switch them off while you have an account.</li>
-          <li><strong>Announcements and marketing</strong>: these go only to people who have opted in, and every one of them can be turned off in <Link href="/account/profile" style={LINK}>Account → Profile</Link>. Organisers sending a broadcast through Gavelling cannot reach anyone who has opted out; we exclude them automatically.</li>
+          <li><strong>Newsletter and announcements</strong>: having an account means you get our newsletter and news about conferences. You can stop them at any time with the unsubscribe link in every one of these emails, or in <Link href="/account/profile" style={LINK}>Account → Profile</Link>. Organisers sending a broadcast through Gavelling cannot reach anyone who has opted out; we exclude them automatically.</li>
         </ul>
         {/* Paid announcements (scratch-paid-announcements.sql, `_paid_announcement_people`).
             Keep this paragraph true to that function if the audience rule changes. */}
         <p className="mt-3">
-          Conferences can pay to send one announcement, checked by our team first, to people who
-          opted in. To choose who gets one we use only the cities and countries of conferences you
+          Conferences can pay to send one announcement, checked by our team first, to account
+          holders who have not turned Gavelling news off. To choose who gets one we use only the cities and countries of conferences you
           were accepted to or seated at on Gavelling, the conferences on your public MUN CV, and the
           nationality on your profile. We never use a CV entry you made private, or a CV you made
           private. You get at most one of these every 14 days, never two from the same conference,

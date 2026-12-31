@@ -17,7 +17,7 @@
 // delegation, which may hand a leader a step whose button opens another
 // section of the dashboard (`scrollTo: 'section:<key>'`, through onOpenSection).
 
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ArrowDown, ArrowRight, DoorOpen } from 'lucide-react';
 import LockedPayButton from '../PaymentsLocked';
 import type { NextStep } from '../dashboardKit';

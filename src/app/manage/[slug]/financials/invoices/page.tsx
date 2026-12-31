@@ -12,7 +12,8 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
+import { GavelIcon } from '@/components/GavelIcon';
 import { PURCHASE_CSS } from '@/components/purchase/purchaseKit';
 import { friendlyError } from '@/lib/friendlyError';
 import { STORE_CSS } from '../../store/storeKit';
@@ -169,6 +170,7 @@ export default function FinancialsInvoicesPage() {
         <div className="gv-fd-ph" style={{ minHeight: 320 }} aria-busy="true" aria-label="Reading the people billed" />
       ) : all.length === 0 ? (
         <div className="gv-st-card" style={{ textAlign: 'center', padding: '40px 22px' }}>
+          <GavelIcon name="receipt" size={84} style={{ margin: '0 auto 12px' }} />
           <p style={{ margin: 0, fontSize: 17, fontWeight: 700 }}>Nobody has been billed yet</p>
         </div>
       ) : (

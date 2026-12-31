@@ -11,7 +11,7 @@
 // opened in place through the gv-ask-organisers event).
 
 import { useEffect, useId, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { Lock } from 'lucide-react';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 

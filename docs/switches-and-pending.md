@@ -61,10 +61,12 @@ Client constants:
 
 **Parked on purpose, do not delete:** `src/components/store/SalePopupGate.tsx`, the Store sale pop-up, mounted nowhere until the next sale (put it back in the root layout then).
 
+- **The new welcome goes to half of the new people** (`email_design_switches.share` = 50, Peter, 28 Dec 2026). It starts when `welcome` is switched on. Two weeks and seven days later read `select * from welcome_test()`: people, applied, started an application, per design. Then set `share` to 100 or switch it off.
+- **Three organiser emails drawn, not built** (28 Dec 2026): published, one week before, the day before (numbers 19 to 21 on the emails page). After Peter's yes: senders with their own switches, `gv_mail_card` with the `board` centrepiece applied from `scratch-email-card.sql`, `public/email/brand/share-2026-12.jpg` on the site, then `monday` and `catchup` on.
+- **New email designs, table `email_design_switches`** (28 Dec 2026). ON: `code`, `first_application`, `chair_today`, `team_invite`, `week`, `after`. OFF: `site_pictures`, `welcome`, `chair_tomorrow`, `chair_invite` until `https://gavelling.com/email/brand/face-peter-2026-12.jpg` answers 200, then switch on all four together. OFF: `first_payment` until Christian agrees. OFF: `monday` and `catchup` until Peter has approved three organiser emails that the old series still carries (page published, one week before, the day before); the day `monday` goes on, switch off crons `organiser-setup-nudges` and `checkmark-emails`. Turn one on: `update email_design_switches set is_on = true, changed_at = now() where key = '...'`.
 - Crons `allocation-notices` and `allocation-release`: written, tested and OFF (23 Dec 2026), waiting for Peter to read the emails (`.claude/rules/email.md`).
 - `scratch-email-reach.sql`: APPLIED 23 Dec 2026 (Peter's yes), migration `email_reach_unsubscribe_scope_and_delivery_events`. The newsletter half of unsubscribe starts only when the site from `6a56f39e` is in production: until then `/unsubscribe` still sends 'all'. The 442 people cut off before it stay off (Peter, 23 Dec 2026: "leave them off").
-- **One-word names**: the site allows them since Prompt 136 (branch), but the database's `person_name_problem` still answers `one_word`, so applying, publishing and renaming are refused. Drop that line from the function BEFORE the branch goes to production, or those people meet a pop-up that says their name is fine and never lets them through. It also turns "Your committee" for chairs on for every conference that never switched it off.
-- Edge function `event-emails` v5 (chair and team wording): in git, NOT deployed. Deploy AFTER the site is live (its pictures come with it).
+- Edge function `event-emails` v5 (chair and team wording): in git, NOT deployed (v4 live on 28 Dec 2026). The site and the pictures it waited for are live. The SEO & EMAILS chat owns it.
 - Resend webhook for bounces and spam reports: the route exists and answers 503 until `RESEND_WEBHOOK_SECRET` is in Vercel.
 - `scratch-import-one-step.sql`: a draft for Christian, not applied. All the money items from Peter's audit answers: `docs/handovers/2026-12-23-christian-money-items.md`.
 - The chair console redraws whole every second; a four-step plan is in the 23 Dec 2026 commit message. Not started.
@@ -83,3 +85,15 @@ Client constants:
 - **Conference page, three drawings (23 Dec 2026)** were not chosen: Peter said "build none" the same day. The page keeps its look. https://claude.ai/artifact/EmtkBNZBxcg9p4iJTXCuFV#page-r6
 - `check:indexability` also lists `/conferences/onyxmun2026/awards`: no other page links to it.
 - `public/ambassador-photos/*.png`: 14 of the old PNG copies stay because profiles store them as profile pictures (`profiles.avatar_url`, 23 Dec 2026). Before deleting any file in `public/`, search the picture columns in the database too, not only the code.
+
+## Production is behind feature (28 Dec 2026)
+- The release of 23 Dec (`fb96344c`) is ONE commit, so `git log --cherry-pick` lists commits that already shipped. Compare the two trees instead: `git diff production feature`.
+- Christian said yes to the new Explore (Peter passed it on, 28 Dec 2026). The whole branch goes live together, only when Peter says "push to production".
+
+## Publishing needs a logo (29 Dec 2026)
+- The database rule is ON: trigger `ab_publish_needs_logo` on `conferences` refuses turning an organiser conference public without `logo_url`. Conferences that were already public keep their page. The screens that ask for the logo (`LogoToPublish`) are on the branch until the next push; the live site shows the database's sentence.
+- 33 spam or unfinished conferences were taken off the lists the same day; nothing was deleted.
+- The new sign-up pop-up (`src/components/auth/AuthStage.tsx`) is on the branch until the next push. The crisis pop-up keeps its own side.
+
+## Applying: the Experience step (29 Dec 2026)
+- Never properly reviewed with Peter. He asked to keep it as it is and work on it later: put two or three clickable versions next to today's screen before changing anything (`ConferenceApplyClient.tsx`, `renderStepExperience` and `renderStepMunExperience`).

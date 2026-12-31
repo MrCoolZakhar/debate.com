@@ -2,32 +2,54 @@
 
 // PublishModal — "Publish Your Conference?" (moved out of the dashboard in
 // prompt 106, unchanged in behaviour). Mounted by the manage header's Publish
-// button and by the dashboard checklist's "Publish your conference" row. It
+// button, Settings' switch and the Share step. Without a logo it asks for one
+// first (components/LogoToPublish, 29 Dec 2026). It
 // writes is_public true and status 'public' as a verified write (exactly one
 // row) and pings IndexNow. Dates to be decided do not block it (12 Oct 2026).
 
 import { useState } from 'react';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { friendlyError } from '@/lib/friendlyError';
-import PopupCard from '@/components/PopupCard';
-import CrispButton from '@/components/CrispButton';
+import LogoToPublish from '@/components/LogoToPublish';
+import { uploadConferenceAsset } from '@/lib/conferenceAssets';
+import { useManage } from './manageContext';
 import { useAuth } from '@/components/AuthProvider';
 import { ensureRealName, openNameGateOnRefusal } from '@/lib/requireName';
-
-const RED = '#A8442F';
 
 export default function PublishModal({
   conference,
   onClose,
   onPublished,
 }: {
-  conference: { id: string; slug: string; full_name: string; dates_tbd: boolean; start_date: string | null };
+  conference: { id: string; slug: string; full_name: string; dates_tbd: boolean; start_date: string | null; logo_url?: string | null };
   onClose: () => void;
   onPublished: () => void;
 }) {
   const { user } = useAuth();
   const [publishing, setPublishing] = useState(false);
   const [publishError, setPublishError] = useState('');
+  const { refreshConferenceQuiet } = useManage();
+  const [logo, setLogo] = useState(conference.logo_url ?? '');
+  const [uploading, setUploading] = useState(false);
+
+  // Uploads the logo and puts it on the page, a counted write like every other logo save.
+  async function handleLogo(file: File) {
+    if (uploading) return;
+    setUploading(true);
+    setPublishError('');
+    try {
+      const client = await getFreshAuthedClient();
+      if (!client) { setPublishError('Your session has expired. Please refresh the page and sign in again.'); return; }
+      const res = await uploadConferenceAsset(client, 'logos', conference.id, file);
+      if (res.error || !res.url) { setPublishError(res.error || "Couldn't upload the logo. Try another one."); return; }
+      const { data, error } = await client.from('conferences').update({ logo_url: res.url }).eq('id', conference.id).select('id');
+      if (error || !data || data.length !== 1) { setPublishError(friendlyError(error, "Couldn't save the logo. Please try again.")); return; }
+      setLogo(res.url);
+      void refreshConferenceQuiet();
+    } finally {
+      setUploading(false);
+    }
+  }
 
   // Dates to be decided no longer block publishing (owner, 12 Oct 2026):
   // Explore lists such a conference under "Dates to Be Decided". Until the
@@ -71,24 +93,18 @@ export default function PublishModal({
   }
 
   return (
-    <PopupCard
-      title="Publish Your Conference?"
+    <LogoToPublish
+      logoUrl={logo}
+      uploading={uploading}
+      error={publishError}
+      onPick={(f) => { void handleLogo(f); }}
+      onPrivate={onClose}
+      privateLabel="Keep it private for now"
+      onPublish={() => { void handlePublish(); }}
+      publishing={publishing}
       onClose={onClose}
-      footer={(
-        <>
-          <CrispButton tone="line" onClick={onClose}>Cancel</CrispButton>
-          <CrispButton tone="forest" onClick={() => { void handlePublish(); }} disabled={publishing}>
-            {publishing ? 'Publishing…' : 'Publish now'}
-          </CrispButton>
-        </>
-      )}
     >
-      <p style={{ margin: 0, padding: '0 6px 8px', fontSize: 14.5, lineHeight: 1.55, color: '#5A5046' }}>
-        Your conference will appear publicly on gavelling.com/conferences/explore and delegates will be able to apply
-      </p>
-      {publishError && (
-        <p role="alert" style={{ margin: 0, padding: '0 6px 8px', fontSize: 14, color: RED }}>{publishError}</p>
-      )}
-    </PopupCard>
+      It goes on gavelling.com and people can apply.
+    </LogoToPublish>
   );
 }

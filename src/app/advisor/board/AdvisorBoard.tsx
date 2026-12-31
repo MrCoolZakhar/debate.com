@@ -586,7 +586,7 @@ function RoomRow({ code, name, room, gone, following, onEdit }: {
       <div className="min-w-0 flex-1">
         <div className="[overflow-wrap:anywhere]" style={{ fontSize: 15, fontWeight: 800, color: C.ink, lineHeight: 1.25 }}>{name || code}</div>
         <div className="truncate" style={{ fontSize: 12.5, fontWeight: 500, color: C.inkSoft }}>
-          <span style={{ fontWeight: 700, letterSpacing: '0.1em', color: C.forestSoft }}>{code}</span>
+          <span style={{ fontWeight: 700, letterSpacing: '0.04em', color: C.forestSoft }}>{code}</span>
           {' · '}{status}
           {typeof following === 'number' && <>{' · '}{t('adv_following_n', { n: following })}</>}
         </div>

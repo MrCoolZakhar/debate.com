@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import type { Metadata } from 'next';
 import { pageMetadata } from '@/lib/seo';
 import { LegalShell, LegalSection, Disclosure } from '@/components/LegalPage';

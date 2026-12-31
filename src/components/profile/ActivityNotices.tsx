@@ -23,8 +23,9 @@
  * rows, then a quiet "N more" line to /account/conferences.
  */
 
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { useState } from 'react';
+import { MENU_ROW, MENU_SMALL } from '@/components/profile/menuType';
 import {
   Gavel, UserPlus, Ticket, CreditCard, FileWarning, MessageSquareText, FileClock, MapPin, BadgeCheck,
   ClipboardList, Receipt, Inbox, HandCoins, FileUp, FileX2, FileCheck2, FileText, Star, ChevronRight, Check, X, type LucideIcon, DoorOpen } from 'lucide-react';
@@ -202,8 +203,6 @@ function InviteRow({ item, sheet, onNavigate }: { item: ActivityItem; sheet: boo
   }
 
   const who = chair ? (item.committeeAbbr ?? item.committeeName) : null;
-  const titleSize = sheet ? 13.5 : 12.5;
-  const detailSize = sheet ? 12 : 11;
   const btnH = sheet ? 40 : 30;
 
   return (
@@ -211,15 +210,15 @@ function InviteRow({ item, sheet, onNavigate }: { item: ActivityItem; sheet: boo
       <div className="flex items-start gap-2.5">
         <Mark item={item} size={sheet ? 34 : 32} />
         <div className="min-w-0 flex-1">
-          <p className="m-0 font-semibold" style={{ color: INK, fontSize: titleSize, lineHeight: 1.25 }}>
+          <p className="m-0" style={MENU_ROW}>
             {chair ? (
               <>
                 {who ? <>Chair <span style={{ color: FOREST }}>{who}</span></> : 'Chair invitation'}
-                <span style={{ color: INK_SOFT, fontWeight: 500 }}> at {item.conference}</span>
+                <span> at {item.conference}</span>
               </>
             ) : item.title}
           </p>
-          <p className="m-0" style={{ color: INK_SOFT, fontSize: detailSize, lineHeight: 1.3 }}>
+          <p className="m-0" style={MENU_SMALL}>
             {chair
               ? [item.committeeName && item.committeeName !== who ? item.committeeName : null, item.roleTitle ? `As ${item.roleTitle}` : null]
                   .filter(Boolean).join('. ') || 'You are invited to chair this committee.'
@@ -231,7 +230,7 @@ function InviteRow({ item, sheet, onNavigate }: { item: ActivityItem; sheet: boo
 
       <div className="mt-2 flex flex-wrap items-center gap-1.5" style={{ paddingInlineStart: (sheet ? 34 : 32) + 10 }}>
         {done ? (
-          <p role="status" className="m-0 flex items-center gap-1.5 font-semibold" style={{ color: done === 'accepted' ? '#2A5A3C' : INK_SOFT, fontSize: detailSize + 0.5 }}>
+          <p role="status" className="m-0 flex items-center gap-1.5 font-semibold" style={{ color: done === 'accepted' ? '#2A5A3C' : INK_SOFT, fontSize: MENU_SMALL.fontSize }}>
             {done === 'accepted' ? <Check size={14} strokeWidth={2.6} aria-hidden /> : <X size={14} strokeWidth={2.4} aria-hidden />}
             {done === 'accepted' ? (chair ? `You chair ${who ?? 'this committee'}.` : 'You joined the secretariat.') : 'Invitation declined.'}
             {done === 'accepted' && doneHref && (
@@ -242,13 +241,13 @@ function InviteRow({ item, sheet, onNavigate }: { item: ActivityItem; sheet: boo
           </p>
         ) : confirmDecline ? (
           <>
-            <span style={{ color: INK, fontSize: detailSize + 0.5, fontWeight: 600 }}>Decline this invitation?</span>
+            <span style={{ color: INK, fontSize: MENU_SMALL.fontSize, fontWeight: 600 }}>Decline this invitation?</span>
             <button
               type="button"
               onClick={() => void respond(false)}
               disabled={!!busy}
               className="rounded-full px-3 font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] disabled:opacity-60"
-              style={{ height: btnH, fontSize: detailSize + 0.5, backgroundColor: '#8B2020', color: '#FFF6EC', border: 'none', cursor: 'pointer' }}
+              style={{ height: btnH, fontSize: MENU_SMALL.fontSize, backgroundColor: '#8B2020', color: '#FFF6EC', border: 'none', cursor: 'pointer' }}
             >
               {busy === 'decline' ? 'Declining' : 'Decline'}
             </button>
@@ -257,7 +256,7 @@ function InviteRow({ item, sheet, onNavigate }: { item: ActivityItem; sheet: boo
               onClick={() => setConfirmDecline(false)}
               disabled={!!busy}
               className="rounded-full px-3 font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F]"
-              style={{ height: btnH, fontSize: detailSize + 0.5, backgroundColor: 'transparent', color: INK, border: 'none', boxShadow: 'inset 0 0 0 1px #D6CCB6', cursor: 'pointer' }}
+              style={{ height: btnH, fontSize: MENU_SMALL.fontSize, backgroundColor: 'transparent', color: INK, border: 'none', boxShadow: 'inset 0 0 0 1px #D6CCB6', cursor: 'pointer' }}
             >
               Keep it
             </button>
@@ -269,7 +268,7 @@ function InviteRow({ item, sheet, onNavigate }: { item: ActivityItem; sheet: boo
               onClick={() => void respond(true)}
               disabled={!!busy}
               className="inline-flex items-center gap-1 rounded-full px-3 font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] disabled:opacity-60 active:scale-[0.97]"
-              style={{ height: btnH, fontSize: detailSize + 0.5, backgroundColor: FOREST, color: '#EED98A', border: 'none', cursor: 'pointer', transitionProperty: 'transform', transitionDuration: '120ms' }}
+              style={{ height: btnH, fontSize: MENU_SMALL.fontSize, backgroundColor: FOREST, color: '#EED98A', border: 'none', cursor: 'pointer', transitionProperty: 'transform', transitionDuration: '120ms' }}
             >
               <Check size={13} strokeWidth={2.6} aria-hidden />
               {busy === 'accept' ? 'Accepting' : 'Accept'}
@@ -279,7 +278,7 @@ function InviteRow({ item, sheet, onNavigate }: { item: ActivityItem; sheet: boo
               onClick={() => { setError(''); setConfirmDecline(true); }}
               disabled={!!busy}
               className="inline-flex items-center gap-1 rounded-full px-3 font-semibold focus:outline-none focus-visible:ring-2 focus-visible:ring-[#B6871F] disabled:opacity-60"
-              style={{ height: btnH, fontSize: detailSize + 0.5, backgroundColor: 'transparent', color: INK, border: 'none', boxShadow: 'inset 0 0 0 1px #D6CCB6', cursor: 'pointer' }}
+              style={{ height: btnH, fontSize: MENU_SMALL.fontSize, backgroundColor: 'transparent', color: INK, border: 'none', boxShadow: 'inset 0 0 0 1px #D6CCB6', cursor: 'pointer' }}
             >
               <X size={13} strokeWidth={2.4} aria-hidden />
               Decline
@@ -288,7 +287,7 @@ function InviteRow({ item, sheet, onNavigate }: { item: ActivityItem; sheet: boo
               href={item.href}
               onClick={onNavigate}
               className="ms-auto inline-flex items-center gap-0.5 font-semibold focus:outline-none focus-visible:underline hover:underline"
-              style={{ color: FOREST, fontSize: detailSize, textDecoration: 'none' }}
+              style={{ color: FOREST, fontSize: MENU_SMALL.fontSize, textDecoration: 'none' }}
             >
               Details
               <ChevronRight aria-hidden size={13} strokeWidth={2.2} className="rtl:rotate-180" />
@@ -297,7 +296,7 @@ function InviteRow({ item, sheet, onNavigate }: { item: ActivityItem; sheet: boo
         )}
       </div>
       {error && (
-        <p role="alert" className="m-0 mt-1.5" style={{ color: '#8B2020', fontSize: detailSize, lineHeight: 1.35, paddingInlineStart: (sheet ? 34 : 32) + 10 }}>
+        <p role="alert" className="m-0 mt-1.5" style={{ color: '#8B2020', fontSize: MENU_SMALL.fontSize, lineHeight: 1.35, paddingInlineStart: (sheet ? 34 : 32) + 10 }}>
           {error}
         </p>
       )}
@@ -331,12 +330,12 @@ export default function ActivityNotices({
       style={{ fontFamily: FONT, backgroundColor: sheet ? 'transparent' : 'rgba(182,135,31,0.06)' }}
     >
       <p
-        className="flex items-center gap-1.5 px-4 pb-1.5 font-bold"
-        style={{ color: '#8A6614', fontSize: 10, letterSpacing: '0.08em' }}
+        className="flex items-center gap-1.5 px-4 pb-1.5"
+        style={MENU_SMALL}
       >
         <span aria-hidden className="inline-block rounded-full" style={{ width: 7, height: 7, backgroundColor: '#B6871F', boxShadow: '0 0 0 3px rgba(182,135,31,0.18)' }} />
-        NEEDS YOUR ATTENTION
-        <span className="ms-auto" style={{ color: '#8A6614', fontVariantNumeric: 'tabular-nums' }}>{items.length}</span>
+        Needs your attention
+        <span className="ms-auto" style={{ fontVariantNumeric: 'tabular-nums' }}>{items.length}</span>
       </p>
       <ul className="m-0 list-none p-0">
         {shown.map((item) => {
@@ -364,12 +363,12 @@ export default function ActivityNotices({
               >
                 <Mark item={item} size={sheet ? 30 : 28} />
                 <span className="min-w-0 flex-1">
-                  <span className="block [overflow-wrap:anywhere] font-semibold" style={{ color: INK, fontSize: sheet ? 13.5 : 12.5, lineHeight: 1.25 }}>
+                  <span className="block [overflow-wrap:anywhere]" style={MENU_ROW}>
                     {item.title}
                   </span>
-                  <span className="block [overflow-wrap:anywhere]" style={{ color: INK_SOFT, fontSize: sheet ? 12 : 11, lineHeight: 1.3 }}>
+                  <span className="block [overflow-wrap:anywhere]" style={MENU_SMALL}>
                     {fresh && (
-                      <span className="font-semibold" style={{ color: ORANGE_TEXT }}>{item.newCount} new · </span>
+                      <span style={{ color: ORANGE_TEXT }}>{item.newCount} new · </span>
                     )}
                     {item.detail}
                   </span>
@@ -391,8 +390,8 @@ export default function ActivityNotices({
         <Link
           href="/account/conferences"
           onClick={onNavigate}
-          className="block px-4 py-1.5 font-semibold focus:outline-none hover:underline"
-          style={{ color: '#1B3828', fontSize: 11, textDecoration: 'none' }}
+          className="block px-4 py-1.5 focus:outline-none hover:underline"
+          style={{ ...MENU_SMALL, color: '#1B3828', textDecoration: 'none' }}
         >
           {more} more in My conferences
         </Link>

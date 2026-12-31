@@ -74,7 +74,7 @@ export function BackRow({ onBack, step }: { onBack: () => void; step?: number })
         <ChevronLeft size={16} strokeWidth={2} aria-hidden /> Back
       </button>
       {step !== undefined && (
-        <span style={{ fontFamily: FONT, fontSize: 12, fontWeight: 800, letterSpacing: '0.08em', textTransform: 'uppercase', color: '#5A5046' }}>
+        <span style={{ fontFamily: FONT, fontSize: 13, fontWeight: 700, color: '#5A5046' }}>
           Step {step} of 4
         </span>
       )}

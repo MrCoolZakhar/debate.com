@@ -77,7 +77,7 @@ const SLICE_COLOUR: Record<string, string> = {
 const EXTRA_COLOURS = ['#8A7F5A', '#6B6B8E', '#9C6B7A', '#5F7F86'];
 
 const MICRO: React.CSSProperties = {
-  fontFamily: OUTFIT, fontWeight: 800, fontSize: 10, letterSpacing: '0.1em', color: SOFT,
+  fontFamily: OUTFIT, fontWeight: 700, fontSize: 11, color: SOFT,
 };
 
 type TimelineItem =

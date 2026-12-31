@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { pageMetadata, JSONLD_PUBLISHER } from '@/lib/seo';
 import ArticleLayout from '@/components/blog/ArticleLayout';
 import { H2, H3, Callout, ChairScript } from '@/components/blog/prose';
@@ -113,9 +113,8 @@ export default function SetUpCommitteeOnGavelling() {
         </p>
         <H3>Use a quick bundle</H3>
         <p>
-          Under the field sits a row of bundles: P5, G7, BRICS+, G20, EU, NATO, ASEAN, UNSC 2026, AU, OPEC and the Arab
-          League. Each one adds every member in a single press, and the number on the chip tells you how many seats it will
-          add. Bundles stack, so P5 plus G7 gives you the union without duplicates.
+          Under the field sits a row of bundles: P5, EU, NATO, G20, AU, ASEAN, BRICS+ and the Arab League. Each one adds
+          every member in a single press. Bundles stack, so P5 plus NATO gives you both groups without duplicates.
         </p>
         <H3>Paste a list</H3>
         <p>

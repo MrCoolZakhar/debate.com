@@ -5,7 +5,7 @@
 // conference reads as credit sponsored (gavelling_sponsored_now). This card only tells the person and sends
 // them to Explore. Design canvas "Advent Gifts 8 to 20", gift 10 boards. Never odds, limits or counts.
 
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ArrowRight } from 'lucide-react';
 import type { AdventDraw } from '@/lib/advent';
 import { GiftCountdown, GiftFrame, TermsLine } from './giftCardFrame';
@@ -89,7 +89,7 @@ export default function SponsoredDayDoorCard({ draw, onClose }: { draw: AdventDr
       </p>
       <GiftCountdown window={w} accent={WINE} box="#FFFDF6" ring="#D9D0BE" ink="#1C1410" />
       <div className="gf-btns">
-        <Link className="gf-btn" href="/conferences/explore" onClick={onClose} style={{ background: WINE, color: '#FFF3EE', boxShadow: '0 4px 0 #6E1C1D' }}>
+        <Link className="gf-btn" href="/explore" onClick={onClose} style={{ background: WINE, color: '#FFF3EE', boxShadow: '0 4px 0 #6E1C1D' }}>
           Find a conference
           <ArrowRight size={18} strokeWidth={1.8} aria-hidden />
         </Link>

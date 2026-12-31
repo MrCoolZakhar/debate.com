@@ -24,6 +24,7 @@ export const MUNILLION_CSS = `
   .mn-stage { padding-top: 70px; height: calc(100vh - 62px - var(--gv-sale-bar-offset, 0px)); height: calc(100dvh - 62px - env(safe-area-inset-bottom, 0px) - var(--gv-sale-bar-offset, 0px)); min-height: 420px; }
 }
 .mn-bg { position: absolute; inset: -2%; z-index: -4; background: #1A2230 url('/games/munillion-hall.webp') center 35% / cover no-repeat;
+  background-image: image-set(url('/games/munillion-hall.avif') type('image/avif'), url('/games/munillion-hall.webp') type('image/webp'));
   image-rendering: pixelated; animation: mn-drift 40s ease-in-out infinite alternate; }
 @keyframes mn-drift { from { transform: scale(1.04) translate(0, 0); } to { transform: scale(1.09) translate(-1.5%, 1%); } }
 .mn-shade { position: absolute; inset: 0; z-index: -3; background:
@@ -143,7 +144,7 @@ export const MUNILLION_CSS = `
 .mn-info { flex: none; width: 22px; height: 22px; display: inline-flex; align-items: center; justify-content: center; border: 2px solid #EED98A; background: rgba(14,18,26,.8);
   color: #EED98A; font-size: 9px; line-height: 1; cursor: pointer; padding: 0; }
 
-.mn-flag { display: inline-block; vertical-align: -3px; margin-right: 6px; object-fit: contain; image-rendering: auto; }
+.mn-flag { display: inline-block; vertical-align: -3px; margin-right: 6px; border-radius: 50%; object-fit: cover; image-rendering: auto; box-shadow: 0 0 0 1px rgba(140,128,108,.55); }
 .mn-round-a .mn-flag, .mn-a .mn-flag { vertical-align: -2px; }
 
 /* the answer bar */

@@ -19,7 +19,7 @@ import ProfileLink from '@/components/ProfileLink';
 import { NEU, OUTFIT } from '@/components/neu';
 import { PURCHASE_CSS } from '@/components/purchase/purchaseKit';
 import { formatCents } from '@/app/manage/[slug]/financials/shared';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import type { LivePay, MoneyRow } from '@/lib/applicationMoney';
 import ThingsToDoPopup from '../financials/ThingsToDoPopup';
 import { DASH_CSS } from '../financials/dashboardKit';

@@ -16,7 +16,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import {  CheckCircle2, PiggyBank } from 'lucide-react';
 import { Emoji3D } from '@/components/neu';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import { PURCHASE_CSS, PurchaseShell } from '@/components/purchase/purchaseKit';
 import { friendlyError } from '@/lib/friendlyError';
 import { STORE_CSS, Big } from '../store/storeKit';

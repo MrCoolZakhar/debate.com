@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { PurchaseShell } from '@/components/purchase/purchaseKit';
-import { useManage } from '@/app/manage/[slug]/layout';
+import { useManage } from '@/app/manage/[slug]/manageContext';
 import { friendlyError } from '@/lib/friendlyError';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { InfoHint } from '@/components/HoverHint';

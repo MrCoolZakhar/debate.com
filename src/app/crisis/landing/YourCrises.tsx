@@ -7,7 +7,7 @@
 // and a code login lands on `next` when it belongs to that crisis, as before.
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowRight, Eye, KeyRound, X } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';

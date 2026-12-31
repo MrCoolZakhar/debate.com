@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { pageMetadata, JSONLD_PUBLISHER } from '@/lib/seo';
 import ArticleLayout from '@/components/blog/ArticleLayout';
 import { H2, Callout, FactCard, TableWrap } from '@/components/blog/prose';
@@ -129,7 +129,7 @@ export default function Article() {
           <li><strong>Your own chairs and staff.</strong> They have seen the conference from inside, you have watched them work for two days, and you know whether they answer emails. The single best source.</li>
           <li><strong>Your own delegates.</strong> Particularly for Delegate Affairs and Marketing, where having recently been a delegate is an advantage.</li>
           <li><strong>Your society or school more broadly.</strong> Finance, Logistics and Technology do not require MUN experience and are often better filled by someone who has run something else.</li>
-          <li><strong>Cross-conference role boards,</strong> which is where you find people for the hard-to-fill roles and where experienced staff look between conferences. Gavelling&rsquo;s <Link href="/jobs">roles board</Link> carries chair and staff openings across conferences.</li>
+          <li><strong>Cross-conference role boards,</strong> which is where you find people for the hard-to-fill roles and where experienced staff look between conferences. Gavelling&rsquo;s <Link href="/explore/jobs">roles board</Link> carries chair and staff openings across conferences.</li>
         </ol>
         <p>What to ask on the application. Keep it short (four questions) and make them predictive:</p>
         <ul>
@@ -181,7 +181,7 @@ export default function Article() {
           <li><strong>Delegate personal data:</strong> Delegate Affairs and whoever handles medical and dietary information on the weekend.</li>
           <li><strong>Everything else:</strong> open to the team, because friction on ordinary work is how information gets copied into private spreadsheets, which is worse.</li>
         </ul>
-        <p>Check what your tools actually enforce. In many conference platforms, including <Link href="/conferences/explore">this one</Link>, a permission that hides a section in the interface is not the same as a permission enforced in the database: some are genuinely enforced and some only tidy the navigation. Ask which is which before you rely on it, and treat anything you would be embarrassed to leak as visible to every account on the team until you have confirmed otherwise.</p>
+        <p>Check what your tools actually enforce. In many conference platforms, including <Link href="/explore">this one</Link>, a permission that hides a section in the interface is not the same as a permission enforced in the database: some are genuinely enforced and some only tidy the navigation. Ask which is which before you rely on it, and treat anything you would be embarrassed to leak as visible to every account on the team until you have confirmed otherwise.</p>
 
         <H2>Meeting rhythm</H2>
         <p>Most secretariats meet too often early and not often enough late. A rhythm that works:</p>

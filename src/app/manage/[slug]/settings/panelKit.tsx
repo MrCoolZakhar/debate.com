@@ -468,6 +468,7 @@ export const ROW_CSS = `
 .gvk-row[data-need="true"] { background: rgba(238,217,138,0.22); box-shadow: inset 3px 0 0 #B6871F; }
 .gvk-row-ctl { min-width: 0; }
 .gvk-row[data-align="end"] { grid-template-columns: minmax(0, 1fr) auto; }
+@media (max-width: 639px) { .gvk-row[data-stack] { grid-template-columns: minmax(0, 1fr); } .gvk-row[data-stack] .gvk-row-ctl { justify-self: start !important; } }
 @container (min-width: 600px) {
   .gvk-row { grid-template-columns: minmax(170px, 0.85fr) minmax(0, 1.5fr); column-gap: 20px; }
   .gvk-row[data-align="end"] { grid-template-columns: minmax(0, 1fr) auto; }
@@ -498,8 +499,8 @@ export const ROLE_EMOJI: Record<string, string> = {
   'faculty-advisor': 'Graduation cap',
   observer: 'Eyes',
   chair: 'Hammer',
-  secretariat: 'Clipboard',
-  staff: 'Name badge',
+  secretariat: 'Briefcase',
+  staff: 'Clipboard',
 };
 export const ROLE_ICON: Record<string, LucideIcon> = {
   'head-delegate': Crown,
@@ -611,12 +612,14 @@ export function Group({ id, title, emoji, icon, hint, aside, children, pulse = f
  *  right. `align="end"` keeps a small control (a button) on the same line as
  *  its label at every width. `on` tints the row forest, `need` gives it a
  *  gold edge (something to do). Switches use SwitchRow instead. */
-export function Row({ label, desc, hint, htmlFor, align = 'stretch', id, on, need, children }: {
+export function Row({ label, desc, hint, htmlFor, align = 'stretch', stack, id, on, need, children }: {
   label: ReactNode;
   desc?: ReactNode;
   hint?: ReactNode;
   htmlFor?: string;
   align?: 'stretch' | 'end';
+  /** On a phone the control goes under the words (two buttons leave them no room). */
+  stack?: boolean;
   id?: string;
   on?: boolean;
   need?: boolean;
@@ -624,7 +627,7 @@ export function Row({ label, desc, hint, htmlFor, align = 'stretch', id, on, nee
 }) {
   const Label = htmlFor ? 'label' : 'p';
   return (
-    <div id={id} className="gvk-row" data-align={align === 'end' ? 'end' : undefined} data-on={on ? 'true' : undefined} data-need={need ? 'true' : undefined} style={{ scrollMarginTop: 140, ...(children === undefined ? { gridTemplateColumns: 'minmax(0, 1fr)' } : null) }}>
+    <div id={id} className="gvk-row" data-align={align === 'end' ? 'end' : undefined} data-stack={stack || undefined} data-on={on ? 'true' : undefined} data-need={need ? 'true' : undefined} style={{ scrollMarginTop: 140, ...(children === undefined ? { gridTemplateColumns: 'minmax(0, 1fr)' } : null) }}>
       <div className="min-w-0">
         <Label htmlFor={htmlFor} className="flex items-center gap-1.5" style={TYPE.label}>
           <span style={{ overflowWrap: 'anywhere' }}>{label}</span>

@@ -214,8 +214,8 @@ export default function TokenSuggest({
       >
         {state.mode === 'nudge' ? (
           <div className="flex items-center gap-1.5" style={{ padding: 6 }}>
-            <span className="flex-shrink-0" style={{ fontFamily: OUTFIT, fontSize: 10, fontWeight: 800, letterSpacing: '0.08em', color: SOFT, paddingLeft: 5 }}>
-              ADD
+            <span className="flex-shrink-0" style={{ fontFamily: OUTFIT, fontSize: 11.5, fontWeight: 700, color: SOFT, paddingLeft: 5 }}>
+              Add
             </span>
             {keys.map(k => (
               <TokenChipButton key={k} tokenKey={k} onPick={onPick} />

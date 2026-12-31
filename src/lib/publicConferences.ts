@@ -3,7 +3,7 @@
 // `is_public` is the organiser's switch, and a handful of organisers flip it
 // on a conference they made to try the product ("test mun", "TestMUN7").
 // Those rows are real and stay reachable by their link, but they must not be
-// advertised: not in the sitemap, not on /conferences/explore, not on the
+// advertised: not in the sitemap, not on /explore, not on the
 // homepage, not on a country hub, not on /organisers. Every one of those
 // surfaces filters through `isListedConference`, so the rule lives here once.
 //

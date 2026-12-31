@@ -46,7 +46,7 @@
 //   a lit hairline edge and a layered forest-tinted shadow, with a solid fallback
 //   where backdrop-filter is unsupported. Dark ink on it, contrast worked out there.
 // • Anatomy: an app-icon seat (a squircle of forest / gold / outcome colour with a
-//   Lucide glyph, or a RECTANGULAR flag with a small kind badge), a bold title, a
+//   Lucide glyph, or a round flag with a small kind badge), a bold title, a
 //   secondary body, a relative timestamp ("now", "2 min ago", via
 //   Intl.RelativeTimeFormat so no strings are added per locale).
 // • Two groups, ACTIONABLE above PASSIVE.
@@ -82,7 +82,7 @@ import {
   Check, X, Hand, MessageCircle, Megaphone, Info, AlertTriangle, ChevronDown, ChevronUp,
 } from 'lucide-react';
 import Portal from '@/components/Portal';
-import { getFlagUrl } from '@/lib/countries';
+import { CircleFlag } from '@/components/CircleFlag';
 import { useLanguage, useT } from '@/contexts/LanguageContext';
 import {
   useNotifications, dismiss, dismissIfUnchanged, setPending, tickNotifications, holdNotification,
@@ -303,7 +303,7 @@ interface CardProps {
   ghost?: boolean;
 }
 
-/** The app-icon seat: a coloured squircle with a glyph, or a rectangular flag with a kind badge. */
+/** The app-icon seat: a coloured squircle with a glyph, or a round flag with a kind badge. */
 function Seat({ n }: { n: LiveItem }) {
   const level = LEVEL[n.level ?? 'neutral'];
   const seat = level.seat ?? KIND_SEAT[n.kind];
@@ -315,22 +315,11 @@ function Seat({ n }: { n: LiveItem }) {
       <span
         aria-hidden="true"
         style={{
-          position: 'relative', width: 38, height: 38, borderRadius: 10, flexShrink: 0,
+          position: 'relative', width: 38, height: 38, borderRadius: 999, flexShrink: 0,
           display: 'grid', placeItems: 'center',
-          background: 'linear-gradient(180deg, rgba(255,255,255,0.9), rgba(237,231,216,0.9))',
-          boxShadow: 'inset 0 0 0 0.5px rgba(27,56,40,0.16), 0 1px 2px rgba(27,56,40,0.12)',
         }}
       >
-        {/* Rectangular, never cropped to a circle (CLAUDE.md §8: rectangular flags only). */}
-        <img
-          src={getFlagUrl(n.flagCode)}
-          alt=""
-          draggable={false}
-          style={{
-            width: 28, height: 19, borderRadius: 3, objectFit: 'cover', display: 'block',
-            outline: '0.5px solid rgba(28,20,16,0.18)', outlineOffset: -0.5,
-          }}
-        />
+        <CircleFlag code={n.flagCode} size={38} decorative loading="eager" />
         <span
           style={{
             position: 'absolute', insetInlineEnd: -4, bottom: -4, width: 17, height: 17,

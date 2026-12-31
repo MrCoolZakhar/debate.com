@@ -14,7 +14,7 @@
 // Nothing here opens another pop-up: the committee is not a link inside it.
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { Check, Copy } from 'lucide-react';
 import { CircleFlag } from '@/components/CircleFlag';
 import { SkeletonBlock } from '@/components/Skeleton';

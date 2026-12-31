@@ -20,7 +20,7 @@
  *    FLIPPED UPWARD when there is not enough room below. Several call sites
  *    sit inside scrollable panels and overflow-hidden cards, which is why an
  *    in-flow absolute dropdown was never an option here.
- *  - Rectangular flags only, through getFlagUrl/FlagImg. A flag that fails to
+ *  - Round flags, through FlagImg. A flag that fails to
  *    load leaves its well empty; the row itself never moves.
  *  - Lucide icons only, focus:outline-none on every button, no em dashes.
  */
@@ -187,14 +187,13 @@ function usePanelPosition(open: boolean, anchorRef: React.RefObject<HTMLElement 
 /** Fixed-size well behind every flag. FlagImg hides a broken <img>, so without
  *  a sized wrapper a currency with a missing flag would shift its whole row. */
 function CurrencyFlag({ code, size = 'md' }: { code: string; size?: 'sm' | 'md' }) {
-  const w = size === 'sm' ? 22 : 26;
-  const h = size === 'sm' ? 15 : 18;
+  const d = size === 'sm' ? 20 : 24;
   return (
     <span
       className="inline-flex items-center justify-center flex-shrink-0"
-      style={{ width: w, height: h, borderRadius: 3, backgroundColor: 'rgba(27,56,40,0.06)', overflow: 'hidden' }}
+      style={{ width: d, height: d, borderRadius: '50%', backgroundColor: 'rgba(27,56,40,0.06)' }}
     >
-      {code ? <FlagImg code={code} style={{ width: w, height: h, objectFit: 'cover', borderRadius: 3 }} /> : null}
+      {code ? <FlagImg code={code} size={d} /> : null}
     </span>
   );
 }
@@ -632,8 +631,8 @@ function SectionHeading({ children, divider = false, icon = false }: { children:
       {icon && <MapPin size={11} strokeWidth={2.6} style={{ color: '#B6871F' }} />}
       <span
         style={{
-          fontFamily: OUTFIT, fontSize: 9.5, fontWeight: 900, letterSpacing: '0.1em',
-          color: INK_SOFT, textTransform: 'uppercase',
+          fontFamily: OUTFIT, fontSize: 11, fontWeight: 700,
+          color: INK_SOFT,
         }}
       >
         {children}

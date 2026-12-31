@@ -22,7 +22,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams } from 'next/navigation';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { PAYMENT_WAY_KIND_WORD } from '@/lib/paymentWayKind';
 import { ArrowLeft, CircleCheck } from 'lucide-react';
 import AuthLink from '@/components/auth/AuthLink';

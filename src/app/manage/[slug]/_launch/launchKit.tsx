@@ -11,6 +11,7 @@
  */
 
 import type { ReactNode, CSSProperties, ButtonHTMLAttributes } from 'react';
+import { GavelIcon, type GavelIconName } from '@/components/GavelIcon';
 
 export const LT = {
   bg: '#EDE7D8',
@@ -66,6 +67,20 @@ export const LAUNCH_CSS = `
 @keyframes lt-stamp{0%{opacity:0;transform:scale(2.6) rotate(-25deg)}60%{opacity:1;transform:scale(.86) rotate(5deg)}100%{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){.lt-root *{animation:none!important;transition:none!important}}
 `;
+
+/** The colours a section of a step can have (`.lt-box[data-tone]`, LaunchDashboard's SHELL_CSS). */
+export type Tone = 'gold' | 'sage' | 'sky' | 'clay' | 'plum';
+
+/** A section's title with its own picture, and what belongs beside it. */
+export function SectionTitle({ art, title, id, children }: { art: GavelIconName; title: string; id?: string; children?: ReactNode }) {
+  return (
+    <div className="lt-sech">
+      <GavelIcon name={art} size={46} />
+      <h3 id={id}>{title}</h3>
+      {children}
+    </div>
+  );
+}
 
 /** The forest button. Sentence case, icon first. */
 export function GoButton({ children, className = '', ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { children: ReactNode }) {

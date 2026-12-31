@@ -76,7 +76,7 @@ export default function CreateChooserPage() {
               <div className="gv-cr-stage" aria-hidden>
                 <Image src="/landing/chair-gavel.webp" alt="" width={620} height={1062} priority sizes="(min-width: 900px) 29vw, 56vw" className="gv-cr-chair" />
                 <Image src="/sessions/hero-laptop-2026-12.webp" alt="" width={1000} height={610} priority sizes="(min-width: 900px) 35vw, 68vw" className="gv-cr-laptop" />
-                <Image src="/sessions/hero-phone.webp" alt="" width={660} height={1141} priority sizes="(min-width: 900px) 12vw, 22vw" className="gv-cr-phone" />
+                <Image src="/sessions/hero-phone-2026-12.webp" alt="" width={660} height={1141} priority sizes="(min-width: 900px) 12vw, 22vw" className="gv-cr-phone" />
               </div>
               <div className="gv-cr-in">
                 <h2>A committee</h2>

@@ -481,7 +481,7 @@ export function NotRegisteredChip() {
 
 export function SectionLabel({ children }: { children: React.ReactNode }) {
   return (
-    <p style={{ fontSize: 11, color: '#B6871F', fontFamily: MONO, letterSpacing: '0.14em', fontWeight: 600 }}>
+    <p style={{ fontSize: 12, color: '#B6871F', fontFamily: MONO, fontWeight: 600 }}>
       {children}
     </p>
   );

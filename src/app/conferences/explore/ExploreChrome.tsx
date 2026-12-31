@@ -7,7 +7,7 @@
 // (and so the URL query the page already writes); nothing new is filtered.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { useRouter } from 'next/navigation';
 import {
   Search, ChevronLeft, ChevronRight, ChevronDown, Check, X, Globe, MapPin,
@@ -16,7 +16,9 @@ import {
 import Portal from '@/components/Portal';
 import { CircleFlag } from '@/components/CircleFlag';
 import { LogoDisc } from '@/components/LogoDisc';
-import { DATE_OPTIONS, ROLE_OPTIONS, parseDateOnly, type DateFilter, type ExploreSort, type RoleKey } from './exploreFilters';
+import CrispButton from '@/components/CrispButton';
+import MonthRange from './MonthRange';
+import { DATE_OPTIONS, ROLE_OPTIONS, monthsLabel, parseDateOnly, rangeToMonths, type DateFilter, type ExploreSort, type RoleKey } from './exploreFilters';
 
 const FONT = "var(--font-brand), sans-serif";
 const INK = '#1C1410';
@@ -25,13 +27,13 @@ const FOREST = '#1B3828';
 
 /** The main button (taste board two): a forest gradient rounded rectangle, sentence case. */
 export const PRIMARY_BUTTON: React.CSSProperties = {
-  background: 'linear-gradient(90deg,#1B3828 0%,#2A5A3C 55%,#1E4A31 100%)',
-  color: '#FFFFFF', border: 'none', borderRadius: '11px', cursor: 'pointer',
+  background: '#1B3828', boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.16), 0 1px 2px rgba(16,34,24,0.4)',
+  color: '#FFFFFF', border: 'none', borderRadius: '12px', cursor: 'pointer',
   fontFamily: FONT, fontWeight: 700,
 };
 /** The second button: an ink outline rectangle. */
 export const SECONDARY_BUTTON: React.CSSProperties = {
-  background: '#FFFFFF', color: INK, border: `1.5px solid ${INK}`, borderRadius: '11px', cursor: 'pointer',
+  background: '#FFFFFF', color: INK, border: 'none', boxShadow: 'inset 0 0 0 1px rgba(28,20,16,0.18), 0 1px 1px rgba(28,20,16,0.06)', borderRadius: '12px', cursor: 'pointer',
   fontFamily: FONT, fontWeight: 700,
 };
 
@@ -203,11 +205,12 @@ function formatShort(iso: string): string {
 
 export function SearchPill({
   search, onSearch,
-  continent, continentLabels, onContinent,
+  continents, continentLabels, onToggleContinent,
   nearCountry, nearCode, nearActive, onToggleNear,
   chosenCountryNames,
   dateFilter, dateFrom, dateTo, onDate, whenLabel, whenOptions,
   roles, onToggleRole, onClearRoles,
+  onRange, resultCount, onOpenChange,
   onSubmit, onFilters, filterCount = 0, maxWidth = 940,
   countrySuggestions = [], conferenceSuggestions = [], onPickCountry, countryLimitReached = false,
 }: {
@@ -230,7 +233,14 @@ export function SearchPill({
    *  Without them the plain DATE_OPTIONS buckets are offered. */
   whenOptions?: DateTab[];
   search: string; onSearch: (v: string) => void;
-  continent: string | null; continentLabels: Record<string, string>; onContinent: (k: string | null) => void;
+  /** Several regions at once, and countries beside them (Christian, 27 Dec 2026). */
+  continents: string[]; continentLabels: Record<string, string>; onToggleContinent: (k: string) => void;
+  /** Months chosen in When: the first and last day, or two empty strings. */
+  onRange: (from: string, to: string) => void;
+  /** Conferences matching now; null while they are read. */
+  resultCount: number | null;
+  /** A panel opened or closed: the opening page waits for it before it moves on. */
+  onOpenChange?: (open: boolean) => void;
   nearCountry: string | null; nearCode?: string; nearActive: boolean; onToggleNear: () => void;
   /** Countries chosen in the panel, for the Where summary. */
   chosenCountryNames: string[];
@@ -242,6 +252,8 @@ export function SearchPill({
 }) {
   const [open, setOpen] = useState<Segment>(null);
   const [cursor, setCursor] = useState(-1);
+  const isOpen = open !== null;
+  useEffect(() => { onOpenChange?.(isOpen); }, [isOpen, onOpenChange]);
   const router = useRouter();
   const typed = search.trim().length > 0;
   const suggestCount = countrySuggestions.length + conferenceSuggestions.length;
@@ -264,7 +276,7 @@ export function SearchPill({
   const inputRef = useRef<HTMLInputElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   const anchor = open === 'when' ? whenRef : open === 'role' ? roleRef : whereRef;
-  const pos = useAnchoredLayer(open !== null, anchor as React.RefObject<HTMLElement | null>, open === 'where' ? 420 : 320, open === 'role' ? 'end' : 'start');
+  const pos = useAnchoredLayer(open !== null, anchor as React.RefObject<HTMLElement | null>, open === 'where' ? 420 : open === 'when' ? 560 : 320, open === 'role' ? 'end' : 'start');
   useVisualViewportVar(open !== null);
 
   useEffect(() => {
@@ -284,11 +296,13 @@ export function SearchPill({
   // invites the next one (several countries can be added one after another).
   const whereSummary = countryLimitReached
     ? 'Up to 5 countries'
-    : continent || chosenCountryNames.length > 0
-    ? 'Add another country'
+    : continents.length > 0 || chosenCountryNames.length > 0
+    ? 'Add another place'
     : 'Conferences or places';
   const whenSummary = whenLabel
     ? whenLabel
+    : rangeToMonths(dateFrom, dateTo)
+    ? monthsLabel(rangeToMonths(dateFrom, dateTo)!)
     : dateFrom || dateTo
     ? [dateFrom ? formatShort(dateFrom) : 'Any', dateTo ? formatShort(dateTo) : 'Any'].join(' to ')
     : DATE_OPTIONS.find(d => d.key === dateFilter && d.key !== '')?.label ?? 'Any time';
@@ -299,13 +313,20 @@ export function SearchPill({
       : ROLE_OPTIONS.filter(r => roles.has(r.key)).map(r => r.label).join(', ');
 
   const segBase = (active: boolean): React.CSSProperties => ({
-    borderRadius: 9999, padding: '11px 24px', textAlign: 'left', minWidth: 0,
+    borderRadius: 9999, padding: '7px 20px', textAlign: 'left', minWidth: 0,
     backgroundColor: active ? '#F3EFE6' : 'transparent', border: 'none', cursor: 'pointer',
     fontFamily: FONT, transition: 'background-color 140ms ease',
   });
   const label: React.CSSProperties = { display: 'block', fontSize: 13, fontWeight: 800, color: INK, lineHeight: 1.3 };
   const value: React.CSSProperties = { display: 'block', fontSize: 16, fontWeight: 500, color: INK_SOFT, lineHeight: 1.35, overflowWrap: 'anywhere' };
   const divider = <span aria-hidden className="hidden sm:block" style={{ width: 1, alignSelf: 'stretch', margin: '14px 0', backgroundColor: 'rgba(28,20,16,0.12)' }} />;
+
+  // Several choices can be made before the panel closes: this closes it and shows them.
+  const done = (
+    <CrispButton size={46} onClick={() => setOpen(null)} style={{ width: '100%', marginTop: 14 }}>
+      {resultCount === null ? 'Show conferences' : resultCount === 0 ? 'No conferences match' : `Show ${resultCount.toLocaleString('en-GB')} ${resultCount === 1 ? 'conference' : 'conferences'}`}
+    </CrispButton>
+  );
 
   return (
     <div
@@ -314,7 +335,7 @@ export function SearchPill({
       aria-label="Search conferences"
       className="flex items-center w-full"
       style={{
-        maxWidth, margin: 0, backgroundColor: '#FFFFFF', borderRadius: 9999, padding: 9,
+        maxWidth, margin: 0, backgroundColor: '#FFFFFF', borderRadius: 9999, padding: 7,
         boxShadow: '0 1px 2px rgba(60,44,20,0.12), 0 16px 34px -14px rgba(60,44,20,0.34)',
       }}
     >
@@ -391,7 +412,7 @@ export function SearchPill({
         data-explore-filters
         onClick={() => { setOpen(null); onFilters(); }}
         className="hidden sm:inline-flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3828]"
-        style={{ gap: 9, height: 50, padding: '0 20px', marginLeft: 8, borderRadius: 9999, border: 'none', cursor: 'pointer', flexShrink: 0, backgroundColor: filterCount > 0 ? '#1B3828' : '#F1ECE0', color: filterCount > 0 ? '#FFFFFF' : INK, fontFamily: FONT, fontSize: 16, fontWeight: 700, transition: 'background-color 150ms ease' }}
+        style={{ gap: 8, height: 42, padding: '0 17px', marginLeft: 8, borderRadius: 9999, border: 'none', cursor: 'pointer', flexShrink: 0, backgroundColor: filterCount > 0 ? '#1B3828' : '#F1ECE0', color: filterCount > 0 ? '#FFFFFF' : INK, fontFamily: FONT, fontSize: 16, fontWeight: 700, transition: 'background-color 150ms ease' }}
       >
         <SlidersHorizontal size={18} strokeWidth={2.3} aria-hidden />
         Filters{filterCount > 0 && <span style={{ fontVariantNumeric: 'tabular-nums', color: '#EED98A' }}>{filterCount}</span>}
@@ -406,7 +427,7 @@ export function SearchPill({
         // disc and the dark ink magnifier, lighter gold with a 1px lift on
         // hover, so the forest Organise button is the one strong green here.
         style={{
-          width: 60, height: 60, borderRadius: 9999, flexShrink: 0, marginLeft: 10, padding: 0,
+          width: 48, height: 48, borderRadius: 9999, flexShrink: 0, marginLeft: 8, padding: 0,
           display: 'inline-flex', alignItems: 'center', justifyContent: 'center', border: 'none', cursor: 'pointer',
           backgroundColor: '#EED98A', color: '#14100B',
           transition: 'transform 160ms ease, background-color 160ms ease',
@@ -414,7 +435,7 @@ export function SearchPill({
         onMouseEnter={(e) => { e.currentTarget.style.transform = 'translateY(-1px)'; e.currentTarget.style.backgroundColor = '#F3E3A1'; }}
         onMouseLeave={(e) => { e.currentTarget.style.transform = 'translateY(0)'; e.currentTarget.style.backgroundColor = '#EED98A'; }}
       >
-        <Search size={23} strokeWidth={2.6} aria-hidden />
+        <Search size={20} strokeWidth={2.5} aria-hidden />
       </button>
 
       {open && pos && (
@@ -490,7 +511,7 @@ export function SearchPill({
                   <>
                     <button
                       type="button"
-                      onClick={() => { onToggleNear(); setOpen(null); }}
+                      onClick={onToggleNear}
                       aria-pressed={nearActive}
                       className="w-full flex items-center focus:outline-none"
                       style={{ gap: 12, padding: '8px 10px', borderRadius: 14, border: 'none', cursor: 'pointer', textAlign: 'left', backgroundColor: nearActive ? '#EEF3EC' : 'transparent', fontFamily: FONT }}
@@ -504,13 +525,13 @@ export function SearchPill({
                 <p style={{ margin: nearCountry ? '14px 0 8px' : '0 0 8px', fontSize: 13, fontWeight: 800, color: INK }}>Search by region</p>
                 <div className="grid grid-cols-2 sm:grid-cols-3" style={{ gap: 8 }}>
                   {REGION_ORDER.map(k => {
-                    const active = continent === k;
+                    const active = continents.includes(k);
                     return (
                       <button
                         key={k}
                         type="button"
                         aria-pressed={active}
-                        onClick={() => { onContinent(active ? null : k); setOpen(null); }}
+                        onClick={() => onToggleContinent(k)}
                         className="flex flex-col items-center focus:outline-none"
                         style={{
                           gap: 6, padding: '12px 6px', borderRadius: 16, cursor: 'pointer', fontFamily: FONT,
@@ -524,14 +545,13 @@ export function SearchPill({
                     );
                   })}
                 </div>
+                {(continents.length > 0 || chosenCountryNames.length > 0) && done}
               </>
             )}
             {open === 'when' && (
-              <>
+              <div className="grid grid-cols-[180px_minmax(0,1fr)]" style={{ gap: 22 }}>
+                <div>
                 <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 800, color: INK }}>When</p>
-                {(dateFrom || dateTo) && (
-                  <p style={{ margin: '0 0 8px', fontSize: 13, color: INK_SOFT }}>Chosen: {whenSummary}</p>
-                )}
                 <div role="radiogroup" aria-label="When">
                   {whenOptions ? whenOptions.map(t => (
                     <button
@@ -564,7 +584,13 @@ export function SearchPill({
                     );
                   })}
                 </div>
-              </>
+                </div>
+                <div>
+                  <p style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 800, color: INK }}>From month to month</p>
+                  <MonthRange from={whenLabel ? '' : dateFrom} to={whenLabel ? '' : dateTo} onChange={onRange} />
+                  {(dateFrom || dateTo) && !whenLabel && done}
+                </div>
+              </div>
             )}
             {open === 'role' && (
               <>
@@ -596,6 +622,7 @@ export function SearchPill({
                     Any role
                   </button>
                 )}
+                {roles.size > 0 && done}
               </>
             )}
           </div>
@@ -623,7 +650,7 @@ export function CheckBox({ on }: { on: boolean }) {
 
 // ── Sort: a plain text menu ─────────────────────────────────────────────────
 
-export function SortMenu({ sort, onChange, view, onView }: { sort: ExploreSort; onChange: (v: ExploreSort) => void; view: ExploreView; onView: (v: ExploreView) => void }) {
+export function SortMenu({ sort, onChange }: { sort: ExploreSort; onChange: (v: ExploreSort) => void }) {
   const [open, setOpen] = useState(false);
   const btn = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -678,22 +705,6 @@ export function SortMenu({ sort, onChange, view, onView }: { sort: ExploreSort; 
                 {o.key === sort && <Check size={15} strokeWidth={2.6} style={{ color: FOREST }} aria-hidden />}
               </button>
             ))}
-            {/* Photos or a list by month: kept here so the page has one control, not two. */}
-            <div aria-hidden style={{ height: 1, background: 'rgba(28,20,16,0.10)', margin: '6px 10px' }} />
-            {([['grid', 'Photos', LayoutGrid], ['list', 'List by month', Rows3]] as const).map(([k, label, Icon]) => (
-              <button
-                key={k}
-                type="button"
-                role="menuitemradio"
-                aria-checked={view === k}
-                onClick={() => { onView(k); setOpen(false); btn.current?.focus(); }}
-                className="w-full flex items-center focus:outline-none"
-                style={{ gap: 9, padding: '9px 12px', borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: FONT, fontSize: 14, fontWeight: view === k ? 800 : 500, color: INK, backgroundColor: view === k ? '#EEF3EC' : 'transparent' }}
-              >
-                <Icon size={16} strokeWidth={2.2} aria-hidden />
-                {label}
-              </button>
-            ))}
           </div>
         </Portal>
       )}
@@ -708,8 +719,8 @@ export type ExploreView = 'grid' | 'list';
 export function ViewToggle({ view, onChange }: { view: ExploreView; onChange: (v: ExploreView) => void }) {
   const options: { key: ExploreView; icon: typeof LayoutGrid; label: string }[] = [
     // The grid is the default, so its icon comes first (27 Sep 2026).
-    { key: 'grid', icon: LayoutGrid, label: 'Grid view' },
-    { key: 'list', icon: Rows3, label: 'List view' },
+    { key: 'grid', icon: LayoutGrid, label: 'Cards' },
+    { key: 'list', icon: Rows3, label: 'List by month' },
   ];
   return (
     <div

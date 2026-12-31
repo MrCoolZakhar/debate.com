@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Draws the fixed share pictures in public/og/ (1200x630 JPG, under 300 KB for WhatsApp):
- * jobs, organisers, about, guides and one per premium guide (guide-<slug>).
+ * jobs, organisers, join, about, guides and one per premium guide (guide-<slug>).
  *
  *   node scripts/share-pictures/build.mjs            all of them
  *   node scripts/share-pictures/build.mjs jobs about only these
@@ -87,6 +87,7 @@ const GUIDES = {
 const PICTURES = {
   jobs: () => photoPicture({ photo: 'onboarding/podium-01.jpg', lines: ['MUN', 'Job Board'], size: 122 }),
   organisers: () => photoPicture({ photo: 'onboarding/hall-01.jpg', lines: ['Run your', 'conference', 'free'], size: 108 }),
+  join: () => photoPicture({ photo: 'blog/photos/mun-bratislava-vote.webp', lines: ['Join your', 'committee'], size: 118 }),
   guides: () => photoPicture({ photo: 'roles/secretariat-cover.webp', lines: ['Premium', 'MUN Guides'], size: 100 }),
   about: aboutPicture,
   ...Object.fromEntries(Object.entries(GUIDES).map(([slug, g]) => [`guide-${slug}`, () => photoPicture({ ...g, size: g.lines.length > 2 ? 94 : 86 })])),

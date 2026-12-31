@@ -7,7 +7,7 @@
 // share. Never odds, limits or counts (owner rule). CSS only, no images.
 
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { GoldWord } from '@/components/BrandHeading';
 import { ADVENT_TERMS_PATH, type GiftWindow } from '@/lib/advent';
 

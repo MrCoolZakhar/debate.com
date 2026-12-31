@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { sortCvEntries } from '@/lib/cvOrder';
-import Link from 'next/link';
+import Link from '@/app/conferences/IntentLink';
 import { ArrowRight, Download, Loader2, Lock, ScrollText } from 'lucide-react';
 import { getCountryByName } from '@/lib/countries';
 import { CircleFlag } from '@/components/CircleFlag';
@@ -189,8 +189,8 @@ export default function PublicCVClient({ profile, entries: rawEntries, isPrivate
           className="mt-10 flex flex-col items-center text-center rounded-2xl"
           style={{ padding: '28px 24px', backgroundColor: 'rgba(27,56,40,0.05)', border: '1px solid rgba(221,212,192,0.9)' }}
         >
-          <p style={{ fontFamily: MONO, fontSize: 10.5, fontWeight: 800, letterSpacing: '0.16em', color: '#B6871F', margin: '0 0 6px' }}>
-            POWERED BY GAVELLING
+          <p style={{ fontFamily: MONO, fontSize: 12, fontWeight: 700, color: '#B6871F', margin: '0 0 6px' }}>
+            Powered by Gavelling
           </p>
           <p className="text-sm mb-4 max-w-md" style={{ color: '#5C5140', fontFamily: OUTFIT, lineHeight: 1.6, margin: '0 0 16px' }}>
             Keep your own Model UN record and share it with one link.

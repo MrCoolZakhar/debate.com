@@ -120,7 +120,9 @@ export function PercentRing({ pct, color, size, children }: { pct: number; color
 }
 
 /** Who has what: the share big, the name under it, a bar in the cabinet's colour. With `onOpen`, a line opens how that share changed. */
-export function PieLegend({ pie, onOpen, small, hot, onHot }: { pie: Pie; onOpen?: (resourceId: string) => void; small?: boolean; hot?: string | null; onHot?: (key: string | null) => void }) {
+export function PieLegend({ pie, onOpen, small, line, hot, onHot }: { pie: Pie; onOpen?: (resourceId: string) => void; small?: boolean;
+  /** The percent and the name on one line, for a narrow place under the pie. */
+  line?: boolean; hot?: string | null; onHot?: (key: string | null) => void }) {
   const inPercent = pie.type.unit === '%' && pie.total === 100;
   const tight = small || pie.slices.length > 3;
   return (
@@ -131,8 +133,8 @@ export function PieLegend({ pie, onOpen, small, hot, onHot }: { pie: Pie; onOpen
           <>
             <i aria-hidden style={{ width: 5, alignSelf: 'stretch', borderRadius: 9, flex: 'none', background: rest ? 'repeating-linear-gradient(135deg, #EFE8DA 0 2px, #D0C3AB 2px 4px)' : `linear-gradient(180deg, color-mix(in oklab, ${s.color} 78%, #fff), ${s.color})` }} />
             <span style={{ flex: 1, minWidth: 0, lineHeight: 1.15 }}>
-              <b style={{ display: 'block', fontSize: tight ? 16 : 21, fontWeight: 800, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', color: rest ? CK.inkSoft : CK.ink }}>{pctText(s.pct)}</b>
-              <span style={{ display: 'block', fontSize: 12.5, fontWeight: 600, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{s.name}{!inPercent && <span className="gv-leg-amount" style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{' '}{sliceAmount(pie.type, s.amount)}</span>}</span>
+              <b style={{ display: line ? 'inline' : 'block', marginRight: line ? 5 : undefined, fontSize: tight ? 16 : 21, fontWeight: 800, letterSpacing: '-0.02em', fontVariantNumeric: 'tabular-nums', color: rest ? CK.inkSoft : CK.ink }}>{pctText(s.pct)}</b>
+              <span style={{ display: line ? 'inline' : 'block', fontSize: 12.5, fontWeight: 600, color: CK.inkSoft, overflowWrap: 'anywhere' }}>{s.name}{!inPercent && <span className="gv-leg-amount" style={{ whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>{' '}{sliceAmount(pie.type, s.amount)}</span>}</span>
             </span>
           </>
         );

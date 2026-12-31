@@ -208,7 +208,7 @@ const ChatComposer = forwardRef<HTMLTextAreaElement, {
                   ...roundBtn, width: 40, cursor: 'pointer',
                   background: gifOpen ? 'rgba(27,56,40,0.10)' : 'transparent',
                   color: gifOpen ? NEU.forest : NEU.inkSoft,
-                  fontFamily: OUTFIT, fontSize: 12, fontWeight: 800, letterSpacing: '0.03em',
+                  fontFamily: OUTFIT, fontSize: 12, fontWeight: 800,
                 }}
               >
                 <span aria-hidden style={{ padding: '2px 4px', borderRadius: 5, boxShadow: 'inset 0 0 0 1.6px currentColor', lineHeight: 1 }}>GIF</span>

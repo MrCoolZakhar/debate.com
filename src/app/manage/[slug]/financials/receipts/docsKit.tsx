@@ -24,7 +24,7 @@ export const DOCS_CSS = `
 .gv-md-sub{margin:4px 0 0;font-size:14px;line-height:1.5;color:${INK_SOFT};overflow-wrap:anywhere}
 .gv-md-group{display:flex;flex-direction:column;gap:12px;padding-top:4px}
 .gv-md-group + .gv-md-group{border-top:1px solid ${LINE};padding-top:16px}
-.gv-md-sect{margin:0;font-size:12px;font-weight:800;letter-spacing:0.08em;text-transform:uppercase;color:${INK_SOFT}}
+.gv-md-sect{margin:0;font-size:13px;font-weight:700;color:${INK_SOFT}}
 .gv-md-field{display:flex;flex-direction:column;gap:6px}
 .gv-md-label{font-size:13.5px;font-weight:700;color:${INK}}
 .gv-md-label small{font-weight:500;color:${INK_SOFT}}

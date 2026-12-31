@@ -5,35 +5,12 @@
 // a suspension (or a restart) one plain line says the statuses were kept. Read by
 // src/components/RollCallPanel.tsx. Spread into every locale in translations.ts; every
 // key exists in all five.
+// English only: every page of the site loads this file. es, fr, ar and pt are in translationsRollCallPickerOther.ts (Vercel cost, 29 Dec 2026).
 export const rollCallPickerTranslations = {
   en: {
     rollcall_resume_kept: 'Statuses kept from the last session. Change only who is different, then Begin Session.',
     rollcall_status_absent: 'Absent',
     rollcall_status_present: 'Present',
     rollcall_status_pv: 'Present and voting',
-  },
-  es: {
-    rollcall_resume_kept: 'Se mantienen los estados de la sesión anterior. Cambia solo a quien sea distinto y pulsa Iniciar sesión.',
-    rollcall_status_absent: 'Ausente',
-    rollcall_status_present: 'Presente',
-    rollcall_status_pv: 'Presente y votante',
-  },
-  fr: {
-    rollcall_resume_kept: "Les statuts de la dernière séance sont conservés. Changez seulement ceux qui diffèrent, puis ouvrez la séance.",
-    rollcall_status_absent: 'Absent',
-    rollcall_status_present: 'Présent',
-    rollcall_status_pv: 'Présent et votant',
-  },
-  ar: {
-    rollcall_resume_kept: 'احتفظنا بالحالات من الجلسة السابقة. غيّر فقط من تغيّرت حالته، ثم ابدأ الجلسة.',
-    rollcall_status_absent: 'غائب',
-    rollcall_status_present: 'حاضر',
-    rollcall_status_pv: 'حاضر ومصوّت',
-  },
-  pt: {
-    rollcall_resume_kept: 'Os status da última sessão foram mantidos. Mude apenas quem estiver diferente e depois inicie a sessão.',
-    rollcall_status_absent: 'Ausente',
-    rollcall_status_present: 'Presente',
-    rollcall_status_pv: 'Presente e votante',
   },
 };

@@ -23,8 +23,10 @@
 
 import { MAX_BYTES, MAX_SIDE, ONE_YEAR_CACHE, TOO_BIG_MESSAGE, shrinkImage } from '@/lib/shrinkImage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Check } from 'lucide-react';
 import PopupCard, { POPUP_INNER_RADIUS } from '@/components/PopupCard';
 import CrispButton from '@/components/CrispButton';
+import { GavelIcon, type GavelIconName } from '@/components/GavelIcon';
 import { LogoDisc } from '@/components/LogoDisc';
 import { getFreshAuthedClient } from '@/lib/supabase-auth';
 import { NEU, OUTFIT } from '@/components/neu';
@@ -403,7 +405,7 @@ const STATUS_TEXT: Record<CardStatus, string> = {
 /** Two plain options side by side, one under the other on a phone. */
 function Choice<T extends string>({ label, options, value, onChange, disabled = false }: {
   label: string;
-  options: { value: T; label: string; sub: string }[];
+  options: { value: T; label: string; sub: string; art: GavelIconName }[];
   value: T;
   onChange: (v: T) => void;
   disabled?: boolean;
@@ -414,11 +416,14 @@ function Choice<T extends string>({ label, options, value, onChange, disabled = 
         <button
           key={o.value} type="button" disabled={disabled} aria-pressed={o.value === value}
           onClick={() => onChange(o.value)}
-          className={`border-0 text-start cursor-pointer disabled:opacity-55 disabled:cursor-default ${o.value === value ? CHOSEN : OPEN}`}
+          className={`border-0 text-start cursor-pointer flex items-center gap-3 disabled:opacity-55 disabled:cursor-default ${o.value === value ? CHOSEN : OPEN}`}
           style={{ padding: '12px 14px', borderRadius: POPUP_INNER_RADIUS, fontFamily: OUTFIT }}
         >
-          <span className="block" style={{ fontSize: 16, fontWeight: 700, color: NEU.ink }}>{o.label}</span>
-          <span className="block" style={{ fontSize: 14, color: SOFT }}>{o.sub}</span>
+          <GavelIcon name={o.art} size={46} />
+          <span className="min-w-0">
+            <span className="block" style={{ fontSize: 16, fontWeight: 700, color: NEU.ink }}>{o.label}</span>
+            <span className="block" style={{ fontSize: 14, color: SOFT }}>{o.sub}</span>
+          </span>
         </button>
       ))}
     </div>
@@ -588,33 +593,37 @@ export function BroadcastComposer({
   return (
     <PopupCard
       title="Message the Floor" onClose={onClose} width={640}
+      art={<GavelIcon name="megaphone" size={124} />}
+      sub={count === 0 ? <span style={{ color: AMBER_INK }}>Choose at least one committee</span>
+        : count === targets.length ? (count === 1 ? `${targets[0].label} at ${conferenceLabel} will see this` : `All ${count} committees at ${conferenceLabel} will see this`)
+        : `${count} of ${targets.length} committees at ${conferenceLabel} will see this`}
       footer={
         <CrispButton onClick={handlePrimary} disabled={!canSend} tone="forest" style={ending ? DANGER : undefined}>
           {sending ? 'Sending…' : ending ? 'End debate…' : `Send to ${committees}`}
         </CrispButton>
       }
     >
-      <div className="flex flex-col gap-6" style={{ padding: '4px 6px 12px', fontFamily: OUTFIT }}>
-        <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1" style={{ margin: 0 }}>
-          <span style={{ fontSize: 56, fontWeight: 800, letterSpacing: '-0.04em', lineHeight: 1, color: count === 0 ? AMBER_INK : NEU.forest, fontVariantNumeric: 'tabular-nums' }}>{count}</span>
-          <span className="min-w-0 [overflow-wrap:anywhere]" style={{ fontSize: 17, fontWeight: 600, color: SOFT }}>
-            {count === 0 ? 'committees chosen, so nothing can be sent' : `of ${targets.length} committee${targets.length === 1 ? '' : 's'} at ${conferenceLabel} will see this`}
-          </span>
-        </p>
-
+      <div className="flex flex-col gap-5" style={{ padding: '4px 6px 12px', fontFamily: OUTFIT }}>
         <Choice
           label="Kind of message"
           value={kind}
           onChange={(v) => { setKind(v); resetConfirm(); setError(''); }}
           disabled={sending}
           options={[
-            { value: 'informational', label: 'A notice', sub: 'Shown to the chairs and delegates' },
-            { value: 'actionable', label: 'Pause or end debate', sub: 'Acts on the rooms you choose' },
+            { value: 'informational', label: 'A notice', sub: 'Shown to the chairs and delegates', art: 'bubble' },
+            { value: 'actionable', label: 'Pause or end debate', sub: 'Acts on the rooms you choose', art: 'gavel' },
           ]}
         />
 
         <div>
-          <label htmlFor="broadcast-message" style={H3}>Message</label>
+          <div className="flex items-center justify-between gap-3">
+            <label htmlFor="broadcast-message" style={H3}>Message</label>
+            {kind === 'informational' && !imageUrl && (
+              <button type="button" className={`${LINK} gap-2`} onClick={() => fileRef.current?.click()} disabled={uploading}>
+                <GavelIcon name="frame" size={30} />{uploading ? 'Uploading…' : 'Add a picture'}
+              </button>
+            )}
+          </div>
           <textarea
             id="broadcast-message"
             value={message}
@@ -625,7 +634,7 @@ export function BroadcastComposer({
             placeholder={kind === 'actionable'
               ? 'Tell the dais why, e.g. "Lunch break, please suspend and return at 14:00."'
               : 'e.g. "Photos in the main hall at 15:30, delegates in formal dress."'}
-            className={`w-full mt-2 block ${FIELD}`}
+            className={`w-full mt-1 block ${FIELD}`}
             style={{ padding: '12px 14px', borderRadius: POPUP_INNER_RADIUS, resize: 'vertical', color: NEU.ink, fontFamily: OUTFIT, fontSize: 16, lineHeight: 1.45, textAlign: 'start' }}
           />
           {trimmed.length > MESSAGE_MAX - 100 && (
@@ -633,28 +642,16 @@ export function BroadcastComposer({
           )}
         </div>
 
-        {kind === 'informational' && (
-          <div>
-            <input
-              ref={fileRef}
-              type="file"
-              accept={BROADCAST_IMAGE_TYPES.join(',')}
-              className="hidden"
-              onChange={(e) => { void handleFile(e.target.files?.[0]); e.target.value = ''; }}
-            />
-            {imageUrl ? (
-              <div className="flex items-center gap-4 flex-wrap">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={imageUrl} alt="" style={{ width: 72, height: 72, borderRadius: POPUP_INNER_RADIUS, objectFit: 'cover', display: 'block', flexShrink: 0 }} />
-                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]" style={{ ...LINE, color: NEU.ink }}>{imageName || 'Attached image'}</span>
-                <CrispButton tone="line" onClick={() => { setImageUrl(null); setImageName(''); }}>Remove</CrispButton>
-              </div>
-            ) : (
-              <div className="flex items-center gap-x-4 gap-y-2 flex-wrap">
-                <CrispButton tone="line" onClick={() => fileRef.current?.click()} disabled={uploading}>{uploading ? 'Uploading…' : 'Add a picture'}</CrispButton>
-                <span style={LINE}>JPEG, PNG, WebP or GIF, up to 5 MB</span>
-              </div>
-            )}
+        <input
+          ref={fileRef} type="file" accept={BROADCAST_IMAGE_TYPES.join(',')} className="hidden"
+          onChange={(e) => { void handleFile(e.target.files?.[0]); e.target.value = ''; }}
+        />
+        {kind === 'informational' && imageUrl && (
+          <div className="flex items-center gap-4 flex-wrap">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={imageUrl} alt="" style={{ width: 72, height: 72, borderRadius: POPUP_INNER_RADIUS, objectFit: 'cover', display: 'block', flexShrink: 0 }} />
+            <span className="min-w-0 flex-1 [overflow-wrap:anywhere]" style={{ ...LINE, color: NEU.ink }}>{imageName || 'Attached image'}</span>
+            <CrispButton tone="line" onClick={() => { setImageUrl(null); setImageName(''); }}>Remove</CrispButton>
           </div>
         )}
 
@@ -666,12 +663,12 @@ export function BroadcastComposer({
               onChange={(v) => { setAction(v); resetConfirm(); }}
               disabled={sending}
               options={[
-                { value: 'pause', label: 'Pause', sub: 'Suspend the session' },
-                { value: 'end', label: 'End', sub: 'Adjourn for good' },
+                { value: 'pause', label: 'Pause', sub: 'Suspend the session', art: 'pause' },
+                { value: 'end', label: 'End', sub: 'Adjourn for good', art: 'stop' },
               ]}
             />
             <div>
-              <h3 style={H3}>When</h3>
+              <h3 className="flex items-center gap-2" style={H3}><GavelIcon name="clock" size={28} />When</h3>
               <div className="flex items-center gap-2 flex-wrap mt-2">
                 {DELAY_PRESETS.map((m) => {
                   const active = delay === m && customDelay === '';
@@ -718,21 +715,31 @@ export function BroadcastComposer({
               <button type="button" className={LINK} onClick={() => { resetConfirm(); setSelected(new Set()); }}>Clear</button>
             </div>
           </div>
-          <div className="flex flex-col">
-            {targets.map((t) => (
-              <label key={t.sessionId} className="flex items-center gap-3 cursor-pointer rounded-xl hover:bg-[#FAF8F3]" style={{ padding: '7px 6px', marginInline: -6 }}>
-                <input
-                  type="checkbox" checked={selected.has(t.sessionId)} onChange={() => toggle(t.sessionId)}
-                  className="flex-shrink-0 cursor-pointer" style={{ inlineSize: 20, blockSize: 20, accentColor: '#1B3828' }}
-                />
-                <LogoDisc src={t.logoUrl} size={36} fallbackText={t.label.slice(0, 3)} alt={t.label} />
-                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                  <span className="block" style={{ fontSize: 15.5, fontWeight: 700, lineHeight: 1.25, color: NEU.ink }}>{t.label}</span>
-                  {t.fullName && <span className="block" style={{ fontSize: 13.5, lineHeight: 1.35, color: SOFT }}>{t.fullName}</span>}
-                </span>
-                <span className="flex-shrink-0 text-end" style={{ fontSize: 13.5, fontWeight: 600, color: t.status === 'live' ? GREEN_INK : SOFT }}>{STATUS_TEXT[t.status]}</span>
-              </label>
-            ))}
+          {/* Side by side, the logos standing on the top edge of their cards (Peter, 29 Dec 2026). */}
+          <div className="grid gap-x-2.5 gap-y-7" style={{ gridTemplateColumns: 'repeat(auto-fill, minmax(124px, 1fr))', paddingTop: 26 }}>
+            {targets.map((t) => {
+              const on = selected.has(t.sessionId);
+              return (
+                <button
+                  key={t.sessionId} type="button" role="checkbox" aria-checked={on} title={t.fullName ?? undefined}
+                  aria-label={`${t.label}, ${STATUS_TEXT[t.status]}`}
+                  onClick={() => toggle(t.sessionId)}
+                  className={`relative border-0 cursor-pointer flex flex-col items-center text-center ${on ? CHOSEN : OPEN}`}
+                  style={{ padding: '34px 8px 11px', borderRadius: POPUP_INNER_RADIUS, fontFamily: OUTFIT }}
+                >
+                  <span className="absolute" style={{ top: -26, opacity: on ? 1 : 0.5 }}>
+                    <LogoDisc src={t.logoUrl} size={54} fallbackText={t.label.slice(0, 3)} alt="" />
+                    {on && (
+                      <span className="absolute grid place-items-center" style={{ insetInlineEnd: -6, bottom: -3, width: 22, height: 22, borderRadius: 999, background: '#1B3828', boxShadow: '0 0 0 2px #FFFFFF' }}>
+                        <Check size={13} strokeWidth={3.4} color="#FFFFFF" aria-hidden />
+                      </span>
+                    )}
+                  </span>
+                  <span className="[overflow-wrap:anywhere]" style={{ fontSize: 15.5, fontWeight: 700, lineHeight: 1.2, color: NEU.ink }}>{t.label}</span>
+                  <span style={{ fontSize: 13, fontWeight: 600, marginTop: 2, color: t.status === 'live' ? GREEN_INK : SOFT }}>{STATUS_TEXT[t.status]}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
@@ -784,10 +791,11 @@ export function RecentBroadcasts({
           return (
             <div
               key={g.key}
-              className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3"
-              style={{ padding: '16px 18px', borderRadius: 20, backgroundColor: '#FFFFFF', boxShadow: '0 1px 2px rgba(60,44,20,.10),0 8px 22px -10px rgba(60,44,20,.22)', fontFamily: OUTFIT }}
+              className="flex flex-wrap items-center justify-between gap-x-4 gap-y-3"
+              style={{ padding: '14px 18px', borderRadius: 20, backgroundColor: '#FFFFFF', boxShadow: '0 1px 2px rgba(60,44,20,.10),0 8px 22px -10px rgba(60,44,20,.22)', fontFamily: OUTFIT }}
             >
-              <div className="min-w-0 flex-1 basis-[260px]">
+              <GavelIcon name={g.kind !== 'actionable' ? 'bubble' : g.action === 'end' ? 'stop' : 'pause'} size={44} />
+              <div className="min-w-0 flex-1 basis-[220px]">
                 <p className="[overflow-wrap:anywhere]" style={{ margin: 0, fontSize: 16, fontWeight: 700, lineHeight: 1.35, color: NEU.ink }}>{g.message}</p>
                 <p style={{ ...LINE, marginTop: 3, fontVariantNumeric: 'tabular-nums' }}>
                   {kindLabel(g)} to {g.count} committee{g.count === 1 ? '' : 's'}{g.imageUrl ? ', with a picture' : ''}, sent {relTime(g.createdAt, now)}

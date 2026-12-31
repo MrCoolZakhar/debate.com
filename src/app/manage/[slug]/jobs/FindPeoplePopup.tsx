@@ -382,7 +382,6 @@ export default function FindPeoplePopup({ confId, panel, onClose, onShort, onSen
                     placeholder={countries.length ? 'Add another country' : 'Any country'}
                     ariaLabel="Country"
                     id="gv-fp-country"
-                    circleFlag
                   />
                 </div>
                 <div className="gv-fp-level">
