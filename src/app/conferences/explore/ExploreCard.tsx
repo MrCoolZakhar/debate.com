@@ -11,6 +11,7 @@
 // Spotlight wears the gold edge; a Gavelling listing never says Apply or a price
 // and carries "Added by Gavelling" (.claude/rules/listings.md).
 
+import { useState } from 'react';
 import { Check } from 'lucide-react';
 import IntentLink from '../IntentLink';
 import { LogoDisc } from '@/components/LogoDisc';
@@ -136,8 +137,7 @@ export default function ExploreCard({ conf, open, spotlight = false, sponsored =
     >
       <span className="gx-photo">
         <span className="gx-photo-in" style={{ background: `linear-gradient(135deg, ${p0}, ${p1})` }}>
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          {banner && <img src={banner} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async" />}
+          {banner && <CardPhoto src={banner} eager={eager} />}
         </span>
         <span className="gx-logo">
           <LogoDisc
@@ -183,6 +183,21 @@ export default function ExploreCard({ conf, open, spotlight = false, sponsored =
         </span>
       </span>
     </IntentLink>
+  );
+}
+
+/** The strip's photo. One that cannot load leaves the card's plain colour, never the browser's broken picture. */
+function CardPhoto({ src, eager }: { src: string; eager?: boolean }) {
+  const [gone, setGone] = useState(false);
+  if (gone) return null;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      // It may have failed before React was listening.
+      ref={(el) => { if (el?.complete && el.src && !el.naturalWidth) setGone(true); }}
+      onError={() => setGone(true)}
+      src={src} alt="" loading={eager ? 'eager' : 'lazy'} decoding="async"
+    />
   );
 }
 

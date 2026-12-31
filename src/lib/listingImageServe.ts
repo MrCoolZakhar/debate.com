@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { fetchListingImage } from '@/lib/listingImageFetch';
+import { fetchListingImagePatiently } from '@/lib/listingImageFetch';
 import { isThirdPartyImage, listingImagePath, shortHash } from '@/lib/listingImage';
 import sharp from 'sharp';
 
@@ -40,13 +40,15 @@ async function shrink(bytes: Buffer, contentType: string, kind: 'logo' | 'banner
  * address, so made-up keys cannot go past the CDN to fetch and shrink the original again and again.
  *
  * Cached hard (a week in browsers and in the image cache, 30 days at the edge); a miss answers 404
- * for a day. The listing's row is read with the anon key: `conferences` is readable by link.
+ * for a day, or a minute when the other site was only busy. The listing's row is read with the anon key: `conferences` is readable by link.
  */
 
 const HIT_CACHE = 'public, max-age=604800, s-maxage=2592000, stale-while-revalidate=86400';
 // A miss is cached a day (8 Dec 2026, Vercel cost: 5 minutes left half the requests uncached);
 // a new image has a new hash, so a fixed listing is never held back by it.
 const MISS_CACHE = 'public, max-age=86400, s-maxage=86400';
+// The other site was busy: ask again in a minute, never tomorrow.
+const BUSY_CACHE = 'public, max-age=30, s-maxage=60';
 
 function miss(status = 404): Response {
   return new Response(null, { status, headers: { 'Cache-Control': status === 503 ? 'no-store' : MISS_CACHE } });
@@ -75,7 +77,8 @@ export async function serveListingImage(rawSlug: string | null, kind: string | n
     return new Response(null, { status: 307, headers: { Location: listingImagePath(slug, kind, source), 'Cache-Control': 'public, max-age=300, s-maxage=300' } });
   }
 
-  const fetched = await fetchListingImage(source, { timeoutMs: 8000 });
+  const fetched = await fetchListingImagePatiently(source, { timeoutMs: 5000 });
+  if (fetched === 'busy') return new Response(null, { status: 404, headers: { 'Cache-Control': BUSY_CACHE } });
   if (!fetched) return miss();
   const image = await shrink(fetched.bytes, fetched.contentType, kind);
 

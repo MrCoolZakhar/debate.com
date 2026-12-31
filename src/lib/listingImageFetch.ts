@@ -67,8 +67,34 @@ async function readCapped(res: Response, cap: number): Promise<Buffer | null> {
 
 export async function fetchListingImage(
   url: string | null | undefined,
-  { timeoutMs = 6000, maxBytes = MAX_LISTING_IMAGE_BYTES }: { timeoutMs?: number; maxBytes?: number } = {},
+  opts: { timeoutMs?: number; maxBytes?: number } = {},
 ): Promise<ListingImage | null> {
+  const got = await tryListingImage(url, opts);
+  return got === 'busy' ? null : got;
+}
+
+/** The same, with two more tries, each after a short, uneven wait when the other site is busy. */
+export async function fetchListingImagePatiently(
+  url: string | null | undefined,
+  opts: { timeoutMs?: number; maxBytes?: number } = {},
+): Promise<ListingImage | null | 'busy'> {
+  for (let attempt = 0; ; attempt++) {
+    const got = await tryListingImage(url, opts);
+    if (got !== 'busy' || attempt === 2) return got;
+    await new Promise((done) => setTimeout(done, (attempt + 1) * 700 + Math.random() * 1500));
+  }
+}
+
+/**
+ * null: there is no usable picture there. 'busy': the site refused us for now (too many requests, a server
+ * error, a timeout), so the answer must not be remembered. A release empties our CDN, hundreds of listing
+ * photos are asked for at once, and Wikimedia turns some away: kept as "no picture" for a day, that left
+ * about 160 cards with no photo on All Conferences (31 Dec 2026).
+ */
+async function tryListingImage(
+  url: string | null | undefined,
+  { timeoutMs = 6000, maxBytes = MAX_LISTING_IMAGE_BYTES }: { timeoutMs?: number; maxBytes?: number } = {},
+): Promise<ListingImage | null | 'busy'> {
   if (!url || !isFetchableListingUrl(url)) return null;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -90,7 +116,7 @@ export async function fetchListingImage(
         current = resolved;
         continue;
       }
-      if (!res.ok) return null;
+      if (!res.ok) return res.status === 429 || res.status === 408 || res.status >= 500 ? 'busy' : null;
       const type = (res.headers.get('content-type') ?? '').split(';')[0].trim().toLowerCase();
       if (!ALLOWED_TYPES.has(type)) return null;
       const bytes = await readCapped(res, maxBytes);
@@ -99,7 +125,7 @@ export async function fetchListingImage(
     }
     return null;
   } catch {
-    return null;
+    return 'busy';
   } finally {
     clearTimeout(timer);
   }

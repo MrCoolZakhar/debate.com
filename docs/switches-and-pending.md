@@ -88,12 +88,12 @@ Client constants:
 
 ## Production is behind feature (28 Dec 2026)
 - The release of 23 Dec (`fb96344c`) is ONE commit, so `git log --cherry-pick` lists commits that already shipped. Compare the two trees instead: `git diff production feature`.
-- Christian said yes to the new Explore (Peter passed it on, 28 Dec 2026). The whole branch goes live together, only when Peter says "push to production".
+- Christian said yes to the new Explore (Peter passed it on, 28 Dec 2026). Pushed 31 Dec 2026 with the whole branch, on Peter's word (`3c326bf2`). `/jobs` and `/conferences/explore` are now permanent redirects, which browsers remember: fix forward, never roll back.
 
 ## Publishing needs a logo (29 Dec 2026)
-- The database rule is ON: trigger `ab_publish_needs_logo` on `conferences` refuses turning an organiser conference public without `logo_url`. Conferences that were already public keep their page. The screens that ask for the logo (`LogoToPublish`) are on the branch until the next push; the live site shows the database's sentence.
+- The database rule is ON: trigger `ab_publish_needs_logo` on `conferences` refuses turning an organiser conference public without `logo_url`. Conferences that were already public keep their page. The screens that ask for the logo (`LogoToPublish`) went live on 31 Dec 2026.
 - 33 spam or unfinished conferences were taken off the lists the same day; nothing was deleted.
-- The new sign-up pop-up (`src/components/auth/AuthStage.tsx`) is on the branch until the next push. The crisis pop-up keeps its own side.
+- The new sign-up pop-up (`src/components/auth/AuthStage.tsx`) went live on 31 Dec 2026. The crisis pop-up keeps its own side.
 
 ## Applying: the Experience step (29 Dec 2026)
 - Never properly reviewed with Peter. He asked to keep it as it is and work on it later: put two or three clickable versions next to today's screen before changing anything (`ConferenceApplyClient.tsx`, `renderStepExperience` and `renderStepMunExperience`).
