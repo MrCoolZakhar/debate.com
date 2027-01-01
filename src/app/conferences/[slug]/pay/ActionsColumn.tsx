@@ -16,7 +16,7 @@ import { Coins, GraduationCap, HandCoins, ShoppingBag, Users2, type LucideIcon }
 import { useAuth } from '@/components/AuthProvider';
 import { openCreditsPopup } from '@/lib/purchasePopup';
 import { aidLeftLabel, useAidPool } from '@/lib/aidPool';
-import { normalizeBlocks, type FormBlock } from '@/lib/customQuestions';
+import { applicantBlocks, type FormBlock } from '@/lib/customQuestions';
 import type { InvoiceRow } from '@/lib/invoices';
 import AidRequestModal from '../participant/AidRequestModal';
 import DelegationCreditsCard from '../participant/DelegationCreditsCard';
@@ -152,7 +152,7 @@ export default function ActionsColumn({
   owesSomething?: boolean;
 }) {
   const { session } = useAuth();
-  const aidBlocks: FormBlock[] = normalizeBlocks(conference.aid_questions);
+  const aidBlocks: FormBlock[] = applicantBlocks(conference.aid_questions);
   const [aid, setAid] = useState(false);
   const [addonsOpen, setAddonsOpen] = useState(false);
   const [spots, setSpots] = useState(false);

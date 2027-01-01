@@ -133,6 +133,17 @@ export function questionsOf(blocks: FormBlock[], opts?: { includeArchived?: bool
   return blocks.filter((b): b is QuestionBlock => b.kind === 'question' && (opts?.includeArchived === true || !b.archived));
 }
 
+/** Live questions the organiser added but never typed (Christian, 1 Jan 2027). */
+export function emptyQuestions(blocks: FormBlock[]): QuestionBlock[] {
+  return questionsOf(blocks).filter(q => !q.label.trim());
+}
+
+/** The form as an applicant gets it: a question with no words is left out until
+ *  the organiser types it. Organiser screens keep reading normalizeBlocks. */
+export function applicantBlocks(raw: unknown): FormBlock[] {
+  return normalizeBlocks(raw).filter(b => !(b.kind === 'question' && !b.label.trim()));
+}
+
 /** Splits a flat block list into pages at each Section block. A Section
  *  block starts a new page and becomes that page's header (its own title
  *  block-ness is excluded from page.blocks); everything before the first

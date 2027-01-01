@@ -71,7 +71,7 @@ import {
   type NewDelegationDetails,
 } from '@/lib/delegationCreate';
 import { validateBasics } from '@/lib/pendingBasics';
-import { type CustomAnswers, normalizeBlocks, questionsOf, validateAnswers, answerIsEmpty, displayAnswer } from '@/lib/customQuestions';
+import { type CustomAnswers, applicantBlocks, questionsOf, validateAnswers, answerIsEmpty, displayAnswer } from '@/lib/customQuestions';
 import { readFirstTouch, ensureFirstTouch } from '@/lib/trafficSource';
 import {
   Gavel, Users, Sprout,
@@ -1118,7 +1118,7 @@ function ConferenceApplyInner() {
   // Experience, so hosting questions there meant their questions never
   // rendered and Submit silently stalled trying to jump to a step they don't
   // have; a dedicated 'questions' step fixes that for every role.
-  const hasCustomQuestions = questionsOf(normalizeBlocks(roleConfig?.custom_questions ?? [])).length > 0;
+  const hasCustomQuestions = questionsOf(applicantBlocks(roleConfig?.custom_questions ?? [])).length > 0;
 
   // ── Credit coverage — same logic backs Step 1's note and the Overview
   // step's gate, so it's computed once here. previewSocietyId anticipates
@@ -2611,7 +2611,7 @@ function ConferenceApplyInner() {
     const sw = roleSwitchRef.current;
     if (!sw || sw.to !== role || loading || !roleConfig || roleConfig.role !== role) return;
     roleSwitchRef.current = null;
-    const askedNow = new Set(questionsOf(normalizeBlocks(roleConfig.custom_questions ?? [])).map(q => q.id));
+    const askedNow = new Set(questionsOf(applicantBlocks(roleConfig.custom_questions ?? [])).map(q => q.id));
     setCustomAnswers(prev => {
       const kept = Object.fromEntries(Object.entries(prev).filter(([id]) => askedNow.has(id))) as CustomAnswers;
       return Object.keys(kept).length === Object.keys(prev).length ? prev : kept;
@@ -2850,7 +2850,7 @@ function ConferenceApplyInner() {
    * Overview edit a round trip instead of a re-walk of the wizard.
    */
   function goToQuestion(questionId: string, returnStep: number | null = null) {
-    const blocks = normalizeBlocks(roleConfig?.custom_questions ?? []);
+    const blocks = applicantBlocks(roleConfig?.custom_questions ?? []);
     const pages = buildQuestionPages(blocks);
     const target = pages.findIndex(p => questionsOf(p.blocks).some(q => q.id === questionId));
     setQuestionPage(target >= 0 ? target : 0);
@@ -2994,7 +2994,7 @@ function ConferenceApplyInner() {
       router.push(`/manage/${slug}/settings?tab=applications&role=${role}`);
       return;
     }
-    const blocks = normalizeBlocks(roleConfig?.custom_questions ?? []);
+    const blocks = applicantBlocks(roleConfig?.custom_questions ?? []);
     const questionCheck = validateAnswers(questionsOf(blocks), customAnswers);
     if (!questionCheck.valid) {
       setCustomMissingIds(questionCheck.missingIds);
@@ -3443,7 +3443,7 @@ function ConferenceApplyInner() {
   // aren't touched here either, resubmitting only edits the whitelisted
   // fields, it never re-runs checkout.
   async function handleResubmit() {
-    const blocks = normalizeBlocks(roleConfig?.custom_questions ?? []);
+    const blocks = applicantBlocks(roleConfig?.custom_questions ?? []);
     const questionCheck = validateAnswers(questionsOf(blocks), customAnswers);
     if (!questionCheck.valid) {
       setCustomMissingIds(questionCheck.missingIds);
@@ -5244,7 +5244,7 @@ function ConferenceApplyInner() {
    * split onto their own pages. See src/lib/applyQuestionPages.ts.
    */
   function renderStepQuestions() {
-    const allBlocks = normalizeBlocks(roleConfig?.custom_questions ?? []);
+    const allBlocks = applicantBlocks(roleConfig?.custom_questions ?? []);
     const pages = buildQuestionPages(allBlocks);
     const page = pages[questionPage] ?? { section: null, blocks: [] };
     const isFirstPage = questionPage === 0;
@@ -5364,7 +5364,7 @@ function ConferenceApplyInner() {
    * 'overview' is always last in stepSequence.
    */
   function renderStepOverview() {
-    const questions = questionsOf(normalizeBlocks(roleConfig?.custom_questions ?? []));
+    const questions = questionsOf(applicantBlocks(roleConfig?.custom_questions ?? []));
     // Locked (editing a saved application): read the delegation back from the
     // application itself, never from the picker state the step no longer
     // shows. The dash fallback below belongs to the fresh flow, where the

@@ -37,7 +37,7 @@ import { useExternalApplyLinks } from '@/lib/externalApplyLinks';
 import { fetchDelegatePrices, displayDelegatePrice, displayRolePrice, delegatePriceLabel, priceDate, upcomingOpening, type DelegatePrice } from '@/lib/publicFees';
 import { hasNothingToPay } from '@/lib/freeRegistration';
 import { normalizeSocialUrl } from '@/lib/socialLinks';
-import { normalizeBlocks } from '@/lib/customQuestions';
+import { applicantBlocks } from '@/lib/customQuestions';
 import { matchPresetEmblem } from '@/lib/presetNames';
 import { conferenceAcronymLabel, conferenceFullNameLabel, conferenceLabels } from '@/lib/conferenceLabels';
 import type { PartnerEntry } from '@/components/ConferencePartners';
@@ -2766,7 +2766,7 @@ export default function ConferenceDetailClient({ initialView, initialRole = null
                   externalApplyUrl={externalApplyUrl}
                   allocationSwapMode={conference.allocation_swap_mode}
                   financialAidEnabled={conference.financial_aid_enabled}
-                  aidBlocks={normalizeBlocks(conference.aid_questions)}
+                  aidBlocks={applicantBlocks(conference.aid_questions)}
                   aidIntro={conference.aid_intro}
                   initialRole={activeRole}
                   // Role selection is a URL change inside the same tab. It used

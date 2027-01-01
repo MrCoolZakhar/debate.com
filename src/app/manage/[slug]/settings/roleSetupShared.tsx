@@ -16,7 +16,7 @@
 
 import type { CSSProperties, FocusEvent } from 'react';
 import QuestionBuilder, { type FeeDeleteAsk } from '@/components/QuestionBuilder';
-import { type FormBlock, normalizeBlocks, unpublishableQuestions } from '@/lib/customQuestions';
+import { type FormBlock, emptyQuestions, normalizeBlocks, unpublishableQuestions } from '@/lib/customQuestions';
 import { constraintMessage } from '@/lib/friendlyError';
 import type { FeePhase } from '@/lib/finance';
 import { normaliseRoleTimeline, linkNeighbourPhase, type TimelineContext, type TimelineInput } from '@/lib/roleTimeline';
@@ -192,8 +192,18 @@ export function RoleQuestionsSlot({ refusal, builderKey, blocks, onChange, hasAp
   feeQuestions: Record<string, string[]>;
   onFeeDeleteAsk: (ask: FeeDeleteAsk | null) => void;
 }) {
+  const empty = emptyQuestions(blocks).length;
   return (
     <>
+      {empty > 0 && (
+        <p
+          role="status"
+          className="text-sm mb-3 rounded-lg px-3 py-2"
+          style={{ color: '#6E500C', backgroundColor: '#F7E9B8', fontWeight: 600, fontFamily: "var(--font-brand), sans-serif" }}
+        >
+          {empty === 1 ? '1 question is empty. Applicants cannot see it until you type it' : `${empty} questions are empty. Applicants cannot see them until you type them`}
+        </p>
+      )}
       {refusal && (
         <p
           role="alert"

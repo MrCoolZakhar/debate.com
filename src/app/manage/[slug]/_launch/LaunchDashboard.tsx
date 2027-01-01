@@ -51,6 +51,7 @@ import PaymentFlow from '@/app/manage/[slug]/financials/onboarding/PaymentFlow';
 import { useConferencePublicUrl } from '@/components/conferences/ShareConferenceLink';
 import { hasVisitedOrganiserPage, markOrganiserVisit } from '@/lib/organiserVisits';
 import UntoldSeatsRow from '../UntoldSeatsRow';
+import EmptyQuestionsRow from '../EmptyQuestionsRow';
 import { LAUNCH_CSS, GoButton, NextStepButton, type Tone } from './launchKit';
 import type { LaunchStepKey } from './launchTypes';
 import { useLaunchData, type LaunchAppRow } from './useLaunchData';
@@ -460,6 +461,7 @@ export default function LaunchDashboard({
   const homeScreen = (lead?: ReactNode) => (
     <>
       <UntoldSeatsRow conferenceId={conference.id} slug={slug} />
+      <EmptyQuestionsRow roles={data.roles} slug={slug} />
       <OrganiserHome
         slug={slug} name={conference.acronym || conference.full_name} logoUrl={conference.logo_url} isVerified={conference.is_verified}
         {...homeView} lead={lead} also={also} committeesReady={!!home.given && home.given !== 'none'}
@@ -612,6 +614,7 @@ export default function LaunchDashboard({
       </nav>}
 
       {!homeOn && <UntoldSeatsRow conferenceId={conference.id} slug={slug} />}
+      {!homeOn && <EmptyQuestionsRow roles={data.roles} slug={slug} />}
       {homeOn ? homeScreen(<p className="lt-left"><b>{endTitle.title}</b> {endTitle.line}</p>) : <div className="lt-grid lt-solo">
         <section className="lt-card lt-hero lt-newfill" key={current ?? (ready ? 'end' : 'wait')} aria-labelledby="lt-step-title">
           {!ready ? (
