@@ -663,7 +663,8 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
     try {
       const r = await munReplayStart();
       if (!r.ok) {
-        notifyErr(r.reason === 'limit' ? "That's every replay for today" : r.reason === 'signin' ? 'Sign in to play again' : "Couldn't start a new round");
+        if (r.reason === 'signin') { setReplayAsk(true); return; }
+        notifyErr(r.reason === 'limit' ? "That's every replay for today" : "Couldn't start a new round");
         if (r.reason !== 'limit') void load();
         return;
       }
@@ -671,6 +672,9 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
       setPendingReplay(null);
       started = true;
     } catch (e) {
+      // The sign-in ran out between Play again and Start: the call went out signed out and the database refuses it
+      // (42501). Ask them to sign in; this screen stays, so Start works once they are back (Christian, 2 Jan 2027).
+      if ((e as { code?: string } | null)?.code === '42501') { setReplayAsk(true); return; }
       notifyErr(friendlyError(e, "Couldn't start a new round"));
     } finally {
       setBusy(false);
@@ -894,7 +898,7 @@ export default function MunillionGame({ header }: { header?: ReactNode }) {
     <div className="mn-modal-back" role="presentation" onClick={() => setReplayAsk(false)}>
       <div className="mn-panel mn-modal" role="dialog" aria-modal="true" aria-labelledby="mn-replay-title" onClick={(e) => e.stopPropagation()}>
         <button type="button" className="mn-modal-x mn-px focus:outline-none" aria-label="Close" onClick={() => setReplayAsk(false)}>X</button>
-        <h2 id="mn-replay-title" className="mn-h2 mn-px">Sign In to Play Again</h2>
+        <h2 id="mn-replay-title" className="mn-h2 mn-px">Sign In to Play Today&apos;s Game Again</h2>
         <p className="mn-p mn-tx">Make a free account or sign in to play today&apos;s questions again. Your first score is the one on the leaderboard</p>
         <div className="mn-row is-center" style={{ marginTop: 16 }}>
           <button type="button" className="mn-btn mn-px is-gold focus:outline-none" onClick={askToSignInForReplay}>Sign in or sign up</button>
