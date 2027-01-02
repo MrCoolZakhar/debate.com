@@ -40,6 +40,21 @@ export function roleWindowState(cfg: RoleWindowConfig | null | undefined, now: n
   return 'open';
 }
 
+const TEAM_ROLES = ['chair', 'secretariat', 'staff'];
+
+/** May a turned-down person send this application again? Up to three times, while the role allows it. Chairs,
+ *  secretariat and staff only while applications for the role are open (Christian, 2 Jan 2027); delegates, head
+ *  delegates, advisors and observers also after they close. The twin of resubmit_application in the database. */
+export function canSendAgain(
+  role: string,
+  cfg: (RoleWindowConfig & { allow_resubmission?: boolean | null }) | null | undefined,
+  rejectionCount: number | null | undefined,
+  now: number,
+): boolean {
+  if (!cfg?.allow_resubmission || (rejectionCount ?? 0) >= 3) return false;
+  return !TEAM_ROLES.includes(role) || roleWindowState(cfg, now) === 'open';
+}
+
 /** The database's "now", re-rendering every `tickMs` and whenever the clock
  *  offset is re-measured, so a form left open past the closing minute turns
  *  into the closed screen on its own. */

@@ -44,6 +44,8 @@ import { friendlyError, UserFacingError } from '@/lib/friendlyError';
 import { refreshCreditsEverywhere } from '@/hooks/useCredits';
 import { money } from '../pay/payApi';
 import { useRoleMoney, type RoleMoney } from './roleMoney';
+import { canSendAgain } from '@/lib/applicationWindow';
+import { serverNow } from '@/lib/serverClock';
 
 const DELEGATE_ROLES = new Set(['delegate', 'head-delegate']);
 
@@ -803,7 +805,7 @@ export default function ParticipantView({
               conferenceSlug={conferenceSlug}
               role={selected.role}
               organizerNote={selected.organizer_note}
-              allowResubmission={(roleConfig?.allow_resubmission ?? false) && (selected.rejection_count ?? 0) < 3}
+              allowResubmission={canSendAgain(selected.role, roleConfig, selected.rejection_count, serverNow())}
             />
           )}
           {/* After a turn-down: the roles still open to them that they have

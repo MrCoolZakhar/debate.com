@@ -59,7 +59,8 @@ import {
 import AskHere from './ApplicantDetail/AskHere';
 import type { AllocatePick } from './ApplicantBestSeats';
 import { insertAllocation } from '../allocations/insertAllocation';
-import { ensureServerClock } from '@/lib/serverClock';
+import { ensureServerClock, serverNow } from '@/lib/serverClock';
+import { canSendAgain } from '@/lib/applicationWindow';
 import DelegationPopup from './delegations/DelegationPopup';
 import DelegationsTab from './delegations/DelegationsTab';
 import DelegationPopupLink from '@/app/manage/[slug]/DelegationPopupLink';
@@ -131,6 +132,7 @@ interface Application {
   submitted_at: string;
   checked_in_at: string | null;
   organizer_note: string | null;
+  rejection_count?: number | null;
   resubmitted_at: string | null;
   custom_answers: CustomAnswers | null;
   // The financial aid form's answers (a separate form from custom_answers);
@@ -4554,7 +4556,7 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
                       </p>
                     </ProfileLink>
                     <p className="[overflow-wrap:anywhere]" title={app.status === 'checked-in' && app.checked_in_at ? `Checked in ${formatDateTime(app.checked_in_at)}` : undefined} style={{ fontFamily: OUTFIT, fontSize: 15, fontWeight: 500, color: NEU.ink, margin: '3px 0 0', lineHeight: 1.3 }}>
-                      {stateLine(app, roleCfg?.allow_resubmission ?? false, true)}
+                      {stateLine(app, canSendAgain(app.role, roleCfg, app.rejection_count, serverNow()), true)}
                     </p>
                     {/* This person's other live applications here. */}
                     <AlsoAppliedLine app={app} all={applications} />
@@ -4950,7 +4952,7 @@ export default function ApplicationsView({ scope, title }: { scope: 'participant
             chips={(
               <>
                 <span className="[overflow-wrap:anywhere]" style={{ fontSize: 17, fontWeight: 600, color: NEU.ink }}>
-                  {stateLine(app, roleConfig?.allow_resubmission ?? false)}
+                  {stateLine(app, canSendAgain(app.role, roleConfig, app.rejection_count, serverNow()))}
                 </span>
                 {app.resubmitted_at && (
                   <span title="They changed the application and sent it again" style={{ fontWeight: 700, color: '#8A4B00' }}>Sent again {formatDate(app.resubmitted_at)}</span>

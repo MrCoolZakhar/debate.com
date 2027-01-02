@@ -26,7 +26,7 @@ import { queueParticipantEventEmail } from '@/lib/emailEvents';
 import { reportBlocked } from '@/lib/reportCrash';
 import { friendlyError, UserFacingError } from '@/lib/friendlyError';
 import { ensureRealName, isNameRefusal, openNameGateOnRefusal } from '@/lib/requireName';
-import { roleWindowState, useServerNow, isApplicationWindowRefusal, formatWindowInstant } from '@/lib/applicationWindow';
+import { roleWindowState, canSendAgain, useServerNow, isApplicationWindowRefusal, formatWindowInstant } from '@/lib/applicationWindow';
 import { type ConferenceTheme } from '@/lib/theme';
 import {
   type ApplyDraftAnswers, type ApplyDraftRow,
@@ -147,6 +147,7 @@ interface RoleConfig {
   /** Remove Taken Allocations (default on): taken allocations are hidden from
    *  the preference picker; off, they show and can be ranked like any other. */
   remove_taken_allocations?: boolean;
+  allow_resubmission?: boolean;
 }
 
 interface CommitteeOption {
@@ -5804,8 +5805,10 @@ function ConferenceApplyInner() {
   // already exists, not creating a new one. Requires roleConfig to still
   // exist (the submit path + order summary read it non-null) — is_enabled
   // doesn't matter here, an existing applicant can still edit while paused.
+  // Turned down: only while it may be sent again (chairs, secretariat and staff not after the role closed).
+  const maySendAgain = canSendAgain(role, roleConfig, existingApp?.rejection_count, appNow);
   const canEdit = isEditMode && !!existingApp && !!roleConfig
-    && (existingApp.status === 'rejected' || existingApp.status === 'submitted');
+    && (existingApp.status === 'submitted' || (existingApp.status === 'rejected' && maySendAgain));
 
   // A guest draft for THIS (slug, role) still in browser storage, checked
   // fresh on every render rather than cached in state — it can change out
@@ -5820,7 +5823,7 @@ function ConferenceApplyInner() {
   // fall through to the plain wall below with just an extra line.
   if (
     existingApp && !canEdit && !previewing && guestDraftRow && !guestOfferDismissed
-    && (existingApp.status === 'submitted' || existingApp.status === 'rejected')
+    && (existingApp.status === 'submitted' || (existingApp.status === 'rejected' && maySendAgain))
   ) {
     const updateHref = (() => {
       const params = new URLSearchParams(searchParams.toString());
@@ -5885,7 +5888,7 @@ function ConferenceApplyInner() {
                 role={role}
                 status={existingApp.status}
                 rejectionCount={existingApp.rejection_count ?? 0}
-                allowResubmission={!!(roleConfig as { allow_resubmission?: boolean } | null)?.allow_resubmission}
+                allowResubmission={maySendAgain}
                 userId={user?.id ?? null}
                 extraLine={guestDraftRow ? 'The answers you just filled in are still saved in this browser.' : null}
                 note={<ListingClaimNote note={listingClaim.note} center />}

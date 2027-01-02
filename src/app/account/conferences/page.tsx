@@ -26,6 +26,8 @@ import { OUTFIT, T } from '../accountUi';
 import { AccountHero, RaisedCard, StatBlock, SectionHeading, RAISED, FOREST, INK, INK_SOFT, DEEP_GOLD } from '../accountShell';
 import CrispButton from '@/components/CrispButton';
 import { LogoDisc } from '@/components/LogoDisc';
+import { canSendAgain, type RoleWindowConfig } from '@/lib/applicationWindow';
+import { serverNow } from '@/lib/serverClock';
 import { conferenceAcronymLabel } from '@/lib/conferenceLabels';
 import {
   PersonalConferenceCard, ConferenceCardSkeleton, startOfToday,
@@ -206,14 +208,14 @@ function MyConferencesInner() {
       };
       const appRows = (appRes.data ?? []) as AppRow[];
       const rejectedConfIds = Array.from(new Set(appRows.filter((r) => r.status === 'rejected').map((r) => first(r.conferences)?.id).filter((x): x is string => !!x)));
-      const allowResubmit = new Map<string, boolean>();
+      const resubmitCfg = new Map<string, RoleWindowConfig & { allow_resubmission: boolean }>();
       if (rejectedConfIds.length > 0) {
         const { data: rcRows } = await supabase
           .from('application_role_configs')
-          .select('conference_id, role, allow_resubmission')
+          .select('conference_id, role, allow_resubmission, is_enabled, applications_open_at, applications_close_at')
           .in('conference_id', rejectedConfIds);
-        for (const rc of (rcRows ?? []) as { conference_id: string; role: string; allow_resubmission: boolean }[]) {
-          allowResubmit.set(`${rc.conference_id}:${rc.role}`, rc.allow_resubmission);
+        for (const rc of (rcRows ?? []) as ({ conference_id: string; role: string; allow_resubmission: boolean } & RoleWindowConfig)[]) {
+          resubmitCfg.set(`${rc.conference_id}:${rc.role}`, rc);
         }
       }
 
@@ -252,7 +254,7 @@ function MyConferencesInner() {
         const e = conf?.id ? byConf.get(conf.id) : undefined;
         if (e) {
           e.participant = true;
-          const resubmit = row.status === 'rejected' && allowResubmit.get(`${conf!.id}:${row.role}`) && (row.rejection_count ?? 0) < 3
+          const resubmit = row.status === 'rejected' && canSendAgain(row.role, resubmitCfg.get(`${conf!.id}:${row.role}`), row.rejection_count, serverNow())
             ? `/conferences/${conf!.slug}/apply?role=${row.role}&edit=1`
             : null;
           if (resubmit && !e.resubmitHref) e.resubmitHref = resubmit;

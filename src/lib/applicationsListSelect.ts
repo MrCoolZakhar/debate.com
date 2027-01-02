@@ -5,7 +5,7 @@
 export const APPLICATIONS_LIST_SELECT = `
           id, user_id, invited_email, invited_name, role, status, is_head_delegate, experience_level,
           experience_entries,
-          payment_status, submitted_at, checked_in_at, organizer_note, resubmitted_at, custom_answers, aid_custom_answers, pay_reminders_sent,
+          payment_status, submitted_at, checked_in_at, organizer_note, resubmitted_at, rejection_count, custom_answers, aid_custom_answers, pay_reminders_sent,
           assigned_committee_id, assigned_country_code, assigned_country_name,
           self_paid, attending, pledge_type, spots_pledged, pledge_confirmed_at, society_id,
           aid_requested, aid_statement, aid_status, aid_requested_amount, fee_waiver_source,
