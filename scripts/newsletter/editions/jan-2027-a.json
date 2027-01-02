@@ -1,16 +1,16 @@
 {
   "edition": "January 2027, Draft resolution",
   "image_folder": "jan-2027",
-  "subject": "Draft resolution 1.1: MUNIK in Karachi",
-  "preheader": "Clause 1 invites you to Pakistan, 15 to 17 January. Reply with your amendments.",
+  "subject": "Draft resolution: Gavelling in 2027",
+  "preheader": "An app, courses, a preparation tool and an invitation to MUNIK in Karachi.",
   "alternatives": [
     {
-      "subject": "We need your vote on MUNIK",
-      "preheader": "Draft resolution 1.1 sends you to Karachi on 15 January. Clause 2 is Merry Crisis."
+      "subject": "Gavelling in 2027, MUNIK and Merry Crisis",
+      "preheader": "It’s written as a draft resolution, and we need your amendments."
     },
     {
-      "subject": "MUNIK, Merry Crisis and an unfriendly amendment",
-      "preheader": "The first draft resolution of 2027 has six clauses, and it needs your signature."
+      "subject": "We need your amendments for 2027",
+      "preheader": "The draft has an app, courses and a preparation tool in it so far."
     }
   ],
   "note": "One of three drafts, built by scripts/newsletter/jan-2027.py. Not sent: Peter chooses first, and the test and the send each need a yes.",

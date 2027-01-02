@@ -1,16 +1,16 @@
 {
   "edition": "January 2027, Crisis update",
   "image_folder": "jan-2027",
-  "subject": "Crisis update: MUNIK opens on 15 January",
-  "preheader": "About 1,400 delegates are expected, and you can come without a delegation.",
+  "subject": "Merry Crisis and a happy 2027",
+  "preheader": "An app, courses and a preparation tool are coming, and MUNIK opens on 15 January.",
   "alternatives": [
     {
-      "subject": "Your next crisis is MUNIK in Karachi",
-      "preheader": "Three crisis committees, a demo to try tonight and the first news about 2027."
+      "subject": "Gavelling in 2027, MUNIK and Merry Crisis",
+      "preheader": "What we’re making this year, and the 21 countries we’re still missing."
     },
     {
-      "subject": "Breaking news: MUNIK, then an app",
-      "preheader": "Karachi on 15 January. Also courses, a preparation tool and Merry Crisis."
+      "subject": "Happy new crisis",
+      "preheader": "What we’re making in 2027, MUNIK in Karachi and a Cuban Missile Crisis to try."
     }
   ],
   "note": "One of three drafts, built by scripts/newsletter/jan-2027.py. Not sent: Peter chooses first, and the test and the send each need a yes.",

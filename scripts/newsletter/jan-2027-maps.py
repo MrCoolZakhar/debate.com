@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Draws the two maps of the January 2027 "Crisis update" version as SVG, from the site's own map file.
-   python3 scripts/newsletter/jan-2027-maps.py   ->  art/jan-2027/map-karachi.svg and map-world.svg
+   python3 scripts/newsletter/jan-2027-maps.py   ->  art/jan-2027/map-world.svg
 Countries on the world map are lit when at least one Gavelling profile names that nationality (read 2 Jan 2027)."""
 import json, math
 from pathlib import Path
@@ -34,7 +34,7 @@ GEO = topo["objects"]["countries"]["geometries"]
 ABSENT = {"Barbados", "Belize", "Benin", "Burundi", "Central African Rep.", "Djibouti", "Eritrea", "Gabon", "Guinea-Bissau",
           "Madagascar", "Mauritania", "Micronesia", "Saint Lucia", "St. Vin. and Gren.", "Samoa", "San Marino",
           "São Tomé and Principe", "Seychelles", "Solomon Is.", "Tonga", "Vanuatu"}
-NOT_COUNTED = {"W. Sahara", "Fr. S. Antarctic Lands", "Somaliland", "N. Cyprus"}
+NOT_COUNTED = {"W. Sahara", "Fr. S. Antarctic Lands"}      # Somaliland and N. Cyprus are drawn with Somalia and Cyprus, as at the UN
 
 def path(pts, proj, d=1):
     s, last = [], None
@@ -47,15 +47,6 @@ def merc(w, lon0, lon1, lat_top):
     k = w / math.radians(lon1 - lon0)
     m = lambda la: math.log(math.tan(math.pi / 4 + math.radians(la) / 2))
     return lambda lo, la: ((math.radians(lo - lon0)) * k, (m(lat_top) - m(max(min(la, 84), -80))) * k)
-
-def karachi(w=1248, h=1240):
-    p = merc(w, 2, 128, 62.5)
-    land = "".join(path(r, p) for g in GEO for r in rings(g) if any(-20 < a < 150 and -45 < b < 84 for a, b in r))
-    print("karachi at", p(67.0, 24.86), {n: tuple(round(v) for v in p(*c)) for n, c in
-          dict(london=(0, 51), berlin=(13.4, 52.5), istanbul=(29, 41), cairo=(31.2, 30), nairobi=(36.8, -1.3), singapore=(103.8, 1.35), beijing=(116.4, 39.9), dubai=(55.3, 25.2), kathmandu=(85.3, 27.7), colombo=(79.9, 6.9), tashkent=(69.2, 41.3)).items()})
-    (OUT / "map-karachi.svg").write_text(
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}"><rect width="{w}" height="{h}" fill="#C3D5DC"/>'
-        f'<path d="{land}" fill="#F2E9D6" stroke="#BFA97F" stroke-width="1.6" stroke-linejoin="round" fill-rule="evenodd"/></svg>')
 
 def world(w=1248):
     cut = 168
@@ -77,7 +68,7 @@ def world(w=1248):
     print("world", w, h, {n: tuple(round(v) for v in p(*c)) for n, c in dict(madagascar=(46.7, -19.5), mauritania=(-10.5, 20.3), car=(20.5, 6.6), gabon=(11.7, -0.6), eritrea=(39, 15.3), sanmarino=(12.45, 43.9), barbados=(-59.5, 13.2), belize=(-88.6, 17.2), vanuatu=(167, -16)).items()})
     (OUT / "map-world.svg").write_text(
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {w} {h}" width="{w}" height="{h}">'
-        f'<path d="{other}" fill="#7A4A42"/><path id="lit" d="{lit}" fill="#F6E7CF" stroke="#8E2424" stroke-width=".9" stroke-linejoin="round" fill-rule="evenodd"/>'
-        f'<path d="{fog}" fill="#B23A34" stroke="#F0C9A0" stroke-width="1.2"/></svg>')
+        f'<path d="{other}" fill="#CDBBA0"/><path id="lit" d="{lit}" fill="#F6E7CF" stroke="#6B5A4C" stroke-width=".8" stroke-linejoin="round" fill-rule="evenodd"/>'
+        f'<path d="{fog}" fill="#F0443C" stroke="#F0443C" stroke-width="2"/></svg>')
 
-karachi(); world()
+world()
