@@ -1,0 +1,23 @@
+{
+  "edition": "January 2027, Roll call",
+  "image_folder": "jan-2027",
+  "subject": "MUNIK has the floor in Karachi",
+  "preheader": "15 to 17 January. Also Merry Crisis, 172 countries and what’s coming in 2027.",
+  "alternatives": [
+    {
+      "subject": "Roll call: MUNIK, present",
+      "preheader": "San Marino, absent. Also: Merry Crisis and what’s coming to Gavelling in 2027."
+    },
+    {
+      "subject": "MUNIK, Merry Crisis and 35,000 of you",
+      "preheader": "Who came, who is missing and who speaks next."
+    }
+  ],
+  "note": "One of three drafts, built by scripts/newsletter/jan-2027.py. Not sent: Peter chooses first, and the test and the send each need a yes.",
+  "links": {
+    "home": "https://gavelling.com/",
+    "munik": "https://gavelling.com/conferences/munik2027",
+    "crisis": "https://gavelling.com/crisis",
+    "guides": "https://gavelling.com/blog"
+  }
+}

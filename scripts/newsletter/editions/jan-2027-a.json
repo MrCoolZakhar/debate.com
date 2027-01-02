@@ -1,0 +1,23 @@
+{
+  "edition": "January 2027, Draft resolution",
+  "image_folder": "jan-2027",
+  "subject": "Draft resolution 1.1: MUNIK in Karachi",
+  "preheader": "Clause 1 invites you to Pakistan, 15 to 17 January. Reply with your amendments.",
+  "alternatives": [
+    {
+      "subject": "We need your vote on MUNIK",
+      "preheader": "Draft resolution 1.1 sends you to Karachi on 15 January. Clause 2 is Merry Crisis."
+    },
+    {
+      "subject": "MUNIK, Merry Crisis and an unfriendly amendment",
+      "preheader": "The first draft resolution of 2027 has six clauses, and it needs your signature."
+    }
+  ],
+  "note": "One of three drafts, built by scripts/newsletter/jan-2027.py. Not sent: Peter chooses first, and the test and the send each need a yes.",
+  "links": {
+    "home": "https://gavelling.com/",
+    "munik": "https://gavelling.com/conferences/munik2027",
+    "crisis": "https://gavelling.com/crisis",
+    "guides": "https://gavelling.com/blog"
+  }
+}
